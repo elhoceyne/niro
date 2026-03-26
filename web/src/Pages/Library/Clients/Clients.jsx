@@ -11,7 +11,7 @@ import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 
 export default function Clients() {
 	const token = window.localStorage.getItem("token");
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [form, setForm] = useState(false);
 	const [client, setClient] = useState({});
 	const [clients, setClients] = useState([]);

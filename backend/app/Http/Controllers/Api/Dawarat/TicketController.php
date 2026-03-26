@@ -13,8 +13,12 @@ use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
+use App\Mail\WelcomeEmail;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class TicketController extends Controller
 {
@@ -50,33 +54,32 @@ class TicketController extends Controller
             $level->students()->save($student);
 
 
-            // TODO: replace http call with AuthController::create remove the conflict in this function
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                ->post(env('AUTH_API') . '/api/users/create', [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                    'id' => $user->id,
+            $password = Str::upper(Str::random(6));
+            $user->update(['password' => Hash::make($password)]);
+
+            $content = Storage::get('default-profile-picture.jpeg');
+            $bytes = random_bytes(ceil(64 / 2));
+            $hex = bin2hex($bytes);
+            $file_name = substr($hex, 0, 64);
+            $file_url = '/avatars/' . $file_name . '.jpeg';
+            Storage::put($file_url, $content);
+            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+
+            try {
+                $mailData = [
+                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
                     'firstname' => $request->firstname,
                     'lastname' => $request->lastname,
                     'birthplace' => $request->birthplace,
                     'birthdate' => $request->birthdate,
-                    'email' => $request->email,
-                    'phone_number' => $request->phone_number,
+                    'email' => $user->email,
+                    'code' => $password,
+                    'value' => $request->phone_number,
                     'gender' => $request->gender,
-
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
+                ];
+                $user->save();
+                Mail::to($user)->queue(new WelcomeEmail($mailData));
+            } catch (\Throwable $th) {
             }
             $users = User::where('role', '<>', "student")
                 ->where('role', '<>', "teacher")

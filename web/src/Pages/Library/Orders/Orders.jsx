@@ -11,7 +11,7 @@ import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 export default function Orders({ data }) {
 	const token = localStorage.getItem("token");
 
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 
 	const navigate = useNavigate();
 

@@ -11,7 +11,7 @@ import Loading from "@/Components/Loaders/Loading.jsx";
 const CartForm = ({}) => {
 	const [form, setForm] = useAtom(formVisibilityAtom);
 	const [cartCount, setCartCount] = useAtom(cartCountAtom);
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
 	const [loading, setLoading] = useState(false);

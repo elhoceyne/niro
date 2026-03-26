@@ -6,7 +6,7 @@ import Swal from "sweetalert2";
 // components
 
 export default function Inbox() {
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const navigate = useNavigate();
 	const [notifications, setNotifications] = useState([]);
 	const token = window.localStorage.getItem("token");

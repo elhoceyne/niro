@@ -155,7 +155,7 @@ export default function Login() {
 			setLocation("unknown");
 		}
 	}, []);
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const verifyToken = () => {
 		if (token) {
 			fetch(auth_api_url + "/verify-token", {

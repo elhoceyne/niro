@@ -6,7 +6,7 @@ import { urlAtom } from "@/atoms.js";
 
 export default function Transactions() {
 	const token = window.localStorage.getItem("token");
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [chart, setChart] = useState("bar");
 	const [period, setPeriod] = useState("all");
 	const [domain, setDomain] = useState([]);

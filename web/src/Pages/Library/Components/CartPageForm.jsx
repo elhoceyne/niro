@@ -11,7 +11,7 @@ import Loading from "@/Components/Loaders/Loading.jsx";
 const CartPageForm = ({}) => {
 	const [form, setForm] = useAtom(formVisibilityAtom);
 	const [cartCount, setCartCount] = useAtom(cartCountAtom);
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [name, setName] = useAtom(nameAtom);
 	const [gender, setGender] = useAtom(genderAtom);
 	const [email, setEmail] = useAtom(emailAtom);

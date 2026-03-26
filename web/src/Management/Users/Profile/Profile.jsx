@@ -14,7 +14,7 @@ export default function Profile() {
 	const token = window.localStorage.getItem("token");
 	const token_id = window.localStorage.getItem("access_token_id");
 	const [url, setUrl] = useAtom(urlAtom);
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [transactions, setTransactions] = useState([]);
 	const [chart, setChart] = useState("bar");
 

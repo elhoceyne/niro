@@ -8,7 +8,7 @@ import FooterSmallDark from "@/Components/Footers/FooterSmallDark.jsx";
 import logo from "@/assets/img/auth-logo.png";
 
 export default function Register() {
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [email, setEmail] = useState("");
 	const [firstname, SetFirstname] = useState("");
 	const [lastname, setLastname] = useState("");

@@ -6,7 +6,7 @@ import ReactToPrint from "@/Components/ReactToPrint";
 
 export default function EmployeeData({ employee }) {
 	var ComponentRef = useRef();
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	return (
 		<>
 			{/* Print The Financials */}

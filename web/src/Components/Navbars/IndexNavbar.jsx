@@ -15,7 +15,7 @@ export default function Navbar({ className }) {
 	const { t } = useTranslation();
 
 	const token = window.localStorage.getItem("token");
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [profile, setProfile] = useState("loading");
 	const [isOpenPages, setIsOpenPages] = useState(false);
 	const [isSidebarOpen, setIsSidebarOpen] = useState(false);

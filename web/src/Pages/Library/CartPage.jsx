@@ -11,7 +11,7 @@ import { Link } from "react-router-dom";
 import CartPageForm from "./Components/CartPageForm.jsx";
 
 export default function CartPage() {
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [products, setProducts] = useState([]);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [currentPage, setCurrentPage] = useState(1);

@@ -10,7 +10,7 @@ import moment from "moment";
 
 export default function Form({ action, data, getProducts, hide }) {
 	const token = localStorage.getItem("token");
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const method = action === "add" ? "post" : "put";
 	const [loading, setLoading] = useState({
 		submit: false,

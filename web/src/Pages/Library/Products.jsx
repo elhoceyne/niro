@@ -8,7 +8,7 @@ import ProductPhotos from "@/Components/Carousels/ProductPhotos.jsx";
 
 export default function Products({ products, setProducts, setCurrentPage, currentPage, totalPages }) {
 	const navigate = useNavigate();
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [cartCount, setCartCount] = useAtom(cartCountAtom);
 	const [cartProducts, setCartProducts] = useAtom(cartProductsAtom);
 	const handlePageChange = (page) => {

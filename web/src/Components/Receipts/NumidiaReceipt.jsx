@@ -18,7 +18,7 @@ export default function NumidiaReceipt({ user, option, hide }) {
 	const navigate = useNavigate();
 	const user_id = localStorage.getItem("user_id");
 
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [department, setDepartment] = useAtom(departmentAtom);
 
 	const [amount, setAmount] = useState(500);

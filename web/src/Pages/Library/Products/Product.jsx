@@ -11,7 +11,7 @@ export default function Product() {
 	const token = localStorage.getItem("token");
 
 	const navigate = useNavigate();
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [method, setMethod] = useState("edit");
 	const [form, setForm] = useState(false);
 	const [product, setProduct] = useState({});

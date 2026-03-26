@@ -5,7 +5,7 @@ import Swal from "sweetalert2";
 
 export default function VerifyToken() {
 	const token = window.localStorage.getItem("token");
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	let navigate = useNavigate();
 	const verifyToken = () => {
 		axios

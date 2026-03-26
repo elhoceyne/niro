@@ -10,7 +10,7 @@ import Loading from "@/Components/Loaders/Loading.jsx";
 export default function Settings() {
 	const token = window.localStorage.getItem("token");
 	const [url, setUrl] = useAtom(urlAtom);
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [user, setUser] = useState({});
 	const [name, setName] = useState("");
 	const [phone_number, setPhoneNumber] = useState();

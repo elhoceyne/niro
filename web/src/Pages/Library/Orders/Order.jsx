@@ -8,7 +8,7 @@ import moment from "moment/moment";
 export default function Order() {
 	const token = localStorage.getItem("token");
 
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 
 	const navigate = useNavigate();
 	const { id } = useParams();

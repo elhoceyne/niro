@@ -7,7 +7,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart
 
 export default function FinancialStats() {
 	const token = window.localStorage.getItem("token");
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [url, setUrl] = useAtom(urlAtom);
 	const [checkouts, setCheckoutsStats] = useState([]);
 	const [students_checkouts, setStudentsCheckouts] = useState([]);

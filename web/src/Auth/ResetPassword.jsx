@@ -8,7 +8,7 @@ import Loading from "@/Components/Loaders/Loading.jsx";
 import authLogo from "@/assets/img/auth-logo.png";
 
 export default function ResetPassword() {
-	const url = import.meta.env.VITE_API_URL_AUTH;
+	const url = import.meta.env.VITE_API_URL;
 	const [email, setEmail] = useState("");
 	const [code, setCode] = useState("");
 	const [password, setPassword] = useState("");

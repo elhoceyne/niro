@@ -13,7 +13,7 @@ const useEcho = () => {
 			wssPort: import.meta.env.VITE_REVERB_PORT,
 			forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? "https") === "https",
 			enabledTransports: ["ws", "wss"],
-			authEndpoint: `${import.meta.env.VITE_API_URL_AUTH}/broadcasting/auth`,
+			authEndpoint: `${import.meta.env.VITE_API_URL}/broadcasting/auth`,
 			disableStats: true,
 			cluster: "mt1",
 			authorizer: (channel) => ({
@@ -21,7 +21,7 @@ const useEcho = () => {
 					const token = localStorage.getItem("token");
 					axios
 						.post(
-							`${import.meta.env.VITE_API_URL_AUTH}/broadcasting/auth`,
+							`${import.meta.env.VITE_API_URL}/broadcasting/auth`,
 							{
 								socket_id: socketId,
 								channel_name: channel.name,

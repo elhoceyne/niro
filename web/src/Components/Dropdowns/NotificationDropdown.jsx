@@ -10,7 +10,7 @@ import AOS from "aos";
 const NotificationDropdown = () => {
 	const echo = useEcho();
 	const [dropDown, setDropdown] = useState(false);
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [notifications, setNotifications] = useState([]);
 	const dropdownRef = useRef(null);
 	const navigate = useNavigate();

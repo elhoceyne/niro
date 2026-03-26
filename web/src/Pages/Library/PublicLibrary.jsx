@@ -13,7 +13,7 @@ import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 
 export default function PublicLibrary() {
 	const navigate = useNavigate();
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [form, setForm] = useAtom(formVisibilityAtom);
 	const [products, setProducts] = useState([]);
 	const [cartCount, setCartCount] = useAtom(cartCountAtom);

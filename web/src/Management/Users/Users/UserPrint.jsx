@@ -6,7 +6,7 @@ import moment from "moment";
 
 export default function UserPrint({ user }) {
 	const [department, setDepartment] = useAtom(departmentAtom);
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	return (
 		<>
 			<div className="flex flex-row p-4 bg-white shadow-lg rounded-lg hover:bg-slate-100 justify-between gap-4 w-full ">

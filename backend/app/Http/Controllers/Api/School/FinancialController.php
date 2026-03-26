@@ -15,7 +15,6 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 
 class FinancialController extends Controller
 {
@@ -33,6 +32,7 @@ class FinancialController extends Controller
 
         // Fetch users with relationships
         $users = User::with([
+            'profile_picture',
             'employee_receipts' => function ($query) use ($startsAt, $endsAt) {
                 if ($startsAt) {
                     $query->where('date', '>=', $startsAt);
@@ -66,30 +66,6 @@ class FinancialController extends Controller
         $data = [];
 
         foreach ($users as $user) {
-            // Fetch profile picture
-            // TODO: replace http call with get user data
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json'])
-                ->get(env('AUTH_API') . '/api/profile/' . $user->id, [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
-            }
-            if (isset($response->json()['profile_picture'])) {
-                $user['profile_picture'] = $response->json()['profile_picture'];
-            }
-
             // Categorize employee receipts
             $employeeReceiptsByType = $user->employee_receipts->groupBy('type');
 
@@ -134,6 +110,7 @@ class FinancialController extends Controller
 
         // Fetch users with relationships
         $user = User::with([
+            'profile_picture',
             'employee_receipts' => function ($query) use ($startsAt, $endsAt) {
                 if ($startsAt) {
                     $query->where('date', '>=', $startsAt);
@@ -167,28 +144,6 @@ class FinancialController extends Controller
         $data = [];
 
         if ($user) {
-            // Fetch profile picture
-            // TODO: replace http call with get user data
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json'])
-                ->get(env('AUTH_API') . '/api/profile/' . $user->id, [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
-            }
-            $user['profile_picture'] = $response->json()['profile_picture'];
-
             // Categorize employee receipts
             $employeeReceiptsByType = $user->employee_receipts->groupBy('type');
 

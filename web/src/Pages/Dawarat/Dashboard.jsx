@@ -24,7 +24,7 @@ import TicketForm from "./Tickets/TicketForm.jsx";
 
 export function Dashboard() {
 	var UserRef = useRef();
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [date, setDate] = useState(moment());
 	const token = window.localStorage.getItem("token");
 	const [url, setUrl] = useAtom(urlAtom);

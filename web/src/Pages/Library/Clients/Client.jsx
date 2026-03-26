@@ -15,7 +15,7 @@ import Orders from "../Orders/Orders";
 export default function Client() {
 	const token = localStorage.getItem("token");
 
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 
 	const navigate = useNavigate();
 
@@ -25,7 +25,7 @@ export default function Client() {
 	const [client, setClient] = useState({});
 	const [order, setOrder] = useState({});
 	const [receipt, setReceipt] = useState({});
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 
 	const { id } = useParams();
 	const getClient = async () => {

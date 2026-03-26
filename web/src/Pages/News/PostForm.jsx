@@ -12,7 +12,7 @@ import Loading from "@/Components/Loaders/Loading.jsx";
 
 export default function PostForm({ action, data, getPosts, className, hide }) {
 	const token = window.localStorage.getItem("token");
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const method = action === "add" ? "post" : "put";
 	const [title, setTitle] = useState("");
 	const [content, setContent] = useState("");

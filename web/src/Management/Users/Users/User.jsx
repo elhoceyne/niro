@@ -28,7 +28,7 @@ export default function User({ userId }) {
 	const token = window.localStorage.getItem("token");
 	const [url, setUrl] = useAtom(urlAtom);
 	const [department, setDepartment] = useAtom(departmentAtom);
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [user, setUser] = useState({});
 	const [receipt, setReceipt] = useState({});
 	const [name, setName] = useState("");

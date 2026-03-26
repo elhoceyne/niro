@@ -5,7 +5,7 @@ const ProductPhotos = ({ product }) => {
 	const [currentImage, setCurrentImage] = useState(0);
 	const [isHoveredLeft, setIsHoveredLeft] = useState(false);
 	const [isHoveredRight, setIsHoveredRight] = useState(false);
-	const library_api_url = import.meta.env.VITE_API_URL_SCHOOL;
+	const library_api_url = import.meta.env.VITE_API_URL;
 	useEffect(() => {
 		let timeout;
 

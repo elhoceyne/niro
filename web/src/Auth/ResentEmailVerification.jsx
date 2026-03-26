@@ -7,7 +7,7 @@ import Loading from "@/Components/Loaders/Loading.jsx";
 import authLogo from "@/assets/img/auth-logo.png";
 
 export default function ResentEmailVerification() {
-	const url = import.meta.env.VITE_API_URL_AUTH;
+	const url = import.meta.env.VITE_API_URL;
 
 	const [email, setEmail] = useState("");
 	const token = window.localStorage.getItem("token");

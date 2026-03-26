@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import Loading from "@/Components/Loaders/Loading.jsx";
 
 export default function Logout() {
-	const url = import.meta.env.VITE_API_URL_AUTH;
+	const url = import.meta.env.VITE_API_URL;
 
 	const token = window.localStorage.getItem("token");
 	let navigate = useNavigate();

@@ -11,7 +11,7 @@ import { toast } from "react-toastify";
 export default function Post() {
 	const [posts, setPosts] = useState([]);
 	const token = window.localStorage.getItem("token");
-	const auth_api_url = import.meta.env.VITE_API_URL_AUTH;
+	const auth_api_url = import.meta.env.VITE_API_URL;
 	const user_id = window.localStorage.getItem("user_id");
 
 	const navigate = useNavigate();

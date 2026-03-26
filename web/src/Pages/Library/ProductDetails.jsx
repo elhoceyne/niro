@@ -15,7 +15,7 @@ import { toast } from "react-toastify";
 
 export default function ProductDetails() {
 	const navigate = useNavigate();
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [form, setForm] = useAtom(formVisibilityAtom);
 	const [products, setProducts] = useState([]);
 	const [cartCount, setCartCount] = useState(1);

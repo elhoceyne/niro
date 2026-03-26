@@ -10,7 +10,7 @@ import Loading from "@/Components/Loaders/Loading.jsx";
 // components
 
 export default function ClientForm({ action, data, getClients, hide }) {
-	const base_url = import.meta.env.VITE_API_URL_SCHOOL;
+	const base_url = import.meta.env.VITE_API_URL;
 	const token = window.localStorage.getItem("token");
 	const url = action === "add" ? base_url + "/clients" : base_url + "/clients/" + data.id;
 	const method = action === "add" ? "post" : "put";

@@ -11,7 +11,7 @@ import ClientForm from "../Clients/ClientForm";
 
 export default function Form({ hide, getOrders, data }) {
 	const token = localStorage.getItem("token");
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const method = "post";
 	const navigate = useNavigate();
 	const [products, setProducts] = useState([{ id: "", price: "", qte: 1 }]);

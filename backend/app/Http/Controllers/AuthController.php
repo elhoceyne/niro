@@ -22,7 +22,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Http\Response;
 
@@ -592,6 +591,8 @@ class AuthController extends Controller
                 'birthdate' => $request->birthdate,
                 'role' => $request->role,
                 'gender' => $request->gender,
+                'password' => Hash::make($request->password),
+                'code' => Str::upper(Str::random(6)),
             ]);
             $user->phone_number()->save(new PhoneNumber([
                 'value' => $request->phone_number,
@@ -611,37 +612,30 @@ class AuthController extends Controller
                 $user->supervisor()->save(new Supervisor());
             }
 
-            // TODO: replace http call with slef::register remove the conflict from above
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                ->post(env('AUTH_API') . '/api/register', [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                    'id' => $user->id,
+            $content = Storage::get('default-profile-picture.jpeg');
+            $bytes = random_bytes(ceil(64 / 2));
+            $hex = bin2hex($bytes);
+            $file_name = substr($hex, 0, 64);
+            $file_url = '/avatars/' . $file_name . '.jpeg';
+            Storage::put($file_url, $content);
+            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+
+            try {
+                $data = [
+                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->code,
                     'firstname' => $request->firstname,
                     'lastname' => $request->lastname,
                     'birthplace' => $request->birthplace,
                     'birthdate' => $request->birthdate,
-                    'email' => $request->email,
-                    'password' => $request->password,
-                    'phone_number' => $request->phone_number,
+                    'email' => $user->email,
+                    'code' => $user->code,
+                    'value' => $request->phone_number,
                     'gender' => $request->gender,
-                    'permissions' => $request->permissions,
-
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
+                ];
+                Mail::to($user)->queue(new VerifyEmail($data));
+            } catch (\Throwable $th) {
             }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
-            }
-            return response()->json($response->body(), 200);
+            return response()->json($data, 200);
         });
     }
 }

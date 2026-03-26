@@ -12,7 +12,7 @@ import IndexNavbar from "@/Components/Navbars/IndexNavbar.jsx";
 
 const BuyProduct = ({}) => {
 	const [form, setForm] = useAtom(formVisibilityAtom);
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [gender, setGender] = useAtom(genderAtom);
 	const [email, setEmail] = useAtom(emailAtom);
 	const [phone_number, setPhone] = useAtom(phoneNumAtom);

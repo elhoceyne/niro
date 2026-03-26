@@ -8,7 +8,7 @@ import Swal from "sweetalert2";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 
 export default function Library() {
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 	const [searchQuery, setSearchQuery] = useState("");
 	const [products, setProducts] = useState([]);
 	const [method, setMethod] = useState("add");

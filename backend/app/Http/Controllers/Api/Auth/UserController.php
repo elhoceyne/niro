@@ -10,9 +10,12 @@ use App\Models\Supervisor;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-
 use Illuminate\Support\Facades\DB;
+use App\Mail\WelcomeEmail;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class UserController extends Controller
 {
@@ -60,29 +63,7 @@ class UserController extends Controller
     public function show(Request $request, $id = null)
     {
         if (!$id) {
-            $user = User::findOrFail($request->user["id"]);
-
-            // TODO: replace http call with get user data
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                ->get(env('AUTH_API') . '/api/profile/' . $user->id, [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
-            }
-            $user['activities'] = $response->json()['activities'];
-            $user['profile_picture'] = $response->json()['profile_picture'];
+            $user = User::with(['activities', 'profile_picture'])->findOrFail($request->user["id"]);
 
             return response()->json($user, 200);
         } else {
@@ -108,26 +89,7 @@ class UserController extends Controller
             } else {
                 $user->load("receipts.services",);
             }
-            // TODO: replace http call with get user data
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                ->get(env('AUTH_API') . '/api/profile/' . $user->id, [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
-            }
-            $user['profile_picture'] = $response->json()['profile_picture'];
+            $user->load('profile_picture');
 
             return response()->json($user, 200);
         }
@@ -173,36 +135,32 @@ class UserController extends Controller
                 'gender' => $request->gender,
             ]);
 
-            // TODO: replace http call with AuthController::create remove the conflict in this function
+            $password = Str::upper(Str::random(6));
+            $user->update(['password' => Hash::make($password)]);
 
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                ->post(env('AUTH_API') . '/api/users/create', [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                    'id' => $user->id,
-                    'email' => $request->email,
+            $content = Storage::get('default-profile-picture.jpeg');
+            $bytes = random_bytes(ceil(64 / 2));
+            $hex = bin2hex($bytes);
+            $file_name = substr($hex, 0, 64);
+            $file_url = '/avatars/' . $file_name . '.jpeg';
+            Storage::put($file_url, $content);
+            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+
+            try {
+                $mailData = [
+                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
                     'firstname' => $request->firstname,
                     'lastname' => $request->lastname,
                     'birthplace' => $request->birthplace,
                     'birthdate' => $request->birthdate,
-                    'phone_number' => $request->phone_number,
-                    'role' => $request->role,
+                    'email' => $user->email,
+                    'code' => $password,
+                    'value' => $request->phone_number,
                     'gender' => $request->gender,
-                    'permissions' => $request->permissions,
-
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
+                ];
+                $user->save();
+                Mail::to($user)->queue(new WelcomeEmail($mailData));
+            } catch (\Throwable $th) {
             }
 
             $user->phone_number()->save(new PhoneNumber([
@@ -294,33 +252,32 @@ class UserController extends Controller
                 $user->supervisor()->save(new Supervisor());
             }
 
-            // TODO: replace http call with AuthController::create remove the conflict in this function
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                ->post(env('AUTH_API') . '/api/users/create', [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                    'id' => $user->id,
+            $password = Str::upper(Str::random(6));
+            $user->update(['password' => Hash::make($password)]);
+
+            $content = Storage::get('default-profile-picture.jpeg');
+            $bytes = random_bytes(ceil(64 / 2));
+            $hex = bin2hex($bytes);
+            $file_name = substr($hex, 0, 64);
+            $file_url = '/avatars/' . $file_name . '.jpeg';
+            Storage::put($file_url, $content);
+            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+
+            try {
+                $mailData = [
+                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
                     'firstname' => $request->firstname,
                     'lastname' => $request->lastname,
                     'birthplace' => $request->birthplace,
                     'birthdate' => $request->birthdate,
-                    'email' => $request->email,
-                    'phone_number' => $request->phone_number,
+                    'email' => $user->email,
+                    'code' => $password,
+                    'value' => $request->phone_number,
                     'gender' => $request->gender,
-
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
+                ];
+                $user->save();
+                Mail::to($user)->queue(new WelcomeEmail($mailData));
+            } catch (\Throwable $th) {
             }
 
             return response()->json(201);
@@ -363,36 +320,6 @@ class UserController extends Controller
                 $student = $user->student;
                 $level->students()->save($student);
                 return Student::with(['user', 'level'])->findOrFail($student->id);
-            }
-
-            // TODO: replace http call with get user data
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json', 'Authorization' => 'Bearer ' . $request->bearerToken()])
-                ->put(env('AUTH_API') . '/api/users/' . $id, [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                    'id' => $user->id,
-                    'email' => $request->email,
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'birthplace' => $request->birthplace,
-                    'birthdate' => $request->birthdate,
-                    'role' => $request->role,
-                    'gender' => $request->gender,
-                    'permissions' => $request->permissions,
-
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
             }
 
             return response()->json(['message' => 'User data updated successfully'], 200);

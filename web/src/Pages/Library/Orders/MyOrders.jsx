@@ -5,7 +5,7 @@ import axios from "@/config/axios.js";
 export default function MyOrders() {
 	const token = localStorage.getItem("token");
 
-	const url = import.meta.env.VITE_API_URL_SCHOOL;
+	const url = import.meta.env.VITE_API_URL;
 
 	const navigate = useNavigate();
 
