@@ -207,6 +207,7 @@ class OrderController extends Controller
             }
             $user->address()->save($address);
             $client->save();
+            // TODO: replace http call with AuthController::create remove the conflict in this function
             $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
                 ->post(env('AUTH_API') . '/api/users/create', [
                     'client_id' => env('CLIENT_ID'),

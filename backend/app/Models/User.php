@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
     'password',
     'birthplace',
     'birthdate',
+    'role',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -79,5 +80,52 @@ class User extends Authenticatable
     function sent_messages()
     {
         return $this->hasMany(Message::class, 'from')->orderBy('created_at', 'desc');
+    }
+    function receipts()
+    {
+        return $this->hasMany(Receipt::class);
+    }
+    function student()
+    {
+        return $this->hasOne(Student::class);
+    }
+    function teacher()
+    {
+        return $this->hasOne(Teacher::class);
+    }
+    function supervisor()
+    {
+        return $this->hasOne(Supervisor::class);
+    }
+    function expenses()
+    {
+        return $this->hasMany(Expense::class);
+    }
+    function employee_receipts()
+    {
+        return $this->hasMany(Receipt::class, "employee_id");
+    }
+    function inscription_fees()
+    {
+        return $this->hasMany(FeeInscription::class, "user_id");
+    }
+    public function address()
+    {
+        return $this->hasOne(Address::class);
+    }
+
+    public function client()
+    {
+        return $this->hasOne(Client::class);
+    }
+
+    public function permissions()
+    {
+        return $this->hasMany(Permission::class, "user_id");
+    }
+    
+    public function wallet()
+    {
+        return $this->hasOne(Wallet::class);
     }
 }

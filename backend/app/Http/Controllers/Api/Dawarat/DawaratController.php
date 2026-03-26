@@ -153,31 +153,6 @@ class DawaratController extends Controller
                 }
             }
 
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                ->post(env('AUTH_API') . '/api/notifications', [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                    'type' => "info",
-                    'title' => "New Group",
-                    'content' => "new group has been created",
-                    'displayed' => false,
-                    'id' => $teacher->user->id,
-                    'department' => $request->annex,
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
-            }
-
             return response()->json($group, 200);
         });
     }
@@ -330,34 +305,6 @@ class DawaratController extends Controller
                 "repeating" => $request->repeating,
             ]);
             $group->sessions()->save($session);
-
-            // Notify students
-            foreach ($group->students as $student) {
-                $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json'])
-                    ->post(env('AUTH_API') . '/api/notifications', [
-                        'client_id' => env('CLIENT_ID'),
-                        'client_secret' => env('CLIENT_SECRET'),
-                        'type' => "info",
-                        'title' => "New Session",
-                        'content' => "A new session has been created at " . $starts_at->toDateTimeString(),
-                        'displayed' => false,
-                        'id' => $student->user->id,
-                        'department' => $request->annex,
-                    ]);
-                if ($response->failed()) {
-                    $statusCode = $response->status();
-                    $errorBody = $response->json();
-                    abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-                }
-
-                if ($response->serverError()) {
-                    abort(500, 'Server error occurred');
-                }
-
-                if ($response->clientError()) {
-                    abort($response->status(), 'Client error occurred');
-                }
-            }
 
             return response()->json($session, 200);
         });

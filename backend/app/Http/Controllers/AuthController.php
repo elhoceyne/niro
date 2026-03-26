@@ -611,7 +611,7 @@ class AuthController extends Controller
                 $user->supervisor()->save(new Supervisor());
             }
 
-
+            // TODO: replace http call with slef::register remove the conflict from above
             $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
                 ->post(env('AUTH_API') . '/api/register', [
                     'client_id' => env('CLIENT_ID'),
@@ -640,36 +640,6 @@ class AuthController extends Controller
 
             if ($response->clientError()) {
                 abort($response->status(), 'Client error occurred');
-            }
-            $users = User::where('role', '<>', "student")
-                ->where('role', '<>', "teacher")
-                ->where('role', '<>', "supervisor")
-                ->get();
-            foreach ($users as $receiver) {
-                $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                    ->post(env('AUTH_API') . '/api/notifications', [
-                        'client_id' => env('CLIENT_ID'),
-                        'client_secret' => env('CLIENT_SECRET'),
-                        'type' => "success",
-                        'title' => "New Registration",
-                        'content' => $user->lastname . " " . $user->firstname . " have been registered to numidia platform",
-                        'displayed' => false,
-                        'id' => $receiver->id,
-                        'department' => $request->annex,
-                    ]);
-                if ($response->failed()) {
-                    $statusCode = $response->status();
-                    $errorBody = $response->json();
-                    abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-                }
-
-                if ($response->serverError()) {
-                    abort(500, 'Server error occurred');
-                }
-
-                if ($response->clientError()) {
-                    abort($response->status(), 'Client error occurred');
-                }
             }
             return response()->json($response->body(), 200);
         });

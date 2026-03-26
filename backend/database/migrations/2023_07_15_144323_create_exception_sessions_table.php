@@ -21,7 +21,7 @@ return new class extends Migration
             $table
                 ->foreign('session_id')
                 ->references('id')
-                ->on('sessions')
+                ->on('schedule_sessions')
                 ->onDelete('cascade');
 
             $table->timestamps();

@@ -101,31 +101,6 @@ class StudentController extends Controller
                 $student->checkouts()->save($checkout);
                 $group = Group::findOrFail($group->id);
                 $group->checkouts()->save($checkout);
-                $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                    ->post(env('AUTH_API') . '/api/notifications', [
-                        'client_id' => env('CLIENT_ID'),
-                        'client_secret' => env('CLIENT_SECRET'),
-                        'type' => "info",
-                        'title' => "new group members",
-                        'content' => "new student has been added",
-                        'displayed' => false,
-                        'id' => $group->teacher->user->id,
-                        'department' => $request->annex,
-                    ]);
-
-                if ($response->failed()) {
-                    $statusCode = $response->status();
-                    $errorBody = $response->json();
-                    abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-                }
-
-                if ($response->serverError()) {
-                    abort(500, 'Server error occurred');
-                }
-
-                if ($response->clientError()) {
-                    abort($response->status(), 'Client error occurred');
-                }
             }
 
             return response()->json(200);
@@ -166,30 +141,6 @@ class StudentController extends Controller
 
             ]]);
 
-            $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                ->post(env('AUTH_API') . '/api/notifications', [
-                    'client_id' => env('CLIENT_ID'),
-                    'client_secret' => env('CLIENT_SECRET'),
-                    'type' => "warning",
-                    'title' => "group members",
-                    'content' => "A student has been removed",
-                    'displayed' => false,
-                    'id' => $group->teacher->user->id,
-                    'department' => $request->annex,
-                ]);
-            if ($response->failed()) {
-                $statusCode = $response->status();
-                $errorBody = $response->json();
-                abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-            }
-
-            if ($response->serverError()) {
-                abort(500, 'Server error occurred');
-            }
-
-            if ($response->clientError()) {
-                abort($response->status(), 'Client error occurred');
-            }
             return response()->json(200);
         });
     }

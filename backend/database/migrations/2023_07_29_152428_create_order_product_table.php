@@ -14,9 +14,9 @@ return new class extends Migration
         Schema::create('order_product', function (Blueprint $table) {
             $table->integer('qte')->default(0);
             $table->integer('price')->default(0);
-            $table->uuid('order_id')->nullable();
+            $table->uuid('order_id');
             $table->foreign('order_id')->references('id')->on('orders');
-            $table->uuid('product_id')->nullable();
+            $table->uuid('product_id');
             $table->foreign('product_id')->references('id')->on('products');
             $table->primary(['order_id', 'product_id']);
             $table->timestamps();

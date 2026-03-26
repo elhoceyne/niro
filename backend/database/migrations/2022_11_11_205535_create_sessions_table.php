@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up()
     {
-        Schema::create('sessions', function (Blueprint $table) {
+        Schema::create('schedule_sessions', function (Blueprint $table) {
             $table
                 ->uuid('id')
                 ->primary()

@@ -81,6 +81,7 @@ class ParentController extends Controller
             $user->phone_number()->save(new PhoneNumber([
                 'value' => $request->phone_number,
             ]));
+            // TODO: replace http call with AuthController::create remove the conflict in this function
             $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
                 ->post(env('AUTH_API') . '/api/users/create', [
                     'client_id' => env('CLIENT_ID'),

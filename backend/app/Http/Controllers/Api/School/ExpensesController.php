@@ -79,35 +79,6 @@ class ExpensesController extends Controller
             ]));
 
 
-            $users = User::where('role', "admin")
-                ->get();
-            foreach ($users as $receiver) {
-                $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json',])
-                    ->post(env('AUTH_API') . '/api/notifications', [
-                        'client_id' => env('CLIENT_ID'),
-                        'client_secret' => env('CLIENT_SECRET'),
-                        'type' => "info",
-                        'title' => "New Chargers",
-                        'content' => "The user:" . $user->lastname . " " . $user->firstname . " has charged: " . $request->total . ".00 DA",
-                        'displayed' => false,
-                        'id' => $receiver->id,
-                        'department' => $request->annex,
-                    ]);
-                if ($response->failed()) {
-                    $statusCode = $response->status();
-                    $errorBody = $response->json();
-                    abort($statusCode, $errorBody['message'] ?? 'Unknown error');
-                }
-
-                if ($response->serverError()) {
-                    abort(500, 'Server error occurred');
-                }
-
-                if ($response->clientError()) {
-                    abort($response->status(), 'Client error occurred');
-                }
-            }
-
             return response()->json($expense, 201);
         });
     }

@@ -23,7 +23,7 @@ return new class extends Migration
             $table->uuid('group_id')->nullable();
             $table->foreign('group_id')->references('id')->on('groups');
             $table->uuid('session_id')->nullable();
-            $table->foreign('session_id')->references('id')->on('sessions');
+            $table->foreign('session_id')->references('id')->on('schedule_sessions');
             $table->timestamps();
         });
     }

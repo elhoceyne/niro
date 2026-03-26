@@ -67,6 +67,7 @@ class FinancialController extends Controller
 
         foreach ($users as $user) {
             // Fetch profile picture
+            // TODO: replace http call with get user data
             $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json'])
                 ->get(env('AUTH_API') . '/api/profile/' . $user->id, [
                     'client_id' => env('CLIENT_ID'),
@@ -167,6 +168,7 @@ class FinancialController extends Controller
 
         if ($user) {
             // Fetch profile picture
+            // TODO: replace http call with get user data
             $response = Http::withHeaders(['decode_content' => false, 'Accept' => 'application/json'])
                 ->get(env('AUTH_API') . '/api/profile/' . $user->id, [
                     'client_id' => env('CLIENT_ID'),
