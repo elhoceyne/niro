@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+
+body {
+  overflow-x: hidden;
+}
+* {
+  min-width: 0;
+  font-size: calc(0.5vw + 10px);
+}
+
+h1 {
+  font-size: calc(4vw + 48px);
+}
+h2 {
+  font-size: calc(3vw + 32px);
+}
+h3 {
+  font-size: calc(2vw + 20px);
+}
+h4 {
+  font-size: calc(1.4vw + 16px);
+}
+h5 {
+  font-size: calc(1vw + 14px);
+}
+h6 {
+  font-size: calc(0.8vw + 12px);
+}
+label {
+  font-weight: normal;
+}
+
+th,
+td {
+  padding: calc(0.2vw + 8px);
+}
+th > *,
+td > * {
+  padding: 0px calc(0.2vw + 4px);
+}
+
+i[title]:hover::after {
+  border-radius: 0.5rem;
+}
+.fc * {
+  padding: 0px;
+}
+[data-title]:hover:after {
+  margin: 10px;
+  opacity: 1;
+  font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+  transition: all ease 0.5s;
+  visibility: visible;
+  font-size: large;
+  font-weight: lighter;
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+[data-title]:after {
+  margin: 10px;
+  font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+  font-size: large;
+  font-weight: lighter;
+  white-space: nowrap;
+  content: attr(data-title);
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 5px;
+  color: #fff;
+  top: 100%;
+  right: 0;
+  padding: 5px 15px;
+  position: absolute;
+  z-index: 99999999;
+  visibility: hidden;
+  text-transform: capitalize;
+}
+
+[data-title] {
+  position: relative;
+}
+
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* For Firefox */
+input[type=number] {
+  -moz-appearance: textfield;
+}

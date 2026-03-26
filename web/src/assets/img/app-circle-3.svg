@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 228.42 228.42">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: url(#linear-gradient);
+      }
+    </style>
+    <linearGradient id="linear-gradient" x1="0" y1="114.21" x2="228.42" y2="114.21" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#95e5f3"/>
+      <stop offset="1" stop-color="#e3b8f9"/>
+    </linearGradient>
+  </defs>
+  <circle class="cls-1" cx="114.21" cy="114.21" r="114.21"/>
+</svg>
