@@ -171,7 +171,8 @@ class PresenceController extends Controller
                     ->whereIn('id', $request->ids)
                     ->where(function ($query) use ($request) {
                         $query->whereHas('students.user', function ($userQuery) use ($request) {
-                            $userQuery->where('name', 'like', '%' . $request->search . '%');
+                            $userQuery->where('firstname', 'like', '%' . $request->search . '%')
+                                ->orWhere('lastname', 'like', '%' . $request->search . '%');
                         });
                     })
                     ->get();

@@ -46,6 +46,7 @@ class AuthController extends Controller
             $token = $accessToken->token;
             $data = [
                 'id' => $user->id,
+                'role' => $user->role,
                 'verified' => $user->hasVerifiedEmail(),
                 'token' => $accessToken->accessToken,
                 'access_token_id' => $token->id,
@@ -111,13 +112,14 @@ class AuthController extends Controller
             ]));
 
             $content = Storage::get('default-profile-picture.jpeg');
-
-            $bytes = random_bytes(ceil(64 / 2));
-            $hex = bin2hex($bytes);
-            $file_name = substr($hex, 0, 64);
-            $file_url = '/avatars/' .  $file_name . '.jpeg';
-            Storage::put($file_url, $content);
-            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            if ($content !== null) {
+                $bytes = random_bytes(ceil(64 / 2));
+                $hex = bin2hex($bytes);
+                $file_name = substr($hex, 0, 64);
+                $file_url = '/avatars/' .  $file_name . '.jpeg';
+                Storage::put($file_url, $content);
+                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            }
 
             try {
                 $data = [
@@ -162,13 +164,14 @@ class AuthController extends Controller
                 'value' => $request->phone_number,
             ]));
             $content = Storage::get('default-profile-picture.jpeg');
-
-            $bytes = random_bytes(ceil(64 / 2));
-            $hex = bin2hex($bytes);
-            $file_name = substr($hex, 0, 64);
-            $file_url = '/avatars/' .  $file_name . '.jpeg';
-            Storage::put($file_url, $content);
-            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            if ($content !== null) {
+                $bytes = random_bytes(ceil(64 / 2));
+                $hex = bin2hex($bytes);
+                $file_name = substr($hex, 0, 64);
+                $file_url = '/avatars/' .  $file_name . '.jpeg';
+                Storage::put($file_url, $content);
+                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            }
 
             try {
                 $data = [
@@ -613,12 +616,14 @@ class AuthController extends Controller
             }
 
             $content = Storage::get('default-profile-picture.jpeg');
-            $bytes = random_bytes(ceil(64 / 2));
-            $hex = bin2hex($bytes);
-            $file_name = substr($hex, 0, 64);
-            $file_url = '/avatars/' . $file_name . '.jpeg';
-            Storage::put($file_url, $content);
-            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            if ($content !== null) {
+                $bytes = random_bytes(ceil(64 / 2));
+                $hex = bin2hex($bytes);
+                $file_name = substr($hex, 0, 64);
+                $file_url = '/avatars/' . $file_name . '.jpeg';
+                Storage::put($file_url, $content);
+                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            }
 
             try {
                 $data = [

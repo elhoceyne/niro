@@ -18,7 +18,8 @@ export default function TeacherForm({ action, data, getTeachers, hide }) {
 
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
-	const [name, setName] = useState("");
+	const [birthdate, setBirthdate] = useState("");
+	const [birthplace, setBirthplace] = useState("");
 	const [gender, setGender] = useState("male");
 	const [phone_number, setPhoneNumber] = useState("");
 	const [module, setModule] = useState("");
@@ -85,7 +86,10 @@ export default function TeacherForm({ action, data, getTeachers, hide }) {
 			data: {
 				role: "teacher",
 				email,
-				name: action === "edit" ? name : lastName + " " + firstName,
+				firstname: firstName,
+				lastname: lastName,
+				birthdate,
+				birthplace,
 				phone_number,
 				gender,
 				modules: module_list,
@@ -120,7 +124,10 @@ export default function TeacherForm({ action, data, getTeachers, hide }) {
 
 	useEffect(() => {
 		if (action === "edit") {
-			setName(data.user.firstname);
+			setFirstName(data.user.firstname ?? "");
+			setLastName(data.user.lastname ?? "");
+			setBirthdate(data.user.birthdate ?? "");
+			setBirthplace(data.user.birthplace ?? "");
 			setGender(data.user.gender);
 			setPhoneNumber(data.user.phone_number);
 			setEmail(data.user.email);
@@ -133,53 +140,61 @@ export default function TeacherForm({ action, data, getTeachers, hide }) {
 		<div className="p-4 ">
 			<form>
 				<div className="flex flex-wrap gap-4">
-					{action === "edit" ? (
-						<div className="w-full  ">
-							<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
-								Name
-							</label>
-							<input
-								type="text"
-								className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-								placeholder="First Name"
-								onChange={(event) => {
-									setName(event.target.value);
-								}}
-								value={name}
-							/>
-						</div>
-					) : (
-						<>
-							<div className="flex-1  ">
-								<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
-									Last Name
-								</label>
-								<input
-									type="text"
-									className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-									placeholder="Last Name"
-									onChange={(event) => {
-										setLastName(event.target.value);
-									}}
-									value={lastName}
-								/>
-							</div>
-							<div className=" flex-1 ">
-								<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
-									First Name
-								</label>
-								<input
-									type="text"
-									className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-									placeholder="First Name"
-									onChange={(event) => {
-										setFirstName(event.target.value);
-									}}
-									value={firstName}
-								/>
-							</div>
-						</>
-					)}
+					<div className="flex-1  ">
+						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+							Last Name
+						</label>
+						<input
+							type="text"
+							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							placeholder="Last Name"
+							onChange={(event) => {
+								setLastName(event.target.value);
+							}}
+							value={lastName}
+						/>
+					</div>
+					<div className=" flex-1 ">
+						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+							First Name
+						</label>
+						<input
+							type="text"
+							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							placeholder="First Name"
+							onChange={(event) => {
+								setFirstName(event.target.value);
+							}}
+							value={firstName}
+						/>
+					</div>
+					<div className="flex-1  ">
+						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+							Birthdate
+						</label>
+						<input
+							type="date"
+							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							onChange={(event) => {
+								setBirthdate(event.target.value);
+							}}
+							value={birthdate}
+						/>
+					</div>
+					<div className="flex-1  ">
+						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+							Birthplace
+						</label>
+						<input
+							type="text"
+							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							placeholder="Birthplace"
+							onChange={(event) => {
+								setBirthplace(event.target.value);
+							}}
+							value={birthplace}
+						/>
+					</div>
 
 					<div className=" w-full">
 						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">

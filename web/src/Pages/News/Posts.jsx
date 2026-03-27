@@ -112,7 +112,7 @@ export default function Posts() {
 				</Link>
 			</div>
 			{posts.map((post, id) => {
-				const imgUrl = `${auth_api_url}/files?url=${post.user.profile_picture.url}`;
+				const imgUrl = post.user?.profile_picture?.url ? `${auth_api_url}/files?url=${post.user.profile_picture.url}` : null;
 
 				return (
 					<div className={" flex flex-col gap-4 w-full shadow-lg rounded-lg bg-white p-4 my-4"}>
@@ -169,7 +169,7 @@ export default function Posts() {
 						</div>
 						<hr className=" w-full" />
 						<div className="mt-5 flex flex-row gap-4 items-end">
-							<img className=" w-20 h-20 rounded-full " src={imgUrl}></img>
+							{imgUrl && <img className=" w-20 h-20 rounded-full " src={imgUrl}></img>}
 							<div>
 								<div className="font-bold">{post.user.firstname}</div>
 								<div>{moment(post.updated_at).format("Do-MM-YYYY LT")}</div>

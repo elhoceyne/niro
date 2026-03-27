@@ -12,7 +12,6 @@ use App\Models\Transaction;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 
 class CheckoutController extends Controller
@@ -50,10 +49,12 @@ class CheckoutController extends Controller
             })
             ->where(function ($q) use ($search) {
                 $q->orWhereHas('group.teacher.user', function ($q) use ($search) {
-                    $q->where('name', 'like', "%$search%");
+                    $q->where('firstname', 'like', "%$search%")
+                      ->orWhere('lastname', 'like', "%$search%");
                 })
                     ->orWhereHas('student.user', function ($q) use ($search) {
-                        $q->where('name', 'like', "%$search%");
+                        $q->where('firstname', 'like', "%$search%")
+                          ->orWhere('lastname', 'like', "%$search%");
                     })
                     ->orWhereHas('group', function ($q) use ($search) {
                         $q->where('module', 'like', "%$search%");

@@ -58,12 +58,14 @@ class TicketController extends Controller
             $user->update(['password' => Hash::make($password)]);
 
             $content = Storage::get('default-profile-picture.jpeg');
-            $bytes = random_bytes(ceil(64 / 2));
-            $hex = bin2hex($bytes);
-            $file_name = substr($hex, 0, 64);
-            $file_url = '/avatars/' . $file_name . '.jpeg';
-            Storage::put($file_url, $content);
-            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            if ($content !== null) {
+                $bytes = random_bytes(ceil(64 / 2));
+                $hex = bin2hex($bytes);
+                $file_name = substr($hex, 0, 64);
+                $file_url = '/avatars/' . $file_name . '.jpeg';
+                Storage::put($file_url, $content);
+                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            }
 
             try {
                 $mailData = [

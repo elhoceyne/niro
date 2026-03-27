@@ -101,7 +101,7 @@ export default function Login() {
 				window.localStorage.setItem("profile_picture_url", imgUrl);
 				window.localStorage.setItem("token", response?.data?.token);
 				window.localStorage.setItem("user_id", response?.data?.id);
-				window.localStorage.setItem("role", response?.data?.user.role);
+				window.localStorage.setItem("role", response?.data?.role);
 				window.localStorage.setItem("access_token_id", response?.data?.access_token_id);
 				setUser(response.data);
 

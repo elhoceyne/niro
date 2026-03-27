@@ -125,6 +125,7 @@ class UserController extends Controller
                 $rules['level_id'] = ['required', 'exists:levels,id'];
             }
             $request->validate($rules);
+            $password = Str::upper(Str::random(6));
             $user = User::create([
                 'email' => $request->email,
                 'firstname' => $request->firstname,
@@ -133,18 +134,18 @@ class UserController extends Controller
                 'birthdate' => $request->birthdate,
                 'role' => $request->role,
                 'gender' => $request->gender,
+                'password' => Hash::make($password),
             ]);
 
-            $password = Str::upper(Str::random(6));
-            $user->update(['password' => Hash::make($password)]);
-
             $content = Storage::get('default-profile-picture.jpeg');
-            $bytes = random_bytes(ceil(64 / 2));
-            $hex = bin2hex($bytes);
-            $file_name = substr($hex, 0, 64);
-            $file_url = '/avatars/' . $file_name . '.jpeg';
-            Storage::put($file_url, $content);
-            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            if ($content !== null) {
+                $bytes = random_bytes(ceil(64 / 2));
+                $hex = bin2hex($bytes);
+                $file_name = substr($hex, 0, 64);
+                $file_url = '/avatars/' . $file_name . '.jpeg';
+                Storage::put($file_url, $content);
+                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            }
 
             try {
                 $mailData = [
@@ -166,21 +167,6 @@ class UserController extends Controller
             $user->phone_number()->save(new PhoneNumber([
                 'value' => $request->phone_number,
             ]));
-            if ($user->role == 'teacher') {
-                $user->teacher()->save(new Teacher([
-                    'modules' => implode("|", $request->modules),
-                    'levels' => implode("|", $request->levels),
-                    'percentage' => $request->percentage,
-                ]));
-            } elseif ($user->role == 'student') {
-                $level = Level::find($request->level_id);
-                $student = new Student();
-                $user->student()->save($student);
-                $level->students()->save($student);
-                return Student::with(['user', 'level'])->find($student->id);
-            } elseif ($user->role == 'supervisor') {
-                $user->supervisor()->save(new Supervisor());
-            }
             if ($user->role == 'teacher') {
                 $user->teacher()->save(new Teacher([
                     'modules' => implode("|", $request->modules),
@@ -224,6 +210,7 @@ class UserController extends Controller
 
         return DB::transaction(function () use ($request) {
 
+            $password = Str::upper(Str::random(6));
             $user = User::create([
                 'email' => $request->email,
                 'firstname' => $request->firstname,
@@ -232,6 +219,7 @@ class UserController extends Controller
                 'birthdate' => $request->birthdate,
                 'role' => $request->role,
                 'gender' => $request->gender,
+                'password' => Hash::make($password),
             ]);
             $user->phone_number()->save(new PhoneNumber([
                 'value' => $request->phone_number,
@@ -252,16 +240,15 @@ class UserController extends Controller
                 $user->supervisor()->save(new Supervisor());
             }
 
-            $password = Str::upper(Str::random(6));
-            $user->update(['password' => Hash::make($password)]);
-
             $content = Storage::get('default-profile-picture.jpeg');
-            $bytes = random_bytes(ceil(64 / 2));
-            $hex = bin2hex($bytes);
-            $file_name = substr($hex, 0, 64);
-            $file_url = '/avatars/' . $file_name . '.jpeg';
-            Storage::put($file_url, $content);
-            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            if ($content !== null) {
+                $bytes = random_bytes(ceil(64 / 2));
+                $hex = bin2hex($bytes);
+                $file_name = substr($hex, 0, 64);
+                $file_url = '/avatars/' . $file_name . '.jpeg';
+                Storage::put($file_url, $content);
+                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            }
 
             try {
                 $mailData = [

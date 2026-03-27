@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import axios from "@/config/axios.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { XAxis, YAxis, CartesianGrid, Tooltip, Bar, BarChart, ResponsiveContainer, ReferenceLine, Brush, Cell, Line, LineChart } from "recharts";
+import { useAtom } from "jotai";
 import { urlAtom } from "@/atoms.js";
 
 export default function Transactions() {

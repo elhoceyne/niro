@@ -47,7 +47,7 @@ export default function PostForm({ action, data, getPosts, className, hide }) {
 
 		axios({
 			// Endpoint to send files
-			url: auth_api_url + "/posts",
+			url: action === "edit" ? auth_api_url + "/posts/" + data.id : auth_api_url + "/posts",
 			method: method,
 			data: {
 				title,

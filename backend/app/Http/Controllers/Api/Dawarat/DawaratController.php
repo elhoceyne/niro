@@ -372,7 +372,8 @@ class DawaratController extends Controller
             ->select('teachers.*', "users.$sortBy as sorted_column")
             ->when($search, function ($query) use ($search) {
                 return $query->where(function ($subQuery) use ($search) {
-                    $subQuery->where('name', 'like', "%$search%")
+                    $subQuery->where('firstname', 'like', "%$search%")
+                        ->orWhere('lastname', 'like', "%$search%")
                         ->orWhere('email', 'like', "%$search%");
                 });
             });

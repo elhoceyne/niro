@@ -9,8 +9,6 @@ use App\Models\Level;
 use App\Models\Student;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-
 use Illuminate\Support\Facades\DB;
 
 class StudentController extends Controller
@@ -44,7 +42,8 @@ class StudentController extends Controller
             ->where(function ($query) use ($gender, $search) {
                 $query->where('users.gender', 'like', "%$gender%")
                     ->where(function ($subQuery) use ($search) {
-                        $subQuery->whereRaw('LOWER(users.name) LIKE ?', ["%$search%"])
+                        $subQuery->whereRaw('LOWER(users.firstname) LIKE ?', ["%$search%"])
+                            ->orWhereRaw('LOWER(users.lastname) LIKE ?', ["%$search%"])
                             ->orWhereRaw('LOWER(users.email) LIKE ?', ["%$search%"]);
                     });
             })

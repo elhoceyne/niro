@@ -54,18 +54,8 @@ Route::prefix('contacts')
 // Route::middleware(['client'])->group(function () {
 // });
 
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/auth/{provider}/login', [AuthController::class, 'provider_login',]);
 Route::post('/password/forgot', [AuthController::class, 'forgotpassword']);
 Route::post('/password/reset', [AuthController::class, 'restpassword']);
-
-Route::post('/users/create', [AuthController::class, 'create']);
-
-Route::get('/profile/{id}', [AuthController::class, 'show']);
-
-Route::get('/users', [AuthController::class, 'users']);
-Route::get('/files', [AuthController::class, 'getFile']);
 
 Route::prefix('posts')
     ->controller(PostController::class)
@@ -92,8 +82,6 @@ Route::middleware(['auth:api'])->group(function () {
     Route::get('/verify-token', [AuthController::class, 'verify_token']);
     Route::post('/password/change', [AuthController::class, 'change_password']);
     Route::post('/picture/change/{id?}', [AuthController::class, 'change_profile_picture']);
-    Route::put('/users/{id?}', [AuthController::class, 'update']);
-
     Route::prefix('posts')
         ->controller(PostController::class)
         ->group(function () {
@@ -128,7 +116,6 @@ Route::middleware(['auth:api'])->group(function () {
 
 Route::post('/register', [AuthController::class, 'store']);
 Route::post('/login', [AuthController::class, 'login']);
-Route::post('/auth/{provider}/login', [AuthController::class, 'provider_login',]);
 Route::get('/levels', [LevelController::class, 'index']);
 Route::get('/teachers/all-details', [TeacherController::class, 'all_details']);
 Route::get('/groups/all-details', [GroupController::class, 'all']);

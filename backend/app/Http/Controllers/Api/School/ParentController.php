@@ -37,7 +37,8 @@ class ParentController extends Controller
             ->select('supervisors.*', "users.$sortBy as sorted_column")
             ->when($search, function ($query) use ($search) {
                 return $query->where(function ($subQuery) use ($search) {
-                    $subQuery->where('name', 'like', "%$search%")
+                    $subQuery->where('firstname', 'like', "%$search%")
+                        ->orWhere('lastname', 'like', "%$search%")
                         ->orWhere('email', 'like', "%$search%");
                 });
             });
@@ -90,12 +91,14 @@ class ParentController extends Controller
             $user->update(['password' => Hash::make($password)]);
 
             $content = Storage::get('default-profile-picture.jpeg');
-            $bytes = random_bytes(ceil(64 / 2));
-            $hex = bin2hex($bytes);
-            $file_name = substr($hex, 0, 64);
-            $file_url = '/avatars/' . $file_name . '.jpeg';
-            Storage::put($file_url, $content);
-            $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            if ($content !== null) {
+                $bytes = random_bytes(ceil(64 / 2));
+                $hex = bin2hex($bytes);
+                $file_name = substr($hex, 0, 64);
+                $file_url = '/avatars/' . $file_name . '.jpeg';
+                Storage::put($file_url, $content);
+                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+            }
 
             try {
                 $mailData = [

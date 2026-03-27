@@ -31,7 +31,8 @@ class TeacherController extends Controller
             ->select('teachers.*', "users.$sortBy as sorted_column")
             ->when($search, function ($query) use ($search) {
                 return $query->where(function ($subQuery) use ($search) {
-                    $subQuery->where('name', 'like', "%$search%")
+                    $subQuery->where('firstname', 'like', "%$search%")
+                        ->orWhere('lastname', 'like', "%$search%")
                         ->orWhere('email', 'like', "%$search%");
                 });
             });
@@ -88,9 +89,9 @@ class TeacherController extends Controller
         $levelId = $request->level_id;
 
         $users = User::when($search, function ($query) use ($search) {
-            return $query->where('name', 'like', '%' . $search . '%')
-                ->orWhere('email', 'like', '%' . $search . '%')
-                ->orWhere('phone_number', '%' . $search . '%');
+            return $query->where('firstname', 'like', '%' . $search . '%')
+                ->orWhere('lastname', 'like', '%' . $search . '%')
+                ->orWhere('email', 'like', '%' . $search . '%');
         })
             ->with(['teacher.groups' => function ($query) use ($levelId) {
                 $query->when($levelId, function ($q) use ($levelId) {
