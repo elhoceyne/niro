@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
-import Swal from "sweetalert2";
-import { useNavigate } from "react-router-dom";
+import { urlAtom } from "@/atoms.js";
 import { toast } from "react-toastify";
 import ProgramEditing from "@/Management/Sessions/ProgramEditing.jsx";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
@@ -13,9 +11,7 @@ import Loading from "@/Components/Loaders/Loading.jsx";
 
 const GroupForm = ({ action, data, getGroups, hide }) => {
 	const token = window.localStorage.getItem("token");
-	const navigate = useNavigate();
 	const [url] = useAtom(urlAtom);
-	const [department] = useAtom(departmentAtom);
 
 	const method = action === "add" ? "post" : "put";
 	const [formData, setFormData] = useState({

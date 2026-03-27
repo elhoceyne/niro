@@ -19,7 +19,6 @@ return new class extends Migration
                 ->primary()
                 ->unique();
             $table->string('title');
-            $table->string('department')->default('');
             $table->string('type');
             $table->string('content');
             $table->boolean('displayed')->default(0);

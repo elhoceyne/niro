@@ -1,9 +1,8 @@
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
+import { urlAtom } from "@/atoms.js";
 import { useEffect, useRef, useState } from "react";
-import Swal from "sweetalert2";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, } from "react-router-dom";
 import Barcode from "react-barcode";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";
@@ -11,17 +10,12 @@ import { toast } from "react-toastify";
 import Loading from "@/Components/Loaders/Loading.jsx";
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
-import profession from "@/assets/img/Numidia professional instiute Logo/png/black.png";
-import academy from "@/assets/img/Numidia Academy Logo/png/black.png";
 
 export default function Fees({ student, hide }) {
-	const [department, setDepartment] = useAtom(departmentAtom);
 
 	const token = window.localStorage.getItem("token");
-	const navigate = useNavigate();
-	const user_id = localStorage.getItem("user_id");
 
-	const [url, setUrl] = useAtom(urlAtom);
+	const [url,] = useAtom(urlAtom);
 	const [loading, setLoading] = useState(false);
 	const [amount, setAmount] = useState(500);
 
@@ -45,14 +39,14 @@ export default function Fees({ student, hide }) {
 				Authorization: "Bearer " + token,
 			},
 		})
-			.then((response) => {})
-			.catch(() => {})
+			.then(() => { })
+			.catch(() => { })
 			.finally(() => {
 				setLoading(false);
 			});
 	};
 
-	useEffect(() => {}, []);
+	useEffect(() => { }, []);
 	return (
 		<div className="flex-auto h-fit ">
 			<div className="block w-full overflow-x-auto">
@@ -127,16 +121,8 @@ export default function Fees({ student, hide }) {
 								<p className=" font-bold ">Inscription Fee Receipt</p>
 								<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
 							</div>
+							<img className="w-32 h-32" src={school}></img>
 
-							{department === "school" ? (
-								<img className="w-32 h-32" src={school}></img>
-							) : department === "profession" ? (
-								<img className="w-32 h-32" src={profession}></img>
-							) : department === "academy" ? (
-								<img className="w-32 h-32" src={academy}></img>
-							) : (
-								""
-							)}
 						</div>
 
 						<div className="flex flex-row items-center gap-4">

@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
-import { useNavigate } from "react-router-dom";
+import { urlAtom } from "@/atoms.js";
 import { toast } from "react-toastify";
 import ProgramEditing from "../Sessions/ProgramEditing";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
@@ -13,9 +12,7 @@ import imageCompression from "browser-image-compression";
 
 const DawaratForm = ({ action, data, getDawarats, hide }) => {
 	const token = window.localStorage.getItem("token");
-	const navigate = useNavigate();
 	const [url] = useAtom(urlAtom);
-	const [department] = useAtom(departmentAtom);
 	const [uploaded_images, setUploadedImages] = useState([]);
 	const [formData, setFormData] = useState({
 		annex: "",
@@ -64,11 +61,11 @@ const DawaratForm = ({ action, data, getDawarats, hide }) => {
 					return [...prev, compressedFile];
 				});
 			})
-			.catch((error) => {});
+			.catch(() => {});
 	};
 	const handleFileUpload = async (event) => {
 		event.preventDefault();
-		setLoading((prev) => {
+		setLoading(() => {
 			return {
 				submit: true,
 				images: true,
@@ -79,7 +76,7 @@ const DawaratForm = ({ action, data, getDawarats, hide }) => {
 		for (let i = 0; i < files.length; i++) {
 			await compressImage(files[i]).then(() => {});
 		}
-		setLoading((prev) => {
+		setLoading(() => {
 			return {
 				submit: false,
 				images: false,
@@ -153,7 +150,7 @@ const DawaratForm = ({ action, data, getDawarats, hide }) => {
 	const addDawarat = async (event) => {
 		event.preventDefault();
 		setLoading(true);
-		const response = await axios({
+		await axios({
 			url: action === "add" ? `${url}/dawarat` : `${url}/dawarat/${dawarat.id}`,
 			method: "post",
 			data: {
@@ -191,7 +188,7 @@ const DawaratForm = ({ action, data, getDawarats, hide }) => {
 			})
 			.catch(() => {})
 			.finally(() => {
-				setLoading((prev) => {
+				setLoading(() => {
 					return {
 						submit: false,
 						images: false,

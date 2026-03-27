@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from "react";
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {  urlAtom } from "@/atoms.js";
+import {  useNavigate,  } from "react-router-dom";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import Loading from "@/Components/Loaders/Loading.jsx";
 
 export default function ExamForm() {
-	const [url, setUrl] = useAtom(urlAtom);
-	const [department, setDepartment] = useAtom(departmentAtom);
+	const [url, ] = useAtom(urlAtom);
 	const token = window.localStorage.getItem("token");
 	const [nb_question, setNbQuestion] = useState(0);
 	const [title, setTitle] = useState("");
@@ -29,7 +28,6 @@ export default function ExamForm() {
 			data: {
 				nb_question,
 				date,
-				department,
 				title,
 				duration,
 				questions,
@@ -40,7 +38,7 @@ export default function ExamForm() {
 			},
 		})
 			// Handle the response from backend here
-			.then((response) => {
+			.then(() => {
 				toast.success("Exam created successfully", {
 					position: "top-center",
 					autoClose: 3000,
@@ -118,7 +116,7 @@ export default function ExamForm() {
 								const parsedValue = parseInt(event.target.value, 10);
 								if (!isNaN(parsedValue)) {
 									setNbQuestion(parsedValue);
-									const newQuestions = Array.from({ length: parsedValue }, (_, index) => ({
+									const newQuestions = Array.from({ length: parsedValue }, () => ({
 										audio: null,
 										audio_url: "",
 										content: "",
@@ -171,7 +169,7 @@ export default function ExamForm() {
 									></textarea>
 									<div className="flex w-full gap-4 items-center my-2">
 										<label>
-											<div className="h-[54px] rounded-full border-dashed border text-slate-500 flex justify-center gap-4 w-fit p-4 items-center hover:cursor-pointer hover:border-blue-500 transition-all duration-200 ease-in-out hover:text-blue-500 hover:border-solid">
+											<div className="h-13.5 rounded-full border-dashed border text-slate-500 flex justify-center gap-4 w-fit p-4 items-center hover:cursor-pointer hover:border-blue-500 transition-all duration-200 ease-in-out hover:text-blue-500 hover:border-solid">
 												<i className="fa-solid fa-add "></i>Upload Audio
 											</div>
 											<input

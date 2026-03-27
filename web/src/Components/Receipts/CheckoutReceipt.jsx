@@ -1,16 +1,9 @@
-import { useEffect } from "react";
 import Barcode from "react-barcode";
 import moment from "moment";
-import { departmentAtom } from "@/atoms.js";
-import { useAtom } from "jotai";
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
-import profession from "@/assets/img/Numidia professional instiute Logo/png/black.png";
-import academy from "@/assets/img/Numidia Academy Logo/png/black.png";
 
 export default function CheckoutReceipt({ receipt }) {
-	const [department, setDepartment] = useAtom(departmentAtom);
-	useEffect(() => {}, []);
 	return (
 		<>
 			<div className="border border-black flex flex-col bg-white w-full p-2 ">
@@ -20,16 +13,7 @@ export default function CheckoutReceipt({ receipt }) {
 						<p className=" font-bold ">Checkouts Receipt</p>
 						<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
 					</div>
-
-					{department === "school" ? (
-						<img className="w-24 h-24" src={school}></img>
-					) : department === "profession" ? (
-						<img className="w-24 h-24" src={profession}></img>
-					) : department === "academy" ? (
-						<img className="w-24 h-24" src={academy}></img>
-					) : (
-						""
-					)}
+					<img className="w-24 h-24" src={school}></img>
 				</div>
 
 				<div className="flex flex-row items-center gap-4">

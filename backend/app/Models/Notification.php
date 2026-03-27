@@ -18,7 +18,6 @@ class Notification extends Model
         'content',
         'displayed',
         'user_id',
-        'department',
     ];
 
     protected $keyType = 'string';

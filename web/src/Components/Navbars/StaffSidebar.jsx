@@ -7,12 +7,12 @@ import logo from "@/assets/img/Numidia Education Group Logo/png/primary.png";
 export default function AdminSidebar({ sidebar, setSidebar }) {
 	let location = useLocation();
 	const [isExpanded, setISExpanded] = useState([false, false, false, false, false]);
-	const [user, setUser] = useAtom(userAtom);
+	const [user, ] = useAtom(userAtom);
 	const [permissions, setPermissions] = useState([]);
 	useEffect(() => {}, [isExpanded]);
 
 	useEffect(() => {
-		setPermissions((prev) => {
+		setPermissions(() => {
 			return user?.permissions?.map((_) => {
 				return _.name;
 			});

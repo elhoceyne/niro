@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
+import {  urlAtom } from "@/atoms.js";
 import Swal from "sweetalert2";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import FooterSmallDark from "@/Components/Footers/FooterSmallDark.jsx";
@@ -15,8 +15,7 @@ import authLogo from "@/assets/img/auth-logo.png";
 
 export default function Register() {
 	const { annex } = useParams();
-	const [department, setDepartment] = useAtom(departmentAtom);
-	const [url, setUrl] = useAtom(urlAtom);
+	const [url,] = useAtom(urlAtom);
 	const [email, setEmail] = useState("");
 	const [form, setForm] = useState(false);
 	const [firstname, setFirstname] = useState("");
@@ -70,7 +69,7 @@ export default function Register() {
 
 			data: data,
 		})
-			.then(async (response) => {
+			.then(async () => {
 				Swal.fire({
 					title: "You successfuly registred",
 					text: "please check your email for confirmation",
@@ -85,7 +84,10 @@ export default function Register() {
 				setLoading(false);
 			});
 	};
-	const getLevels = () => {
+	
+
+	useEffect(() => {
+		const getLevels = () => {
 		axios({
 			// Endpoint to send files
 			url: url + "/levels",
@@ -108,90 +110,15 @@ export default function Register() {
 			})
 			.catch(() => {});
 	};
-
-	useEffect(() => {
-		if (annex == "school") {
-			setDepartment("school");
-		} else if (annex == "profession") {
-			setDepartment("profession");
-		} else if (annex == "academy") {
-			setDepartment("academy");
-		} else {
-			setForm(true);
-		}
-	}, []);
-	useEffect(() => {
 		getLevels();
 	}, [url, page, levelSearch]);
 
 	return (
 		<>
-			{form ? (
-				<PortalWrapper>
-					<div onClick={() => setForm(false)} className="fixed bg-black/25 top-0 left-0 z-50 w-full h-screen flex justify-center items-center p-24">
-						<div
-							onClick={(event) => event.stopPropagation()}
-							data-aos="zoom-in-down"
-							className=" bg-slate-50/60 backdrop-blur-lg w-fit rounded-lg h-fit max-h-full  flex flex-col align-middle overflow-auto scrollbar-hide p-8 xl:p-24"
-						>
-							<div className="justify-center flex flex-wrap">
-								<div className="w-full ">
-									<h4 className="text-[rgb(1,42,74)] font-semibold w-full text-center my-4 font-poppins capitalize">Please select a department:</h4>
-									<div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-										<div className="w-full ">
-											<h5 className=" font-semibold  text-center my-4">Numidia School</h5>
-											<button
-												onClick={(event) => {
-													event.stopPropagation();
-													setDepartment("school");
-													setForm(false);
-												}}
-												className="hover:-mt-4  flex flex-col break-words bg-white w-full  shadow-lg rounded-lg ease-linear transition-all duration-150"
-											>
-												<img alt="..." className="align-middle rounded-lg" src={school} />
-											</button>
-										</div>
-
-										<div className="w-full">
-											<h5 className=" font-semibold  text-center my-4">Numidia Academy</h5>
-											<button
-												onClick={(event) => {
-													event.stopPropagation();
-													setDepartment("academy");
-													setForm(false);
-												}}
-												className="hover:-mt-4  flex flex-col break-words bg-white w-full  shadow-lg rounded-lg ease-linear transition-all duration-150"
-											>
-												<img alt="..." className="align-middle rounded-lg" src={academy} />
-											</button>
-										</div>
-
-										<div className="w-full">
-											<h5 className=" font-semibold  text-center my-4">Numidia Profession</h5>
-											<button
-												onClick={(event) => {
-													event.stopPropagation();
-													setDepartment("profession");
-													setForm(false);
-												}}
-												className="hover:-mt-4  flex flex-col break-words bg-white w-full  shadow-lg rounded-lg ease-linear transition-all duration-150"
-											>
-												<img alt="..." className="align-middle rounded-lg" src={profession} />
-											</button>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</PortalWrapper>
-			) : (
-				""
-			)}
 			<div className="flex flex-col bg-linear-to-r min-h-screen from-[rgb(1,42,74)] to-sky-600 w-full h-fit justify-between">
 				<div className="flex content-center  justify-center z-50 w-full p-8 m-auto">
 					<div className="w-full lg:w-1/2 xl:1/3 my-24">
-						<div className="relative flex flex-col break-words w-full  shadow-lg rounded-3xl bg-slate-200 p-6 ">
+						<div className="relative flex flex-col wrap-break-word w-full  shadow-lg rounded-3xl bg-slate-200 p-6 ">
 							<Link to="/" className="absolute w-24 h-24 left-1/2 -translate-x-1/2 -translate-y-2/3 rounded-full bg-white z-50 shadow-lg ">
 								<img className="object-contain w-full h-full" src={authLogo} />
 							</Link>
@@ -383,12 +310,6 @@ export default function Register() {
 											Privacy Policy
 										</Link>
 										.
-									</div>
-									<div>
-										Current department is Numidia {department} click on to{" "}
-										<Link className="text-blue-600 underline" onClick={() => setForm(true)}>
-											change department.
-										</Link>
 									</div>
 								</form>
 							</div>

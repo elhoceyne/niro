@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
+import { urlAtom } from "@/atoms.js";
 import CardLink from "./CardLink.jsx";
 import CardLevels from "@/Management/Levels/CardLevels.jsx";
 import CardUsers from "@/Management/Users/Users/CardUsers.jsx";
@@ -14,21 +14,17 @@ import Sessions from "@/Management/Sessions/Sessions.jsx";
 import Financials from "@/Management/Financials/Financials.jsx";
 import Attendance from "@/Management/Sessions/Attendance.jsx";
 import Exams from "@/Management/Exams/Exams.jsx";
-
-import { useNavigate } from "react-router-dom";
-import Dawarats from "@/Pages/Dawarat/Dawarat/Dawarats.jsx";
 import { Dashboard } from "@/Pages/Dawarat/Dashboard.jsx";
 import Library from "@/Pages/Library/Library.jsx";
 
 export default function Cards() {
 	const [modalId, setModalId] = useState(null);
-	const [department, setDepartment] = useAtom(departmentAtom);
 	const [title, setTitle] = useState("financials");
 
 	const [financials, setFinancials] = useState("0.00 DA");
-	const [departments, setDepartments] = useState("Numidia Departments");
+	const [departments,] = useState("Numidia Departments");
 	const [levels, setLevels] = useState(0);
-	const [exam, setExams] = useState("Student Evaluation");
+	const [exam,] = useState("Student Evaluation");
 
 	const [users, setUsers] = useState(0);
 	const [students, setStudents] = useState(0);
@@ -36,17 +32,13 @@ export default function Cards() {
 	const [teachers, setTeachers] = useState(0);
 
 	const [groups, setGroups] = useState(0);
-	const [sessions, setSessions] = useState("Groups Sessions Control");
-	const [news, setNews] = useState("Get The Latest News");
-	const [dawarat, setDawarat] = useState("Dawarats Management");
-	const [attendance, setAttendance] = useState("Presence Control");
+	const [sessions,] = useState("Groups Sessions Control");
+	const [dawarat,] = useState("Dawarats Management");
+	const [attendance,] = useState("Presence Control");
 
 	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
-
-	const navigate = useNavigate();
-
-	const getStats = () => {
+	const [url,] = useAtom(urlAtom);
+	const getStats = useCallback(() => {
 		let options = {
 			method: "get",
 			url: url + "/statistics/dashboard",
@@ -67,13 +59,16 @@ export default function Cards() {
 				setTeachers(data.teachers);
 				setGroups(data.groups);
 			})
-			.catch(() => {});
-	};
+			.catch(() => { });
+	}, [token, url]);
+
 
 	useEffect(() => {
+
+
 		getStats();
 		setModalId(null);
-	}, [department]);
+	}, [getStats, token, url]);
 
 	return (
 		<>

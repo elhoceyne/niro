@@ -1,29 +1,23 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { departmentAtom } from "@/atoms.js";
-import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import imageCompression from "browser-image-compression";
-import Swal from "sweetalert2";
 import Loading from "@/Components/Loaders/Loading.jsx";
 
 // components
 
-export default function PostForm({ action, data, getPosts, className, hide }) {
+export default function PostForm({ action, data, getPosts, hide }) {
 	const token = window.localStorage.getItem("token");
 	const auth_api_url = import.meta.env.VITE_API_URL;
 	const method = action === "add" ? "post" : "put";
 	const [title, setTitle] = useState("");
 	const [content, setContent] = useState("");
 	const [uploaded_images, setUploadedImages] = useState([]);
-	const [department, setDepartment] = useAtom(departmentAtom);
 	const [loading, setLoading] = useState({
 		submit: false,
 		images: false,
 	});
 
-	const navigate = useNavigate();
 	const compressImage = async (file) => {
 		const options = {
 			maxSizeMB: 1,
@@ -35,10 +29,10 @@ export default function PostForm({ action, data, getPosts, className, hide }) {
 					return [...prev, compressedFile];
 				});
 			})
-			.catch((error) => {});
+			.catch(() => {});
 	};
 	const add_post = async () => {
-		setLoading((prev) => {
+		setLoading(() => {
 			return {
 				submit: true,
 				images: false,
@@ -52,7 +46,6 @@ export default function PostForm({ action, data, getPosts, className, hide }) {
 			data: {
 				title,
 				content,
-				department,
 				uploaded_images,
 			},
 			headers: {
@@ -61,7 +54,7 @@ export default function PostForm({ action, data, getPosts, className, hide }) {
 			},
 		})
 			// Handle the response from backend here
-			.then((response) => {
+			.then(() => {
 				toast.success("Post " + action + "ed", {
 					position: "top-center",
 					autoClose: 3000,
@@ -77,7 +70,7 @@ export default function PostForm({ action, data, getPosts, className, hide }) {
 			})
 			.catch(() => {})
 			.finally(() => {
-				setLoading((prev) => {
+				setLoading(() => {
 					return {
 						submit: false,
 						images: false,
@@ -87,7 +80,7 @@ export default function PostForm({ action, data, getPosts, className, hide }) {
 	};
 
 	const handleFileUpload = async (event) => {
-		setLoading((prev) => {
+		setLoading(() => {
 			return {
 				submit: true,
 				images: true,
@@ -99,7 +92,7 @@ export default function PostForm({ action, data, getPosts, className, hide }) {
 		for (let i = 0; i < files.length; i++) {
 			await compressImage(files[i]).then(() => {});
 		}
-		setLoading((prev) => {
+		setLoading(() => {
 			return {
 				submit: false,
 				images: false,

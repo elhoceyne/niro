@@ -1,9 +1,4 @@
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
-import React, { useEffect, useRef, useState } from "react";
-import Swal from "sweetalert2";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useEffect, useRef } from "react";
 import Barcode from "react-barcode";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";
@@ -26,7 +21,7 @@ export default function TicketReceipt({ ticket, hide }) {
 
 								<span className="mb-4">{moment().format("MMMM Do YYYY, h:mm")}</span>
 								<div className="text-center mb-4">
-									{ticket.title.split("\\n").map((line, index) => (
+									{ticket.title.split("\\n").map((line,) => (
 										<>
 											{line}
 											<br />

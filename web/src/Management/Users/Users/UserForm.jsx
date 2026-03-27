@@ -1,9 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
-import Swal from "sweetalert2";
-import { Link, useNavigate } from "react-router-dom";
+import {  urlAtom } from "@/atoms.js";
 import { toast } from "react-toastify";
 import Loading from "@/Components/Loaders/Loading.jsx";
 import Select from "react-select";
@@ -14,14 +12,12 @@ const animatedComponents = makeAnimated();
 
 export default function UserForm({ action, data, getUsers, hide }) {
 	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
-	const [department, setDepartment] = useAtom(departmentAtom);
+	const [url,] = useAtom(urlAtom);
 	const method = action === "add" ? "post" : "put";
 	const [email, setEmail] = useState("");
 	const [permissions, setPermissions] = useState([]);
 	const [gender, setGender] = useState("male");
 	const [phone_number, setPhoneNumber] = useState("");
-	const navigate = useNavigate();
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
 	const [birthdate, setBirthdate] = useState("");
@@ -58,7 +54,7 @@ export default function UserForm({ action, data, getUsers, hide }) {
 				Authorization: "Bearer " + token,
 			},
 		})
-			.then((response) => {
+			.then(() => {
 				hide();
 				toast.success("User " + action + "ed", {
 					position: "top-center",

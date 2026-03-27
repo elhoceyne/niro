@@ -23,7 +23,6 @@ class NotificationController extends Controller
             'content' => $request['content'],
             'user_id' => $request['id'],
             'displayed' => false,
-            'department' => $request['department'],
         ]);
 
 

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
-import { Link, useBlocker, useLocation, useNavigate, useParams } from "react-router-dom";
+import {  urlAtom } from "@/atoms.js";
+import { Link, useBlocker, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import moment from "moment/moment";
 import momentDurationFormatSetup from "moment-duration-format";
@@ -11,7 +11,7 @@ import warningSound from "@/assets/audio/warning.wav";
 import Loading from "@/Components/Loaders/Loading.jsx";
 
 export default function TakeExam() {
-	const [url, setUrl] = useAtom(urlAtom);
+	const [url, ] = useAtom(urlAtom);
 	const [maxTabSwitch, setMaxTabSwitch] = useState(5);
 	const token = window.localStorage.getItem("token");
 	const [exam, setExam] = useState({});
@@ -81,7 +81,7 @@ export default function TakeExam() {
 			},
 		})
 			// Handle the response from backend here
-			.then((response) => {
+			.then(() => {
 				toast.success("Exam Finished", {
 					position: "top-center",
 					autoClose: 3000,

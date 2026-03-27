@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from "react";
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
+import {  urlAtom } from "@/atoms.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import StudentAnswers from "./StudentAnswers.jsx";
-import Swal from "sweetalert2";
+
 export default function Exam() {
-	const [url, setUrl] = useAtom(urlAtom);
-	const [department, setDepartment] = useAtom(departmentAtom);
+	const [url, ] = useAtom(urlAtom);
 	const token = window.localStorage.getItem("token");
 	const [exam, setExam] = useState({});
 	const [student, setStudent] = useState([]);
@@ -30,7 +29,7 @@ export default function Exam() {
 			// Handle the response from backend here
 			.then((response) => {
 				let data = response.data;
-				data.questions = data.questions?.map((question, index) => {
+				data.questions = data.questions?.map((question, ) => {
 					if (question.audio) {
 						// Decode base64 content to binary data
 						const binaryData = atob(question.audio.content);
@@ -138,7 +137,7 @@ export default function Exam() {
 					</div>
 				</div>
 			</div>
-			<div className="break-words w-full shadow-lg overflow-auto my-4  border-0">
+			<div className="wrap-break-word w-full shadow-lg overflow-auto my-4  border-0">
 				<table className=" w-full border-collapse ">
 					<thead className="sticky top-0 whitespace-nowrap">
 						<tr>

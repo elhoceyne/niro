@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "@/config/axios.js";
-import Swal from "sweetalert2";
 import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { urlAtom } from "@/atoms.js";
+import { Link, useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
 import Student from "./Student.jsx";
 import Teacher from "./Teacher.jsx";
@@ -14,20 +13,16 @@ import ReactToPrint from "@/Components/ReactToPrint";
 import Barcode from "react-barcode";
 import moment from "moment";
 import UserPrint from "./UserPrint.jsx";
-import PortalWrapper from "@/Layouts/PortalWrapper.jsx";
 import { XAxis, YAxis, CartesianGrid, Tooltip, Bar, BarChart, ResponsiveContainer, ReferenceLine, Brush, Cell, Line, LineChart } from "recharts";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 import Fees from "./Fees.jsx";
 import Loading from "@/Components/Loaders/Loading.jsx";
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
-import profession from "@/assets/img/Numidia professional instiute Logo/png/black.png";
-import academy from "@/assets/img/Numidia Academy Logo/png/black.png";
 
 export default function User({ userId }) {
 	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
-	const [department, setDepartment] = useAtom(departmentAtom);
+	const [url,] = useAtom(urlAtom);
 	const auth_api_url = import.meta.env.VITE_API_URL;
 	const [user, setUser] = useState({});
 	const [receipt, setReceipt] = useState({});
@@ -46,7 +41,6 @@ export default function User({ userId }) {
 	const { id } = useParams();
 	const user_id = id || userId;
 
-	const navigate = useNavigate();
 	const getUser = async () => {
 		let options = {
 			method: "get",
@@ -60,7 +54,7 @@ export default function User({ userId }) {
 			.then((response) => {
 				setUser(response.data);
 			})
-			.catch(() => {});
+			.catch(() => { });
 	};
 	const update = async (event) => {
 		event.preventDefault();
@@ -81,10 +75,10 @@ export default function User({ userId }) {
 			},
 		};
 		axios(options)
-			.then((response) => {
+			.then(() => {
 				getUser();
 			})
-			.catch(() => {})
+			.catch(() => { })
 			.finally(() => {
 				setLoading((prev) => {
 					return { ...prev, profile: false };
@@ -107,10 +101,10 @@ export default function User({ userId }) {
 			},
 		};
 		axios(options)
-			.then((response) => {
+			.then(() => {
 				getUser();
 			})
-			.catch(() => {})
+			.catch(() => { })
 			.finally(() => {
 				setLoading((prev) => {
 					return { ...prev, photo: false };
@@ -135,7 +129,7 @@ export default function User({ userId }) {
 				setDomain([minValue - 100, maxValue + 100]);
 				setTransactions(response.data);
 			})
-			.catch(() => {});
+			.catch(() => { });
 	};
 	var ComponentRef = useRef();
 	var UserRef = useRef();
@@ -194,16 +188,7 @@ export default function User({ userId }) {
 								<h5 className=" font-bold capitalize">{receipt.type} Receipt</h5>
 								<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
 							</div>
-
-							{department === "school" ? (
-								<img className="w-32 h-32" src={school}></img>
-							) : department === "profession" ? (
-								<img className="w-32 h-32" src={profession}></img>
-							) : department === "academy" ? (
-								<img className="w-32 h-32" src={academy}></img>
-							) : (
-								""
-							)}
+							<img className="w-32 h-32" src={school}></img>
 						</div>
 						<div className=" ">
 							<div className="flex flex-row items-center gap-4">

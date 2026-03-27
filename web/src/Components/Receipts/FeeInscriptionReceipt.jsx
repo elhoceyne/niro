@@ -1,7 +1,6 @@
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
-import profession from "@/assets/img/Numidia professional instiute Logo/png/black.png";
-import academy from "@/assets/img/Numidia Academy Logo/png/black.png";
+import moment from "moment/moment";
 
 export default function FeeInscriptionReceipt({ receipt }) {
 	return (
@@ -14,31 +13,23 @@ export default function FeeInscriptionReceipt({ receipt }) {
 						<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
 					</div>
 
-					{department === "school" ? (
 						<img className="w-32 h-32" src={school}></img>
-					) : department === "profession" ? (
-						<img className="w-32 h-32" src={profession}></img>
-					) : department === "academy" ? (
-						<img className="w-32 h-32" src={academy}></img>
-					) : (
-						""
-					)}
 				</div>
 
 				<div className="flex flex-row items-center gap-4">
 					<label>Student</label>
-					<span>{student.user.firstname}</span>
+					<span>{receipt.student.user.firstname}</span>
 				</div>
 				<div className="flex flex-row items-center gap-4">
 					<label>Level</label>
 					<span>
-						{student.level.year} {student.level.education} {student.level.specialty}
+						{receipt.student.level.year} {receipt.student.level.education} {receipt.student.level.specialty}
 					</span>
 				</div>
 				<hr className=" "></hr>
 				<div className="flex flex-row items-center justify-end gap-4 font-bold ">
 					<label>Total:</label>
-					<span>{amount}.00 DA</span>
+					<span>{receipt.amount}.00 DA</span>
 				</div>
 
 				<div className="flex flex-row justify-center items-center">

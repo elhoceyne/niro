@@ -479,46 +479,6 @@ class AuthController extends Controller
         }
     }
 
-
-    public function create_user_department(Request $request)
-    {
-        $request->validate([
-            'id' => ['required', 'uuid', 'unique:users,id'],
-            'email' => ['required', 'email', 'unique:users,email'],
-            'firstname' => ['required', 'string', 'max:255'],
-            'lastname' => ['required', 'string', 'max:255'],
-            'birthdate' => ['required', 'string', 'max:255'],
-            'birthplace' => ['required', 'string', 'max:255'],
-            'phone_number' => ['required', 'string', 'max:15'],
-            'role' => ['required', 'string'],
-            'gender' => ['required', 'in:male,female'],
-            'level_id' => ['required_if:role,student', 'exists:levels,id'],
-        ]);
-        return DB::transaction(function () use ($request) {
-            $user = User::create([
-                'id' => $request->id,
-                'email' => $request->email,
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
-                'role' => $request->role,
-                'gender' => $request->gender,
-            ]);
-            $user->phone_number()->save(new PhoneNumber([
-                'phone_number' => $request->phone_number,
-            ]));
-            if ($user->role == 'student') {
-                $level = Level::findOrFail($request->level_id);
-                $student = new Student();
-                $user->student()->save($student);
-                $level->students()->save($student);
-            } elseif ($user->role == 'supervisor') {
-                $user->supervisor()->save(new Supervisor());
-            }
-        });
-    }
-
     public function create_user(Request $request, $id)
     {
         $request->validate([

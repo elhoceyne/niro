@@ -1,25 +1,16 @@
 import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
 import { useEffect, useRef, useState } from "react";
-import Swal from "sweetalert2";
-import { Link, useNavigate } from "react-router-dom";
 import Barcode from "react-barcode";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";
 import { toast } from "react-toastify";
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
-import profession from "@/assets/img/Numidia professional instiute Logo/png/black.png";
-import academy from "@/assets/img/Numidia Academy Logo/png/black.png";
 
 export default function NumidiaReceipt({ user, option, hide }) {
 	const token = window.localStorage.getItem("token");
-	const navigate = useNavigate();
-	const user_id = localStorage.getItem("user_id");
 
 	const auth_api_url = import.meta.env.VITE_API_URL;
-	const [department, setDepartment] = useAtom(departmentAtom);
 
 	const [amount, setAmount] = useState(500);
 
@@ -40,8 +31,8 @@ export default function NumidiaReceipt({ user, option, hide }) {
 				Authorization: "Bearer " + token,
 			},
 		})
-			.then((response) => {})
-			.catch(() => {});
+			.then(() => { })
+			.catch(() => { });
 	};
 
 	const deposit = () => {
@@ -59,11 +50,11 @@ export default function NumidiaReceipt({ user, option, hide }) {
 				Authorization: "Bearer " + token,
 			},
 		})
-			.then((response) => {})
-			.catch(() => {});
+			.then(() => { })
+			.catch(() => { });
 	};
 
-	useEffect(() => {}, []);
+	useEffect(() => { }, []);
 	return (
 		<>
 			<div className="flex flex-wrap p-4">
@@ -94,15 +85,8 @@ export default function NumidiaReceipt({ user, option, hide }) {
 								<p className=" font-bold ">{option} Receipt</p>
 								<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
 							</div>
-							{department === "school" ? (
-								<img className="w-24 h-24" src={school}></img>
-							) : department === "profession" ? (
-								<img className="w-24 h-24" src={profession}></img>
-							) : department === "academy" ? (
-								<img className="w-24 h-24" src={academy}></img>
-							) : (
-								""
-							)}
+							<img className="w-24 h-24" src={school}></img>
+
 						</div>
 
 						<div className="flex flex-row items-center gap-4">

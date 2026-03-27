@@ -1,9 +1,4 @@
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
-import { useEffect, useRef, useState } from "react";
-import Swal from "sweetalert2";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
 import Barcode from "react-barcode";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";

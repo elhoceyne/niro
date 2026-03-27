@@ -1,11 +1,7 @@
 import React from "react";
-import { useAtom } from "jotai";
-import { departmentAtom, urlAtom } from "@/atoms.js";
 import QRCode from "react-qr-code";
-import moment from "moment";
 
 export default function UserPrint({ user }) {
-	const [department, setDepartment] = useAtom(departmentAtom);
 	const auth_api_url = import.meta.env.VITE_API_URL;
 	return (
 		<>
