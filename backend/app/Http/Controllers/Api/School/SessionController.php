@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\School;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExceptionSession;
+use App\Models\Room;
 use App\Models\Session;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -55,8 +56,9 @@ class SessionController extends Controller
         ]);
         return DB::transaction(function () use ($request, $id) {
             $session = Session::findOrFail($id);
+            Room::updateOrCreate(['name'=>$request->classroom]);
             $session->update([
-                'classroom' => $request->classroom ?? "",
+                'classroom' => $request->classroom,
                 'starts_at' => Carbon::parse($request->starts_at),
                 'ends_at' => Carbon::parse($request->ends_at),
             ]);

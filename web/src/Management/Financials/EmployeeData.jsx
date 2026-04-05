@@ -11,7 +11,7 @@ export default function EmployeeData({ employee }) {
 		<>
 			{/* Print The Financials */}
 			<div className="hidden">
-				<div ref={(el) => (ComponentRef = el)}></div>
+				<div ref={ComponentRef}></div>
 			</div>
 
 			{/* Financials */}

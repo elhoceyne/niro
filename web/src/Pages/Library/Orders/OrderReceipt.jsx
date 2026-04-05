@@ -13,7 +13,7 @@ export default function OrderReceipt({ receipt, order, hide }) {
 		<div>
 			<div className=" p-4">
 				<div className="flex overflow-auto justify-center items-center">
-					<div className="border border-black flex flex-col bg-white w-full p-2" ref={(el) => (ReceiptRef = el)}>
+					<div className="border border-black flex flex-col bg-white w-full p-2" ref={ReceiptRef}>
 						<div className="flex flex-row justify-center gap-4 items-center">
 							<img className="w-32 h-32" src={logo}></img>
 							<div className="flex flex-col items-center">

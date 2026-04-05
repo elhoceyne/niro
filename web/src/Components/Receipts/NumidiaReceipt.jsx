@@ -78,7 +78,7 @@ export default function NumidiaReceipt({ user, option, hide }) {
 			</div>
 			<div className=" p-4">
 				<div className="flex overflow-auto justify-center items-center">
-					<div className="border border-black flex flex-col bg-white w-full p-2" ref={(el) => (ReceiptRef = el)}>
+					<div className="border border-black flex flex-col bg-white w-full p-2" ref={ReceiptRef}>
 						<div className="flex flex-row justify-between items-center">
 							<img className="w-24 h-24" src={group}></img>
 							<div className="flex flex-col items-center">

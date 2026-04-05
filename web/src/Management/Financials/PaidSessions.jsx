@@ -97,7 +97,7 @@ export default function PaidSessions() {
 			)}
 			<div className="hidden">
 				{/* Projects table */}
-				<div className=" w-full border-collapse " ref={(el) => (ComponentRef = el)}></div>
+				<div className=" w-full border-collapse " ref={ComponentRef}></div>
 			</div>
 			<div className="bg-white shadow-lg rounded-lg  my-8 p-8 border ">
 				<h4 className=" font-bold">Paid Sessions</h4>

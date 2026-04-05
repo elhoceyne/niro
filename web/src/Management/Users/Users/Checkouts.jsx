@@ -347,7 +347,7 @@ export default function Checkouts({ student, getUser, groupId }) {
 				</>
 			) : step == "checkout-receipt" ? (
 				<>
-					<div ref={(el) => (ComponentRef = el)} className="w-full flex flex-col gap-4">
+					<div ref={ComponentRef} className="w-full flex flex-col gap-4">
 						{receipts.map((receipt, index) => (
 							<div className="w-full">
 								<div key={index}>

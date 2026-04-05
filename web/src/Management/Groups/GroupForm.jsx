@@ -16,6 +16,7 @@ const GroupForm = ({ action, data, getGroups, hide }) => {
 	const method = action === "add" ? "post" : "put";
 	const [formData, setFormData] = useState({
 		annex: "",
+		name: "",
 		module: "",
 		modules: [],
 		type: "",
@@ -58,7 +59,7 @@ const GroupForm = ({ action, data, getGroups, hide }) => {
 					Authorization: `Bearer ${token}`,
 				},
 			})
-			.catch(() => {});
+			.catch(() => { });
 		const data = response?.data?.data.map((item) => ({
 			...item,
 			label: `${item.education || ""} ${item.year || ""} ${item.specialty || ""}`.trim(),
@@ -76,7 +77,7 @@ const GroupForm = ({ action, data, getGroups, hide }) => {
 					Authorization: `Bearer ${token}`,
 				},
 			})
-			.catch(() => {});
+			.catch(() => { });
 		const data = response?.data?.data.map((item) => ({
 			...item,
 			label: item.user.firstname,
@@ -101,6 +102,7 @@ const GroupForm = ({ action, data, getGroups, hide }) => {
 				nb_session: formData.nb_session,
 				type: formData.type,
 				annex: formData.annex,
+				name: formData.name,
 				percentage: formData.percentage,
 			},
 			headers: {
@@ -122,7 +124,7 @@ const GroupForm = ({ action, data, getGroups, hide }) => {
 				setGroup(response.data);
 				setSteps("2");
 			})
-			.catch(() => {})
+			.catch(() => { })
 			.finally(() => {
 				setLoading(false);
 			});
@@ -157,7 +159,19 @@ const GroupForm = ({ action, data, getGroups, hide }) => {
 					<div className="flex w-full flex-wrap gap-4">
 						{/* Annex & Group Name Fields (Same Line) */}
 						<div className="flex gap-4 w-full">
-							<div className="w-full md:w-1/2">
+							<div className="w-full md:w-1/3">
+								<label className="block uppercase text-slate-600 font-bold mb-2" htmlFor="annex">
+									Name
+								</label>
+								<input
+									type="text"
+									className="w-full p-2 text-slate-600 placeholder-slate-400 bg-white rounded-lg shadow focus:outline-none focus:ring"
+									onChange={(event) => handleInputChange("name", event.target.value)}
+									value={formData.name}
+									placeholder="Select or type an name"
+								/>
+							</div>
+							<div className="w-full md:w-1/3">
 								<label className="block uppercase text-slate-600 font-bold mb-2" htmlFor="annex">
 									Annex
 								</label>
@@ -173,7 +187,7 @@ const GroupForm = ({ action, data, getGroups, hide }) => {
 									<option value="street 500">Annex Street 500</option>
 								</datalist>
 							</div>
-							<div className="w-full md:w-1/2">
+							<div className="w-full md:w-1/3">
 								<label className="block uppercase text-slate-600 font-bold mb-2" htmlFor="teachers">
 									Teachers
 								</label>

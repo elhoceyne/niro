@@ -197,7 +197,7 @@ export default function PresenceSheet({ getPresences, presence, setIds, ids }) {
 				/>
 			</div>
 			<div className="hidden">
-				<table className=" w-full border-collapse border" ref={(el) => (ComponentRef = el)}>
+				<table className=" w-full border-collapse border" ref={ComponentRef}>
 					<thead className="sticky top-0">
 						<tr>
 							<th className={"    align-middle   uppercase   font-semibold text-left bg-slate-50 text-slate-500 "}>Student</th>

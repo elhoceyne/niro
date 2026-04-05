@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\School;
 
 use App\Http\Controllers\Controller;
+use App\Models\Annex;
 use App\Models\Checkout;
 use App\Models\Group;
 use App\Models\Level;
+use App\Models\Room;
 use App\Models\Session;
 use App\Models\Student;
 use App\Models\Teacher;
@@ -165,6 +167,7 @@ class GroupController extends Controller
         return DB::transaction(function () use ($request) {
             $teacher = Teacher::findOrFail($request->teacher_id);
             $level = Level::findOrFail($request->level_id);
+            Annex::updateOrCreate(['annex'=>$request->annex],[]);
             $group = Group::create([
                 'annex' => $request->annex,
                 'module' => $request->module,
@@ -213,6 +216,7 @@ class GroupController extends Controller
             $group->delete();
             $teacher = Teacher::findOrFail($request->teacher_id);
             $level = Level::findOrFail($request->level_id);
+            Annex::updateOrCreate(['annex' => $request->annex], []);
             $group = Group::create([
                 'module' => $request->module,
                 'annex' => $request->annex,
@@ -256,8 +260,9 @@ class GroupController extends Controller
 
                     $amount = - ($checkout->price - $checkout->discount);
                     $user = $student->user;
-                    $user->wallet->balance += $amount;
-                    $user->wallet->save();
+                    $wallet = $user->wallet;
+                    $wallet->balance += $amount;
+                    $wallet->save();
 
                     $user->transactions()->save(new Transaction([
                         "amount" => $amount,
@@ -287,8 +292,9 @@ class GroupController extends Controller
                 if ($checkoutToRemove) {
                     $amount =  $checkoutToRemove->price - $checkoutToRemove->discount;
                     $user = $student->user;
-                    $user->wallet->balance += $amount;
-                    $user->wallet->save();
+                    $wallet = $user->wallet;
+                    $wallet->balance += $amount;
+                    $wallet->save();
 
                     $user->transactions()->save(new Transaction([
                         "amount" => $amount,
@@ -330,8 +336,9 @@ class GroupController extends Controller
             if ($checkoutToRemove) {
                 $amount =  $checkoutToRemove->price - $checkoutToRemove->discount;
                 $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+                $wallet = $user->wallet;
+                $wallet->balance += $amount;
+                $wallet->save();
 
                 $user->transactions()->save(new Transaction([
                     "amount" => $amount,
@@ -415,6 +422,7 @@ class GroupController extends Controller
                 return response()->json(['message' => 'The session times overlap with an existing session.'], 422);
             }
 
+            Room::updateOrCreate(['name'=>$request->classroom]);
             // Create the new session
             $session = Session::create([
                 "classroom" => $request->classroom,

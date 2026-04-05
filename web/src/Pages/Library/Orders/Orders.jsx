@@ -204,9 +204,9 @@ export default function Orders({ data }) {
 								return (
 									<tr key={id} className="bg-white hover:bg-slate-100">
 										<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
-											<span className={"font-bold "}>{order.client.user.firstname}</span>
+											<span className={"font-bold "}>{order.client?.user?.firstname}</span>
 										</th>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{order.client.user.phone_number}</td>
+										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{order.client?.user?.phone_number}</td>
 										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{order.total}</td>
 										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{order.status}</td>
 										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{moment(order.created_at).format("MMMM Do YYYY, h:mm")}</td>

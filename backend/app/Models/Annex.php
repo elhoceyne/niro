@@ -9,12 +9,16 @@ class Annex extends Model
 {
     use HasFactory;
 
+    protected $primaryKey = 'annex';
+    protected $keyType = 'string';
+    public $incrementing = false;
+
     protected $fillable = [
-        'name',
+        'annex',
     ];
 
     function groups()
     {
-        return $this->hasMany(Group::class,'name');
+        return $this->hasMany(Group::class, 'annex');
     }
 }

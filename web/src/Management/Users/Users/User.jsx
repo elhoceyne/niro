@@ -181,7 +181,7 @@ export default function User({ userId }) {
 			)}
 			<div className="hidden">
 				{receipt && (
-					<div className="border p-2 border-black flex flex-col bg-white w-full " ref={(el) => (ComponentRef = el)}>
+					<div className="border p-2 border-black flex flex-col bg-white w-full " ref={ComponentRef}>
 						<div className="flex flex-row justify-between items-center">
 							<img className="w-32 h-32" src={group}></img>
 							<div className="flex flex-col items-center">
@@ -670,7 +670,7 @@ export default function User({ userId }) {
 				</div>
 			</div>
 			<div className="hidden">
-				<div className="flex flex-col w-full gap-4 " ref={(el) => (UserRef = el)}>
+				<div className="flex flex-col w-full gap-4 " ref={UserRef}>
 					<UserPrint user={user} />
 				</div>
 			</div>

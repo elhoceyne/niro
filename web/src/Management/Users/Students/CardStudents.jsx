@@ -323,7 +323,7 @@ export default function CardStudents() {
 									</div>
 								</div>
 								<div className="hidden">
-									<div className="flex flex-col w-full gap-4 " ref={(el) => (UserRef = el)}>
+									<div className="flex flex-col w-full gap-4 " ref={UserRef}>
 										<UserPrint user={user} />
 									</div>
 								</div>

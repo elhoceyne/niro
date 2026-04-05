@@ -50,7 +50,7 @@ export default function Client() {
 	return (
 		<>
 			<div className="hidden">
-				<div className="flex flex-col w-full gap-4 " ref={(el) => (ClientRef = el)}>
+				<div className="flex flex-col w-full gap-4 " ref={ClientRef}>
 					<UserPrint user={client} />
 				</div>
 			</div>

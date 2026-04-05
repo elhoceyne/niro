@@ -192,7 +192,7 @@ export default function Expenses() {
 				<div className="hidden">
 					{/* Projects table */}
 
-					<table className=" w-full border-collapse " ref={(el) => (ComponentRef = el)}>
+					<table className=" w-full border-collapse " ref={ComponentRef}>
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>
 								<th className={"    align-middle   uppercase   font-semibold text-left bg-slate-50 text-slate-500 "}>date</th>
