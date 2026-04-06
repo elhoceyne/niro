@@ -454,7 +454,7 @@ Each module produces **two new files** then **updates its components**:
 - `useTicketMutation()` — `useActionState`
 - `useDeleteTicket()` — `useOptimistic`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 

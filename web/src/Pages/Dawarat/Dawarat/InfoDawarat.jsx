@@ -7,7 +7,7 @@ import { DawaratSessions } from "./DawaratSessions.jsx";
 import { ProgramEditing } from "../Sessions/ProgramEditing.jsx";
 import { useDawarat } from "@/hooks/useDawarat.js";
 import { payTicket, cancelTicket, deleteTicket } from "@/services/dawarat.js";
-import TicketForm from "../Tickets/TicketForm";
+import { TicketForm } from "../Tickets/TicketForm.jsx";
 
 export function InfoDawarat({ id }) {
 	const { dawarat, reload } = useDawarat(id);

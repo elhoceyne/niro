@@ -1,185 +1,55 @@
-import React, { useEffect, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import chroma from "chroma-js";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { useEffect, useState } from "react";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-import Chair from "../Amphitheaters/Chair";
+import Loading from "@/Components/Loaders/Loading.jsx";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 import { StudentForm } from "@/Management/Users/Students/StudentForm.jsx";
 import TicketChair from "../Amphitheaters/TicketChair";
+import chroma from "chroma-js";
+import { useTicketMutation } from "@/hooks/useTickets.js";
+import { fetchStudents } from "@/services/students.js";
+import { fetchAllDawarats } from "@/services/dawarat.js";
 
-export default function TicketForm({ action, data, getTickets, hide }) {
-	const token = window.localStorage.getItem("token");
-	const [url] = useAtom(urlAtom);
-	const method = action === "add" ? "post" : "put";
-
+export function TicketForm({ action, data, hide }) {
 	const [row, setRow] = useState(null);
 	const [seat, setSeat] = useState(null);
 	const [studentForm, setStudentForm] = useState(false);
-	const [location, setLocation] = useState("");
 	const [discount, setDiscount] = useState(0);
 	const [dawarat, setDawarat] = useState({});
 	const [student_id, setStudentId] = useState("");
-
 	const [groups, setGroups] = useState([]);
 	const [students, setStudents] = useState([]);
 	const [groupPage, setGroupPage] = useState(1);
 	const [studentPage, setStudentPage] = useState(1);
 	const [lastStudentPage, setLastStudentPage] = useState(1);
 	const [lastGroupPage, setLastGroupPage] = useState(1);
-
 	const [chairs, setChairs] = useState([]);
-	const navigate = useNavigate();
-	const [loading, setLoading] = useState(false);
 
-	const addTicket = () => {
-		setLoading(true);
-		axios({
-			url: action === "edit" ? `${url}/tickets/${data.id}` : `${url}/tickets`,
-			method,
-			data: {
-				row,
-				seat,
-				discount,
-				location: "",
-				student_id,
-				dawarat_id: dawarat.id,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: `Bearer ${token}`,
-			},
-		})
-			.then(() => {
-				hide();
-				toast.success(`Ticket ${action}ed`, {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				getTickets();
-			})
-			.catch(() => {})
-			.finally(() => {
-				setLoading(false);
-			});
-	};
-
-	const getStudents = () => {
-		axios({
-			url: `${url}/students`,
-			method: "get",
-			params: { page: studentPage },
-			headers: {
-				Accept: "Application/json",
-				Authorization: `Bearer ${token}`,
-			},
-		})
-			.then((response) => {
-				const data = response?.data?.data.map((item) => ({
-					...item,
-					label: item.user.firstname ? `${item.user.firstname} ` : "",
-				}));
-				setLastStudentPage(response?.data?.last_page);
-				setStudents(data);
-			})
-			.catch(() => {});
-	};
-
-	const getGroups = () => {
-		axios({
-			url: `${url}/dawarat/all`,
-			method: "get",
-			params: { page: groupPage },
-			headers: {
-				Accept: "Application/json",
-				Authorization: `Bearer ${token}`,
-			},
-		})
-			.then((response) => {
-				const data = response?.data?.data.map((item) => ({
-					...item,
-					label: `${item.module ? item.module + " " : ""}${item.teacher.user.firstname ? item.teacher.user.firstname + " " : ""}`,
-				}));
-				setLastGroupPage(response?.data?.last_page);
-				setGroups(data);
-			})
-			.catch(() => {});
-	};
-	const [levelPage, setLevelPage] = useState(1);
-	const [levels, setLevels] = useState([]);
-	const [lastLevelPage, setLastLevelPage] = useState(1);
-	const getLevels = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/levels",
-			method: "get",
-			params: {
-				page: levelPage,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let data = response?.data?.data.map((item) => {
-					return { ...item, label: (item.year ? item.year + " " : "") + (item.education ? item.education + " " : "") + (item.specialty ? item.specialty : "") };
-				});
-				setLevels(data);
-				setLastLevelPage(response?.data?.last_page);
-			})
-			.catch(() => {});
-	};
-	const handleClick = (r, c) => {
-		setChairs((prev) => {
-			// Create a copy of the previous state
-			const updatedChairs = prev.map((row, rIndex) =>
-				row.map((chair, cIndex) => {
-					// Reset the selected state for all chairs
-					chair.selecting = false;
-
-					// Check if this chair should be selected or selecting
-					if (rIndex === r && cIndex === c && chair.selected) {
-						chair.selecting = true;
-					}
-
-					return chair;
-				})
-			);
-
-			// Set the updated state
-			setRow(r);
-			setSeat(c);
-
-			return updatedChairs;
-		});
-	};
+	const { dispatch, isPending } = useTicketMutation(action, data, hide);
 
 	useEffect(() => {
-		getStudents();
-		getGroups();
-		getLevels();
-	}, [studentPage, groupPage, levelPage]);
+		fetchStudents({ page: studentPage }).then((res) => {
+			setStudents((res.data ?? []).map((item) => ({
+				...item,
+				label: item.user?.firstname ? `${item.user.firstname} ` : "",
+			})));
+			setLastStudentPage(res.last_page ?? 1);
+		}).catch(() => {});
+	}, [studentPage]);
+
+	useEffect(() => {
+		fetchAllDawarats({ page: groupPage }).then((res) => {
+			setGroups((res.data ?? []).map((item) => ({
+				...item,
+				label: `${item.module ? item.module + " " : ""}${item.teacher?.user?.firstname ? item.teacher.user.firstname + " " : ""}`,
+			})));
+			setLastGroupPage(res.last_page ?? 1);
+		}).catch(() => {});
+	}, [groupPage]);
 
 	useEffect(() => {
 		if (dawarat?.amphi) {
-			let updatedChairs = Array.from({ length: dawarat.amphi.nb_rows }, () =>
-				Array.from({ length: dawarat.amphi.nb_columns }, () => ({
-					selected: false,
-					selecting: false,
-					color: null,
-				}))
+			const updatedChairs = Array.from({ length: dawarat.amphi.nb_rows }, () =>
+				Array.from({ length: dawarat.amphi.nb_columns }, () => ({ selected: false, selecting: false, color: null }))
 			);
 			const randomHue = Math.random() * (230 - 120) + 120;
 			dawarat.amphi?.sections?.forEach((section) => {
@@ -193,66 +63,59 @@ export default function TicketForm({ action, data, getTickets, hide }) {
 					}
 				}
 			});
-
-			if (action === "edit" && data.row && data.seat) {
+			if (action === "edit" && data?.row != null && data?.seat != null) {
 				updatedChairs[data.row][data.seat].selecting = true;
 			}
-			Object.entries(dawarat.tickets).map((ticket) => {
-				if (ticket[1].status === "paid" && updatedChairs[ticket[1].row]?.[ticket[1].seat]) {
-					updatedChairs[ticket[1].row][ticket[1].seat].selected = false;
-					updatedChairs[ticket[1].row][ticket[1].seat].color = null;
+			Object.values(dawarat.tickets ?? {}).forEach((t) => {
+				if (t.status === "paid" && updatedChairs[t.row]?.[t.seat]) {
+					updatedChairs[t.row][t.seat].selected = false;
+					updatedChairs[t.row][t.seat].color = null;
 				}
 			});
-
-			console.log(updatedChairs);
-
 			setChairs(updatedChairs);
 		}
 	}, [dawarat]);
+
 	useEffect(() => {
-		if (action === "edit") {
+		if (action === "edit" && data) {
 			setRow(data.row);
 			setSeat(data.seat);
 			setStudentId(data.student_id);
 			setDawarat(data.dawarat);
-			setLocation(data.location);
 			setDiscount(data.discount);
 		}
 	}, []);
 
+	const handleClick = (r, c) => {
+		setChairs((prev) => prev.map((rowArr, rIdx) =>
+			rowArr.map((chair, cIdx) => ({
+				...chair,
+				selecting: rIdx === r && cIdx === c && chair.selected,
+			}))
+		));
+		setRow(r);
+		setSeat(c);
+	};
+
 	return (
 		<>
-			{studentForm ? (
-				<FormModal
-					hide={() => {
-						setStudentForm(false);
-					}}
-					title="Student Form"
-				>
+			{studentForm && (
+				<FormModal hide={() => setStudentForm(false)} title="Student Form">
 					<StudentForm
-						hide={() => {
-							setStudentForm(false);
-							getStudents();
-						}}
-						action={"add"}
-					></StudentForm>
+						hide={() => setStudentForm(false)}
+						action="add"
+					/>
 				</FormModal>
-			) : (
-				""
 			)}
 			<div className="flex-auto p-4">
 				<form>
 					<div className="flex flex-wrap">
 						<div className="w-full my-2">
-							<label className="block uppercase text-slate-600 font-bold" htmlFor="dawarat">
-								Dawarat
-							</label>
+							<label className="block uppercase text-slate-600 font-bold">Dawarat</label>
 							<SelectOption onChange={setDawarat} data={groups} page={groupPage} setPage={setGroupPage} withPagination lastPage={lastGroupPage} />
 						</div>
 						<div className="w-full my-2">
-							<label className="block uppercase text-slate-600 font-bold" htmlFor="student">
-								Student
-							</label>
+							<label className="block uppercase text-slate-600 font-bold">Student</label>
 							<div className="flex flex-row gap-4 items-center">
 								<SelectOption onChange={(option) => setStudentId(option.id)} data={students} page={studentPage} setPage={setStudentPage} withPagination lastPage={lastStudentPage} />
 								<button
@@ -265,25 +128,21 @@ export default function TicketForm({ action, data, getTickets, hide }) {
 							</div>
 						</div>
 						<div className="w-full my-2">
-							<label className="block uppercase text-slate-600 font-bold" htmlFor="discount">
-								Discount | {dawarat ? `(NB: The Price: ${dawarat.price_per_month}.00 DA)` : ""}
+							<label className="block uppercase text-slate-600 font-bold">
+								Discount | {dawarat?.price_per_month ? `(NB: The Price: ${dawarat.price_per_month}.00 DA)` : ""}
 							</label>
 							<input
-								maxNumber={dawarat.price_per_month ?? 0}
-								minNumber={0}
 								placeholder="Discount"
 								className="my-2 p-2 placeholder-blueGray-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								value={discount}
-								onChange={(event) => setDiscount(event.target.value)}
+								onChange={(e) => setDiscount(e.target.value)}
 								type="number"
-								onWheel={(event) => event.target.blur()}
+								onWheel={(e) => e.target.blur()}
 							/>
 						</div>
 						{dawarat?.amphi && (
 							<div className="w-full my-2">
-								<label className="block uppercase text-slate-600 font-bold" htmlFor="amphi">
-									Amphi
-								</label>
+								<label className="block uppercase text-slate-600 font-bold">Amphi</label>
 								<div className="overflow-auto w-full my-4 h-full">
 									<div className="flex scroll-auto m-auto flex-col flex-nowrap overflow-auto w-fit">
 										{chairs?.map((rows, rowIndex) => (
@@ -302,10 +161,10 @@ export default function TicketForm({ action, data, getTickets, hide }) {
 						<button
 							className="w-full px-4 py-2 items-center text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button"
-							onClick={addTicket}
-							disabled={loading}
+							onClick={() => dispatch({ row, seat, discount, location: "", student_id, dawarat_id: dawarat.id })}
+							disabled={isPending}
 						>
-							{loading ? <Loading width="20px" height="20px" color="white" weight="2px" /> : "Save"}
+							{isPending ? <Loading width="20px" height="20px" color="white" weight="2px" /> : "Save"}
 						</button>
 					</div>
 				</form>

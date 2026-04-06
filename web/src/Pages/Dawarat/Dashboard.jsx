@@ -13,7 +13,7 @@ import { StudentForm } from "@/Management/Users/Students/StudentForm.jsx";
 import { MinimalTickets } from "./Tickets/MinimalTickets.jsx";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
 import UserPrint from "@/Management/Users/Users/UserPrint.jsx";
-import TicketForm from "./Tickets/TicketForm.jsx";
+import { TicketForm } from "./Tickets/TicketForm.jsx";
 import { usersAtom, useUsers, useUser } from "@/hooks/useUsers.js";
 import { useAtom } from "jotai";
 import { useDawaratDashboard } from "@/hooks/useDawaratDashboard.js";
