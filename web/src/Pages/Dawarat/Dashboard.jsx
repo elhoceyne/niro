@@ -6,7 +6,7 @@ import axios from "@/config/axios.js";
 import { urlAtom } from "@/atoms.js";
 import { useAtom } from "jotai";
 import Checkouts from "@/Management/Users/Users/Checkouts.jsx";
-import CardGroups from "@/Management/Groups/CardGroups.jsx";
+import { CardGroups } from "@/Management/Groups/CardGroups.jsx";
 import Calendar from "react-calendar";
 import styled from "styled-components";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";

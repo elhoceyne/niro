@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import Sidebar from "@/Components/Navbars/Sidebar.jsx";
 import Navbar from "@/Components/Navbars/Navbar.jsx";
 import FooterSmall from "@/Components/Footers/FooterSmall.jsx";
-import VerifyToken from "@/Auth/VerifyToken.jsx";
+import { VerifyToken } from "@/Auth/VerifyToken.jsx";
 import NavLinks from "@/Components/Navbars/NavLinks.jsx";
 // Import your FooterSmall component
 
