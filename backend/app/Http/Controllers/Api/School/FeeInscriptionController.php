@@ -2,20 +2,18 @@
 
 namespace App\Http\Controllers\Api\School;
 
-use Illuminate\Http\Request;
-use App\Models\FeeInscription;
 use App\Http\Controllers\Controller;
+use App\Models\FeeInscription;
 use App\Models\Receipt;
 use App\Models\Student;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class FeeInscriptionController extends Controller
 {
-
     public function index(Request $request)
     {
         $request->validate([
@@ -34,7 +32,7 @@ class FeeInscriptionController extends Controller
             });
         });
 
-        $feeInscriptions = $feeInscriptionsQuery->orderBy($sortBy, $sortDirection)->with(["student.user"])
+        $feeInscriptions = $feeInscriptionsQuery->orderBy($sortBy, $sortDirection)->with(['student.user'])
             ->get();
 
         return $feeInscriptions;
@@ -43,6 +41,7 @@ class FeeInscriptionController extends Controller
     public function show($id)
     {
         $feeInscription = FeeInscription::with(['student.user'])->findOrFail($id);
+
         return response()->json($feeInscription, 200);
     }
 
@@ -53,19 +52,20 @@ class FeeInscriptionController extends Controller
             'total' => 'required|numeric',
             'date' => 'required|date',
         ]);
+
         return DB::transaction(function () use ($request) {
             $student = Student::findOrFail($request->student_id);
+
             if ($student->fee_inscription) {
                 $feeInscription = $student->fee_inscription;
 
-                $amount =  $student->fee_inscription->total -  $request->total;
+                $amount = $student->fee_inscription->total - $request->total;
                 $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+                $wallet = $user->wallet;
+                $wallet->balance += $amount;
+                $wallet->save();
 
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
+                $user->transactions()->save(new Transaction(['amount' => $amount]));
                 $student->fee_inscription()->update([
                     'total' => $request->total,
                     'date' => $request->date,
@@ -77,26 +77,23 @@ class FeeInscriptionController extends Controller
                 ]);
                 $student->fee_inscription()->save($feeInscription);
 
-                $amount =  -$request->total;
+                $amount = -$request->total;
                 $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+                $wallet = $user->wallet;
+                $wallet->balance += $amount;
+                $wallet->save();
 
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
+                $user->transactions()->save(new Transaction(['amount' => $amount]));
             }
 
-
-            $user = User::findOrFail($request->user["id"]);
-            $user->inscription_fees()->save($feeInscription);
+            auth('api')->user()->inscription_fees()->save($feeInscription);
 
             return response()->json($feeInscription, 201);
         });
     }
+
     public function pay(Request $request)
     {
-        // Validate the incoming request
         $request->validate([
             'student_id' => 'required|exists:students,id',
             'total' => 'required|numeric',
@@ -105,109 +102,86 @@ class FeeInscriptionController extends Controller
         ]);
 
         return DB::transaction(function () use ($request) {
-            // Fetch the student and fee inscription details
+            $employee = auth('api')->user();
             $student = Student::findOrFail($request->student_id);
-            $user = User::findOrFail($request->user["id"]);
-            // Check if the fee inscription exists and is not paid
-            if ($student->fee_inscription && !$student->fee_inscription->paid) {
+
+            if ($student->fee_inscription && ! $student->fee_inscription->paid) {
                 $feeInscription = $student->fee_inscription;
 
-                // Update wallet and fee inscription details
                 $amount = $student->fee_inscription->total - $request->total;
                 $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+                $wallet = $user->wallet;
+                $wallet->balance += $amount;
+                $wallet->save();
 
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
+                $user->transactions()->save(new Transaction(['amount' => $amount]));
                 $student->fee_inscription->update([
                     'total' => $request->total,
                     'date' => $request->date,
                 ]);
             } elseif ($student->fee_inscription && $student->fee_inscription->paid) {
-                // Return an error response if the fee inscription is already paid
                 return response()->json(['message' => 'Fee inscription already paid'], 400);
             } else {
-                // Create a new fee inscription if it doesn't exist
                 $feeInscription = FeeInscription::create([
                     'total' => $request->total,
                     'date' => $request->date,
                 ]);
                 $student->fee_inscription()->save($feeInscription);
 
-                // Update the student's wallet
                 $amount = -$request->total;
                 $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+                $wallet = $user->wallet;
+                $wallet->balance += $amount;
+                $wallet->save();
 
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
+                $user->transactions()->save(new Transaction(['amount' => $amount]));
             }
 
-            // Handle the payment for inscription fee
-            $admin = User::where("role", "admin")->first();
+            $admin = User::where('role', 'admin')->first();
 
-            // Update admin's wallet
-            $amount = $request->total;
-            $user = $admin;
-            $user->wallet->balance += $amount;
-            $user->wallet->save();
+            $adminWallet = $admin->wallet;
+            $adminWallet->balance += $request->total;
+            $adminWallet->save();
+            $admin->transactions()->save(new Transaction(['amount' => $request->total]));
 
-            $user->transactions()->save(new Transaction([
-                "amount" => $amount,
-            ]));
-            // Update student's wallet and fee inscription status
-            $amount =  $request->total;
-            $user = $student->user;
-            $user->wallet->balance += $amount;
-            $user->wallet->save();
+            $studentUser = $student->user;
+            $studentWallet = $studentUser->wallet;
+            $studentWallet->balance += $request->total;
+            $studentWallet->save();
+            $studentUser->transactions()->save(new Transaction(['amount' => $request->total]));
 
-            $user->transactions()->save(new Transaction([
-                "amount" => $amount,
-            ]));
             $student->fee_inscription()->update([
                 'paid' => true,
                 'pay_date' => Carbon::now(),
             ]);
 
-
-            // Create a new receipt
             $receipt = Receipt::create([
                 'total' => $request->total,
                 'type' => 'inscription fee',
-                'user_id' => $student->user->id,
-                'employee_id' => $user->id,
+                'user_id' => $studentUser->id,
+                'employee_id' => $employee->id,
             ]);
-
 
             return response()->json($receipt, 200);
         });
     }
 
-
     public function delete($id)
     {
         return DB::transaction(function () use ($id) {
             $feeInscription = FeeInscription::findOrFail($id);
-            if ($feeInscription) {
-                $student = Student::find($feeInscription->student_id);
 
-                $amount =  $student->fee_inscription->total;
-                $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+            $student = Student::find($feeInscription->student_id);
+            $amount = $student->fee_inscription->total;
+            $user = $student->user;
+            $wallet = $user->wallet;
+            $wallet->balance += $amount;
+            $wallet->save();
 
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
-                $feeInscription->delete();
-                return response()->json(null, 204);
-            } else {
-                return response()->json(['message' => 'Fee inscription not found'], 404);
-            }
+            $user->transactions()->save(new Transaction(['amount' => $amount]));
+            $feeInscription->delete();
+
+            return response()->json(null, 204);
         });
     }
 
@@ -217,31 +191,28 @@ class FeeInscriptionController extends Controller
             'total' => 'required|numeric',
             'date' => 'required|date',
         ]);
+
         return DB::transaction(function () use ($request, $id) {
             $feeInscription = FeeInscription::find($id);
 
-            if ($feeInscription) {
-                $student = Student::find($feeInscription->student_id);
-
-                $amount = $student->fee_inscription->total -  $request->total;
-                $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
-
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
-                $feeInscription->update([
-                    'total' => $request->total,
-                    'date' => $request->date,
-                    'id' => $request->user["id"],
-                    'student_id' => $request->student_id,
-                ]);
-
-                return response()->json($feeInscription, 200);
-            } else {
+            if (! $feeInscription) {
                 return response()->json(['message' => 'Fee inscription not found'], 404);
             }
+
+            $student = Student::find($feeInscription->student_id);
+            $amount = $student->fee_inscription->total - $request->total;
+            $user = $student->user;
+            $wallet = $user->wallet;
+            $wallet->balance += $amount;
+            $wallet->save();
+
+            $user->transactions()->save(new Transaction(['amount' => $amount]));
+            $feeInscription->update([
+                'total' => $request->total,
+                'date' => $request->date,
+            ]);
+
+            return response()->json($feeInscription, 200);
         });
     }
 }

@@ -14,12 +14,13 @@ class Receipt extends Model
     protected $fillable = [
         'total',
         'type',
-        'user_id'
+        'user_id',
+        'employee_id',
     ];
 
     protected $keyType = 'string';
-    public $incrementing = false;
 
+    public $incrementing = false;
 
     public function user()
     {
@@ -28,15 +29,16 @@ class Receipt extends Model
 
     public function employee()
     {
-        return $this->belongsTo(User::class,'employee_id');
+        return $this->belongsTo(User::class, 'employee_id');
     }
 
     public function services()
     {
-        return $this->hasMany(ReceiptService::class,'receipt_id');
+        return $this->hasMany(ReceiptService::class, 'receipt_id');
     }
 
-    public function order(){
+    public function order()
+    {
         return $this->hasOne(Order::class);
     }
 }

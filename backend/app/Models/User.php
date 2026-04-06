@@ -4,14 +4,14 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\HasApiTokens;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 
 #[Fillable([
     'id',
@@ -28,9 +28,10 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    use HasUuids, HasFactory, Notifiable, HasApiTokens, SoftDeletes;
+    use HasApiTokens, HasFactory, HasUuids, Notifiable, SoftDeletes;
 
     protected $keyType = 'string';
+
     public $incrementing = false;
 
     /**
@@ -43,72 +44,87 @@ class User extends Authenticatable
         'password' => 'hashed',
         'id' => 'string',
     ];
-    function phone_number()
+
+    public function phone_number()
     {
         return $this->hasMany(PhoneNumber::class);
     }
-    function activities()
+
+    public function activities()
     {
         return $this->hasMany(Activity::class)->orderBy('created_at', 'desc');
     }
+
     public function profile_picture()
     {
-        return $this->morphOne(File::class, "fileable");
+        return $this->morphOne(File::class, 'fileable');
     }
-    function posts()
+
+    public function posts()
     {
         return $this->hasMany(Post::class)->orderBy('created_at', 'desc');
     }
-    function received_notifications()
+
+    public function received_notifications()
     {
         return $this->hasMany(Notification::class, 'user_id')->orderBy('created_at', 'desc');
     }
 
-    function parent()
+    public function parent()
     {
         return $this->belongsTo(User::class, 'user_id');
     }
-    function transactions()
+
+    public function transactions()
     {
         return $this->hasMany(Transaction::class)->orderBy('created_at', 'asc');
     }
 
-    function received_messages()
+    public function received_messages()
     {
         return $this->hasMany(Message::class, 'to')->orderBy('created_at', 'desc');
     }
-    function sent_messages()
+
+    public function sent_messages()
     {
         return $this->hasMany(Message::class, 'from')->orderBy('created_at', 'desc');
     }
-    function receipts()
+
+    public function receipts()
     {
         return $this->hasMany(Receipt::class);
     }
-    function student()
+
+    public function student()
     {
         return $this->hasOne(Student::class);
     }
-    function teacher()
+
+    public function teacher()
     {
         return $this->hasOne(Teacher::class);
     }
-    function supervisor()
+
+    public function supervisor()
     {
         return $this->hasOne(Supervisor::class);
     }
-    function expenses()
+
+    public function expenses()
     {
         return $this->hasMany(Expense::class);
     }
-    function employee_receipts()
+
+    public function employee_receipts()
     {
-        return $this->hasMany(Receipt::class, "employee_id");
+        return $this->hasMany(Receipt::class, 'employee_id');
     }
-    function inscription_fees()
+
+    public function inscription_fees()
     {
-        return $this->hasMany(FeeInscription::class, "user_id");
+        return $this->hasMany(FeeInscription::class, 'user_id');
     }
+
     public function address()
     {
         return $this->hasOne(Address::class);
@@ -121,11 +137,11 @@ class User extends Authenticatable
 
     public function permissions()
     {
-        return $this->hasMany(Permission::class, "user_id");
+        return $this->hasMany(Permission::class, 'user_id');
     }
-    
+
     public function wallet()
     {
-        return $this->hasOne(Wallet::class);
+        return $this->hasOne(Wallet::class)->withDefault(['balance' => 0]);
     }
 }
