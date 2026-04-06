@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 import { TicketReceipt } from "@/Components/Receipts/TicketReceipt";
 import { DawaratSessions } from "./DawaratSessions.jsx";
-import ProgramEditing from "../Sessions/ProgramEditing";
+import { ProgramEditing } from "../Sessions/ProgramEditing.jsx";
 import { useDawarat } from "@/hooks/useDawarat.js";
 import { payTicket, cancelTicket, deleteTicket } from "@/services/dawarat.js";
 import TicketForm from "../Tickets/TicketForm";
@@ -166,7 +166,7 @@ export function InfoDawarat({ id }) {
 					) : option === "sessions" ? (
 						<DawaratSessions dawarat={dawarat} />
 					) : option === "editing_sessions" ? (
-						<ProgramEditing defaultDawarat={dawarat} />
+						<ProgramEditing defaultGroup={dawarat} />
 					) : null}
 				</div>
 			</div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import ProgramEditing from "../Sessions/ProgramEditing";
+import { ProgramEditing } from "../Sessions/ProgramEditing.jsx";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
 import Loading from "@/Components/Loaders/Loading.jsx";
 import imageCompression from "browser-image-compression";
@@ -293,7 +293,7 @@ export function DawaratForm({ action, data, hide }) {
 							Save
 						</button>
 					</div>
-					<ProgramEditing defaultDawarat={dawarat} />
+					<ProgramEditing defaultGroup={dawarat} />
 				</div>
 			)}
 		</>

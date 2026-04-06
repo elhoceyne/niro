@@ -1,7 +1,7 @@
 
 import { useState } from "react";
-import ProgramCalendar from "./ProgramCalendar.jsx";
-import ProgramEditing from "./ProgramEditing.jsx";
+import { ProgramCalendar } from "./ProgramCalendar.jsx";
+import { ProgramEditing } from "./ProgramEditing.jsx";
 import { Link } from "react-router-dom";
 // components
 

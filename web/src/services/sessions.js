@@ -80,3 +80,55 @@ export async function createPresenceSheet(sheetData) {
   });
   return data;
 }
+
+// Dawarat-specific session & presence endpoints
+export async function fetchAllDawaratSessions() {
+  const { data } = await axios.get(`${BASE}/dawarat/sessions`, { headers: authHeader() });
+  return data;
+}
+
+export async function createDawaratSession(dawaratId, sessionData) {
+  const { data } = await axios.post(`${BASE}/dawarat/${dawaratId}/sessions`, sessionData, {
+    headers: authHeader(),
+  });
+  return data;
+}
+
+export async function fetchDawaratPresenceSheets(params = {}) {
+  const { data } = await axios.get(`${BASE}/dawarat/attendance/presence/sheets`, {
+    params,
+    headers: authHeader(),
+  });
+  return data;
+}
+
+export async function createDawaratPresence(sheetData) {
+  const { data } = await axios.post(`${BASE}/dawarat/attendance/presence`, sheetData, {
+    headers: authHeader(),
+  });
+  return data;
+}
+
+export async function markDawaratPresence(presenceId, studentId) {
+  const { data } = await axios.post(
+    `${BASE}/dawarat/attendance/mark/presence`,
+    { presence: presenceId, student: studentId },
+    { headers: authHeader() },
+  );
+  return data;
+}
+
+export async function removeDawaratPresence(presenceId, studentId) {
+  const { data } = await axios.post(
+    `${BASE}/dawarat/attendance/remove/presence`,
+    { presence: presenceId, student: studentId },
+    { headers: authHeader() },
+  );
+  return data;
+}
+
+export async function cancelDawaratSession(presenceId) {
+  await axios.delete(`${BASE}/dawarat/attendance/sessions/${presenceId}/cancel`, {
+    headers: authHeader(),
+  });
+}

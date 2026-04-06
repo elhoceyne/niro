@@ -421,7 +421,7 @@ Each module produces **two new files** then **updates its components**:
 - `useDawaratSessions(params)`
 - `useSessionMutation()` — `useActionState`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 

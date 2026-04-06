@@ -10,6 +10,11 @@ export async function fetchDawarats(params = {}) {
   return data;
 }
 
+export async function fetchAllDawarats(params = {}) {
+  const { data } = await axios.get(`${BASE}/dawarat/all`, { params, headers: authHeader() });
+  return data;
+}
+
 export async function fetchDawarat(id, params = {}) {
   const { data } = await axios.get(`${BASE}/dawarat/${id}`, { params, headers: authHeader() });
   return data;

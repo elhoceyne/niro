@@ -1,173 +1,98 @@
-import React, { useEffect, useRef, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import Swal from "sweetalert2";
-import { Link, useNavigate } from "react-router-dom";
-import moment from "moment";
+import { useEffect, useRef, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
-import resourceTimeGridPlugin from "@fullcalendar/resource-timegrid";
-import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import { toast } from "react-toastify";
+import { fetchAllDawaratSessions, createDawaratPresence } from "@/services/sessions.js";
 
-// components
+function calculateDuration(start, end) {
+	const durationMs = new Date(end) - new Date(start);
+	const hours = Math.floor(durationMs / (1000 * 60 * 60));
+	const minutes = Math.floor((durationMs / (1000 * 60)) % 60);
+	return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+const CLASSROOM_COLORS = {
+	A1: "#104e84", A2: "#1631c4", S1: "#0f5bdd", S2: "#1290d4", CC: "#1ec3c0", OPTIONAL: "#b3b3b3",
+};
+
 function renderEventContent(eventInfo) {
 	return (
-		<div className="flex flex-col p-2 h-[inherit] overflow-auto transition-all ease-linear duration-200 ">
+		<div className="flex flex-col p-2 h-[inherit] overflow-auto transition-all ease-linear duration-200">
 			<b>{eventInfo.timeText}</b>
 			<i>{eventInfo.event.title}</i>
 		</div>
 	);
 }
 
-function calculateDuration(start, end) {
-	const startDate = new Date(start);
-	const endDate = new Date(end);
-	const durationMs = endDate - startDate;
-	const durationHours = Math.floor(durationMs / (1000 * 60 * 60));
-	const durationMinutes = Math.floor((durationMs / (1000 * 60)) % 60);
-
-	return `${padZero(durationHours)}:${padZero(durationMinutes)}`;
-}
-
-function padZero(value) {
-	return value.toString().padStart(2, "0");
-}
-export default function PresenceForm({ presences, setIds, ids }) {
-	const token = window.localStorage.getItem("token");
+export function PresenceForm({ presences, setIds, ids }) {
 	const calendarRef = useRef();
-
-	const [url, setUrl] = useAtom(urlAtom);
-	const [search, setSearch] = useState("");
 	const [sessions, setSessions] = useState([]);
-
-	const getSessions = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/dawarat/sessions",
-			method: "get",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let data = response.data;
-				data = data.map((option) => {
-					return {
-						backgroundColor:
-							option.classroom === "A1"
-								? "#104e84"
-								: option.classroom === "A2"
-								? "#1631c4"
-								: option.classroom === "S1"
-								? "#0f5bdd"
-								: option.classroom === "S2"
-								? "#1290d4"
-								: option.classroom === "CC"
-								? "#1ec3c0"
-								: option.classroom === "OPTIONAL"
-								? "#b3b3b3"
-								: "",
-						borderColor: "white",
-						resourceId: option.classroom,
-						title:
-							(option.group?.teacher?.user?.firstname ?? "") +
-							" " +
-							(option.group?.module ?? "") +
-							" " +
-							(option.group?.type ?? "") +
-							" " +
-							(option.group?.level?.education ?? "") +
-							" " +
-							(option.group?.level?.year ?? "") +
-							" " +
-							(option.group?.level?.specialty ?? ""),
-						extendedProps: {
-							session: { ...option },
-							exdate: option.repeating === "once" ? [] : option.exceptions.map((exception) => exception.date),
-							rrule:
-								option.repeating === "once"
-									? null
-									: {
-											freq: option.repeating,
-											dtstart: `${option.starts_at}Z`,
-									  },
-						},
-						duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
-						start: new Date(`${option.starts_at}Z`),
-						end: new Date(`${option.ends_at}Z`),
-						rrule:
-							option.repeating === "once"
-								? null
-								: {
-										freq: option.repeating,
-										dtstart: `${option.starts_at}Z`,
-								  },
-						exdate: option.repeating === "once" ? [] : option.exceptions.map((exception) => exception.date),
-					};
-				});
-				setSessions(data);
-			})
-			.catch(() => {});
-	};
-	const createPresenceSheet = (eventInfo) => {
-		const event = eventInfo.event;
-		axios({
-			// Endpoint to send files
-			url: url + "/dawarat/attendance/presence",
-			method: "post",
-			data: {
-				session_id: event.extendedProps.session.id,
-				group_id: event.extendedProps.session.group_id,
-				starts_at: event.startStr,
-				ends_at: event.endStr,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let presence = response.data;
-				if (!presences.some((item) => item.id === presence.id)) {
-					setIds([...ids, presence.id]);
-				}
-				toast.success("Presence Sheet Created", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-			})
-			.catch(() => {});
-	};
-
-	const filter = () => {
-		setSessions((prev) => {
-			return prev.filter((item) => item.group?.module.toLowerCase().includes(search.toLowerCase()) || item.group?.teacher.user.firstname.toLowerCase().includes(search.toLowerCase()));
-		});
-	};
+	const [allSessions, setAllSessions] = useState([]);
+	const [search, setSearch] = useState("");
 
 	useEffect(() => {
-		getSessions();
+		fetchAllDawaratSessions().then((data) => {
+			const mapped = data.map((option) => ({
+				backgroundColor: CLASSROOM_COLORS[option.classroom] ?? "",
+				borderColor: "white",
+				resourceId: option.classroom,
+				title: [
+					option.group?.teacher?.user?.firstname,
+					option.group?.module,
+					option.group?.type,
+					option.group?.level?.education,
+					option.group?.level?.year,
+					option.group?.level?.specialty,
+				].filter(Boolean).join(" "),
+				extendedProps: {
+					session: { ...option },
+					exdate: option.repeating === "once" ? [] : option.exceptions.map((e) => e.date),
+					rrule: option.repeating === "once" ? null : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
+				},
+				duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
+				start: new Date(`${option.starts_at}Z`),
+				end: new Date(`${option.ends_at}Z`),
+				rrule: option.repeating === "once" ? null : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
+				exdate: option.repeating === "once" ? [] : option.exceptions.map((e) => e.date),
+			}));
+			setAllSessions(mapped);
+			setSessions(mapped);
+		}).catch(() => {});
 	}, []);
 
 	useEffect(() => {
-		filter();
-	}, [search]);
+		if (!search) {
+			setSessions(allSessions);
+			return;
+		}
+		setSessions(allSessions.filter((item) =>
+			item.title.toLowerCase().includes(search.toLowerCase())
+		));
+	}, [search, allSessions]);
+
+	const handleEventClick = (eventInfo) => {
+		const event = eventInfo.event;
+		createDawaratPresence({
+			session_id: event.extendedProps.session.id,
+			group_id: event.extendedProps.session.group_id,
+			starts_at: event.startStr,
+			ends_at: event.endStr,
+		}).then((presence) => {
+			if (!presences.some((item) => item.id === presence.id)) {
+				setIds([...ids, presence.id]);
+			}
+			toast.success("Presence Sheet Created", {
+				position: "top-center", autoClose: 3000, hideProgressBar: true,
+				closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
+			});
+		}).catch(() => {});
+	};
+
 	return (
-		<div className=" p-4">
-			<div className=" w-full flex gap-4 flex-col">
+		<div className="p-4">
+			<div className="w-full flex gap-4 flex-col">
 				<FullCalendar
 					schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
 					ref={calendarRef}
@@ -175,31 +100,26 @@ export default function PresenceForm({ presences, setIds, ids }) {
 					navLinks={true}
 					plugins={[listPlugin, timeGridPlugin, rrulePlugin]}
 					slotDuration="00:30:00"
-					slotMinTime={"06:00:00"}
-					slotMaxTime={"22:00:00"}
+					slotMinTime="06:00:00"
+					slotMaxTime="22:00:00"
 					headerToolbar={{
 						left: "prev,next today",
 						center: "title",
 						right: "timeGrid,timeGridWeek,listWeek",
 					}}
-					eventClassNames={"hover:cursor-pointer"}
+					eventClassNames="hover:cursor-pointer"
 					initialView="timeGridWeek"
 					eventContent={renderEventContent}
 					titleFormat={{ weekday: "long" }}
 					dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
 					events={sessions}
 					resourceAreaWidth="10%"
-					contentHeight={"auto"}
+					contentHeight="auto"
 					allDaySlot={false}
-					height={"80vh"}
+					height="80vh"
 					timeZone="UTC"
-					buttonText={{
-						today: "Today",
-						week: "Week",
-						timeGrid: "Day",
-						list: "Week List",
-					}}
-					eventClick={createPresenceSheet}
+					buttonText={{ today: "Today", week: "Week", timeGrid: "Day", list: "Week List" }}
+					eventClick={handleEventClick}
 				/>
 			</div>
 		</div>
