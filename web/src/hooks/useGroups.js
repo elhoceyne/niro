@@ -3,7 +3,7 @@ import { atom, useAtom, useSetAtom } from "jotai";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import * as groupsService from "@/services/groups.js";
-import { fetchLevels } from "@/services/auth.js";
+import { fetchLevels } from "@/services/levels.js";
 
 export const groupsAtom = atom([]);
 export const groupsTotalPagesAtom = atom(1);

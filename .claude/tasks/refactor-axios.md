@@ -100,7 +100,7 @@ Each module produces **two new files** then **updates its components**:
 - `useLevelMutation()` — `useActionState`
 - `useDeleteLevel()` — `useOptimistic`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 

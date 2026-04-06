@@ -3,7 +3,7 @@ import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
 import { urlAtom } from "@/atoms.js";
 import CardLink from "./CardLink.jsx";
-import CardLevels from "@/Management/Levels/CardLevels.jsx";
+import { CardLevels } from "@/Management/Levels/CardLevels.jsx";
 import CardUsers from "@/Management/Users/Users/CardUsers.jsx";
 import CardStudents from "@/Management/Users/Students/CardStudents.jsx";
 import CardTeachers from "@/Management/Users/Teachers/CardTeachers.jsx";

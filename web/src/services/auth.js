@@ -62,7 +62,4 @@ export async function verifyToken() {
   return data;
 }
 
-export async function fetchLevels(params) {
-  const { data } = await axios.get(`${BASE}/levels`, { params });
-  return data;
-}
+export { fetchLevels } from "@/services/levels.js";
