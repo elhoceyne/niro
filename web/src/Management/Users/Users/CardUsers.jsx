@@ -1,115 +1,42 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import Swal from "sweetalert2";
-import UserForm from "./UserForm.jsx";
-import { toast } from "react-toastify";
-import PortalWrapper from "@/Layouts/PortalWrapper.jsx";
+import { usersAtom, useUsers, useDeleteUser } from "@/hooks/useUsers.js";
+import { UserForm } from "./UserForm.jsx";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 
-export default function CardUsers() {
-	const token = window.localStorage.getItem("token");
-
-	const [url, setUrl] = useAtom(urlAtom);
+export function CardUsers() {
+	const navigate = useNavigate();
 
 	const [method, setMethod] = useState("add");
 	const [form, setForm] = useState(false);
 	const [user, setUser] = useState({});
-	const navigate = useNavigate();
-	const [users, setUsers] = useState([]);
+	const [users] = useAtom(usersAtom);
 	const [currentPage, setCurrentPage] = useState(1);
-	const [totalPages, setTotalPages] = useState(1);
-	const [perPage, setPerPage] = useState("5");
+	const [perPage] = useState("5");
 	const [search, setSearch] = useState("");
-	const [gender, setGender] = useState("");
+	const [gender] = useState("");
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 	const [role, setRole] = useState("");
 
-	const getUsers = async () => {
-		let options = {
-			method: "get",
-			url: url + "/users",
-			params: {
-				page: currentPage,
-				sortBy,
-				sortDirection,
-				perPage,
-				search,
-				gender,
-				role,
-			},
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setUsers(response?.data?.data);
-				setTotalPages(response?.data?.last_page);
-			})
-			.catch(() => {});
-	};
+	const totalPages = useUsers({ page: currentPage, sortBy, sortDirection, perPage, search, gender, role });
+	const { optimisticUsers, deleteUser } = useDeleteUser();
 
 	const showForm = (action, data) => {
 		setMethod(action);
 		setUser(data);
 		setForm(true);
 	};
-	const hide = () => {
-		setForm(false);
-	};
-	const destroy = (id) => {
-		Swal.fire({
-			title: "Are you sure?",
-			text: "You won't be able to revert this!",
-			icon: "warning",
-			showCancelButton: true,
-			confirmButtonColor: "#3085d6",
-			cancelButtonColor: "#d33",
-			confirmButtonText: "Yes, delete it!",
-		}).then(async (result) => {
-			if (result.isConfirmed) {
-				axios({
-					url: url + "/users/" + id,
-					method: "delete",
-					headers: {
-						Accept: "Application/json",
-						Authorization: "Bearer " + token,
-					},
-				})
-					.then((response) => {
-						toast.success("User deleted successful", {
-							position: "top-center",
-							autoClose: 3000,
-							hideProgressBar: true,
-							closeOnClick: true,
-							pauseOnHover: true,
-							draggable: true,
-							progress: undefined,
-							theme: "light",
-						});
-						getUsers();
-					})
-					.catch(() => {});
-			}
-		});
-	};
-	const handlePageChange = (page) => {
-		setCurrentPage(page);
-	};
-	useEffect(() => {
-		getUsers();
-	}, [currentPage, sortBy, sortDirection, perPage, search, gender, role]);
+	const hide = () => setForm(false);
+
+	const handlePageChange = (page) => setCurrentPage(page);
 
 	return (
 		<>
 			{form ? (
 				<FormModal hide={hide} title={"Level Form"} width={"50%"}>
-					<UserForm action={method} data={user} hide={hide} getUsers={getUsers}></UserForm>
+					<UserForm action={method} data={user} hide={hide} />
 				</FormModal>
 			) : (
 				""
@@ -152,7 +79,6 @@ export default function CardUsers() {
 			</div>
 			<div className="break-words w-full shadow-lg overflow-auto border-0">
 				<div className="w-full">
-					{/* Projects table */}
 					<table className=" w-full border-collapse ">
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>
@@ -162,11 +88,7 @@ export default function CardUsers() {
 										onClick={(event) => {
 											event.preventDefault();
 											setSortBy("name");
-											if (sortDirection === "asc") {
-												setSortDirection("desc");
-											} else {
-												setSortDirection("asc");
-											}
+											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
 										<i className="fa-solid fa-filter"></i>
@@ -179,11 +101,7 @@ export default function CardUsers() {
 										onClick={(event) => {
 											event.preventDefault();
 											setSortBy("email");
-											if (sortDirection === "asc") {
-												setSortDirection("desc");
-											} else {
-												setSortDirection("asc");
-											}
+											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
 										<i className="fa-solid fa-filter"></i>
@@ -196,11 +114,7 @@ export default function CardUsers() {
 										onClick={(event) => {
 											event.preventDefault();
 											setSortBy("role");
-											if (sortDirection === "asc") {
-												setSortDirection("desc");
-											} else {
-												setSortDirection("asc");
-											}
+											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
 										<i className="fa-solid fa-filter"></i>
@@ -213,11 +127,7 @@ export default function CardUsers() {
 										onClick={(event) => {
 											event.preventDefault();
 											setSortBy("gender");
-											if (sortDirection === "asc") {
-												setSortDirection("desc");
-											} else {
-												setSortDirection("asc");
-											}
+											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
 										<i className="fa-solid fa-filter"></i>
@@ -226,74 +136,56 @@ export default function CardUsers() {
 								</th>
 								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Phone Number</th>
 								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Actions</th>
-
-								{/* <th className={" uppercase font-semibold flex justify-around transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500"}>
-									<Link
-										className="w-full ease-linear "
-										role={"button"}
-										onClick={(event) => {
-											event.preventDefault();
-											showForm("add");
-										}}
-									>
-										Add
-										<i class="fa-solid fa-plus "></i>
-									</Link>
-								</th> */}
 							</tr>
 						</thead>
 						<tbody>
-							{users.map((user, id) => {
-								return (
-									<tr key={id} className="bg-white hover:bg-slate-100">
-										<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
-											<span className={"font-bold "}>{user.firstname}</span>
-										</th>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{user.email}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{user.role}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{user.gender}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{user.phone_number}</td>
-
-										<td className={" whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2"}>
-											<Link
-												role={"button"}
-												onClick={(event) => {
-													event.preventDefault();
-													navigate("/users/" + user.id);
-												}}
-												className="hover:text-blue-500 transition duration-150 ease-in-out  bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-											>
-												<i className="fa-solid fa-info"></i>
-											</Link>
+							{optimisticUsers.map((u, id) => (
+								<tr key={id} className="bg-white hover:bg-slate-100">
+									<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+										<span className={"font-bold "}>{u.firstname}</span>
+									</th>
+									<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.email}</td>
+									<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.role}</td>
+									<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.gender}</td>
+									<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.phone_number}</td>
+									<td className={" whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2"}>
+										<Link
+											role={"button"}
+											onClick={(event) => {
+												event.preventDefault();
+												navigate("/users/" + u.id);
+											}}
+											className="hover:text-blue-500 transition duration-150 ease-in-out  bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+										>
+											<i className="fa-solid fa-info"></i>
+										</Link>
+										<Link
+											role={"button"}
+											onClick={(event) => {
+												event.stopPropagation();
+												showForm("edit", u);
+											}}
+											className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+										>
+											<i className="fa-solid fa-pen-to-square"></i>
+										</Link>
+										{u.role === "employee" ? (
 											<Link
 												role={"button"}
 												onClick={(event) => {
 													event.stopPropagation();
-
-													showForm("edit", user);
+													deleteUser(u.id);
 												}}
-												className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+												className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 											>
-												<i class="fa-solid fa-pen-to-square"></i>
+												<i className="fa-solid fa-trash"></i>
 											</Link>
-											{user.role === "employee" ? (
-												<Link
-													role={"button"}
-													onClick={(event) => {
-														event.stopPropagation();
-														destroy(user.id);
-													}}
-													className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-												>
-													<i class="fa-solid fa-trash"></i>
-												</Link>
-											) : (
-												""
-											)}
-										</td>
-									</tr>
-								);
-							})}
+										) : (
+											""
+										)}
+									</td>
+								</tr>
+							))}
 						</tbody>
 					</table>
 				</div>

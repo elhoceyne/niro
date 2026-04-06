@@ -1,11 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
+import { useState, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
 import Student from "./Student.jsx";
-import Teacher from "./Teacher.jsx";
+import { Teacher } from "./Teacher.jsx";
 import Parent from "./Parent.jsx";
 import NumidiaReceipt from "../../../Components/Receipts/NumidiaReceipt";
 import { toast } from "react-toastify";
@@ -15,144 +12,50 @@ import moment from "moment";
 import UserPrint from "./UserPrint.jsx";
 import { XAxis, YAxis, CartesianGrid, Tooltip, Bar, BarChart, ResponsiveContainer, ReferenceLine, Brush, Cell, Line, LineChart } from "recharts";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import Fees from "./Fees.jsx";
+import { Fees } from "./Fees.jsx";
 import Loading from "@/Components/Loaders/Loading.jsx";
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
+import { useUser, useUserTransactions, useUpdateProfile, useChangePhoto } from "@/hooks/useUsers.js";
 
-export default function User({ userId }) {
-	const token = window.localStorage.getItem("token");
-	const [url,] = useAtom(urlAtom);
-	const auth_api_url = import.meta.env.VITE_API_URL;
-	const [user, setUser] = useState({});
-	const [receipt, setReceipt] = useState({});
-	const [name, setName] = useState("");
-	const [phone_number, setPhoneNumber] = useState();
-	const [gender, setGender] = useState("male");
+const BASE = import.meta.env.VITE_API_URL;
+
+export function User({ userId }) {
 	const [option, setOption] = useState("");
 	const [info, setInfo] = useState("none");
 	const [chart, setChart] = useState("bar");
 	const [period, setPeriod] = useState("all");
-	const [domain, setDomain] = useState([]);
 	const [grouping, setGrouping] = useState("all");
-	const [transactions, setTransactions] = useState([]);
-	const [loading, setLoading] = useState({ password: false, profile: false, photo: false });
+	const [name, setName] = useState("");
+	const [phone_number, setPhoneNumber] = useState();
+	const [gender, setGender] = useState("male");
+	const [receipt, setReceipt] = useState({});
 
 	const { id } = useParams();
 	const user_id = id || userId;
 
-	const getUser = async () => {
-		let options = {
-			method: "get",
-			url: url + "/users/" + user_id,
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setUser(response.data);
-			})
-			.catch(() => { });
-	};
-	const update = async (event) => {
-		event.preventDefault();
-		setLoading((prev) => {
-			return { ...prev, profile: true };
-		});
-		let options = {
-			method: "put",
-			url: url + "/profile",
-			params: {
-				name,
-				phone_number,
-				gender,
-			},
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then(() => {
-				getUser();
-			})
-			.catch(() => { })
-			.finally(() => {
-				setLoading((prev) => {
-					return { ...prev, profile: false };
-				});
-			});
-	};
-	const change_photo = async (photo) => {
-		setLoading((prev) => {
-			return { ...prev, photo: true };
-		});
-		let options = {
-			method: "post",
-			url: auth_api_url + "/picture/change",
-			data: {
-				profile_picture: photo,
-			},
-			headers: {
-				"Content-Type": "multipart/form-data",
-				Authorization: "Bearer " + token,
-			},
-		};
-		axios(options)
-			.then(() => {
-				getUser();
-			})
-			.catch(() => { })
-			.finally(() => {
-				setLoading((prev) => {
-					return { ...prev, photo: false };
-				});
-			});
-	};
-	const getTransactions = async () => {
-		let options = {
-			method: "get",
-			url: url + "/transactions/" + user_id,
-			params: { period, grouping },
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				const totalValues = response?.data?.map((transaction) => parseInt(transaction.total));
-				const minValue = Math.min(...totalValues);
-				const maxValue = Math.max(...totalValues);
-				setDomain([minValue - 100, maxValue + 100]);
-				setTransactions(response.data);
-			})
-			.catch(() => { });
-	};
+	const { user, reload } = useUser(user_id);
+	const { transactions, domain } = useUserTransactions(user_id, period, grouping);
+
+	const { dispatch: updateProfile, isPending: profilePending } = useUpdateProfile(reload);
+	const { dispatch: changePhoto, isPending: photoPending } = useChangePhoto(reload);
+
 	var ComponentRef = useRef();
 	var UserRef = useRef();
 
-	useEffect(() => {
-		getUser();
-	}, []);
-	useEffect(() => {
-		getTransactions();
-	}, [grouping, period]);
 	return (
 		<>
 			{info === "fees" ? (
 				<FormModal
 					hide={() => {
-						getUser();
+						reload();
 						setInfo("none");
 					}}
 				>
 					<Fees
 						student={user.student}
 						hide={() => {
-							getUser();
+							reload();
 							setInfo("none");
 						}}
 					/>
@@ -163,14 +66,14 @@ export default function User({ userId }) {
 			{option != "" ? (
 				<FormModal
 					hide={() => {
-						getUser();
+						reload();
 						setOption("");
 					}}
 				>
 					<NumidiaReceipt
 						user={user}
 						hide={() => {
-							getUser();
+							reload();
 							setOption("");
 						}}
 						option={option}
@@ -202,23 +105,20 @@ export default function User({ userId }) {
 								</span>
 							</div>
 						</div>
-						{receipt.services?.map((checkout) => {
-							return (
-								<div className="flex p-2 flex-row items-center justify-between">
-									<span className=" w-2/3">{checkout.text}</span>
-									<label className=" whitespace-nowrap">
-										{checkout.price}
-										.00 DA
-									</label>
-								</div>
-							);
-						})}
+						{receipt.services?.map((checkout, i) => (
+							<div key={i} className="flex p-2 flex-row items-center justify-between">
+								<span className=" w-2/3">{checkout.text}</span>
+								<label className=" whitespace-nowrap">
+									{checkout.price}
+									.00 DA
+								</label>
+							</div>
+						))}
 						<hr className=" "></hr>
 						<div className="flex flex-row items-center justify-end font-bold gap-4">
 							<label>Total:</label>
 							<span>{receipt.total}.00 DA</span>
 						</div>
-
 						<div className="flex flex-row justify-center items-center">
 							<Barcode fontSize={18} text={import.meta.env.VITE_URL} height={30} width={1} value={import.meta.env.VITE_URL} />
 						</div>
@@ -232,17 +132,15 @@ export default function User({ userId }) {
 						<div className="flex md:flex-row flex-col-reverse p-4 bg-white shadow-lg rounded-lg hover:bg-slate-100 justify-between gap-4 w-full ">
 							<div className="flex flex-row gap-4">
 								<div className="relative w-32 aspect-square">
-									<img className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer" src={`${auth_api_url}/files?url=${user?.profile_picture?.url}`}></img>
+									<img className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer" src={`${BASE}/files?url=${user?.profile_picture?.url}`}></img>
 									<div className="w-full aspect-square rounded-lg bg-black/60 z-10 absolute top-0 flex items-center justify-center">
-										{loading.photo ? <Loading width="40px" height={"40px"} color="white" weight={"4px"}></Loading> : <i className="fa-solid fa-camera text-white"></i>}
+										{photoPending ? <Loading width="40px" height={"40px"} color="white" weight={"4px"}></Loading> : <i className="fa-solid fa-camera text-white"></i>}
 									</div>
 									<input
 										type="file"
 										accept="image/*"
-										onChange={(event) => {
-											change_photo(event.target.files[0]);
-										}}
-										disabled={loading.photo}
+										onChange={(event) => changePhoto(event.target.files[0])}
+										disabled={photoPending}
 										className=" opacity-0 w-full aspect-square absolute top-0 cursor-pointer z-20"
 									/>
 								</div>
@@ -252,13 +150,11 @@ export default function User({ userId }) {
 										{user.firstname} {user.lastname}
 										{!userId && (
 											<ReactToPrint
-												trigger={() => {
-													return (
-														<button className="ml-4 border px-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
-															<i className="fa-solid fa-print" />
-														</button>
-													);
-												}}
+												trigger={() => (
+													<button className="ml-4 border px-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
+														<i className="fa-solid fa-print" />
+													</button>
+												)}
 												onAfterPrint={() => {
 													toast.success("Printing completed successful", {
 														position: "top-center",
@@ -318,109 +214,28 @@ export default function User({ userId }) {
 							</div>
 							<div className=" overflow-x-auto w-full  ">
 								<div className="flex flex-nowrap  h-full  w-fit  rounded-lg  bg-white">
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setPeriod("all");
-										}}
-										className="w-fit  rounded-l-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										all the time
-									</button>
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setPeriod("1h");
-										}}
-										className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										past 1 hour
-									</button>
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setPeriod("day");
-										}}
-										className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										past day
-									</button>
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setPeriod("week");
-										}}
-										className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										the last week
-									</button>
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setPeriod("10days");
-										}}
-										className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										past 10 days
-									</button>
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setPeriod("month");
-										}}
-										className="w-fit rounded-r-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										the last month
-									</button>
+									{["all", "1h", "day", "week", "10days", "month"].map((p) => (
+										<button
+											key={p}
+											onClick={(event) => { event.preventDefault(); setPeriod(p); }}
+											className="w-fit hover:bg-slate-50 border px-4 py-2 capitalize first:rounded-l-lg last:rounded-r-lg"
+										>
+											{p === "all" ? "all the time" : p === "1h" ? "past 1 hour" : p === "day" ? "past day" : p === "week" ? "the last week" : p === "10days" ? "past 10 days" : "the last month"}
+										</button>
+									))}
 								</div>
 							</div>
 							<div className="overflow-x-auto   w-full">
 								<div className="flex flex-nowrap whitespace-nowrap h-full  w-fit  rounded-lg  bg-white">
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setGrouping("all");
-										}}
-										className="w-fit  rounded-l-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										individually
-									</button>
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setGrouping("1h");
-										}}
-										className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										by 1 hour
-									</button>
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setGrouping("day");
-										}}
-										className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										by day
-									</button>
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setGrouping("week");
-										}}
-										className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										by week
-									</button>
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setGrouping("month");
-										}}
-										className="w-fit rounded-r-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-									>
-										by month
-									</button>
+									{["all", "1h", "day", "week", "month"].map((g) => (
+										<button
+											key={g}
+											onClick={(event) => { event.preventDefault(); setGrouping(g); }}
+											className="w-fit hover:bg-slate-50 border px-4 py-2 capitalize first:rounded-l-lg last:rounded-r-lg"
+										>
+											{g === "all" ? "individually" : g === "1h" ? "by 1 hour" : g === "day" ? "by day" : g === "week" ? "by week" : "by month"}
+										</button>
+									))}
 								</div>
 							</div>
 							<div className="w-full h-auto md:aspect-4/3 aspect-square">
@@ -434,7 +249,7 @@ export default function User({ userId }) {
 											<ReferenceLine y={0} stroke="#000" />
 											<Brush dataKey="name" height={30} stroke="#3483eb" />
 											<Bar dataKey="total">
-												{transactions.map((transaction, entry, index) => (
+												{transactions.map((transaction, index) => (
 													<Cell key={`cell-${index}`} fill={transaction.total > 0 ? "#3483eb" : "#f71111"} />
 												))}
 											</Bar>
@@ -472,19 +287,13 @@ export default function User({ userId }) {
 								{!userId && (
 									<div className="flex flex-col w-fit gap-2">
 										<button
-											onClick={(event) => {
-												event.preventDefault();
-												setOption("deposit");
-											}}
+											onClick={(event) => { event.preventDefault(); setOption("deposit"); }}
 											className="bg-white px-4 py-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
 										>
 											deposit
 										</button>
 										<button
-											onClick={(event) => {
-												event.preventDefault();
-												setOption("withdraw");
-											}}
+											onClick={(event) => { event.preventDefault(); setOption("withdraw"); }}
 											className="bg-white  px-4 py-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
 										>
 											withdraw
@@ -514,7 +323,7 @@ export default function User({ userId }) {
 												}}
 												className="justify-center hover:text-green-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 											>
-												<i class="fa-solid fa-check"></i>
+												<i className="fa-solid fa-check"></i>
 											</Link>
 										) : (
 											""
@@ -524,7 +333,6 @@ export default function User({ userId }) {
 										{user.student.fee_inscription ? user.student.fee_inscription.total : "00"}
 										.00 DA
 									</h6>
-
 									{user.student.fee_inscription?.paid ? (
 										<h6 className="font-play font-bold ">{user.student.fee_inscription?.pay_date}</h6>
 									) : (
@@ -551,9 +359,7 @@ export default function User({ userId }) {
 											placeholder="Name"
 											required
 											value={name}
-											onChange={(event) => {
-												setName(event.target.value);
-											}}
+											onChange={(event) => setName(event.target.value)}
 										/>
 									</div>
 									<div className="my-2 w-full">
@@ -568,9 +374,7 @@ export default function User({ userId }) {
 											placeholder="example@company.com"
 											required
 											value={gender}
-											onChange={(event) => {
-												setGender(event.target.value);
-											}}
+											onChange={(event) => setGender(event.target.value)}
 										/>
 									</div>
 									<div className="my-2 w-full">
@@ -585,19 +389,19 @@ export default function User({ userId }) {
 											className="my-2 p-2 shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500"
 											placeholder="Phone number"
 											required
-											onChange={(event) => {
-												setPhoneNumber(event.target.value);
-											}}
+											onChange={(event) => setPhoneNumber(event.target.value)}
 										/>
 									</div>
 									<div className="flex w-full items-center justify-center">
 										<button
 											onClick={(event) => {
-												update(event);
+												event.preventDefault();
+												updateProfile({ name, phone_number, gender });
 											}}
+											disabled={profilePending}
 											className=" font-medium px-4 py-2 text-center text-gray-900 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 focus:ring-4 focus:ring-primary-300 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600 dark:hover:text-white dark:hover:bg-gray-700"
 										>
-											Submit
+											{profilePending ? <Loading width="20px" height={"20px"} color="gray" weight={"2px"}></Loading> : "Submit"}
 										</button>
 									</div>
 								</div>
@@ -611,7 +415,6 @@ export default function User({ userId }) {
 					<h4 className=" font-semibold dark:text-white">Receipts</h4>
 					<div className="break-words w-full shadow-lg overflow-auto border-0">
 						<div className="w-full">
-							{/* Projects table */}
 							<table className=" w-full border-collapse ">
 								<thead className="sticky top-0 whitespace-nowrap">
 									<tr>
@@ -621,48 +424,42 @@ export default function User({ userId }) {
 									</tr>
 								</thead>
 								<tbody>
-									{user.receipts?.map((item, id) => {
-										return (
-											<tr key={id} className=" bg-white hover:bg-slate-100 ">
-												<th
-													className={"flex items-center gap-4 whitespace-nowrap border border-slate-200 text-left align-middle"}
-													onMouseEnter={() => {
-														setReceipt(item);
-													}}
-												>
-													{!userId && (
-														<ReactToPrint
-															trigger={() => {
-																return (
-																	<button className="border placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
-																		<i className="fa-solid fa-print" />
-																	</button>
-																);
-															}}
-															onAfterPrint={() => {
-																toast.success("Printing completed successful", {
-																	position: "top-center",
-																	autoClose: 3000,
-																	hideProgressBar: true,
-																	closeOnClick: true,
-																	pauseOnHover: true,
-																	draggable: true,
-																	progress: undefined,
-																	theme: "light",
-																});
-															}}
-															content={() => ComponentRef}
-														/>
-													)}
-													<span className={"font-bold "}>{item.total}.00 DA</span>
-												</th>
-												<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
-													<span className={"font-bold "}>{moment(item.date).format("DD MMMM, YYYY h:mm")}</span>
-												</th>
-												<td className={" border border-slate-200 text-left align-middle"}>{item.type}</td>
-											</tr>
-										);
-									})}
+									{user.receipts?.map((item, id) => (
+										<tr key={id} className=" bg-white hover:bg-slate-100 ">
+											<th
+												className={"flex items-center gap-4 whitespace-nowrap border border-slate-200 text-left align-middle"}
+												onMouseEnter={() => setReceipt(item)}
+											>
+												{!userId && (
+													<ReactToPrint
+														trigger={() => (
+															<button className="border placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
+																<i className="fa-solid fa-print" />
+															</button>
+														)}
+														onAfterPrint={() => {
+															toast.success("Printing completed successful", {
+																position: "top-center",
+																autoClose: 3000,
+																hideProgressBar: true,
+																closeOnClick: true,
+																pauseOnHover: true,
+																draggable: true,
+																progress: undefined,
+																theme: "light",
+															});
+														}}
+														content={() => ComponentRef}
+													/>
+												)}
+												<span className={"font-bold "}>{item.total}.00 DA</span>
+											</th>
+											<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+												<span className={"font-bold "}>{moment(item.date).format("DD MMMM, YYYY h:mm")}</span>
+											</th>
+											<td className={" border border-slate-200 text-left align-middle"}>{item.type}</td>
+										</tr>
+									))}
 								</tbody>
 							</table>
 						</div>

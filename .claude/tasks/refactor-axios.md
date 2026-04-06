@@ -169,7 +169,7 @@ Each module produces **two new files** then **updates its components**:
 - `useExpenseMutation()` — `useActionState`
 - `useDeleteExpense()` — `useOptimistic`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -193,7 +193,7 @@ Each module produces **two new files** then **updates its components**:
 - `useUserMutation()` — `useActionState`
 - `useDeleteUser()` — `useOptimistic`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 

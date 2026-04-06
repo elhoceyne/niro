@@ -1,306 +1,160 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "@/config/axios.js";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import Swal from "sweetalert2";
 import { toast } from "react-toastify";
-
-import ExpensesFilter from "../../Components/Filters/ExpensesFilter.jsx";
-import ExpenseForm from "./ExpenseForm.jsx";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";
-import PortalWrapper from "@/Layouts/PortalWrapper.jsx";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { ExpenseForm } from "./ExpenseForm.jsx";
+import { expensesAtom, useExpenses, useDeleteExpense } from "@/hooks/useFinancials.js";
 
-export default function Expenses() {
-	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
-	const [expense, setExpense] = useState(1);
-	const [currentPage, setCurrentPage] = useState(1);
-	const [totalPages, setTotalPages] = useState(1);
-	const [perPage, setPerPage] = useState("5");
-	const [group_id, setGroupId] = useState("");
-	const [student_id, setStudentId] = useState("");
-	const [search, setSearch] = useState("");
-	const [sortBy, setSortBy] = useState("created_at");
-	const [sortDirection, setSortDirection] = useState("desc");
-	const [start_date, setStartDate] = useState("");
-	const [end_date, setEndDate] = useState("");
-	const [type, setType] = useState("all");
-	const [filter, openFilter] = useState(false);
-	const navigate = useNavigate();
+export function Expenses() {
+  const [expense, setExpense] = useState({});
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("created_at");
+  const [sortDirection, setSortDirection] = useState("desc");
+  const [method, setMethod] = useState("add");
+  const [form, setForm] = useState(false);
 
-	const [expenses, setCheckouts] = useState([]);
+  const [expenses] = useAtom(expensesAtom);
+  const { optimisticExpenses, deleteExpense } = useDeleteExpense();
 
-	const getExpenses = async () => {
-		let options = {
-			method: "get",
-			url: url + "/expenses",
-			params: {
-				sortBy,
-				sortDirection,
-				search,
-				group_id,
-				student_id,
-				start_date,
-				end_date,
-				type,
-			},
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setCheckouts(response.data);
-			})
-			.catch(() => {});
-	};
+  useExpenses({ sortBy, sortDirection, search });
 
-	const [method, setMethod] = useState("add");
-	const [form, setForm] = useState(false);
-	const destroy = (id) => {
-		axios({
-			// Endpoint to send files
-			url: url + "/expenses/" + id,
-			method: "delete",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				toast.success("Expense deleted successful", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				getExpenses();
-			})
-			.catch(() => {});
-	};
-	const showForm = (action, data) => {
-		setMethod(action);
-		setExpense(data);
-		setForm(true);
-	};
-	const hide = () => {
-		setForm(false);
-	};
-	var ComponentRef = useRef();
+  const displayExpenses = optimisticExpenses.length ? optimisticExpenses : expenses;
 
-	useEffect(() => {
-		getExpenses();
-	}, [sortBy, sortDirection, group_id, search, student_id]);
-	const print = () => {};
+  const ComponentRef = useRef();
 
-	return (
-		<>
-			{form ? (
-				<FormModal hide={hide} title={"Expense Form"}>
-					<ExpenseForm action={method} data={expense} hide={hide} getExpenses={getExpenses}></ExpenseForm>
-				</FormModal>
-			) : (
-				""
-			)}
-			{filter ? (
-				<FormModal
-					hide={() => {
-						openFilter(false);
-					}}
-					title={"Expense Filter"}
-				>
-					<ExpensesFilter
-						setCheckouts={setCheckouts}
-						group_id={group_id}
-						student_id={student_id}
-						search={search}
-						sortBy={sortBy}
-						sortDirection={sortDirection}
-						setGroupId={setGroupId}
-						setStudentId={setStudentId}
-						setSearch={setSearch}
-						setSortBy={setSortBy}
-						setSortDirection={setSortDirection}
-						type={type}
-						end_date={end_date}
-						start_date={start_date}
-						setType={setType}
-						setEndDate={setEndDate}
-						setStartDate={setStartDate}
-						hide={() => {
-							openFilter(false);
-						}}
-					/>
-				</FormModal>
-			) : (
-				""
-			)}
-			<div className="bg-white shadow-lg rounded-lg p-8 border ">
-				<h4 className=" font-bold">Expenses</h4>
-				<div className="flex w-full justify-between align-middle items-center  gap-2 ">
-					<div></div>{" "}
-					{/* <button className="flex flex-row gap-2 px-4 py-2 items-center bg-white shadow-md rounded-lg  " onClick={() => openFilter(true)}>
-						Filter
-						<i className="fa-solid fa-filter"></i>
-					</button> */}
-					<div className="flex flex-row gap-4 items-center">
-						<div className="flex flex-row flex-nowrap items-center justify-between p-2 bg-white rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
-							<input
-								className="focus:outline-none"
-								type="text"
-								value={search}
-								onChange={(event) => {
-									setSearch(event.target.value);
-								}}
-								placeholder="Search"
-							></input>
-							<i className="fa-solid fa-search"></i>
-						</div>
-						<ReactToPrint
-							trigger={() => {
-								return (
-									<button className="border p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg  shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
-										<i className="fa-solid fa-print" />
-									</button>
-								);
-							}}
-							onAfterPrint={() => {
-								toast.success("Printing completed successful", {
-									position: "top-center",
-									autoClose: 3000,
-									hideProgressBar: true,
-									closeOnClick: true,
-									pauseOnHover: true,
-									draggable: true,
-									progress: undefined,
-									theme: "light",
-								});
-							}}
-							content={() => ComponentRef}
-						/>
-					</div>
-				</div>
-				<div className="hidden">
-					{/* Projects table */}
+  const showForm = (action, data = {}) => {
+    setMethod(action);
+    setExpense(data);
+    setForm(true);
+  };
 
-					<table className=" w-full border-collapse " ref={ComponentRef}>
-						<thead className="sticky top-0 whitespace-nowrap">
-							<tr>
-								<th className={"    align-middle   uppercase   font-semibold text-left bg-slate-50 text-slate-500 "}>date</th>
-								<th className={"    align-middle   uppercase   font-semibold text-left bg-slate-50 text-slate-500 "}>type</th>
-								<th className={"    align-middle   uppercase   font-semibold text-left bg-slate-50 text-slate-500 "}>description</th>
-								<th className={"  align-middle    uppercase  font-semibold text-left bg-slate-50 text-slate-500  "}>Amount</th>
-								<th className={"  align-middle    uppercase  font-semibold text-left bg-slate-50 text-slate-500  "}>User</th>
-							</tr>
-						</thead>
-						<tbody>
-							{expenses.map((expense, id) => {
-								return (
-									<tr key={id} className=" bg-white hover:bg-slate-100 ">
-										<th className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>
-											<span className={"font-bold "}>{moment(expense.date).format("DD-MMMM hh:mm")}</span>
-										</th>
+  const hide = () => setForm(false);
 
-										<td className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>{expense.type}</td>
-										<td className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>{expense.description}</td>
-										<td className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>{expense.total}.00 DA</td>
-										<td className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>{expense.user.firstname}</td>
-									</tr>
-								);
-							})}
-						</tbody>
-					</table>
-				</div>
-				<div className="break-words my-4 w-full shadow-lg h-fit overflow-auto   border-0">
-					<div className="w-full">
-						{/* Projects table */}
-						<table className=" w-full border-collapse ">
-							<thead className="sticky top-0 whitespace-nowrap">
-								<tr>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-slate-50 text-slate-500 "}>
-										<button
-											className=""
-											onClick={(event) => {
-												event.preventDefault();
-												setSortBy("date");
-												if (sortDirection === "asc") {
-													setSortDirection("desc");
-												} else {
-													setSortDirection("asc");
-												}
-											}}
-										>
-											<i className="fa-solid fa-filter"></i>
-										</button>
-										date
-									</th>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-slate-50 text-slate-500 "}>type</th>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-slate-50 text-slate-500 "}>description</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-slate-50 text-slate-500  "}>Amount</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-slate-50 text-slate-500  "}>User</th>
-									<th className={"    uppercase  font-semibold flex justify-around   transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500"}>
-										<Link
-											className="w-full ease-linear   "
-											role={"button"}
-											onClick={(event) => {
-												event.preventDefault();
-												showForm("add");
-											}}
-										>
-											Add
-											<i class="fa-solid fa-plus  "></i>
-										</Link>
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{expenses.map((expense, id) => {
-									return (
-										<tr key={id} className=" bg-white hover:bg-slate-100 ">
-											<th className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>
-												<span className={"font-bold "}>{moment(expense.date).format("DD-MMMM hh:mm")}</span>
-											</th>
+  const toggleSort = () => {
+    setSortBy("date");
+    setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
+  };
 
-											<td className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>{expense.type}</td>
-											<td className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>{expense.description}</td>
-											<td className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>{expense.total}.00 DA</td>
-											<td className={" whitespace-nowrap  border border-slate-200  text-left align-middle"}>{expense.user.firstname}</td>
-											<td className={" whitespace-nowrap  border border-slate-200  text-left items-center flex justify-evenly gap-2"}>
-												<Link
-													role={"button"}
-													onClick={(event) => {
-														event.preventDefault();
-														showForm("edit", expense);
-													}}
-													className="hover:text-yellow-400 transition duration-150 ease-in-out  bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
-												>
-													<i class="fa-solid fa-pen-to-square"></i>
-												</Link>
-												<Link
-													role={"button"}
-													onClick={() => destroy(expense.id)}
-													className="hover:text-red-600 transition duration-150 ease-in-out  bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
-												>
-													<i class="fa-solid fa-trash"></i>
-												</Link>
-											</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				</div>
-			</div>
-		</>
-	);
+  return (
+    <>
+      {form && (
+        <FormModal hide={hide} title="Expense Form">
+          <ExpenseForm action={method} data={expense} hide={hide} />
+        </FormModal>
+      )}
+
+      <div className="bg-white shadow-lg rounded-lg p-8 border">
+        <h4 className="font-bold">Expenses</h4>
+        <div className="flex w-full justify-between align-middle items-center gap-2">
+          <div />
+          <div className="flex flex-row gap-4 items-center">
+            <div className="flex flex-row flex-nowrap items-center justify-between p-2 bg-white rounded-lg shadow w-full ease-linear transition-all duration-150">
+              <input
+                className="focus:outline-none"
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search"
+              />
+              <i className="fa-solid fa-search" />
+            </div>
+            <ReactToPrint
+              trigger={() => (
+                <button className="border p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
+                  <i className="fa-solid fa-print" />
+                </button>
+              )}
+              onAfterPrint={() => toast.success("Printing completed successful", {
+                position: "top-center", autoClose: 3000, hideProgressBar: true, closeOnClick: true, theme: "light",
+              })}
+              content={() => ComponentRef}
+            />
+          </div>
+        </div>
+
+        <div className="hidden">
+          <table className="w-full border-collapse" ref={ComponentRef}>
+            <thead className="sticky top-0 whitespace-nowrap">
+              <tr>
+                <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">date</th>
+                <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">type</th>
+                <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">description</th>
+                <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Amount</th>
+                <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">User</th>
+              </tr>
+            </thead>
+            <tbody>
+              {displayExpenses.map((exp, id) => (
+                <tr key={id} className="bg-white hover:bg-slate-100">
+                  <th className="whitespace-nowrap border border-slate-200 text-left align-middle">
+                    <span className="font-bold">{moment(exp.date).format("DD-MMMM hh:mm")}</span>
+                  </th>
+                  <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{exp.type}</td>
+                  <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{exp.description}</td>
+                  <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{exp.total}.00 DA</td>
+                  <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{exp.user.firstname}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="break-words my-4 w-full shadow-lg h-fit overflow-auto border-0">
+          <div className="w-full">
+            <table className="w-full border-collapse">
+              <thead className="sticky top-0 whitespace-nowrap">
+                <tr>
+                  <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">
+                    <button onClick={toggleSort}><i className="fa-solid fa-filter" /></button>
+                    date
+                  </th>
+                  <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">type</th>
+                  <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">description</th>
+                  <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Amount</th>
+                  <th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">User</th>
+                  <th className="uppercase font-semibold flex justify-around transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500">
+                    <Link className="w-full ease-linear" role="button" onClick={(e) => { e.preventDefault(); showForm("add"); }}>
+                      Add <i className="fa-solid fa-plus" />
+                    </Link>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {displayExpenses.map((exp, id) => (
+                  <tr key={id} className="bg-white hover:bg-slate-100">
+                    <th className="whitespace-nowrap border border-slate-200 text-left align-middle">
+                      <span className="font-bold">{moment(exp.date).format("DD-MMMM hh:mm")}</span>
+                    </th>
+                    <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{exp.type}</td>
+                    <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{exp.description}</td>
+                    <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{exp.total}.00 DA</td>
+                    <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{exp.user.firstname}</td>
+                    <td className="whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2">
+                      <Link
+                        role="button"
+                        onClick={(e) => { e.preventDefault(); showForm("edit", exp); }}
+                        className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
+                      >
+                        <i className="fa-solid fa-pen-to-square" />
+                      </Link>
+                      <Link
+                        role="button"
+                        onClick={() => deleteExpense(exp.id)}
+                        className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
+                      >
+                        <i className="fa-solid fa-trash" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </>
+  );
 }

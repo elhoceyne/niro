@@ -1,38 +1,17 @@
-import React, { useEffect, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import moment from "moment";
 import { useTranslation } from "react-i18next";
-// components
+import { useTeacher } from "@/hooks/useUsers.js";
 
-export default function Teacher({ user }) {
-	const [url, setUrl] = useAtom(urlAtom);
-	const token = window.localStorage.getItem("token");
+export function Teacher({ user }) {
 	const [selected_group, setSelectedGroup] = useState({});
-	const [teacher, setTeacher] = useState({});
 	const [month, setMonth] = useState(moment().month());
 	const { t } = useTranslation();
-
 	const navigate = useNavigate();
-	const getTeacher = async () => {
-		let options = {
-			method: "get",
-			url: url + "/teachers/" + user.teacher.id,
-			params: { month: month + 1 },
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setTeacher(response.data);
-				setSelectedGroup(response?.data?.groups[0]);
-			})
-			.catch(() => {});
-	};
+
+	const teacher = useTeacher(user?.teacher?.id, month);
+
 	const generateCSV = () => {
 		let csvContent = t("teacher_data") + ": " + teacher.user.firstname + "\n";
 		csvContent += t("salary_statement_teacher_month") + ": " + parseInt(parseInt(month) + 1) + "\n";
@@ -53,7 +32,7 @@ export default function Teacher({ user }) {
 
 			csvContent += t("amount") + "," + t("paid_price") + "," + t("discount") + "," + t("teacher_amount") + "," + t("school") + "," + t("notes") + "\n";
 			csvContent += ",,";
-			group.presences.forEach((session, index) => {
+			group.presences.forEach((session) => {
 				csvContent += moment(session.starts_at).format("DD-MM-YYYY HH:MM");
 				csvContent += ",";
 			});
@@ -68,22 +47,16 @@ export default function Teacher({ user }) {
 					csvContent += ",";
 				});
 
-				console.log(student.checkouts[0]);
 				csvContent += student.checkouts[0]?.price || 0;
 				csvContent += ",";
-
 				csvContent += student.checkouts[0]?.paid_price || 0;
 				csvContent += ",";
-
 				csvContent += student.checkouts[0]?.discount || 0;
 				csvContent += ",";
-
 				csvContent += ((student.checkouts[0]?.price - student.checkouts[0]?.discount) * student.checkouts[0]?.teacher_percentage) / 100 || 0;
 				csvContent += ",";
-
 				csvContent += ((student.checkouts[0]?.price - student.checkouts[0]?.discount) * (100 - student.checkouts[0]?.teacher_percentage)) / 100 || 0;
 				csvContent += ",";
-
 				csvContent += student.checkouts[0]?.notes || "N/A";
 				csvContent += ",\n";
 			});
@@ -102,16 +75,12 @@ export default function Teacher({ user }) {
 
 			csvContent += group.students.reduce((acc, student) => acc + student.checkouts[0]?.price, 0) || 0;
 			csvContent += ",";
-
 			csvContent += group.students.reduce((acc, student) => acc + student.checkouts[0]?.paid_price, 0) || 0;
 			csvContent += ",";
-
 			csvContent += group.students.reduce((acc, student) => acc + student.checkouts[0]?.discount, 0) || 0;
 			csvContent += ",";
-
 			csvContent += group.students.reduce((acc, student) => acc + ((student.checkouts[0]?.price - student.checkouts[0]?.discount) * teacher.percentage) / 100, 0) || 0;
 			csvContent += ",";
-
 			csvContent += group.students.reduce((acc, student) => acc + ((student.checkouts[0]?.price - student.checkouts[0]?.discount) * (100 - teacher.percentage)) / 100, 0) || 0;
 			csvContent += ",\n";
 			csvContent += t("debt") + ",,";
@@ -136,9 +105,6 @@ export default function Teacher({ user }) {
 		window.URL.revokeObjectURL(url);
 	};
 
-	useEffect(() => {
-		getTeacher();
-	}, [month]);
 	return (
 		<>
 			<div className="grid grid-cols-2 gap-4 p-4 bg-white shadow-lg rounded-lg ">
@@ -161,9 +127,7 @@ export default function Teacher({ user }) {
 							<button
 								onClick={(event) => {
 									event.preventDefault();
-									setMonth((prev) => {
-										return (prev - 1) % 12;
-									});
+									setMonth((prev) => (prev - 1 + 12) % 12);
 								}}
 								className="text-slate-400"
 							>
@@ -173,9 +137,7 @@ export default function Teacher({ user }) {
 							<button
 								onClick={(event) => {
 									event.preventDefault();
-									setMonth((prev) => {
-										return (prev + 1) % 12;
-									});
+									setMonth((prev) => (prev + 1) % 12);
 								}}
 								className="text-slate-400 "
 							>
@@ -185,49 +147,43 @@ export default function Teacher({ user }) {
 					</div>
 					<div className="break-words w-full shadow-lg overflow-auto border-0">
 						<div className="w-full">
-							{/* Projects table */}
-							<div className="w-full">
-								{/* Projects table */}
-								<table className=" w-full border-collapse ">
-									<thead className="sticky top-0 whitespace-nowrap">
-										<tr>
-											<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Module</th>
-											<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Type</th>
-											<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Level</th>
-											<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Capacity</th>
+							<table className=" w-full border-collapse ">
+								<thead className="sticky top-0 whitespace-nowrap">
+									<tr>
+										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Module</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Type</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Level</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Capacity</th>
+									</tr>
+								</thead>
+								<tbody>
+									{teacher?.groups?.map((group, id) => (
+										<tr
+											onClick={(event) => {
+												event.preventDefault();
+												if (selected_group.id === group.id) {
+													setSelectedGroup({});
+												} else {
+													setSelectedGroup({ ...group });
+												}
+											}}
+											key={id}
+											className={selected_group.id === group.id ? " bg-slate-200 hover:bg-slate-100 cursor-grab" : " bg-white hover:bg-slate-100 cursor-grab"}
+										>
+											<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+												<span className={"font-bold "}>{group.module}</span>
+											</th>
+											<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{group.type.name}</td>
+											<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+												{group.level.year} {group.level.education} {group.level.specialty}
+											</td>
+											<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+												{group.students.length} / {group.capacity}
+											</td>
 										</tr>
-									</thead>
-									<tbody>
-										{teacher?.groups?.map((group, id) => {
-											return (
-												<tr
-													onClick={(event) => {
-														event.preventDefault();
-														if (selected_group.id === group.id) {
-															setSelectedGroup({});
-														} else {
-															setSelectedGroup({ ...group });
-														}
-													}}
-													key={id}
-													className={selected_group.id === group.id ? " bg-slate-200 hover:bg-slate-100 cursor-grab" : " bg-white hover:bg-slate-100 cursor-grab"}
-												>
-													<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
-														<span className={"font-bold "}>{group.module}</span>
-													</th>
-													<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{group.type.name}</td>
-													<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
-														{group.level.year} {group.level.education} {group.level.specialty}
-													</td>
-													<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
-														{group.students.length} / {group.capacity}
-													</td>
-												</tr>
-											);
-										})}
-									</tbody>
-								</table>
-							</div>
+									))}
+								</tbody>
+							</table>
 						</div>
 					</div>
 				</div>
@@ -241,42 +197,38 @@ export default function Teacher({ user }) {
 										<tr>
 											<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Name</th>
 											<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Phone Number</th>
-											{selected_group?.presences?.map((_, index) => {
-												return (
-													<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
-														<span className="font-bold">
-															{moment()
-																.month(_.month - 1)
-																.format("MMMM")}{" "}
-															/ {_.session_number}
-														</span>
-													</th>
-												);
-											})}
+											{selected_group?.presences?.map((_, index) => (
+												<th key={index} className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+													<span className="font-bold">
+														{moment()
+															.month(_.month - 1)
+															.format("MMMM")}{" "}
+														/ {_.session_number}
+													</span>
+												</th>
+											))}
 										</tr>
 									</thead>
 									<tbody>
-										{selected_group?.students?.map((student, id) => {
-											return (
-												<tr
-													onClick={(event) => {
-														event.preventDefault();
-														navigate("/users/" + student.user_id);
-													}}
-													key={id}
-													className="bg-white hover:bg-slate-100 cursor-grab "
-												>
-													<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
-														<span className={"font-bold "}>{student.user.firstname}</span>
-													</th>
-													<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{student.user?.phone_number}</td>
-													{selected_group.presences?.map((session) => {
-														const presenceStatus = session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status || "";
-														return <td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{presenceStatus}</td>;
-													})}
-												</tr>
-											);
-										})}
+										{selected_group?.students?.map((student, id) => (
+											<tr
+												onClick={(event) => {
+													event.preventDefault();
+													navigate("/users/" + student.user_id);
+												}}
+												key={id}
+												className="bg-white hover:bg-slate-100 cursor-grab "
+											>
+												<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+													<span className={"font-bold "}>{student.user.firstname}</span>
+												</th>
+												<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{student.user?.phone_number}</td>
+												{selected_group.presences?.map((session, i) => {
+													const presenceStatus = session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status || "";
+													return <td key={i} className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{presenceStatus}</td>;
+												})}
+											</tr>
+										))}
 									</tbody>
 								</table>
 							</div>

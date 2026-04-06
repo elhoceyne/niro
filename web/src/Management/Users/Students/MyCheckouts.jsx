@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
 import { urlAtom } from "@/atoms.js";
-import Checkouts from "@/Management/Users/Users/Checkouts.jsx";
+import { Checkouts } from "@/Management/Users/Users/Checkouts.jsx";
 
 export default function MyCheckouts() {
 	const token = window.localStorage.getItem("token");

@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from "react";
-import Swal from "sweetalert2";
+import { useRef } from "react";
 import { toast } from "react-toastify";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";
 
-export default function EmployeeData({ employee }) {
+export function EmployeeData({ employee }) {
 	var ComponentRef = useRef();
 	const auth_api_url = import.meta.env.VITE_API_URL;
 	return (

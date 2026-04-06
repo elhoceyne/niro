@@ -1,19 +1,13 @@
-import React, { useEffect, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import {  urlAtom } from "@/atoms.js";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import Loading from "@/Components/Loaders/Loading.jsx";
 import Select from "react-select";
 import makeAnimated from "react-select/animated";
+import { useUserMutation } from "@/hooks/useUsers.js";
 
 const animatedComponents = makeAnimated();
-// components
 
-export default function UserForm({ action, data, getUsers, hide }) {
-	const token = window.localStorage.getItem("token");
-	const [url,] = useAtom(urlAtom);
-	const method = action === "add" ? "post" : "put";
+export function UserForm({ action, data, hide }) {
 	const [email, setEmail] = useState("");
 	const [permissions, setPermissions] = useState([]);
 	const [gender, setGender] = useState("male");
@@ -22,57 +16,27 @@ export default function UserForm({ action, data, getUsers, hide }) {
 	const [lastName, setLastName] = useState("");
 	const [birthdate, setBirthdate] = useState("");
 	const [birthplace, setBirthplace] = useState("");
-	const [loading, setLoading] = useState(false);
+
+	const { dispatch, isPending } = useUserMutation(action, data, () => {
+		hide();
+		toast.success("User " + action + "ed", {
+			position: "top-center",
+			autoClose: 3000,
+			hideProgressBar: true,
+			closeOnClick: true,
+			pauseOnHover: true,
+			draggable: true,
+			progress: undefined,
+			theme: "light",
+		});
+	});
 
 	function generateEmail(event) {
 		event.preventDefault();
 		var formattedName = lastName.toLowerCase().replace(/\s/g, "") + firstName.toLowerCase().replace(/\s/g, "");
 		var randomNumber = Math.floor(Math.random() * 9000) + 1000;
-		var email = formattedName + randomNumber + "@numidia.com";
-
-		setEmail(email);
+		setEmail(formattedName + randomNumber + "@numidia.com");
 	}
-	const add_user = () => {
-		setLoading(true);
-
-		axios({
-			url: action === "add" ? url + "/users" : url + "/users/" + data.id,
-			method: method,
-			data: {
-				role: "employee",
-				permissions,
-				email,
-				firstname: firstName,
-				lastname: lastName,
-				birthdate,
-				birthplace,
-				phone_number,
-				gender,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			.then(() => {
-				hide();
-				toast.success("User " + action + "ed", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				getUsers();
-			})
-			.catch(() => {})
-			.finally(() => {
-				setLoading(false);
-			});
-	};
 
 	useEffect(() => {
 		if (action === "edit") {
@@ -85,6 +49,7 @@ export default function UserForm({ action, data, getUsers, hide }) {
 			setEmail(data.email);
 		}
 	}, []);
+
 	return (
 		<div className="w-full p-4 ">
 			<form>
@@ -193,9 +158,7 @@ export default function UserForm({ action, data, getUsers, hide }) {
 							type="text"
 							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Last Name"
-							onChange={(event) => {
-								setLastName(event.target.value);
-							}}
+							onChange={(event) => setLastName(event.target.value)}
 							value={lastName}
 						/>
 					</div>
@@ -207,9 +170,7 @@ export default function UserForm({ action, data, getUsers, hide }) {
 							type="text"
 							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="First Name"
-							onChange={(event) => {
-								setFirstName(event.target.value);
-							}}
+							onChange={(event) => setFirstName(event.target.value)}
 							value={firstName}
 						/>
 					</div>
@@ -220,9 +181,7 @@ export default function UserForm({ action, data, getUsers, hide }) {
 						<input
 							type="date"
 							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							onChange={(event) => {
-								setBirthdate(event.target.value);
-							}}
+							onChange={(event) => setBirthdate(event.target.value)}
 							value={birthdate}
 						/>
 					</div>
@@ -234,9 +193,7 @@ export default function UserForm({ action, data, getUsers, hide }) {
 							type="text"
 							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Birthplace"
-							onChange={(event) => {
-								setBirthplace(event.target.value);
-							}}
+							onChange={(event) => setBirthplace(event.target.value)}
 							value={birthplace}
 						/>
 					</div>
@@ -246,10 +203,8 @@ export default function UserForm({ action, data, getUsers, hide }) {
 						</label>
 						<select
 							className="my-2 p-2 placeholder-blueGray-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							default="male"
-							onChange={(event) => {
-								setGender(event.target.value);
-							}}
+							defaultValue="male"
+							onChange={(event) => setGender(event.target.value)}
 						>
 							<option value="male">Male</option>
 							<option value="female">Female</option>
@@ -264,12 +219,9 @@ export default function UserForm({ action, data, getUsers, hide }) {
 							onWheel={(event) => event.target.blur()}
 							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Phone Number"
-							onChange={(event) => {
-								setPhoneNumber(event.target.value);
-							}}
+							onChange={(event) => setPhoneNumber(event.target.value)}
 						/>
 					</div>
-
 					<div className=" w-full">
 						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
 							Email address
@@ -279,13 +231,11 @@ export default function UserForm({ action, data, getUsers, hide }) {
 								type="email"
 								className=" p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								placeholder="Email"
-								onChange={(event) => {
-									setEmail(event.target.value);
-								}}
+								onChange={(event) => setEmail(event.target.value)}
 								value={email}
 							/>
 							<button className="bg-white rounded-lg shadow p-2 flex items-center justify-center" onClick={generateEmail}>
-								<i className="fa-solid fa-gear"></i>{" "}
+								<i className="fa-solid fa-gear"></i>
 							</button>
 						</div>
 					</div>
@@ -294,10 +244,22 @@ export default function UserForm({ action, data, getUsers, hide }) {
 					<button
 						className=" text-white w-full px-4 py-2 bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
-						onClick={() => add_user()}
-						disabled={loading}
+						onClick={() =>
+							dispatch({
+								role: "employee",
+								permissions,
+								email,
+								firstname: firstName,
+								lastname: lastName,
+								birthdate,
+								birthplace,
+								phone_number,
+								gender,
+							})
+						}
+						disabled={isPending}
 					>
-						{loading ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
+						{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
 						Save
 					</button>
 				</div>
