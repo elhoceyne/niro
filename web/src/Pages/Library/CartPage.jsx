@@ -2,8 +2,8 @@ import Navbar from "@/Components/Navbars/IndexNavbar.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Footer from "@/Components/Footers/Footer.jsx";
-import Products from "./Products.jsx";
-import CartPageForm from "./Components/CartPageForm.jsx";
+import { Products } from "./Products.jsx";
+import { CartPageForm } from "./Components/CartPageForm.jsx";
 import { fetchProducts } from "@/services/products.js";
 
 export function CartPage() {

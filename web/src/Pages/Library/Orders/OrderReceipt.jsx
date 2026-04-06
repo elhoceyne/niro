@@ -5,7 +5,7 @@ import ReactToPrint from "@/Components/ReactToPrint";
 import { toast } from "react-toastify";
 import logo from "@/assets/img/Numidia Education Group Logo/png/black.png";
 
-export default function OrderReceipt({ receipt, order, hide }) {
+export function OrderReceipt({ receipt, order, hide }) {
 	var ReceiptRef = useRef();
 
 	useEffect(() => {}, []);

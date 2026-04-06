@@ -32,3 +32,8 @@ export async function updateProduct(id, payload) {
 export async function deleteProduct(id) {
   await axios.delete(`${BASE}/products/${id}`, { headers: authHeader() });
 }
+
+export async function fetchFileBlob(url) {
+  const res = await axios.get(`${BASE}/files?url=${url}`, { responseType: "blob" });
+  return res.data;
+}

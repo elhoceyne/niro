@@ -499,7 +499,7 @@ Each module produces **two new files** then **updates its components**:
 
 **Update components** only
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -523,7 +523,7 @@ Each module produces **two new files** then **updates its components**:
 - `useOrderMutation()` — `useActionState`
 - `useDeleteOrder()` — `useOptimistic`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -545,4 +545,4 @@ Each module produces **two new files** then **updates its components**:
 - `useProductMutation()` — `useActionState`
 - `useDeleteProduct()` — `useOptimistic`
 
-**Status:** `[ ]`
+**Status:** `[x]`

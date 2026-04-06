@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { useAtom } from "jotai";
 import { Link } from "react-router-dom";
 import { formVisibilityAtom, cartProductsAtom, cartCountAtom } from "@/Components/Atoms/CartFormAtoms.jsx";
-import CartForm from "./Components/CartForm.jsx";
+import { CartForm } from "./Components/CartForm.jsx";
 import { PublicLibrary as PublicLibraryCarousel } from "@/Components/Carousels/PublicLibrary.jsx";
 import Footer from "@/Components/Footers/Footer.jsx";
-import Products from "./Products.jsx";
+import { Products } from "./Products.jsx";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 import { fetchProducts } from "@/services/products.js";
 

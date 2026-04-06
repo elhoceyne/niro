@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
 import ReactToPrint from "@/Components/ReactToPrint";
 import UserPrint from "@/Management/Users/Users/UserPrint.jsx";
-import Orders from "../Orders/Orders";
+import { Orders } from "../Orders/Orders.jsx";
 import { toast } from "react-toastify";
 import { fetchClient } from "@/services/clients.js";
 

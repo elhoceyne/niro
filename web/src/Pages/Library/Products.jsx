@@ -1,14 +1,11 @@
-import axios from "@/config/axios.js";
-import React, { useEffect, useState } from "react";
 import { useAtom } from "jotai";
 import { Link, useNavigate } from "react-router-dom";
 import { formVisibilityAtom, cartProductsAtom, cartCountAtom } from "@/Components/Atoms/CartFormAtoms.jsx";
 
 import ProductPhotos from "@/Components/Carousels/ProductPhotos.jsx";
 
-export default function Products({ products, setProducts, setCurrentPage, currentPage, totalPages }) {
+export function Products({ products, setProducts, setCurrentPage, currentPage, totalPages }) {
 	const navigate = useNavigate();
-	const url = import.meta.env.VITE_API_URL;
 	const [cartCount, setCartCount] = useAtom(cartCountAtom);
 	const [cartProducts, setCartProducts] = useAtom(cartProductsAtom);
 	const handlePageChange = (page) => {

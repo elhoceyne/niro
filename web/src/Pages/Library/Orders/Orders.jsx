@@ -1,97 +1,55 @@
-import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "@/config/axios.js";
-import Form from "./Form.jsx";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAtom } from "jotai";
 import Swal from "sweetalert2";
-import OrderReceipt from "./OrderReceipt.jsx";
 import moment from "moment/moment";
 import { toast } from "react-toastify";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { ordersAtom, useOrders } from "@/hooks/useOrders.js";
+import { payOrder, fetchOrderReceipt, updateOrder, deleteOrder } from "@/services/orders.js";
+import { Form } from "./Form.jsx";
+import { OrderReceipt } from "./OrderReceipt.jsx";
 
-export default function Orders({ data }) {
-	const token = localStorage.getItem("token");
-
-	const url = import.meta.env.VITE_API_URL;
-
-	const navigate = useNavigate();
-
+export function Orders({ data }) {
 	const [form, setForm] = useState(false);
 	const [receiptForm, setReceiptForm] = useState(false);
-	const [orders, setOrders] = useState([]);
 	const [order, setOrder] = useState({});
 	const [receipt, setReceipt] = useState({});
+	const [orders] = useAtom(ordersAtom);
+	const navigate = useNavigate();
+	const reload = useOrders();
 
-	const getOrders = async () => {
-		axios({
-			method: "get",
-			url: url + "/orders",
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		})
-			.then((response) => {
-				setOrders(response.data);
-			})
-			.catch(() => {});
-	};
+	useEffect(() => {
+		if (data) {
+			// embedded mode: data passed directly from parent
+		}
+	}, [data]);
 
-	const pay = async (order) => {
-		await axios({
-			// Endpoint to send files
-			url: url + "/orders/" + order.id + "/pay",
-			method: "post",
-			data: {
-				total: order.total,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			.then((response) => {
-				setReceipt(response?.data?.order);
-				setOrder(response?.data?.order);
-				getOrders();
-				setReceiptForm(true);
-				toast.success("Order paid successfully", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-			})
-			.catch(() => {});
+	const displayOrders = data ?? orders;
+
+	const pay = async (o) => {
+		const res = await payOrder(o.id, { total: o.total }).catch(() => null);
+		if (res) {
+			setReceipt(res.order ?? {});
+			setOrder(res.order ?? {});
+			setReceiptForm(true);
+			toast.success("Order paid successfully", {
+				position: "top-center", autoClose: 3000, hideProgressBar: true,
+				closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
+			});
+			reload();
+		}
 	};
 
-	const print = async (order) => {
-		await axios({
-			// Endpoint to send files
-			url: url + "/orders/" + order.id + "/receipt",
-			method: "get",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			.then((response) => {
-				setReceipt(response?.data?.receipt);
-				setOrder(response?.data?.order);
-				setReceiptForm(true);
-			})
-			.catch(() => {});
+	const print = async (o) => {
+		const res = await fetchOrderReceipt(o.id).catch(() => null);
+		if (res) {
+			setReceipt(res.receipt ?? {});
+			setOrder(res.order ?? {});
+			setReceiptForm(true);
+		}
 	};
-	const showForm = (data) => {
-		setOrder(data);
-		setForm(true);
-	};
-	const hide = () => {
-		setForm(false);
-	};
+
 	const destroy = (id) => {
 		Swal.fire({
 			title: "Please confirm your action",
@@ -101,173 +59,91 @@ export default function Orders({ data }) {
 			showDenyButton: true,
 			confirmButtonText: "Cancel Order",
 			denyButtonText: "Delete Order",
-		}).then((result) => {
+		}).then(async (result) => {
 			if (result.isConfirmed) {
-				axios({
-					// Endpoint to send files
-					url: url + "/orders/" + id,
-					method: "put",
-					params: { action: "canceled" },
-					headers: {
-						Accept: "Application/json",
-						Authorization: "Bearer " + token,
-					},
-				})
-					// Handle the response from backend here
-					.then((response) => {
-						getOrders();
-					})
-					.catch((error) => {});
+				await updateOrder(id, { action: "canceled" }).catch(() => {});
+				reload();
 			} else if (result.isDenied) {
-				axios({
-					// Endpoint to send files
-					url: url + "/orders/" + id,
-					method: "delete",
-					headers: {
-						Accept: "Application/json",
-						Authorization: "Bearer " + token,
-					},
-				})
-					// Handle the response from backend here
-					.then((response) => {
-						getOrders();
-					})
-					.catch((error) => {});
+				await deleteOrder(id).catch(() => {});
+				reload();
 			}
 		});
 	};
 
-	useEffect(() => {
-		if (data) {
-			setOrders(data);
-		} else {
-			getOrders();
-		}
-	}, []);
-
 	return (
 		<>
-			{form ? (
-				<FormModal hide={hide} title={"Order Form"}>
-					<Form data={order} hide={hide} getOrders={getOrders}></Form>
+			{form && (
+				<FormModal hide={() => setForm(false)} title="Order Form">
+					<Form hide={() => setForm(false)} />
 				</FormModal>
-			) : (
-				""
 			)}
-			{receiptForm ? (
-				<FormModal
-					hide={() => {
-						setReceiptForm(false);
-					}}
-					title={"Pint Order's Receipt"}
-				>
-					<OrderReceipt
-						receipt={receipt}
-						order={order}
-						hide={() => {
-							setReceiptForm(false);
-						}}
-					/>
+			{receiptForm && (
+				<FormModal hide={() => setReceiptForm(false)} title="Print Order's Receipt">
+					<OrderReceipt receipt={receipt} order={order} hide={() => setReceiptForm(false)} />
 				</FormModal>
-			) : (
-				""
 			)}
-			<h4 className=" font-bold">Orders</h4>
-			<div className="break-words w-full shadow-lg overflow-auto border-0">
+			<h4 className="font-bold">Orders</h4>
+			<div className="w-full shadow-lg overflow-auto border-0">
 				<div className="w-full">
-					<table className=" w-full border-collapse ">
+					<table className="w-full border-collapse">
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Client name</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Phone number</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Total</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Status</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Date</th>
-
-								<th className={" uppercase font-semibold flex justify-around transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500"}>
-									<Link
-										className="w-full ease-linear "
-										role={"button"}
-										onClick={(event) => {
-											event.preventDefault();
-											showForm();
-										}}
-									>
-										Add
-										<i className="fa-solid fa-plus "></i>
-									</Link>
+								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Client name</th>
+								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Phone number</th>
+								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Total</th>
+								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Status</th>
+								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Date</th>
+								<th className="uppercase font-semibold flex justify-around transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500">
+									<button className="w-full ease-linear" onClick={() => setForm(true)}>
+										Add <i className="fa-solid fa-plus" />
+									</button>
 								</th>
 							</tr>
 						</thead>
 						<tbody>
-							{orders.map((order, id) => {
-								return (
-									<tr key={id} className="bg-white hover:bg-slate-100">
-										<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
-											<span className={"font-bold "}>{order.client?.user?.firstname}</span>
-										</th>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{order.client?.user?.phone_number}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{order.total}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{order.status}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{moment(order.created_at).format("MMMM Do YYYY, h:mm")}</td>
-
-										<td className={" whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2"}>
-											<Link
-												role={"button"}
-												onClick={(event) => {
-													event.preventDefault();
-													navigate("/library/orders/" + order.id);
-												}}
-												className="hover:text-blue-500 transition duration-150 ease-in-out  bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+							{displayOrders.map((o, idx) => (
+								<tr key={idx} className="bg-white hover:bg-slate-100">
+									<th className="whitespace-nowrap border border-slate-200 text-left align-middle">
+										<span className="font-bold">{o.client?.user?.firstname}</span>
+									</th>
+									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{o.client?.user?.phone_number}</td>
+									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{o.total}</td>
+									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{o.status}</td>
+									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{moment(o.created_at).format("MMMM Do YYYY, h:mm")}</td>
+									<td className="whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2">
+										<button
+											onClick={() => navigate("/library/orders/" + o.id)}
+											className="hover:text-blue-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+										>
+											<i className="fa-solid fa-info" />
+										</button>
+										{o.status !== "paid" && (
+											<button
+												onClick={() => pay(o)}
+												className="hover:text-green-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 											>
-												<i class="fa-solid fa-info"></i>
-											</Link>
-											{order.status !== "paid" ? (
-												<Link
-													role={"button"}
-													onClick={(event) => {
-														event.stopPropagation();
-														pay(order);
-													}}
-													className="hover:text-green-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-												>
-													<i className="fa-solid fa-dollar"></i>
-												</Link>
-											) : (
-												""
-											)}
-											{order.status === "paid" ? (
-												<Link
-													role={"button"}
-													onClick={(event) => {
-														event.stopPropagation();
-														print(order);
-													}}
-													className="hover:text-slate-200 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-												>
-													<i className="fa-solid fa-receipt"></i>
-												</Link>
-											) : (
-												""
-											)}
-											{order.status === "pending" ? (
-												<Link
-													role={"button"}
-													onClick={(event) => {
-														event.stopPropagation();
-														destroy(order.id);
-													}}
-													className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-												>
-													<i className="fa-solid fa-trash"></i>
-												</Link>
-											) : (
-												""
-											)}
-										</td>
-									</tr>
-								);
-							})}
+												<i className="fa-solid fa-dollar" />
+											</button>
+										)}
+										{o.status === "paid" && (
+											<button
+												onClick={() => print(o)}
+												className="hover:text-slate-200 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+											>
+												<i className="fa-solid fa-receipt" />
+											</button>
+										)}
+										{o.status === "pending" && (
+											<button
+												onClick={() => destroy(o.id)}
+												className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+											>
+												<i className="fa-solid fa-trash" />
+											</button>
+										)}
+									</td>
+								</tr>
+							))}
 						</tbody>
 					</table>
 				</div>
