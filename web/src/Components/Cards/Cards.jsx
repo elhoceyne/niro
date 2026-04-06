@@ -10,10 +10,10 @@ import CardTeachers from "@/Management/Users/Teachers/CardTeachers.jsx";
 import CardParents from "@/Management/Users/Parents/CardParents.jsx";
 import { CardGroups } from "@/Management/Groups/CardGroups.jsx";
 import Posts from "@/Pages/News/Posts.jsx";
-import Sessions from "@/Management/Sessions/Sessions.jsx";
+import { Sessions } from "@/Management/Sessions/Sessions.jsx";
 import Financials from "@/Management/Financials/Financials.jsx";
-import Attendance from "@/Management/Sessions/Attendance.jsx";
-import Exams from "@/Management/Exams/Exams.jsx";
+import { Attendance } from "@/Management/Sessions/Attendance.jsx";
+import { Exams } from "@/Management/Exams/Exams.jsx";
 import { Dashboard } from "@/Pages/Dawarat/Dashboard.jsx";
 import Library from "@/Pages/Library/Library.jsx";
 

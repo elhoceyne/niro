@@ -3,7 +3,7 @@ import axios from "@/config/axios.js";
 import { useAtom } from "jotai";
 import { urlAtom } from "@/atoms.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import StudentAnswers from "@/Management/Exams/StudentAnswers.jsx";
+import { StudentAnswers } from "@/Management/Exams/StudentAnswers.jsx";
 import moment from "moment";
 import PortalWrapper from "@/Layouts/PortalWrapper.jsx";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";

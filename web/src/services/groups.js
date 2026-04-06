@@ -76,3 +76,11 @@ export async function fetchTeacherOptions(params) {
   });
   return data;
 }
+
+export async function fetchAllGroups(params) {
+  const { data } = await axios.get(`${BASE}/groups/all`, {
+    params,
+    headers: authHeader(),
+  });
+  return data;
+}

@@ -122,7 +122,7 @@ Each module produces **two new files** then **updates its components**:
 - `useSessionMutation()` — `useActionState`
 - `usePresence()`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -146,7 +146,7 @@ Each module produces **two new files** then **updates its components**:
 - `useExamMutation()` — `useActionState`
 - `useTakeExam(examId)` — `useActionState`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
