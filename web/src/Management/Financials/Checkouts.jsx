@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import CheckoutsFilter from "@/Components/Filters/CheckoutsFilter.jsx";
+import { CheckoutsFilter } from "@/Components/Filters/CheckoutsFilter.jsx";
 import { useCheckouts } from "@/hooks/useFinancials.js";
 
 export function Checkouts() {

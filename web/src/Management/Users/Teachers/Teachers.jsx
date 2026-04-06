@@ -1,4 +1,4 @@
-import CardTeachers from "./CardTeachers.jsx";
+import { CardTeachers } from "./CardTeachers.jsx";
 
 // components
 

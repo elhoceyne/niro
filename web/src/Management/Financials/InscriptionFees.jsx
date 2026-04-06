@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import FeesFilter from "../../Components/Filters/FeesFilter";
+import { FeesFilter } from "@/Components/Filters/FeesFilter.jsx";
 import { useInscriptionFees } from "@/hooks/useFinancials.js";
 
 export function InscriptionFees() {

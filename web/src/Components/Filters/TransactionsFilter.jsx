@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
+import { useState } from "react";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
+import { useStudentOptions, useGroupOptions } from "@/hooks/useFilters.js";
+import { fetchCheckouts } from "@/services/financials.js";
 
-export default function TransactionsFilter({
+export function TransactionsFilter({
 	hide,
 	setCheckouts,
 	group_id,
@@ -26,205 +24,64 @@ export default function TransactionsFilter({
 	setEndDate,
 	setStartDate,
 }) {
-	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
-
-	const [groups, setGroups] = useState([]);
-	const [students, setStudents] = useState([]);
-	const [studentPage, setStudentPage] = useState(1);
-	const [groupPage, setGroupPage] = useState(1);
-	const [lastStudentPage, setLastStudentPage] = useState(1);
-	const [lastGroupPage, setLastGroupPage] = useState(1);
-	const navigate = useNavigate();
+	const { students, page: studentPage, setPage: setStudentPage, lastPage: lastStudentPage } = useStudentOptions();
+	const { groups, page: groupPage, setPage: setGroupPage, lastPage: lastGroupPage } = useGroupOptions();
 
 	const [period, setPeriod] = useState("all");
 	const [grouping, setGrouping] = useState("all");
 
-	const getCheckouts = async () => {
-		let options = {
-			method: "get",
-			url: url + "/checkouts",
-			params: {
-				sortBy,
-				sortDirection,
-				search,
-				group_id,
-				student_id,
-				start_date,
-				end_date,
-				type,
-			},
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setCheckouts(response?.data?.data);
-				setTotalPages(response?.data?.last_page);
-			})
-			.catch(() => {});
-	};
-	const getStudents = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/students",
-			method: "get",
-			params: {
-				page: studentPage,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let data = response?.data?.data.map((item) => {
-					return { ...item, label: item.user.firstname ? item.user.firstname + " " : "" };
-				});
-				setStudents(data);
-				setLastStudentPage(response?.data?.last_page);
-			})
-			.catch(() => {});
-	};
-	const getGroups = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/groups/all",
-			method: "get",
-			params: {
-				page: groupPage,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let data = response?.data?.data.map((item) => {
-					return { ...item, label: item.module ? item.module + " " : "" + item.teacher.user.firstname ? item.teacher.user.firstname + " " : "" };
-				});
-				setGroups(data);
-				setLastGroupPage(response?.data?.last_page);
+	const applyFilter = async () => {
+		fetchCheckouts({ sortBy, sortDirection, search, group_id, student_id, start_date, end_date, type })
+			.then((result) => {
+				setCheckouts(result?.data);
+				setTotalPages(result?.last_page);
 			})
 			.catch(() => {});
 	};
 
-	useEffect(() => {
-		getStudents();
-		getGroups();
-	}, [groupPage, studentPage]);
+	const PERIODS = [
+		{ value: "all", label: "all the time" },
+		{ value: "1h", label: "past 1 hour" },
+		{ value: "day", label: "past day" },
+		{ value: "week", label: "the last week" },
+		{ value: "10days", label: "past 10 days" },
+		{ value: "month", label: "the last month" },
+	];
+
+	const GROUPINGS = [
+		{ value: "all", label: "individually" },
+		{ value: "1h", label: "by 1 hour" },
+		{ value: "day", label: "by day" },
+		{ value: "week", label: "by week" },
+		{ value: "month", label: "by month" },
+	];
 
 	return (
 		<div className="flex w-full justify-between p-4 flex-col align-middle items-center  gap-4   ">
 			<div className=" overflow-x-auto w-full  ">
 				<div className="flex flex-nowrap  h-full  w-fit  rounded-lg  bg-white">
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setPeriod("all");
-						}}
-						className="w-fit  rounded-l-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						all the time
-					</button>
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setPeriod("1h");
-						}}
-						className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						past 1 hour
-					</button>
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setPeriod("day");
-						}}
-						className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						past day
-					</button>
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setPeriod("week");
-						}}
-						className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						the last week
-					</button>
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setPeriod("10days");
-						}}
-						className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						past 10 days
-					</button>
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setPeriod("month");
-						}}
-						className="w-fit rounded-r-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						the last month
-					</button>
+					{PERIODS.map(({ value, label }, i) => (
+						<button
+							key={value}
+							onClick={(e) => { e.preventDefault(); setPeriod(value); }}
+							className={`w-fit hover:bg-slate-50 border px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : i === PERIODS.length - 1 ? " rounded-r-lg" : ""}`}
+						>
+							{label}
+						</button>
+					))}
 				</div>
 			</div>
 			<div className="overflow-x-auto   w-full">
 				<div className="flex flex-nowrap whitespace-nowrap h-full  w-fit  rounded-lg  bg-white">
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setGrouping("all");
-						}}
-						className="w-fit  rounded-l-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						individually
-					</button>
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setGrouping("1h");
-						}}
-						className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						by 1 hour
-					</button>
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setGrouping("day");
-						}}
-						className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						by day
-					</button>
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setGrouping("week");
-						}}
-						className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						by week
-					</button>
-					<button
-						onClick={(event) => {
-							event.preventDefault();
-							setGrouping("month");
-						}}
-						className="w-fit rounded-r-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-					>
-						by month
-					</button>
+					{GROUPINGS.map(({ value, label }, i) => (
+						<button
+							key={value}
+							onClick={(e) => { e.preventDefault(); setGrouping(value); }}
+							className={`w-fit hover:bg-slate-50 border px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : i === GROUPINGS.length - 1 ? " rounded-r-lg" : ""}`}
+						>
+							{label}
+						</button>
+					))}
 				</div>
 			</div>
 			<div className="flex flex-col w-full my-2">
@@ -234,21 +91,17 @@ export default function TransactionsFilter({
 						className="focus:outline-none"
 						type="text"
 						value={search}
-						onChange={(event) => {
-							setSearch(event.target.value);
-						}}
+						onChange={(event) => { setSearch(event.target.value); }}
 					></input>
 					<i className="fa-solid fa-search"></i>
 				</div>
-			</div>{" "}
+			</div>
 			<div className="flex flex-col my-2 w-full">
 				<label>Per {type}</label>
 				<select
 					className="bg-white my-2 p-2 rounded-lg  shadow ease-linear transition-all duration-150  "
 					value={type}
-					onChange={(event) => {
-						setType(event.target.value);
-					}}
+					onChange={(event) => { setType(event.target.value); }}
 				>
 					<option value="all">all</option>
 					<option value="year">last year</option>
@@ -260,9 +113,7 @@ export default function TransactionsFilter({
 				<div className="flex flex-col my-2 w-full">
 					<label>Group Filter:</label>
 					<SelectOption
-						onChange={(option) => {
-							setGroupId(option.id);
-						}}
+						onChange={(option) => { setGroupId(option.id); }}
 						data={groups}
 						page={groupPage}
 						setPage={setGroupPage}
@@ -273,9 +124,7 @@ export default function TransactionsFilter({
 				<div className="flex flex-col my-2 w-full">
 					<label>Student Filter:</label>
 					<SelectOption
-						onChange={(option) => {
-							setStudentId(option.id);
-						}}
+						onChange={(option) => { setStudentId(option.id); }}
 						data={students}
 						page={studentPage}
 						setPage={setStudentPage}
@@ -290,9 +139,7 @@ export default function TransactionsFilter({
 							className="focus:outline-none w-full"
 							type="date"
 							value={start_date}
-							onChange={(event) => {
-								setStartDate(event.target.value);
-							}}
+							onChange={(event) => { setStartDate(event.target.value); }}
 						></input>
 					</div>
 				</div>
@@ -303,9 +150,7 @@ export default function TransactionsFilter({
 							className="focus:outline-none w-full"
 							type="date"
 							value={end_date}
-							onChange={(event) => {
-								setEndDate(event.target.value);
-							}}
+							onChange={(event) => { setEndDate(event.target.value); }}
 						></input>
 					</div>
 				</div>
@@ -314,11 +159,7 @@ export default function TransactionsFilter({
 				<button
 					className=" text-white bg-sky-600 active:bg-sky-700 font-bold uppercase  w-full py-2 px-4  rounded-lg shadow hover:shadow-md outline-none focus:outline-none  ease-linear transition-all duration-150"
 					type="button"
-					onClick={(event) => {
-						event.preventDefault();
-						getCheckouts();
-						hide();
-					}}
+					onClick={(event) => { event.preventDefault(); applyFilter(); hide(); }}
 				>
 					Save
 				</button>

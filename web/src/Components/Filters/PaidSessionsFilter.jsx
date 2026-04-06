@@ -1,11 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
+import { useStudentOptions, useGroupOptions } from "@/hooks/useFilters.js";
+import { fetchCheckouts } from "@/services/financials.js";
 
-export default function PaidSessionsFilter({
+export function PaidSessionsFilter({
 	hide,
 	setCheckouts,
 	group_id,
@@ -26,94 +23,17 @@ export default function PaidSessionsFilter({
 	setEndDate,
 	setStartDate,
 }) {
-	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
+	const { students, page: studentPage, setPage: setStudentPage, lastPage: lastStudentPage } = useStudentOptions();
+	const { groups, page: groupPage, setPage: setGroupPage, lastPage: lastGroupPage } = useGroupOptions();
 
-	const [groups, setGroups] = useState([]);
-	const [students, setStudents] = useState([]);
-	const [studentPage, setStudentPage] = useState(1);
-	const [groupPage, setGroupPage] = useState(1);
-	const [lastStudentPage, setLastStudentPage] = useState(1);
-	const [lastGroupPage, setLastGroupPage] = useState(1);
-	const navigate = useNavigate();
-
-	const getCheckouts = async () => {
-		let options = {
-			method: "get",
-			url: url + "/checkouts",
-			params: {
-				sortBy,
-				sortDirection,
-				search,
-				group_id,
-				student_id,
-				start_date,
-				end_date,
-				type,
-			},
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setCheckouts(response?.data?.data);
-				setTotalPages(response?.data?.last_page);
+	const applyFilter = async () => {
+		fetchCheckouts({ sortBy, sortDirection, search, group_id, student_id, start_date, end_date, type })
+			.then((result) => {
+				setCheckouts(result?.data);
+				setTotalPages(result?.last_page);
 			})
 			.catch(() => {});
 	};
-	const getStudents = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/students",
-			method: "get",
-			params: {
-				page: studentPage,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let data = response?.data?.data.map((item) => {
-					return { ...item, label: item.user.firstname ? item.user.firstname + " " : "" };
-				});
-				setStudents(data);
-				setLastStudentPage(response?.data?.last_page);
-			})
-			.catch(() => {});
-	};
-	const getGroups = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/groups/all",
-			method: "get",
-			params: {
-				page: groupPage,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let data = response?.data?.data.map((item) => {
-					return { ...item, label: item.module ? item.module + " " : "" + item.teacher.user.firstname ? item.teacher.user.firstname + " " : "" };
-				});
-				setGroups(data);
-				setLastGroupPage(response?.data?.last_page);
-			})
-			.catch(() => {});
-	};
-
-	useEffect(() => {
-		getStudents();
-		getGroups();
-	}, [groupPage, studentPage]);
 
 	return (
 		<div className="flex w-full justify-between p-4 flex-col align-middle items-center  gap-4   ">
@@ -124,21 +44,17 @@ export default function PaidSessionsFilter({
 						className="focus:outline-none"
 						type="text"
 						value={search}
-						onChange={(event) => {
-							setSearch(event.target.value);
-						}}
+						onChange={(event) => { setSearch(event.target.value); }}
 					></input>
 					<i className="fa-solid fa-search"></i>
 				</div>
-			</div>{" "}
+			</div>
 			<div className="flex flex-col my-2 w-full">
 				<label>Per {type}</label>
 				<select
 					className="bg-white my-2 p-2 rounded-lg  shadow ease-linear transition-all duration-150  "
 					value={type}
-					onChange={(event) => {
-						setType(event.target.value);
-					}}
+					onChange={(event) => { setType(event.target.value); }}
 				>
 					<option value="all">all</option>
 					<option value="year">last year</option>
@@ -150,9 +66,7 @@ export default function PaidSessionsFilter({
 				<div className="flex flex-col my-2 w-full">
 					<label>Group Filter:</label>
 					<SelectOption
-						onChange={(option) => {
-							setGroupId(option.id);
-						}}
+						onChange={(option) => { setGroupId(option.id); }}
 						data={groups}
 						page={groupPage}
 						setPage={setGroupPage}
@@ -163,9 +77,7 @@ export default function PaidSessionsFilter({
 				<div className="flex flex-col my-2 w-full">
 					<label>Student Filter:</label>
 					<SelectOption
-						onChange={(option) => {
-							setStudentId(option.id);
-						}}
+						onChange={(option) => { setStudentId(option.id); }}
 						data={students}
 						page={studentPage}
 						setPage={setStudentPage}
@@ -180,9 +92,7 @@ export default function PaidSessionsFilter({
 							className="focus:outline-none w-full"
 							type="date"
 							value={start_date}
-							onChange={(event) => {
-								setStartDate(event.target.value);
-							}}
+							onChange={(event) => { setStartDate(event.target.value); }}
 						></input>
 					</div>
 				</div>
@@ -193,9 +103,7 @@ export default function PaidSessionsFilter({
 							className="focus:outline-none w-full"
 							type="date"
 							value={end_date}
-							onChange={(event) => {
-								setEndDate(event.target.value);
-							}}
+							onChange={(event) => { setEndDate(event.target.value); }}
 						></input>
 					</div>
 				</div>
@@ -204,11 +112,7 @@ export default function PaidSessionsFilter({
 				<button
 					className=" text-white bg-sky-600 active:bg-sky-700 font-bold uppercase  w-full py-2 px-4  rounded-lg shadow hover:shadow-md outline-none focus:outline-none  ease-linear transition-all duration-150"
 					type="button"
-					onClick={(event) => {
-						event.preventDefault();
-						getCheckouts();
-						hide();
-					}}
+					onClick={(event) => { event.preventDefault(); applyFilter(); hide(); }}
 				>
 					Save
 				</button>

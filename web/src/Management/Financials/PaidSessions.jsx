@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import PaidSessionsFilter from "@/Components/Filters/PaidSessionsFilter.jsx";
+import { PaidSessionsFilter } from "@/Components/Filters/PaidSessionsFilter.jsx";
 import { usePaidSessions } from "@/hooks/useFinancials.js";
 
 export function PaidSessions() {

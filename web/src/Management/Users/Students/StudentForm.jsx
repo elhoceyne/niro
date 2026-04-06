@@ -1,20 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import Swal from "sweetalert2";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
 import Loading from "@/Components/Loaders/Loading.jsx";
+import { fetchLevels } from "@/services/levels.js";
+import { useStudentMutation } from "@/hooks/useStudents.js";
 
-// components
-
-export default function StudentForm({ action, hide, data }) {
-	const token = window.localStorage.getItem("token");
-	const navigate = useNavigate();
-	const [url, setUrl] = useAtom(urlAtom);
-
+export function StudentForm({ action, hide, data }) {
 	const method = action === "add" ? "post" : "put";
 	const [email, setEmail] = useState("");
 	const [birthplace, setBirthplace] = useState("");
@@ -24,81 +15,27 @@ export default function StudentForm({ action, hide, data }) {
 	const [gender, setGender] = useState("male");
 	const [phone_number, setPhoneNumber] = useState("");
 	const [level_id, setLevelId] = useState("");
-	const [loading, setLoading] = useState(false);
 	const [levels, setLevels] = useState([]);
 	const [levelPage, setLevelPage] = useState(1);
 	const [levelLastPage, setLevelLastPage] = useState(1);
 	const [levelSearch, setLevelSearch] = useState("");
+
+	const { dispatch, isPending } = useStudentMutation(action, data, (userId) => {
+		toast.success(`Student ${action}ed`, {
+			position: "top-center", autoClose: 3000, hideProgressBar: true,
+			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
+		});
+		hide(userId);
+	});
 
 	function generateEmail(event) {
 		event.preventDefault();
 		var formattedName = lastname.toLowerCase().replace(/\s/g, "") + firstname.toLowerCase().replace(/\s/g, "");
 		var randomNumber = Math.floor(Math.random() * 9000) + 1000;
 		var email = formattedName + randomNumber + "@numidia.com";
-
 		setEmail(email);
 	}
-	const add_student = () => {
-		setLoading(true);
-		axios({
-			// Endpoint to send files
-			url: action === "add" ? url + "/users" : url + "/users/" + data.user.id,
-			method: method,
-			data: {
-				role: "student",
-				email,
-				firstname,
-				lastname,
-				birthplace,
-				birthdate,
-				phone_number,
-				level_id,
-				gender,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				toast.success("Student " + action + "ed", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				hide(response.data.user_id);
-			})
-			.catch(() => {})
-			.finally(() => {
-				setLoading(false);
-			});
-	};
-	const getLevels = async () => {
-		const response = await axios
-			.get(`${url}/levels`, {
-				params: {
-					page: levelPage,
-					search: levelSearch,
-				},
-				headers: {
-					Accept: "Application/json",
-					Authorization: `Bearer ${token}`,
-				},
-			})
-			.catch(() => {});
-		const data = response?.data?.data.map((item) => ({
-			...item,
-			label: `${item.education ? item.education + " " : ""}${item.year ? item.year + " " : ""}${item.specialty ? item.specialty : ""}`,
-		}));
-		setLevels(data);
-		setLevelLastPage(response?.data?.last_page);
-	};
+
 	useEffect(() => {
 		if (data) {
 			setFirstName(data.user.firstname);
@@ -111,9 +48,18 @@ export default function StudentForm({ action, hide, data }) {
 			setLevelId(data.level_id);
 		}
 	}, []);
+
 	useEffect(() => {
-		getLevels();
+		fetchLevels({ page: levelPage, search: levelSearch }).then((res) => {
+			const mapped = (res?.data ?? []).map((item) => ({
+				...item,
+				label: `${item.education ? item.education + " " : ""}${item.year ? item.year + " " : ""}${item.specialty ? item.specialty : ""}`,
+			}));
+			setLevels(mapped);
+			setLevelLastPage(res?.last_page ?? 1);
+		}).catch(() => {});
 	}, [levelPage, levelSearch]);
+
 	return (
 		<div className="p-4 ">
 			<form>
@@ -248,11 +194,11 @@ export default function StudentForm({ action, hide, data }) {
 						type="button"
 						onClick={(event) => {
 							event.preventDefault();
-							add_student();
+							dispatch({ email, firstname, lastname, birthplace, birthdate, phone_number, level_id, gender });
 						}}
-						disabled={loading}
+						disabled={isPending}
 					>
-						{loading ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
+						{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
 						Save
 					</button>
 				</div>

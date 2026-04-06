@@ -1,127 +1,61 @@
 import moment from "moment";
-import { useEffect, useRef, useState } from "react";
-import ReactToPrint from "@/Components/ReactToPrint";
+import { useRef, useState } from "react";
 import { toast } from "react-toastify";
-import axios from "@/config/axios.js";
-import { urlAtom } from "@/atoms.js";
 import { useAtom } from "jotai";
 import { Checkouts } from "@/Management/Users/Users/Checkouts.jsx";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 import { Fees } from "@/Management/Users/Users/Fees.jsx";
-import NumidiaReceipt from "@/Components/Receipts/NumidiaReceipt.jsx";
+import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt.jsx";
 import { Link } from "react-router-dom";
-import InfoStudent from "@/Management/Users/Students/InfoStudent.jsx";
-import StudentForm from "@/Management/Users/Students/StudentForm.jsx";
+import { InfoStudent } from "@/Management/Users/Students/InfoStudent.jsx";
+import { StudentForm } from "@/Management/Users/Students/StudentForm.jsx";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
 import UserPrint from "../Users/UserPrint";
+import { usersAtom, useUsers, useUser } from "@/hooks/useUsers.js";
 
-export default function CardStudents() {
+export function CardStudents() {
 	var UserRef = useRef();
-	const auth_api_url = import.meta.env.VITE_API_URL;
+	const BASE = import.meta.env.VITE_API_URL;
 	const [date, setDate] = useState(moment());
-	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
-	const [user, setUser] = useState(null);
+	const [selectedUserId, setSelectedUserId] = useState(null);
 	const [group, setGroup] = useState(null);
-	const [users, setUsers] = useState(null);
 	const [currentPage, setCurrentPage] = useState(1);
-	const [totalPages, setTotalPages] = useState(1);
 	const [perPage, setPerPage] = useState("5");
-	const [search, setSearch] = useState("");
-	const [sortBy, setSortBy] = useState("created_at");
-	const [sortDirection, setSortDirection] = useState("desc");
+	const [userSearch, setUserSearch] = useState("");
 	const [option, setOption] = useState("");
 	const [info, setInfo] = useState("none");
 	const [step, setStep] = useState(false);
 	const [form, setForm] = useState(false);
-	const [userSearch, setUserSearch] = useState("");
 
-	const [loadingUser, setLoadingUser] = useState(false);
+	const [users] = useAtom(usersAtom);
+	const totalPages = useUsers({ page: currentPage, sortBy: "created_at", sortDirection: "desc", perPage, search: userSearch, role: "student" });
 
-	const showInfo = () => {
-		setStep("register");
-	};
-	const showForm = () => {
-		setForm(true);
-	};
-	const hide = (id = null) => {
-		if (id) {
-			getUser(id);
-		}
+	const { user, reload: reloadUser } = useUser(selectedUserId);
+
+	const showInfo = () => setStep("register");
+	const showForm = () => setForm(true);
+	const hide = (userId = null) => {
+		if (userId) setSelectedUserId(userId);
 		setForm(false);
 	};
 	const hideInfo = () => {
 		setStep(false);
-		if (user) {
-			getUser(user.id);
-		}
+		if (selectedUserId) reloadUser();
 	};
-	const getUsers = async () => {
-		let options = {
-			method: "get",
-			url: url + "/users",
-			params: {
-				page: currentPage,
-				sortBy,
-				sortDirection,
-				perPage,
-				search: userSearch,
-				role: "student",
-			},
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				const data = response?.data?.data.map((item) => ({
-					...item,
-					label: item.firstname,
-				}));
-				setUsers(data);
-				setTotalPages(response?.data?.last_page);
-			})
-
-			.catch(() => {});
-	};
-
-	const getUser = async (id) => {
-		setLoadingUser(true);
-		let options = {
-			method: "get",
-			url: url + "/users/" + id,
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setUser(response.data);
-				setLoadingUser(false);
-			})
-			.catch(() => {
-				setLoadingUser(false);
-			});
-	};
-	useEffect(() => {
-		getUsers();
-	}, [currentPage, sortBy, sortDirection, perPage, search, userSearch]);
 
 	return (
 		<>
 			{info === "fees" ? (
 				<FormModal
 					hide={() => {
-						getUser(user.id);
+						reloadUser();
 						setInfo("none");
 					}}
 				>
 					<Fees
 						student={user.student}
 						hide={() => {
-							getUser(user.id);
+							reloadUser();
 							setInfo("none");
 						}}
 					/>
@@ -139,14 +73,14 @@ export default function CardStudents() {
 			{option != "" ? (
 				<FormModal
 					hide={() => {
-						getUser(user.id);
+						reloadUser();
 						setOption("");
 					}}
 				>
 					<NumidiaReceipt
 						user={user}
 						hide={() => {
-							getUser(user.id);
+							reloadUser();
 							setOption("");
 						}}
 						option={option}
@@ -174,7 +108,7 @@ export default function CardStudents() {
 			</div>
 			<div className="grid grid-flow-row md:grid-flow-col grid-cols-1 md:grid-cols-3 gap-4 w-full">
 				<div className="rounded-lg bg-white shadow-lg p-4 md:col-span-2">
-					{user && (
+					{selectedUserId && (
 						<>
 							<div className="flex flex-row justify-between items-center mb-4">
 								<h6 className="font-semibold my-2 dark:text-white">Groups</h6>
@@ -186,14 +120,14 @@ export default function CardStudents() {
 									Register New Group
 								</button>
 							</div>
-							<Checkouts getUser={() => getUser(user.id)} student={user.student} groupId={group?.id} />
+							<Checkouts getUser={reloadUser} student={user.student} groupId={group?.id} />
 						</>
 					)}
 				</div>
 				<div className="rounded-lg bg-white shadow-lg p-2">
 					<div className="flex flex-col my-2">
 						<SelectOption
-							onChange={(option) => getUser(option.id)}
+							onChange={(option) => setSelectedUserId(option.id)}
 							data={users}
 							page={currentPage}
 							setPage={setCurrentPage}
@@ -204,9 +138,7 @@ export default function CardStudents() {
 					</div>
 
 					<div className="rounded-lg p-2   sticky top-0 md:col-span-2">
-						{loadingUser ? (
-							<p>Loading user details...</p>
-						) : user ? (
+						{selectedUserId && user?.id ? (
 							<>
 								<div className="flex flex-col w-full gap-4">
 									<div className="flex flex-row w-full gap-4 justify-between">
@@ -214,36 +146,14 @@ export default function CardStudents() {
 											<div className="relative w-28 aspect-square">
 												<img
 													className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer"
-													src={`${auth_api_url}/files?url=${user?.profile_picture?.url}`}
+													src={`${BASE}/files?url=${user?.profile_picture?.url}`}
 												></img>
 											</div>
 
 											<div className="flex w-full flex-col font-light text-slate-500 ">
 												<div className="flex flex-row items-center gap-4 text-slate-900 font-medium font-mono capitalize">
 													<h6 className="flex-1">{user.firstname}</h6>
-													{/* <ReactToPrint
-														trigger={() => {
-															return (
-																<button className="ml-4 border px-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 h-8 w-fit ease-linear transition-all duration-150">
-																	<i className="fa-solid fa-print" />
-																</button>
-															);
-														}}
-														onAfterPrint={() => {
-															toast.success("Printing completed successful", {
-																position: "top-center",
-																autoClose: 3000,
-																hideProgressBar: true,
-																closeOnClick: true,
-																pauseOnHover: true,
-																draggable: true,
-																progress: undefined,
-																theme: "light",
-															});
-														}}
-														content={() => UserRef}
-													/> */}
-													{!user.student.fee_inscription || !user.student.fee_inscription?.paid ? (
+													{!user.student?.fee_inscription || !user.student?.fee_inscription?.paid ? (
 														<Link
 															data-title="Pay the inscription fee"
 															role={"button"}
@@ -253,14 +163,14 @@ export default function CardStudents() {
 															}}
 															className="justify-center text-red-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 														>
-															<i class="fa-solid fa-dollar"></i>
+															<i className="fa-solid fa-dollar"></i>
 														</Link>
 													) : (
 														<div
 															data-title="Inscription fee is paid"
 															className="justify-center text-green-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 														>
-															<i class="fa-solid fa-check"></i>
+															<i className="fa-solid fa-check"></i>
 														</div>
 													)}
 												</div>
@@ -275,7 +185,7 @@ export default function CardStudents() {
 												{user.role === "student" ? (
 													<p>
 														<i className="fa-solid fa-layer-group mr-2"></i>
-														{user.student.level.year} {user.student.level.education} {user.student.level.specialty}
+														{user.student?.level?.year} {user.student?.level?.education} {user.student?.level?.specialty}
 													</p>
 												) : (
 													""

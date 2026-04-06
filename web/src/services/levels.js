@@ -5,6 +5,11 @@ const authHeader = () => ({
   Authorization: `Bearer ${window.localStorage.getItem("token")}`,
 });
 
+export async function fetchProgram() {
+  const { data } = await axios.get(`${BASE}/program`, { headers: authHeader() });
+  return data;
+}
+
 export async function fetchLevels(params) {
   const { data } = await axios.get(`${BASE}/levels`, { params });
   return data;

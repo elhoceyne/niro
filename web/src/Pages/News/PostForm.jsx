@@ -1,142 +1,59 @@
-import React, { useEffect, useState } from "react";
-import axios from "@/config/axios.js";
-import { toast } from "react-toastify";
+import { useEffect, useState } from "react";
 import imageCompression from "browser-image-compression";
 import Loading from "@/Components/Loaders/Loading.jsx";
+import { usePostMutation } from "@/hooks/usePosts.js";
 
-// components
+const BASE = import.meta.env.VITE_API_URL;
 
-export default function PostForm({ action, data, getPosts, hide }) {
-	const token = window.localStorage.getItem("token");
-	const auth_api_url = import.meta.env.VITE_API_URL;
-	const method = action === "add" ? "post" : "put";
+const convertUrlToFile = async (fileUrl, filename) => {
+	try {
+		const response = await fetch(`${BASE}/files?url=${fileUrl}`);
+		const blob = await response.blob();
+		return new File([blob], filename, { type: blob.type });
+	} catch {
+		return null;
+	}
+};
+
+export function PostForm({ action, data, hide }) {
 	const [title, setTitle] = useState("");
 	const [content, setContent] = useState("");
 	const [uploaded_images, setUploadedImages] = useState([]);
-	const [loading, setLoading] = useState({
-		submit: false,
-		images: false,
-	});
+	const [imagesLoading, setImagesLoading] = useState(false);
+
+	const { dispatch, isPending } = usePostMutation(action, data, hide);
 
 	const compressImage = async (file) => {
-		const options = {
-			maxSizeMB: 1,
-			maxWidthOrHeight: 1920,
-		};
-		await imageCompression(file, options)
-			.then((compressedFile) => {
-				setUploadedImages((prev) => {
-					return [...prev, compressedFile];
-				});
-			})
+		await imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: 1920 })
+			.then((compressed) => { setUploadedImages((prev) => [...prev, compressed]); })
 			.catch(() => {});
-	};
-	const add_post = async () => {
-		setLoading(() => {
-			return {
-				submit: true,
-				images: false,
-			};
-		});
-
-		axios({
-			// Endpoint to send files
-			url: action === "edit" ? auth_api_url + "/posts/" + data.id : auth_api_url + "/posts",
-			method: method,
-			data: {
-				title,
-				content,
-				uploaded_images,
-			},
-			headers: {
-				"Content-Type": "multipart/form-data",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then(() => {
-				toast.success("Post " + action + "ed", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				getPosts();
-				hide();
-			})
-			.catch(() => {})
-			.finally(() => {
-				setLoading(() => {
-					return {
-						submit: false,
-						images: false,
-					};
-				});
-			});
 	};
 
 	const handleFileUpload = async (event) => {
-		setLoading(() => {
-			return {
-				submit: true,
-				images: true,
-			};
-		});
 		event.preventDefault();
+		setImagesLoading(true);
 		const files = event.target.files;
-
 		for (let i = 0; i < files.length; i++) {
-			await compressImage(files[i]).then(() => {});
+			await compressImage(files[i]);
 		}
-		setLoading(() => {
-			return {
-				submit: false,
-				images: false,
-			};
-		});
+		setImagesLoading(false);
 	};
 
 	const handleRemoveImage = (event, index) => {
 		event.preventDefault();
-		const updatedImages = [...uploaded_images];
-		updatedImages.splice(index, 1);
-		setUploadedImages(updatedImages);
+		setUploadedImages((prev) => prev.filter((_, i) => i !== index));
 	};
-	const convertUrlToFile = async (fileUrl, filename) => {
-		try {
-			// Fetch the image from the URL
-			const response = await axios.get(`${auth_api_url}/files?url=${fileUrl}`, { responseType: "blob" });
 
-			// Create a File object from the Blob
-			const file = new File([response.data], filename, { type: response.data.type });
-
-			return file;
-		} catch (error) {
-			console.error("Failed to convert URL to File:", error);
-			return null;
-		}
-	};
 	useEffect(() => {
 		if (action === "edit") {
 			setTitle(data.title);
 			setContent(data.content);
-			const initializeImages = async () => {
-				const imageFiles = await Promise.all(
-					data.photos.map(async (photo) => {
-						const file = await convertUrlToFile(photo.url, `image-${photo.id}.png`);
-						return file;
-					})
-				);
-				setUploadedImages(imageFiles.filter((file) => file));
-			};
-
-			initializeImages();
+			Promise.all(
+				data.photos.map((photo) => convertUrlToFile(photo.url, `image-${photo.id}.png`))
+			).then((files) => setUploadedImages(files.filter(Boolean)));
 		}
 	}, []);
+
 	return (
 		<div className="flex-auto p-4">
 			<form>
@@ -150,9 +67,7 @@ export default function PostForm({ action, data, getPosts, hide }) {
 								type="title"
 								className=" p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full my-2 ease-linear transition-all duration-150"
 								placeholder="Title"
-								onChange={(event) => {
-									setTitle(event.target.value);
-								}}
+								onChange={(event) => { setTitle(event.target.value); }}
 								value={title}
 							/>
 						</div>
@@ -163,12 +78,9 @@ export default function PostForm({ action, data, getPosts, hide }) {
 								Content
 							</label>
 							<textarea
-								type="text"
 								className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150 h-20"
 								placeholder="Content"
-								onChange={(event) => {
-									setContent(event.target.value);
-								}}
+								onChange={(event) => { setContent(event.target.value); }}
 								value={content}
 							/>
 						</div>
@@ -180,15 +92,10 @@ export default function PostForm({ action, data, getPosts, hide }) {
 						<div>
 							<label className="text-slate-500 ">
 								<div className="w-[200px] h-[120px] rounded-lg border-dashed border-2 border-slate-200px text-slate-500 flex justify-center items-center hover:cursor-pointer hover:border-blue-500 transition-all duration-200 ease-in-out hover:text-blue-500 hover:border-solid">
-									{loading.images ? (
-										<>
-											{" "}
-											<Loading width="20px" height={"20px"} color="black" weight={"2px"}></Loading>Uploading Image
-										</>
+									{imagesLoading ? (
+										<><Loading width="20px" height={"20px"} color="black" weight={"2px"}></Loading>Uploading Image</>
 									) : (
-										<>
-											<i className="fa-solid fa-add "></i>Add Image
-										</>
+										<><i className="fa-solid fa-add "></i>Add Image</>
 									)}
 								</div>
 								<input type="file" multiple accept="image/*" onChange={handleFileUpload} className="hidden" />
@@ -211,10 +118,10 @@ export default function PostForm({ action, data, getPosts, hide }) {
 					<button
 						className="w-full py-2 px-4 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
-						onClick={() => add_post()}
-						disabled={loading.submit}
+						onClick={() => dispatch({ title, content, uploaded_images })}
+						disabled={isPending || imagesLoading}
 					>
-						{loading.submit & !loading.images ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
+						{isPending && !imagesLoading ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
 						Save
 					</button>
 				</div>

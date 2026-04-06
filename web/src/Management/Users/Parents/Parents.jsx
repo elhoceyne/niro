@@ -1,4 +1,4 @@
-import CardParents from "./CardParents.jsx";
+import { CardParents } from "./CardParents.jsx";
 
 // components
 

@@ -1,118 +1,13 @@
-import React, { useEffect, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import Swal from "sweetalert2";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import Loading from "@/Components/Loaders/Loading.jsx";
+import { useUnenrolledGroups, useRegisterInGroups } from "@/hooks/useStudents.js";
 
-export default function GroupRegister({ student, hide, setStep }) {
-	const token = window.localStorage.getItem("token");
-	const navigate = useNavigate();
-
-	const [url, setUrl] = useAtom(urlAtom);
-	const [other_groups, setOtherGroups] = useState([]);
+export function GroupRegister({ student, hide, setStep }) {
 	const [groups, setGroups] = useState({});
-	const [loading, setLoading] = useState(false);
 
-	const get_other_groups = () => {
-		axios({
-			// Endpoint to send files
-			url: `${url}/students/${student.id}/groups/unenrolled`,
-			method: "get",
-			headers: {
-				Accept: "Application/json",
-				Authorization: `Bearer ${token}`,
-			},
-		})
-			.then((response) => {
-				setOtherGroups(response.data);
-			})
-			.catch(() => {});
-	};
-
-	const add_group = async () => {
-		setLoading(true);
-		let okay = true;
-
-		// Loop through groups and handle the confirmation properly
-		for (const key of Object.keys(groups)) {
-			const group = groups[key];
-
-			// Check if the group has reached its capacity
-			if (group.students.length >= group.capacity) {
-				const result = await Swal.fire({
-					title: "Max class members",
-					text: `This group: ${group.teacher.user.firstname} ${group.module}: ${group.level.year} ${group.level.education} ${group.level.specialty} reached max class members`,
-					icon: "warning",
-					showCancelButton: true,
-					confirmButtonColor: "#3085d6",
-					cancelButtonColor: "#00f23d",
-					confirmButtonText: "Confirm",
-					cancelButtonText: "Cancel",
-				});
-
-				// If the user cancels, stop further processing
-				if (!result.isConfirmed) {
-					okay = false;
-					break;
-				}
-			}
-		}
-
-		if (okay) {
-			try {
-				// Send the groups data to the server
-				await axios({
-					url: `${url}/students/${student.id}/groups`,
-					method: "post",
-					data: {
-						groups: Object.values(groups),
-					},
-					headers: {
-						Accept: "Application/json",
-						Authorization: `Bearer ${token}`,
-					},
-				});
-
-				hide();
-				toast.success("Group added successfully", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-			} catch (error) {
-				toast.error("Failed to add group", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "dark",
-				});
-			} finally {
-				setLoading(false);
-			}
-		} else {
-			setLoading(false);
-		}
-	};
-
-	useEffect(() => {
-		get_other_groups();
-	}, []);
-
-	useEffect(() => {
-		console.log(groups);
-	}, [groups]);
+	const other_groups = useUnenrolledGroups(student?.id);
+	const { register, isPending } = useRegisterInGroups(student?.id, hide);
 
 	return (
 		<>
@@ -123,10 +18,10 @@ export default function GroupRegister({ student, hide, setStep }) {
 						<button
 							className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button"
-							onClick={add_group}
-							disabled={loading}
+							onClick={() => register(groups)}
+							disabled={isPending}
 						>
-							{loading ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
+							{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
 							Register Group Now
 						</button>
 					)}

@@ -1,31 +1,8 @@
-import React, { useEffect, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-// components
+import { useUserGroups } from "@/hooks/useStudents.js";
 
-export default function MyGroups() {
-	const [url, setUrl] = useAtom(urlAtom);
-	const token = window.localStorage.getItem("token");
-	const [groups, setGroups] = useState([]);
-	const getGroups = async () => {
-		let options = {
-			method: "get",
-			url: url + "/user/groups",
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setGroups(response.data);
-			})
-			.catch(() => {});
-	};
-	useEffect(() => {
-		getGroups();
-	}, []);
+export function MyGroups() {
+	const groups = useUserGroups();
+
 	return (
 		<>
 			<div className="grid grid-cols-2 gap-4">
@@ -33,7 +10,6 @@ export default function MyGroups() {
 					<h3 className=" font-semibold dark:text-white">Groups</h3>
 					<div className="break-words w-full shadow-lg overflow-auto border-0">
 						<div className="w-full">
-							{/* Projects table */}
 							<table className=" w-full border-collapse ">
 								<thead className="sticky top-0 whitespace-nowrap">
 									<tr>

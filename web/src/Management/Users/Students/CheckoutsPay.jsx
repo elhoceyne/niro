@@ -1,82 +1,33 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import Swal from "sweetalert2";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import moment from "moment";
 import Loading from "@/Components/Loaders/Loading.jsx";
+import { useCheckoutsForStudent } from "@/hooks/useStudents.js";
+import { usePayCheckouts } from "@/hooks/useUsers.js";
 
-export default function CheckoutsPay({ student, setStep, setReceipt }) {
-	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
-
-	const navigate = useNavigate();
-
-	const [checkouts, setCheckouts] = useState([]);
+export function CheckoutsPay({ student, setStep, setReceipt }) {
 	const [paid, setPaid] = useState([]);
-	const [loading, setLoading] = useState(false);
 
-	const getCheckouts = async () => {
-		let options = {
-			method: "get",
-			url: url + "/students/" + student.id + "/checkouts",
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setCheckouts(response.data);
-			})
-			.catch(() => {});
-	};
-	const pay = async () => {
-		setLoading(true);
+	const checkouts = useCheckoutsForStudent(student?.id);
 
+	const { dispatch, isPending } = usePayCheckouts((data) => {
+		toast.success("Checkouts Paid successfully", {
+			position: "top-center", autoClose: 3000, hideProgressBar: true,
+			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
+		});
+		setReceipt(data);
+		setStep("checkout-receipt");
+	});
+
+	const pay = () => {
 		const checkoutsToPay = Object.keys(paid).map((key) => ({
 			id: key,
 			paid_price: paid[key].paid_price,
 			discount: paid[key].discount,
 		}));
-		await axios({
-			// Endpoint to send files
-			url: url + "/checkouts/pay",
-			method: "post",
-			data: {
-				checkouts: checkoutsToPay,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				toast.success("Checkouts Paid successfully", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				setReceipt(response.data);
-				setStep("checkout-receipt");
-			})
-			.catch(() => {})
-			.finally(() => {
-				setLoading(false);
-			});
+		dispatch({ checkouts: checkoutsToPay });
 	};
-
-	useEffect(() => {
-		getCheckouts();
-	}, []);
 
 	return (
 		<>
@@ -92,7 +43,7 @@ export default function CheckoutsPay({ student, setStep, setReceipt }) {
 					}}
 				>
 					<>
-						<i class="fa-solid fa-close"></i> Cancel
+						<i className="fa-solid fa-close"></i> Cancel
 					</>
 				</Link>
 			</div>
@@ -198,9 +149,9 @@ export default function CheckoutsPay({ student, setStep, setReceipt }) {
 							event.preventDefault();
 							pay();
 						}}
-						disabled={loading}
+						disabled={isPending}
 					>
-						{loading ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
+						{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
 						Pay
 					</button>
 				</div>

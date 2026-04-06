@@ -1,111 +1,11 @@
-import React, { useEffect, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 import moment from "moment/moment";
-import Swal from "sweetalert2";
-// components
+import { useTeacherExams } from "@/hooks/useTeachers.js";
 
-export default function MyExams() {
-	const [url, setUrl] = useAtom(urlAtom);
-	const token = window.localStorage.getItem("token");
-	const [exams, setExams] = useState([]);
+export function MyExams() {
 	const navigate = useNavigate();
-	const getExams = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/user/exams",
-			method: "get",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			.then((response) => {
-				setExams(response.data);
-			})
-			.catch(() => {});
-	};
-	const closeExam = (id) => {
-		axios({
-			// Endpoint to send files
-			url: url + "/exams/" + id + "/close",
-			method: "delete",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			.then((response) => {
-				toast.success("Exam closed successfuly", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				getExams();
-			})
-			.catch(() => {});
-	};
-	const deleteExam = (id) => {
-		axios({
-			// Endpoint to send files
-			url: url + "/exams/" + id,
-			method: "delete",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			.then((response) => {
-				toast.success("Exam deleted successfully", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				getExams();
-			})
-			.catch(() => {});
-	};
-	const openExam = (id) => {
-		axios({
-			// Endpoint to send files
-			url: url + "/exams/" + id + "/open",
-			method: "put",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			.then((response) => {
-				toast.success("Exam opened successfuly", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				getExams();
-			})
-			.catch(() => {});
-	};
-	useEffect(() => {
-		getExams();
-	}, []);
+	const { exams, openExam, closeExam, deleteExam } = useTeacherExams();
+
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-row justify-between">
@@ -124,6 +24,7 @@ export default function MyExams() {
 				{exams.map((exam, id) => {
 					return (
 						<div
+							key={id}
 							onClick={(event) => {
 								event.preventDefault();
 								navigate("/exams/" + exam.id);
@@ -144,7 +45,7 @@ export default function MyExams() {
 										>
 											<i className="fa-solid fa-lock-open text-green-500 hover:bg-slate-100 rounded-full text-center "></i>
 										</button>
-									) : exam.status === "opened" ? (
+									) : (
 										<button
 											onClick={(event) => {
 												event.stopPropagation();
@@ -153,8 +54,6 @@ export default function MyExams() {
 										>
 											<i className="fa-solid fa-lock text-red-500 hover:bg-slate-100 rounded-full text-center "></i>
 										</button>
-									) : (
-										""
 									)}
 									<button
 										onClick={(event) => {

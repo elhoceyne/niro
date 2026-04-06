@@ -1,40 +1,14 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
+import { useNavigate } from "react-router-dom";
+import { useTeacherStudents } from "@/hooks/useTeachers.js";
 
-export default function MyStudents() {
-	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
+export function MyStudents() {
+	const students = useTeacherStudents();
 	const navigate = useNavigate();
-	const [students, setStudents] = useState([]);
 
-	const getStudents = async () => {
-		let options = {
-			method: "get",
-			url: url + "/user/students",
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setStudents(response.data);
-			})
-			.catch(() => {});
-	};
-
-	useEffect(() => {
-		getStudents();
-	}, []);
 	return (
 		<>
 			<div className="break-words w-full shadow-lg overflow-auto border-0">
 				<div className="w-full">
-					{/* Projects table */}
-
 					<table className=" w-full border-collapse ">
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>

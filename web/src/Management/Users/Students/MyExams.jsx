@@ -1,48 +1,19 @@
-import React, { useEffect, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { StudentAnswers } from "@/Management/Exams/StudentAnswers.jsx";
 import moment from "moment";
-import PortalWrapper from "@/Layouts/PortalWrapper.jsx";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-// components
+import { useUserExams } from "@/hooks/useStudents.js";
 
-export default function MyExams() {
-	const [url, setUrl] = useAtom(urlAtom);
-	const token = window.localStorage.getItem("token");
-	const [exams, setExams] = useState([]);
+export function MyExams() {
+	const exams = useUserExams();
 	const [answers, setAnswers] = useState([]);
 	const [info, setInfo] = useState(false);
-	const navigate = useNavigate();
-
-	const user_id = localStorage.getItem("id");
 
 	const showInfo = (answers) => {
 		setAnswers(answers);
 		setInfo(true);
 	};
-	const getExams = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/user/exams",
-			method: "get",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				setExams(response.data);
-			})
-			.catch(() => {});
-	};
-
-	useEffect(() => {
-		getExams();
-	}, []);
 
 	return (
 		<>
@@ -76,7 +47,7 @@ export default function MyExams() {
 											}}
 											className="hover:text-blue-500 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
 										>
-											<i class="fa-solid fa-info"></i>
+											<i className="fa-solid fa-info"></i>
 										</Link>
 										<span className={"font-bold "}>{exam.title}</span>
 									</th>

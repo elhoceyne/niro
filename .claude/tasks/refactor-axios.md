@@ -218,7 +218,7 @@ Each module produces **two new files** then **updates its components**:
 - `useStudents(params)`
 - `useStudentMutation()` — `useActionState`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -239,7 +239,7 @@ Each module produces **two new files** then **updates its components**:
 - `useTeachers(params)`
 - `useTeacherMutation()` — `useActionState`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -257,7 +257,7 @@ Each module produces **two new files** then **updates its components**:
 - `useParents(params)`
 - `useParentMutation()` — `useActionState`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -276,7 +276,7 @@ Each module produces **two new files** then **updates its components**:
 - `useProfileMutation()` — `useActionState`
 - `useInbox()`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -289,7 +289,7 @@ Each module produces **two new files** then **updates its components**:
 
 **Update components** to accept data via props or read from existing atoms
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -302,7 +302,7 @@ Each module produces **two new files** then **updates its components**:
 - `useStudentOptions(params)` — students dropdown data
 - `useGroupOptions(params)` — groups dropdown data
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -317,7 +317,7 @@ Each module produces **two new files** then **updates its components**:
 - `notificationsAtom`
 - `useNotifications()`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -330,7 +330,7 @@ Each module produces **two new files** then **updates its components**:
 **Hooks** `hooks/useDashboard.js`
 - `useDashboard()` — fetches program + levels
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -350,7 +350,7 @@ Each module produces **two new files** then **updates its components**:
 - `usePostMutation()` — `useActionState`
 - `useDeletePost()` — `useOptimistic`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -362,7 +362,7 @@ Each module produces **two new files** then **updates its components**:
 **Hooks** `hooks/useDawaratDashboard.js`
 - `useDawaratDashboard()`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -381,7 +381,7 @@ Each module produces **two new files** then **updates its components**:
 - `useAmphitheaterMutation()` — `useActionState`
 - `useDeleteAmphitheater()` — `useOptimistic`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -403,7 +403,7 @@ Each module produces **two new files** then **updates its components**:
 - `useDawarats(params)`
 - `useDawaratMutation()` — `useActionState`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 

@@ -1,8 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -10,8 +6,8 @@ import rrulePlugin from "@fullcalendar/rrule";
 import resourceTimeGridPlugin from "@fullcalendar/resource-timegrid";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-
-// components
+import { fetchSessions } from "@/services/sessions.js";
+import { fetchAllGroups } from "@/services/groups.js";
 
 function calculateDuration(start, end) {
 	const startDate = new Date(start);
@@ -19,14 +15,14 @@ function calculateDuration(start, end) {
 	const durationMs = endDate - startDate;
 	const durationHours = Math.floor(durationMs / (1000 * 60 * 60));
 	const durationMinutes = Math.floor((durationMs / (1000 * 60)) % 60);
-
 	return `${padZero(durationHours)}:${padZero(durationMinutes)}`;
 }
 
 function padZero(value) {
 	return value.toString().padStart(2, "0");
 }
-export default function MySessions() {
+
+export function MySessions() {
 	function renderEventContent(eventInfo) {
 		return (
 			<div className="flex flex-col p-2 h-[inherit] overflow-auto transition-all ease-linear duration-200 ">
@@ -36,9 +32,6 @@ export default function MySessions() {
 		);
 	}
 
-	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
-	const navigate = useNavigate();
 	const calendarRef = useRef();
 	const resources = [
 		{ id: "A1", title: "A1", eventColor: "#104e84" },
@@ -59,51 +52,29 @@ export default function MySessions() {
 	const [lastGroupPage, setLastGroupPage] = useState(1);
 
 	const getSessions = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/sessions",
-			method: "get",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let data = response.data;
-				data = data.map((option) => {
-					return {
-						backgroundColor:
-							option.classroom === "A1"
-								? "#104e84"
-								: option.classroom === "A2"
-								? "#1631c4"
-								: option.classroom === "S1"
-								? "#0f5bdd"
-								: option.classroom === "S2"
-								? "#1290d4"
-								: option.classroom === "CC"
-								? "#1ec3c0"
-								: option.classroom === "OPTIONAL"
-								? "#b3b3b3"
-								: "",
-						borderColor: "white",
-						resourceId: option.classroom,
-						title: option.group?.teacher?.user.firstname + " " + option.group?.module,
-						extendedProps: {
-							session: { ...option },
-							exdate: option.repeating === "once" ? [] : option.exceptions.map((exception) => exception.date),
-							rrule:
-								option.repeating === "once"
-									? null
-									: {
-											freq: option.repeating,
-											dtstart: `${option.starts_at}Z`,
-									  },
-						},
-						duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
-						start: new Date(`${option.starts_at}Z`),
-						end: new Date(`${option.ends_at}Z`),
+		fetchSessions().then((response) => {
+			let data = response.map((option) => {
+				return {
+					backgroundColor:
+						option.classroom === "A1"
+							? "#104e84"
+							: option.classroom === "A2"
+							? "#1631c4"
+							: option.classroom === "S1"
+							? "#0f5bdd"
+							: option.classroom === "S2"
+							? "#1290d4"
+							: option.classroom === "CC"
+							? "#1ec3c0"
+							: option.classroom === "OPTIONAL"
+							? "#b3b3b3"
+							: "",
+					borderColor: "white",
+					resourceId: option.classroom,
+					title: option.group?.teacher?.user.firstname + " " + option.group?.module,
+					extendedProps: {
+						session: { ...option },
+						exdate: option.repeating === "once" ? [] : option.exceptions.map((exception) => exception.date),
 						rrule:
 							option.repeating === "once"
 								? null
@@ -111,40 +82,37 @@ export default function MySessions() {
 										freq: option.repeating,
 										dtstart: `${option.starts_at}Z`,
 								  },
-						exdate: option.repeating === "once" ? [] : option.exceptions.map((exception) => exception.date),
-					};
-				});
-				setSessions(data);
-				setEvents(data);
-			})
-			.catch(() => {});
+					},
+					duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
+					start: new Date(`${option.starts_at}Z`),
+					end: new Date(`${option.ends_at}Z`),
+					rrule:
+						option.repeating === "once"
+							? null
+							: {
+									freq: option.repeating,
+									dtstart: `${option.starts_at}Z`,
+							  },
+					exdate: option.repeating === "once" ? [] : option.exceptions.map((exception) => exception.date),
+				};
+			});
+			setSessions(data);
+			setEvents(data);
+		}).catch(() => {});
 	};
+
 	const getGroups = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/groups/all",
-			method: "get",
-			params: {
-				page: groupPage,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let data = response?.data?.data.map((item) => {
-					return { ...item, label: item.module ? item.module + " " : "" + item.teacher.user.firstname ? item.teacher.user.firstname + " " : "" };
-				});
-				setGroups(data);
-				setLastGroupPage(response?.data?.last_page);
-			})
-			.catch(() => {});
+		fetchAllGroups({ page: groupPage }).then((response) => {
+			let data = (response?.data ?? []).map((item) => {
+				return { ...item, label: item.module ? item.module + " " : "" + item.teacher.user.firstname ? item.teacher.user.firstname + " " : "" };
+			});
+			setGroups(data);
+			setLastGroupPage(response?.last_page ?? 1);
+		}).catch(() => {});
 	};
+
 	useEffect(() => {
 		setCalendarApi(calendarRef.current.getApi());
-
 		getSessions();
 		getGroups();
 	}, [groupPage]);
@@ -152,6 +120,7 @@ export default function MySessions() {
 	useEffect(() => {
 		setSessions(events.filter((item) => item.extendedProps.session.classroom.includes(classroomOption) && item.extendedProps.session.group_id?.includes(groupOption)));
 	}, [classroomOption, groupOption]);
+
 	return (
 		<>
 			<div className="  bg-white rounded-lg  w-full flex gap-4 flex-col">
@@ -163,6 +132,7 @@ export default function MySessions() {
 					{classrooms.map((classroom) => {
 						return (
 							<button
+								key={classroom}
 								onClick={() => setClassroomOption(classroom)}
 								className={
 									classroom === "A1"
@@ -219,10 +189,7 @@ export default function MySessions() {
 						timeLineWeek: {
 							type: "resourceTimelineWeek",
 							slotDuration: { days: 1 },
-							slotLabelFormat: [
-								// top level of text
-								{ weekday: "long" }, // lower level of text
-							],
+							slotLabelFormat: [{ weekday: "long" }],
 						},
 					}}
 					resources={resources}
@@ -237,7 +204,6 @@ export default function MySessions() {
 						today: "Today",
 						week: "Week",
 						resourceTimeline: "Day",
-
 						list: "Week List",
 						resourceTimeGrid: "Time Line",
 						timeLineWeek: "Week Time Line",

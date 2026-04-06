@@ -1,8 +1,5 @@
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import { useEffect, useRef, useState } from "react";
-import { Link, } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import Barcode from "react-barcode";
 import moment from "moment";
 import ReactToPrint from "@/Components/ReactToPrint";
@@ -10,42 +7,14 @@ import { toast } from "react-toastify";
 import Loading from "@/Components/Loaders/Loading.jsx";
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
+import { usePayInscriptionFee } from "@/hooks/useUsers.js";
 
-export default function StudentInscriptionFee({ student, next, hide }) {
-
-	const token = window.localStorage.getItem("token");
-	const [loading, setLoading] = useState(false);
-
-	const [url,] = useAtom(urlAtom);
-
+export function StudentInscriptionFee({ student, next, hide }) {
 	const [amount, setAmount] = useState(500);
-
 	var ReceiptRef = useRef();
 
-	const pay_inscription_fee = () => {
-		setLoading(true);
-		axios({
-			url: url + "/inscription_fees/pay",
-			method: "post",
-			data: {
-				total: amount,
-				type: "inscription fee",
-				date: moment().format("YYYY-MM-DD"),
-				student_id: student.id,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			.then(() => { })
-			.catch(() => { })
-			.finally(() => {
-				setLoading(false);
-			});
-	};
+	const { dispatch, isPending } = usePayInscriptionFee(() => {});
 
-	useEffect(() => { }, []);
 	return (
 		<div className="flex-auto h-fit ">
 			<div className="block w-full overflow-x-auto">
@@ -58,25 +27,24 @@ export default function StudentInscriptionFee({ student, next, hide }) {
 									<button
 										className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 										type="button"
-										disabled={loading}
+										disabled={isPending}
 									>
-										{loading ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
+										{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
 										Pay
 									</button>
 								);
 							}}
 							onAfterPrint={() => {
-								pay_inscription_fee();
+								dispatch({
+									total: amount,
+									type: "inscription fee",
+									date: moment().format("YYYY-MM-DD"),
+									student_id: student.id,
+								});
 								next();
 								toast.success("Inscription fee paid successful", {
-									position: "top-center",
-									autoClose: 3000,
-									hideProgressBar: true,
-									closeOnClick: true,
-									pauseOnHover: true,
-									draggable: true,
-									progress: undefined,
-									theme: "light",
+									position: "top-center", autoClose: 3000, hideProgressBar: true,
+									closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
 								});
 							}}
 							content={() => ReceiptRef}
@@ -88,14 +56,8 @@ export default function StudentInscriptionFee({ student, next, hide }) {
 								event.preventDefault();
 								next();
 								toast.success("Inscription fee created successful", {
-									position: "top-center",
-									autoClose: 3000,
-									hideProgressBar: true,
-									closeOnClick: true,
-									pauseOnHover: true,
-									draggable: true,
-									progress: undefined,
-									theme: "light",
+									position: "top-center", autoClose: 3000, hideProgressBar: true,
+									closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
 								});
 							}}
 						>
@@ -111,7 +73,7 @@ export default function StudentInscriptionFee({ student, next, hide }) {
 						}}
 					>
 						<>
-							<i class="fa-solid fa-close"></i> Cancel
+							<i className="fa-solid fa-close"></i> Cancel
 						</>
 					</Link>
 				</div>

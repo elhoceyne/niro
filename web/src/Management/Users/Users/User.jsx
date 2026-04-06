@@ -4,7 +4,7 @@ import QRCode from "react-qr-code";
 import Student from "./Student.jsx";
 import { Teacher } from "./Teacher.jsx";
 import Parent from "./Parent.jsx";
-import NumidiaReceipt from "../../../Components/Receipts/NumidiaReceipt";
+import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt.jsx";
 import { toast } from "react-toastify";
 import ReactToPrint from "@/Components/ReactToPrint";
 import Barcode from "react-barcode";

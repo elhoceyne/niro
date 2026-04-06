@@ -1,34 +1,12 @@
-import React, { useEffect, useState } from "react";
-import PropTypes from "prop-types";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
+import { useEffect, useState } from "react";
 import { Checkouts } from "@/Management/Users/Users/Checkouts.jsx";
+import { fetchMyCheckouts } from "@/services/students.js";
 
-export default function MyCheckouts() {
-	const token = window.localStorage.getItem("token");
-
-	const [url, setUrl] = useAtom(urlAtom);
-	const role = window.localStorage.getItem("role");
+export function MyCheckouts() {
 	const [student, setStudent] = useState({});
-	const getStudent = async () => {
-		let options = {
-			method: "get",
-			url: url + "/user/checkouts",
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setStudent(response?.data?.student);
-			})
-			.catch(() => {});
-	};
+
 	useEffect(() => {
-		getStudent();
+		fetchMyCheckouts().then((data) => setStudent(data?.student ?? {})).catch(() => {});
 	}, []);
 
 	return (

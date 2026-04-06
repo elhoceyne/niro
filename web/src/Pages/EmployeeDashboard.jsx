@@ -1,32 +1,28 @@
 import moment from "moment";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import ReactToPrint from "@/Components/ReactToPrint";
 import { toast } from "react-toastify";
-import axios from "@/config/axios.js";
-import { urlAtom } from "@/atoms.js";
-import { useAtom } from "jotai";
 import { Checkouts } from "@/Management/Users/Users/Checkouts.jsx";
 import { CardGroups } from "@/Management/Groups/CardGroups.jsx";
 import Calendar from "react-calendar";
 import styled from "styled-components";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 import { Fees } from "@/Management/Users/Users/Fees.jsx";
-import NumidiaReceipt from "@/Components/Receipts/NumidiaReceipt.jsx";
+import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt.jsx";
 import { Link } from "react-router-dom";
-import InfoStudent from "@/Management/Users/Students/InfoStudent.jsx";
-import StudentForm from "@/Management/Users/Students/StudentForm.jsx";
+import { InfoStudent } from "@/Management/Users/Students/InfoStudent.jsx";
+import { StudentForm } from "@/Management/Users/Students/StudentForm.jsx";
+import { usersAtom, useUsers, useUser } from "@/hooks/useUsers.js";
+import { useAtom } from "jotai";
 
-export default function EmployeeDashboard() {
-	var UserRef = useRef();
-	const auth_api_url = import.meta.env.VITE_API_URL;
+const auth_api_url = import.meta.env.VITE_API_URL;
+
+export function EmployeeDashboard() {
+	const UserRef = useRef();
 	const [date, setDate] = useState(moment());
-	const token = window.localStorage.getItem("token");
-	const [url, setUrl] = useAtom(urlAtom);
-	const [user, setUser] = useState(null);
+	const [selectedUserId, setSelectedUserId] = useState(null);
 	const [group, setGroup] = useState(null);
-	const [users, setUsers] = useState(null);
 	const [currentPage, setCurrentPage] = useState(1);
-	const [totalPages, setTotalPages] = useState(1);
 	const [perPage, setPerPage] = useState("5");
 	const [search, setSearch] = useState("");
 	const [sortBy, setSortBy] = useState("created_at");
@@ -35,167 +31,42 @@ export default function EmployeeDashboard() {
 	const [info, setInfo] = useState("none");
 	const [step, setStep] = useState(false);
 	const [form, setForm] = useState(false);
-	const [levels, setLevels] = useState([]);
-	const [program, setProgram] = useState([]);
-	const [levelPage, setLevelPage] = useState(1);
-	const getProgram = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/program",
-			method: "get",
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				setProgram(response.data);
-			})
-			.catch(() => {});
-	};
 
-	const getLevels = () => {
-		axios({
-			// Endpoint to send files
-			url: url + "/levels",
-			method: "get",
-			params: {
-				levelPage,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				let data = response?.data?.data.map((item) => {
-					return { ...item, label: (item.year ? item.year + " " : "") + (item.education ? item.education + " " : "") + (item.specialty ? item.specialty : "") };
-				});
-				setLevels(data);
-			})
-			.catch(() => {});
-	};
+	const [users] = useAtom(usersAtom);
+	const totalPages = useUsers({ page: currentPage, sortBy, sortDirection, perPage, search, role: "student" });
+	const { user, reload: reloadUser } = useUser(selectedUserId);
 
-	const showInfo = () => {
-		setStep("register");
-	};
-	const showForm = () => {
-		setForm(true);
-	};
-	const hide = () => {
-		if (user) {
-			getUser(user.id);
-		}
-		setForm(false);
-	};
-	const hideInfo = () => {
-		setStep(false);
-		getUser(user.id);
-	};
-	const getUsers = async () => {
-		let options = {
-			method: "get",
-			url: url + "/users",
-			params: {
-				page: currentPage,
-				sortBy,
-				sortDirection,
-				perPage,
-				search,
-				role: "student",
-			},
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setUsers(response?.data?.data);
-				setTotalPages(response?.data?.last_page);
-			})
-			.catch(() => {});
-	};
+	const hide = () => { if (selectedUserId) reloadUser(); setForm(false); };
+	const hideInfo = () => { setStep(false); reloadUser(); };
 
-	const getUser = async (id) => {
-		let options = {
-			method: "get",
-			url: url + "/users/" + id,
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setUser(response.data);
-			})
-			.catch(() => {});
-	};
-
-	const handlePageChange = (page) => {
-		setCurrentPage(page);
-	};
-	useEffect(() => {
-		getUsers();
-	}, [currentPage, sortBy, sortDirection, perPage, search]);
-	useEffect(() => {
-		getLevels();
-	}, []);
 	return (
 		<>
-			{info === "fees" ? (
-				<FormModal
-					hide={() => {
-						getUser();
-						setInfo("none");
-					}}
-				>
+			{info === "fees" && (
+				<FormModal hide={() => { reloadUser(); setInfo("none"); }}>
 					<Fees
 						student={user.student}
-						hide={() => {
-							getUser();
-							setInfo("none");
-						}}
+						hide={() => { reloadUser(); setInfo("none"); }}
 					/>
 				</FormModal>
-			) : (
-				""
 			)}
-			{form ? (
+			{form && (
 				<FormModal hide={hide} title={"Student Form"}>
 					<StudentForm action={"add"} data={user?.student} hide={hide}></StudentForm>
 				</FormModal>
-			) : (
-				""
 			)}
-			{option != "" ? (
-				<FormModal
-					hide={() => {
-						getUser();
-						setOption("");
-					}}
-				>
+			{option !== "" && (
+				<FormModal hide={() => { reloadUser(); setOption(""); }}>
 					<NumidiaReceipt
 						user={user}
-						hide={() => {
-							getUser();
-							setOption("");
-						}}
+						hide={() => { reloadUser(); setOption(""); }}
 						option={option}
 					></NumidiaReceipt>
 				</FormModal>
-			) : (
-				""
 			)}
-			{step ? (
+			{step && (
 				<FormModal hide={hideInfo} title={"Student's Info"}>
 					<InfoStudent student={user?.student} hide={hideInfo} step={step} setStep={setStep}></InfoStudent>
 				</FormModal>
-			) : (
-				""
 			)}
 			<div className="grid  grid-flow-row md:grid-flow-col grid-cols-1 md:grid-cols-4 gap-4 w-full">
 				<div className="rounded-lg shadow-lg p-2 text-xl">
@@ -207,7 +78,7 @@ export default function EmployeeDashboard() {
 					<CardGroups minimal={true} />
 				</div>
 				<div className="rounded-lg shadow-lg p-2 md:col-span-2 md:row-span-2">
-					{user && (
+					{user?.id && (
 						<>
 							<div className="flex flex-col gap-4">
 								<div
@@ -223,19 +94,13 @@ export default function EmployeeDashboard() {
 									</div>
 									<div className="flex flex-col w-fit gap-2">
 										<button
-											onClick={(event) => {
-												event.preventDefault();
-												setOption("deposit");
-											}}
+											onClick={(event) => { event.preventDefault(); setOption("deposit"); }}
 											className="bg-white px-4 py-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
 										>
 											deposit
 										</button>
 										<button
-											onClick={(event) => {
-												event.preventDefault();
-												setOption("withdraw");
-											}}
+											onClick={(event) => { event.preventDefault(); setOption("withdraw"); }}
 											className="bg-white  px-4 py-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
 										>
 											withdraw
@@ -247,18 +112,15 @@ export default function EmployeeDashboard() {
 										<div className="relative w-28 aspect-square">
 											<img className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer" src={`${auth_api_url}/files?url=${user?.profile_picture?.url}`}></img>
 										</div>
-
 										<div className="flex flex-col font-light text-slate-500 ">
 											<div className="flex flex-row items-center gap-4 text-slate-900 font-medium font-mono capitalize">
 												<h6>{user.firstname}</h6>
 												<ReactToPrint
-													trigger={() => {
-														return (
-															<button className="ml-4 border px-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
-																<i className="fa-solid fa-print" />
-															</button>
-														);
-													}}
+													trigger={() => (
+														<button className="ml-4 border px-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
+															<i className="fa-solid fa-print" />
+														</button>
+													)}
 													onAfterPrint={() => {
 														toast.success("Printing completed successful", {
 															position: "top-center",
@@ -273,35 +135,30 @@ export default function EmployeeDashboard() {
 													}}
 													content={() => UserRef}
 												/>
-												{!user.student.fee_inscription?.paid ? (
+												{!user.student?.fee_inscription?.paid ? (
 													<Link
 														data-title="Pay the inscription fee"
 														role={"button"}
-														onClick={(event) => {
-															event.stopPropagation();
-															setInfo("fees");
-														}}
+														onClick={(event) => { event.stopPropagation(); setInfo("fees"); }}
 														className="justify-center text-red-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 													>
-														<i class="fa-solid fa-dollar"></i>
+														<i className="fa-solid fa-dollar"></i>
 													</Link>
 												) : (
 													<div
 														data-title="Inscription fee is paid"
 														className="justify-center text-green-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 													>
-														<i class="fa-solid fa-check"></i>
+														<i className="fa-solid fa-check"></i>
 													</div>
 												)}
 											</div>
 											<p>{user.email}</p>
 											<p>{user.phone_number}</p>
-											{user.role === "student" ? (
+											{user.role === "student" && (
 												<p>
-													{user.student.level.year} {user.student.level.education} {user.student.level.specialty}
+													{user.student?.level?.year} {user.student?.level?.education} {user.student?.level?.specialty}
 												</p>
-											) : (
-												""
 											)}
 										</div>
 									</div>
@@ -313,7 +170,7 @@ export default function EmployeeDashboard() {
 								<button
 									className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 									type="button"
-									onClick={showInfo}
+									onClick={() => setStep("register")}
 								>
 									Register New Group
 								</button>
@@ -321,7 +178,6 @@ export default function EmployeeDashboard() {
 
 							<div className="break-words w-full shadow-lg overflow-auto border-0">
 								<div className="w-full">
-									{/* Projects table */}
 									<table className="w-full border-collapse">
 										<thead className="sticky top-0 whitespace-nowrap">
 											<tr>
@@ -332,20 +188,20 @@ export default function EmployeeDashboard() {
 											</tr>
 										</thead>
 										<tbody>
-											{user?.student?.groups?.map((group, id) => (
+											{user?.student?.groups?.map((g, id) => (
 												<tr
-													onClick={() => setGroup(group)}
+													onClick={() => setGroup(g)}
 													key={id}
-													className={group.pivot.status === "active" ? "bg-white hover:bg-slate-100 cursor-grab" : "bg-red-100 hover:bg-red-300 cursor-grab"}
+													className={g.pivot.status === "active" ? "bg-white hover:bg-slate-100 cursor-grab" : "bg-red-100 hover:bg-red-300 cursor-grab"}
 												>
 													<th className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>
-														<span className={"font-bold"}>{group.module}</span>
+														<span className={"font-bold"}>{g.module}</span>
 													</th>
-													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{group.teacher.user.firstname}</td>
+													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{g.teacher.user.firstname}</td>
 													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>
-														{group.current_month} / {group.current_nb_session}
+														{g.current_month} / {g.current_nb_session}
 													</td>
-													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{group.pivot.debt}</td>
+													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{g.pivot.debt}</td>
 												</tr>
 											))}
 										</tbody>
@@ -359,7 +215,6 @@ export default function EmployeeDashboard() {
 							<h6 className="font-semibold dark:text-white">Presences</h6>
 							<div className="break-words w-full shadow-lg overflow-auto border-0">
 								<div className="w-full">
-									{/* Projects table */}
 									<table className="w-full border-collapse">
 										<thead className="sticky top-0 whitespace-nowrap">
 											<tr>
@@ -368,21 +223,18 @@ export default function EmployeeDashboard() {
 											</tr>
 										</thead>
 										<tbody>
-											{user?.student?.groups?.map((group, id) => (
-												<tr key={id} className="bg-white. hover:bg-slate-100 cursor-grab">
+											{user?.student?.groups?.map((g, id) => (
+												<tr key={id} className="bg-white hover:bg-slate-100 cursor-grab">
 													<th className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>
 														<span className={"font-bold"}>
-															{group.module} {group.teacher.user.firstname}
+															{g.module} {g.teacher.user.firstname}
 														</span>
 													</th>
 													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle p-0 flex"}>
-														{group.presences?.map((item, id) => (
+														{g.presences?.map((item, id) => (
 															<div key={id} className="h-full border-x p-2 flex flex-col items-center">
 																<span className="font-bold">
-																	{moment()
-																		.month(item.month - 1)
-																		.format("MMMM")}{" "}
-																	/ {item.session_number}
+																	{moment().month(item.month - 1).format("MMMM")} / {item.session_number}
 																</span>
 																<span>{item.pivot.status}</span>
 															</div>
@@ -403,7 +255,7 @@ export default function EmployeeDashboard() {
 						<button
 							className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button"
-							onClick={showForm}
+							onClick={() => setForm(true)}
 						>
 							Register
 						</button>
@@ -415,9 +267,7 @@ export default function EmployeeDashboard() {
 								<select
 									className="my-2 p-2 bg-white rounded-lg shadow ease-linear transition-all duration-150 "
 									value={perPage}
-									onChange={(event) => {
-										setPerPage(event.target.value);
-									}}
+									onChange={(event) => { setPerPage(event.target.value); }}
 								>
 									<option value={totalPages * perPage}>All</option>
 									<option value="5">5</option>
@@ -434,9 +284,7 @@ export default function EmployeeDashboard() {
 									className="focus:outline-none"
 									type="text"
 									value={search}
-									onChange={(event) => {
-										setSearch(event.target.value);
-									}}
+									onChange={(event) => { setSearch(event.target.value); }}
 								></input>
 								<i className="fa-solid fa-search"></i>
 							</div>
@@ -444,7 +292,6 @@ export default function EmployeeDashboard() {
 					</div>
 					<div className="break-words w-full shadow-lg overflow-auto border-0">
 						<div className="w-full">
-							{/* Projects table */}
 							<table className=" w-full border-collapse ">
 								<thead className="sticky top-0 whitespace-nowrap">
 									<tr>
@@ -454,11 +301,7 @@ export default function EmployeeDashboard() {
 												onClick={(event) => {
 													event.preventDefault();
 													setSortBy("name");
-													if (sortDirection === "asc") {
-														setSortDirection("desc");
-													} else {
-														setSortDirection("asc");
-													}
+													setSortDirection(sortDirection === "asc" ? "desc" : "asc");
 												}}
 											>
 												<i className="fa-solid fa-filter"></i>
@@ -469,16 +312,14 @@ export default function EmployeeDashboard() {
 									</tr>
 								</thead>
 								<tbody>
-									{users?.map((user, id) => {
-										return (
-											<tr onClick={() => getUser(user.id)} key={id} className="bg-white hover:bg-slate-100 cursor-grab">
-												<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
-													<span className={"font-bold "}>{user.firstname}</span>
-												</th>
-												<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{user.phone_number}</td>
-											</tr>
-										);
-									})}
+									{users?.map((u, id) => (
+										<tr onClick={() => setSelectedUserId(u.id)} key={id} className="bg-white hover:bg-slate-100 cursor-grab">
+											<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+												<span className={"font-bold "}>{u.firstname}</span>
+											</th>
+											<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.phone_number}</td>
+										</tr>
+									))}
 								</tbody>
 							</table>
 						</div>
@@ -487,7 +328,7 @@ export default function EmployeeDashboard() {
 						<button
 							className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
 							disabled={currentPage === 1}
-							onClick={() => handlePageChange(currentPage - 1)}
+							onClick={() => setCurrentPage((p) => p - 1)}
 						>
 							<i className="fa-solid fa-backward "></i>
 							Previous
@@ -495,7 +336,7 @@ export default function EmployeeDashboard() {
 						<button
 							className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
 							disabled={currentPage === totalPages}
-							onClick={() => handlePageChange(currentPage + 1)}
+							onClick={() => setCurrentPage((p) => p + 1)}
 						>
 							Next
 							<i className="fa-solid fa-forward "></i>
@@ -514,14 +355,14 @@ const CalendarContainer = styled.div`
 	margin: auto;
 	background-color: white;
 	border-radius: 3px;
-	color: black; /* Set text color to black */
+	color: black;
 
 	.react-calendar__navigation {
 		display: flex;
 
 		.react-calendar__navigation__label {
 			font-weight: bold;
-			color: white; /* Ensure navigation label text is black */
+			color: white;
 			background-color: #027de8;
 		}
 
@@ -532,24 +373,24 @@ const CalendarContainer = styled.div`
 
 	.react-calendar__month-view__weekdays {
 		text-align: center;
-		color: black; /* Set weekday labels to black */
+		color: black;
 	}
 
 	button {
 		margin: 6px;
-		background-color: white; /* Set button background to white */
-		border: 1px solid #dedede; /* Set button border to slate */
+		background-color: white;
+		border: 1px solid #dedede;
 		border-radius: 3px;
-		color: black; /* Set button text to black */
+		color: black;
 		padding: 8px;
 
 		&:hover {
-			background-color: #f0f0f0; /* Slightly darker on hover */
+			background-color: #f0f0f0;
 		}
 
 		&:active {
-			background-color: #039dfc; /* Set active button background to sky blue */
-			color: white; /* Set active button text color to white */
+			background-color: #039dfc;
+			color: white;
 		}
 	}
 
@@ -559,29 +400,29 @@ const CalendarContainer = styled.div`
 
 		.react-calendar__tile {
 			max-width: initial !important;
-			color: black; /* Ensure day text is black */
+			color: black;
 		}
 
 		.react-calendar__tile--now {
-			color: #039dfc !important; /* Set the current date text color to black */
+			color: #039dfc !important;
 			font-weight: 900;
 			background-color: #dedede;
 		}
 
 		.react-calendar__tile--active {
-			background-color: #039dfc !important; /* Set selected date background to sky blue */
-			color: white !important; /* Set selected date text color to white */
+			background-color: #039dfc !important;
+			color: white !important;
 		}
 	}
 
 	.react-calendar__month-view__days__day--neighboringMonth {
-		color: slategray; /* Set dates outside the current month to slate color */
+		color: slategray;
 		opacity: 0.7;
 		background-color: #dedede;
 	}
 
 	.react-calendar__month-view__days__day--weekend {
-		color: slategray; /* Set weekend dates to slate color */
+		color: slategray;
 	}
 
 	.react-calendar__tile--range {
@@ -600,7 +441,7 @@ const CalendarContainer = styled.div`
 
 		.react-calendar__tile {
 			max-width: initial !important;
-			color: black; /* Ensure tile text is black */
+			color: black;
 		}
 	}
 `;

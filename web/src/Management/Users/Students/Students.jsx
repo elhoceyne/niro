@@ -1,6 +1,6 @@
-import ParentStudents from "@/Management/Users/Parents/MyStudents.jsx";
-import TeacherStudents from "@/Management/Users/Teachers/MyStudents.jsx";
-import CardStudents from "./CardStudents.jsx";
+import { MyStudents as ParentStudents } from "@/Management/Users/Parents/MyStudents.jsx";
+import { MyStudents as TeacherStudents } from "@/Management/Users/Teachers/MyStudents.jsx";
+import { CardStudents } from "./CardStudents.jsx";
 
 // components
 

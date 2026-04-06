@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import GroupSessions from "./GroupSessions.jsx";
-import InfoStudent from "@/Management/Users/Students/InfoStudent.jsx";
+import { InfoStudent } from "@/Management/Users/Students/InfoStudent.jsx";
 import { ProgramEditing } from "@/Management/Sessions/ProgramEditing.jsx";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
 import Loading from "@/Components/Loaders/Loading.jsx";

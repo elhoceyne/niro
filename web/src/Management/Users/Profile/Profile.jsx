@@ -1,100 +1,20 @@
-import React, { useState, useEffect } from "react";
-import axios from "@/config/axios.js";
-import Swal from "sweetalert2";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import QRCode from "react-qr-code";
 import moment from "moment";
-import Inbox from "./Inbox.jsx";
+import { Inbox } from "./Inbox.jsx";
 import { XAxis, YAxis, CartesianGrid, Tooltip, Bar, BarChart, ResponsiveContainer, ReferenceLine, Brush, Cell, LineChart, Line } from "recharts";
 import { UAParser } from "ua-parser-js";
+import { useProfile, useProfileTransactions, useActivities } from "@/hooks/useProfile.js";
 
-export default function Profile() {
-	const token = window.localStorage.getItem("token");
+export function Profile() {
 	const token_id = window.localStorage.getItem("access_token_id");
-	const [url, setUrl] = useAtom(urlAtom);
-	const auth_api_url = import.meta.env.VITE_API_URL;
-	const [transactions, setTransactions] = useState([]);
 	const [chart, setChart] = useState("bar");
-
 	const [period, setPeriod] = useState("all");
-	const [domain, setDomain] = useState([]);
 	const [grouping, setGrouping] = useState("all");
-	const [user, setUser] = useState({});
-	const [activities, setActivities] = useState([]);
-	const navigate = useNavigate();
-	const getProfile = async () => {
-		let options = {
-			method: "get",
-			url: url + "/profile",
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				setUser(response.data);
-				setActivities([...response?.data?.activities]);
-			})
-			.catch(() => {});
-	};
 
-	const clear_activities = () => {
-		let options = {
-			method: "delete",
-			url: auth_api_url + "/activities/clear",
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options).catch(() => {});
-
-		getProfile();
-	};
-	const revoke = (id) => {
-		let options = {
-			method: "delete",
-			url: auth_api_url + "/activities/revoke/" + id,
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				getProfile();
-			})
-			.catch(() => {});
-	};
-	const getTransactions = async () => {
-		let options = {
-			method: "get",
-			url: url + "/transactions",
-			params: { period, grouping },
-			headers: {
-				Authorization: "Bearer " + token,
-				Accept: "Application/json",
-			},
-		};
-		axios(options)
-			.then((response) => {
-				const totalValues = response?.data?.map((transaction) => parseInt(transaction.total));
-				const minValue = Math.min(...totalValues);
-				const maxValue = Math.max(...totalValues);
-				setDomain([minValue - 100, maxValue + 100]);
-				setTransactions(response.data);
-			})
-			.catch(() => {});
-	};
-	useEffect(() => {
-		getTransactions();
-	}, [grouping, period]);
-	useEffect(() => {
-		getProfile();
-	}, []);
+	const { user, reload } = useProfile();
+	const { transactions, domain } = useProfileTransactions(period, grouping);
+	const { clearActivities, revokeSession } = useActivities(reload);
 
 	return (
 		<>
@@ -123,20 +43,14 @@ export default function Profile() {
 						<h6>User transactions </h6>
 						{chart === "bar" ? (
 							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setChart("line");
-								}}
+								onClick={(event) => { event.preventDefault(); setChart("line"); }}
 								className="bg-white hover:bg-slate-50 rounded-lg shadow-lg px-4 py-2"
 							>
 								Change To Line Chart
 							</button>
 						) : (
 							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setChart("bar");
-								}}
+								onClick={(event) => { event.preventDefault(); setChart("bar"); }}
 								className="bg-white hover:bg-slate-50 rounded-lg shadow-lg px-4 py-2"
 							>
 								Change To Bar Chart
@@ -145,109 +59,41 @@ export default function Profile() {
 					</div>
 					<div className=" overflow-x-auto w-full  ">
 						<div className="flex flex-nowrap  h-full  w-fit  rounded-lg  bg-white">
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setPeriod("all");
-								}}
-								className="w-fit  rounded-l-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								all the time
-							</button>
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setPeriod("1h");
-								}}
-								className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								past 1 hour
-							</button>
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setPeriod("day");
-								}}
-								className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								past day
-							</button>
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setPeriod("week");
-								}}
-								className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								the last week
-							</button>
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setPeriod("10days");
-								}}
-								className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								past 10 days
-							</button>
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setPeriod("month");
-								}}
-								className="w-fit rounded-r-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								the last month
-							</button>
+							{[
+								{ value: "all", label: "all the time" },
+								{ value: "1h", label: "past 1 hour" },
+								{ value: "day", label: "past day" },
+								{ value: "week", label: "the last week" },
+								{ value: "10days", label: "past 10 days" },
+								{ value: "month", label: "the last month" },
+							].map(({ value, label }) => (
+								<button
+									key={value}
+									onClick={(event) => { event.preventDefault(); setPeriod(value); }}
+									className="w-fit hover:bg-slate-50 border px-4 py-2 capitalize"
+								>
+									{label}
+								</button>
+							))}
 						</div>
 					</div>
 					<div className="overflow-x-auto   w-full">
 						<div className="flex flex-nowrap whitespace-nowrap h-full  w-fit  rounded-lg  bg-white">
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setGrouping("all");
-								}}
-								className="w-fit  rounded-l-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								individually
-							</button>
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setGrouping("1h");
-								}}
-								className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								by 1 hour
-							</button>
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setGrouping("day");
-								}}
-								className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								by day
-							</button>
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setGrouping("week");
-								}}
-								className="w-fit hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								by week
-							</button>
-							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setGrouping("month");
-								}}
-								className="w-fit rounded-r-lg hover:bg-slate-50 border  px-4 py-2 capitalize"
-							>
-								by month
-							</button>
+							{[
+								{ value: "all", label: "individually" },
+								{ value: "1h", label: "by 1 hour" },
+								{ value: "day", label: "by day" },
+								{ value: "week", label: "by week" },
+								{ value: "month", label: "by month" },
+							].map(({ value, label }) => (
+								<button
+									key={value}
+									onClick={(event) => { event.preventDefault(); setGrouping(value); }}
+									className="w-fit hover:bg-slate-50 border px-4 py-2 capitalize"
+								>
+									{label}
+								</button>
+							))}
 						</div>
 					</div>
 					<div className="w-full h-auto  xl:aspect-5/2 md:aspect-3/1 aspect-square">
@@ -261,7 +107,7 @@ export default function Profile() {
 									<ReferenceLine y={0} stroke="#000" />
 									<Brush dataKey="name" height={30} stroke="#3483eb" />
 									<Bar dataKey="total">
-										{transactions.map((transaction, entry, index) => (
+										{transactions.map((transaction, index) => (
 											<Cell key={`cell-${index}`} fill={transaction.total > 0 ? "#3483eb" : "#f71111"} />
 										))}
 									</Bar>
@@ -288,10 +134,7 @@ export default function Profile() {
 						<div className="w-full flex flex-row justify-between items-center">
 							<h4 className="font-bold dark:text-white">Activities</h4>
 							<button
-								onClick={(event) => {
-									event.preventDefault();
-									clear_activities();
-								}}
+								onClick={(event) => { event.preventDefault(); clearActivities(); }}
 								className=" font-medium text-center px-4 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 focus:ring-4 focus:ring-primary-300 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600 dark:hover:text-white dark:hover:bg-gray-700"
 							>
 								Clear All Sessions
@@ -329,10 +172,7 @@ export default function Profile() {
 											<div className="inline-flex items-center">
 												{activity.access_token_id !== token_id && activity.status === "active" ? (
 													<button
-														onClick={(event) => {
-															event.preventDefault();
-															revoke(activity.access_token_id);
-														}}
+														onClick={(event) => { event.preventDefault(); revokeSession(activity.access_token_id); }}
 														className=" font-medium text-center px-4 py-2 text-gray-900 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 focus:ring-4 focus:ring-primary-300 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600 dark:hover:text-white dark:hover:bg-gray-700"
 													>
 														Revoke

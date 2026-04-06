@@ -2,7 +2,7 @@ import React, { useEffect,  } from "react";
 
 import UserDropdown from "../Dropdowns/UserDropdown.jsx";
 import { Link } from "react-router-dom";
-import NotificationDropdown from "../Dropdowns/NotificationDropdown.jsx";
+import { NotificationDropdown } from "../Dropdowns/NotificationDropdown.jsx";
 
 export default function Navbar({ sidebar, setSidebar }) {
 

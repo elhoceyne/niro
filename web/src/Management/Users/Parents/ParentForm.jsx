@@ -1,18 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
-import axios from "@/config/axios.js";
-import { useAtom } from "jotai";
-import { urlAtom } from "@/atoms.js";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import Swal from "sweetalert2";
+import { useEffect, useState } from "react";
 import Loading from "@/Components/Loaders/Loading.jsx";
+import { useParentMutation } from "@/hooks/useParents.js";
 
-// components
-
-export default function ParentForm({ action, data, getParents, className, hide }) {
-	const [base_url, setUrl] = useAtom(urlAtom);
-	const token = window.localStorage.getItem("token");
-	const method = action === "add" ? "post" : "put";
+export function ParentForm({ action, data, hide }) {
 	const [email, setEmail] = useState("");
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
@@ -20,59 +10,15 @@ export default function ParentForm({ action, data, getParents, className, hide }
 	const [birthplace, setBirthplace] = useState("");
 	const [gender, setGender] = useState("male");
 	const [phone_number, setPhoneNumber] = useState("");
-	const [loading, setLoading] = useState(false);
 
-	const navigate = useNavigate();
+	const { dispatch, isPending } = useParentMutation(action, data, hide);
+
 	function generateEmail(event) {
 		event.preventDefault();
 		var formattedName = lastName.toLowerCase().replace(/\s/g, "") + firstName.toLowerCase().replace(/\s/g, "");
 		var randomNumber = Math.floor(Math.random() * 9000) + 1000;
-		var email = formattedName + randomNumber + "@numidia.com";
-
-		setEmail(email);
+		setEmail(formattedName + randomNumber + "@numidia.com");
 	}
-	const add_parent = () => {
-		setLoading(true);
-
-		axios({
-			// Endpoint to send files
-			url: action === "add" ? base_url + "/users" : base_url + "/users/" + data.user.id,
-			method: method,
-			data: {
-				role: "supervisor",
-				email,
-				firstname: firstName,
-				lastname: lastName,
-				birthdate,
-				birthplace,
-				phone_number,
-				gender,
-			},
-			headers: {
-				Accept: "Application/json",
-				Authorization: "Bearer " + token,
-			},
-		})
-			// Handle the response from backend here
-			.then((response) => {
-				toast.success("Parent " + action + "ed", {
-					position: "top-center",
-					autoClose: 3000,
-					hideProgressBar: true,
-					closeOnClick: true,
-					pauseOnHover: true,
-					draggable: true,
-					progress: undefined,
-					theme: "light",
-				});
-				hide();
-				getParents();
-			})
-			.catch(() => {})
-			.finally(() => {
-				setLoading(false);
-			});
-	};
 
 	useEffect(() => {
 		if (action === "edit") {
@@ -85,6 +31,7 @@ export default function ParentForm({ action, data, getParents, className, hide }
 			setGender(data.user?.gender ?? "male");
 		}
 	}, []);
+
 	return (
 		<form>
 			<div className="flex flex-wrap gap-4">
@@ -96,9 +43,7 @@ export default function ParentForm({ action, data, getParents, className, hide }
 						type="text"
 						className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 						placeholder="Last Name"
-						onChange={(event) => {
-							setLastName(event.target.value);
-						}}
+						onChange={(event) => setLastName(event.target.value)}
 						value={lastName}
 					/>
 				</div>
@@ -110,9 +55,7 @@ export default function ParentForm({ action, data, getParents, className, hide }
 						type="text"
 						className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 						placeholder="First Name"
-						onChange={(event) => {
-							setFirstName(event.target.value);
-						}}
+						onChange={(event) => setFirstName(event.target.value)}
 						value={firstName}
 					/>
 				</div>
@@ -123,9 +66,7 @@ export default function ParentForm({ action, data, getParents, className, hide }
 					<input
 						type="date"
 						className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-						onChange={(event) => {
-							setBirthdate(event.target.value);
-						}}
+						onChange={(event) => setBirthdate(event.target.value)}
 						value={birthdate}
 					/>
 				</div>
@@ -137,9 +78,7 @@ export default function ParentForm({ action, data, getParents, className, hide }
 						type="text"
 						className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 						placeholder="Birthplace"
-						onChange={(event) => {
-							setBirthplace(event.target.value);
-						}}
+						onChange={(event) => setBirthplace(event.target.value)}
 						value={birthplace}
 					/>
 				</div>
@@ -151,9 +90,7 @@ export default function ParentForm({ action, data, getParents, className, hide }
 					<select
 						className="my-2 p-2 placeholder-blueGray-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 						default="male"
-						onChange={(event) => {
-							setGender(event.target.value);
-						}}
+						onChange={(event) => setGender(event.target.value)}
 					>
 						<option value="male">Male</option>
 						<option value="female">Female</option>
@@ -167,9 +104,7 @@ export default function ParentForm({ action, data, getParents, className, hide }
 						type="number"
 						className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 						placeholder="Phone Number"
-						onChange={(event) => {
-							setPhoneNumber(event.target.value);
-						}}
+						onChange={(event) => setPhoneNumber(event.target.value)}
 						onWheel={(event) => event.target.blur()}
 					/>
 				</div>
@@ -183,9 +118,7 @@ export default function ParentForm({ action, data, getParents, className, hide }
 							type="email"
 							className=" p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Email"
-							onChange={(event) => {
-								setEmail(event.target.value);
-							}}
+							onChange={(event) => setEmail(event.target.value)}
 							value={email}
 						/>
 						<button className="bg-white rounded-lg shadow p-2 flex items-center justify-center" onClick={generateEmail}>
@@ -198,10 +131,10 @@ export default function ParentForm({ action, data, getParents, className, hide }
 				<button
 					className=" text-white w-full py-2 px-4 bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 					type="button"
-					onClick={() => add_parent()}
-					disabled={loading}
+					onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, birthdate, birthplace, phone_number, gender })}
+					disabled={isPending}
 				>
-					{loading ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
+					{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
 					Save
 				</button>
 			</div>

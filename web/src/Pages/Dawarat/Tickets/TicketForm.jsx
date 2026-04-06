@@ -9,7 +9,7 @@ import Loading from "@/Components/Loaders/Loading.jsx";
 import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
 import Chair from "../Amphitheaters/Chair";
 import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import StudentForm from "@/Management/Users/Students/StudentForm.jsx";
+import { StudentForm } from "@/Management/Users/Students/StudentForm.jsx";
 import TicketChair from "../Amphitheaters/TicketChair";
 
 export default function TicketForm({ action, data, getTickets, hide }) {
