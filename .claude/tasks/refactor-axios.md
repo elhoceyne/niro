@@ -467,7 +467,7 @@ Each module produces **two new files** then **updates its components**:
 
 **Update components** only
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
@@ -486,7 +486,7 @@ Each module produces **two new files** then **updates its components**:
 - `useClients(params)`
 - `useClientMutation()` — `useActionState`
 
-**Status:** `[ ]`
+**Status:** `[x]`
 
 ---
 
