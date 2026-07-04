@@ -1,18 +1,18 @@
 import React from "react";
 import QRCode from "react-qr-code";
 
-export default function UserPrint({ user }) {
+export function UserPrint({ user }) {
 	const auth_api_url = import.meta.env.VITE_API_URL;
 	return (
 		<>
-			<div className="flex flex-row p-4 bg-white shadow-lg rounded-lg hover:bg-slate-100 justify-between gap-4 w-full ">
+			<div className="flex flex-row p-4 bg-canvas shadow-lg rounded-lg bg-surface justify-between gap-4 w-full ">
 				<div className="flex flex-row gap-4">
 					<div className="relative">
 						<img className="w-32 aspect-square rounded-lg shadow object-cover cursor-pointer" src={`${auth_api_url}/files?url=${user?.profile_picture?.url}`}></img>
 					</div>
 
-					<div className="flex flex-col font-light text-slate-500 ">
-						<h6 className=" text-slate-900 font-medium font-mono capitalize">{user.firstname}</h6>
+					<div className="flex flex-col font-light text-foreground ">
+						<h6 className=" text-foreground font-medium font-mono capitalize">{user.firstname}</h6>
 						<p>
 							{user.email} / {user.phone_number}
 						</p>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { Link } from "react-router-dom";
-const ProductPhotos = ({ product }) => {
+export const ProductPhotos = ({ product }) => {
 	const [currentImage, setCurrentImage] = useState(0);
 	const [isHoveredLeft, setIsHoveredLeft] = useState(false);
 	const [isHoveredRight, setIsHoveredRight] = useState(false);
@@ -56,8 +56,8 @@ const ProductPhotos = ({ product }) => {
 								<div
 									className={
 										i === currentImage
-											? "bg-white w-10 h-4 rounded-full transition-all duration-200 ease-linear"
-											: "bg-gray-600 w-4 h-4 rounded-full transition-all duration-200 ease-linear"
+											? "bg-canvas w-10 h-4 rounded-full transition-all duration-200 ease-linear"
+											: "bg-secondary-hover w-4 h-4 rounded-full transition-all duration-200 ease-linear"
 									}
 								></div>
 							);
@@ -65,7 +65,7 @@ const ProductPhotos = ({ product }) => {
 					</div>
 				</>
 			) : (
-				<p className="h-full w-full content-center aspect-square border rounded-lg text-center text-slate-500">Error: Image data not available</p>
+				<p className="h-full w-full content-center aspect-square  rounded-lg text-center text-foreground">Error: Image data not available</p>
 			)}
 		</div>
 	);

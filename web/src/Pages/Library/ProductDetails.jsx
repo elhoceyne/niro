@@ -1,14 +1,14 @@
-import Navbar from "@/Components/Navbars/IndexNavbar.jsx";
+import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { useEffect, useState } from "react";
 import { useAtom } from "jotai";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { formVisibilityAtom, cartCountAtom } from "@/Components/Atoms/CartFormAtoms.jsx";
-import { CartForm } from "./Components/CartForm.jsx";
-import Footer from "@/Components/Footers/Footer.jsx";
-import { Products } from "./Products.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import ProductPhotos from "@/Components/Carousels/ProductPhotos.jsx";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { formVisibilityAtom, cartCountAtom } from "@/Components/Atoms/CartFormAtoms";
+import { CartForm } from "./Components/CartForm";
+import { Footer } from "@/Components/Footers/Footer";
+import { Products } from "./Products";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
+import { Loading } from "@/Components/Loaders/Loading";
 import { toast } from "react-toastify";
 import { fetchProduct, fetchProducts } from "@/services/products.js";
 import { createGuestOrder } from "@/services/orders.js";
@@ -33,11 +33,11 @@ export function ProductDetails() {
 	const { id } = useParams();
 
 	useEffect(() => {
-		fetchProduct(id).then(setProduct).catch(() => {});
+		fetchProduct(id).then(setProduct).catch(() => { });
 		fetchProducts().then((res) => {
 			setProducts(res.data ?? []);
 			setTotalPages(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 	}, [id]);
 
 	const filteredProducts = products.filter((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -57,28 +57,28 @@ export function ProductDetails() {
 				closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
 			});
 			navigate("/library");
-		}).catch(() => {}).finally(() => setLoading(false));
+		}).catch(() => { }).finally(() => setLoading(false));
 	};
 
 	return (
 		<div className="flex relative justify-center items-center flex-col w-full">
-			<Navbar className="z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-white bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins px-12 py-4" />
+			<IndexNavbar className="z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-foreground bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins px-12 py-4" />
 			<div className="flex flex-col items-center w-full p-8 pb-16 m-auto bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)]">
-				<div className="relative w-full sm:w-4/5 shadow-lg rounded-3xl bg-slate-200 p-6">
+				<div className="relative w-full sm:w-4/5 shadow-lg rounded-3xl bg-accent p-6">
 					<div className="flex flex-col lg:flex-row gap-10 w-full items-start">
 						<div className="w-full lg:w-1/2 z-40">
-							<div className="flex flex-col w-full rounded-lg bg-white shadow-md hover:shadow-lg p-4 gap-4 z-50" key={product.id}>
+							<div className="flex flex-col w-full rounded-lg bg-canvas shadow-md hover:shadow-lg p-4 gap-4 z-50" key={product.id}>
 								<div className="aspect-square"><ProductPhotos product={product} /></div>
 								<div className="flex flex-col flex-1 justify-between items-start gap-4">
 									<div className="flex justify-between items-start w-full">
-										<p className="text-s font-bold text-gray-800">{product.name}</p>
-										<p className="text-s font-bold text-sky-600">{product.price}.00 DA</p>
+										<p className="text-s font-bold text-foreground">{product.name}</p>
+										<p className="text-s font-bold text-foreground-hover">{product.price}.00 DA</p>
 									</div>
 									<div className="flex items-center w-full gap-2">
 										<label className="whitespace-nowrap">Quantity:</label>
 										<input type="number" onWheel={(e) => e.target.blur()} value={qte}
 											onChange={(e) => setQte(e.target.value)}
-											className="p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow flex-1" />
+											className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow flex-1" />
 									</div>
 								</div>
 							</div>
@@ -86,30 +86,30 @@ export function ProductDetails() {
 						<div className="lg:w-1/2 lg:sticky w-full bottom-0 h-fit">
 							<div className="w-full flex flex-wrap gap-4 justify-center">
 								<div className="flex-1">
-									<label className="block uppercase text-slate-600 font-bold">Last Name</label>
-									<input type="text" className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
+									<label className="block uppercase text-foreground font-bold">Last Name</label>
+									<input type="text" className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
 										placeholder="Last Name" onChange={(e) => setLastName(e.target.value)} value={lastName} />
 								</div>
 								<div className="flex-1">
-									<label className="block uppercase text-slate-600 font-bold">First Name</label>
-									<input type="text" className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
+									<label className="block uppercase text-foreground font-bold">First Name</label>
+									<input type="text" className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
 										placeholder="First Name" onChange={(e) => setFirstName(e.target.value)} value={firstName} />
 								</div>
 								<div className="w-full">
-									<label className="block uppercase text-slate-600 font-bold">Phone Number</label>
+									<label className="block uppercase text-foreground font-bold">Phone Number</label>
 									<input type="number" onWheel={(e) => e.target.blur()}
-										className="my-2 p-3 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
+										className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
 										placeholder="Phone Number" onChange={(e) => setPhone(e.target.value)} />
 								</div>
 								<div className="w-full">
-									<label className="block uppercase text-slate-600 font-bold">Email</label>
+									<label className="block uppercase text-foreground font-bold">Email</label>
 									<input type="email"
-										className="my-2 p-3 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
+										className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
 										placeholder="Email" onChange={(e) => setEmail(e.target.value)} value={email} />
 								</div>
 								<div className="w-full">
-									<label className="block uppercase text-slate-600 font-bold">Gender</label>
-									<select className="my-2 p-3 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
+									<label className="block uppercase text-foreground font-bold">Gender</label>
+									<select className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
 										onChange={(e) => setGender(e.target.value)} value={gender}>
 										<option value="">Select Gender</option>
 										<option value="male">Male</option>
@@ -117,7 +117,7 @@ export function ProductDetails() {
 									</select>
 								</div>
 								<div className="flex justify-center w-full my-4">
-									<button className="px-4 py-2 w-full text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md transition-all duration-150"
+									<button className="px-4 py-2 w-full text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md transition-all duration-150"
 										type="button" onClick={create_order} disabled={loading}>
 										{loading ? <Loading width="20px" height="20px" color="white" weight="2px" /> : "Order now"}
 									</button>
@@ -131,23 +131,23 @@ export function ProductDetails() {
 				<div className="flex flex-row w-full items-center justify-between bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] gap-4 px-24 py-4 h-fit">
 					<div className="flex items-center space-x-4 flex-1 justify-end relative">
 						<Link to="/library/cart"
-							className="transition duration-150 ease-in-out text-white font-semibold text-center relative w-fit p-3 hover:bg-white hover:text-[rgb(1,42,74)] rounded-full">
+							className="transition duration-150 ease-in-out text-foreground font-semibold text-center relative w-fit p-3 bg-canvas hover:text-[rgb(1,42,74)] rounded-full">
 							Go To Cart Page
 						</Link>
 						<div className="relative flex items-center max-w-lg flex-1">
 							<input type="text" placeholder="Search..."
-								className="border border-gray-300 rounded-full p-3 focus:outline-none focus:border-blue-500 flex-1"
+								className=" border-accent rounded-full p-3 focus:outline-none focus:border-primary flex-1"
 								onChange={(e) => setSearchQuery(e.target.value)} />
 							<div className="absolute inset-y-0 right-0 flex items-center pointer-events-none mx-4">
-								<i className="fa-solid fa-search text-gray-400" />
+								<i className="fa-solid fa-search text-placeholder" />
 							</div>
 						</div>
 						<button type="button"
-							className="transition duration-150 ease-in-out text-gray-300 text-center relative p-3 aspect-square hover:bg-white hover:text-[rgb(1,42,74)] rounded-full"
+							className="transition duration-150 ease-in-out text-accent-hover text-center relative p-3 aspect-square bg-canvas hover:text-[rgb(1,42,74)] rounded-full"
 							onClick={() => setForm(true)}>
 							<i className="fa-solid fa-cart-shopping text-lg" />
 							{cartCount > 0 && (
-								<div className="bg-red-500 text-white p-1 text-sm rounded-full aspect-square text-center absolute font-bold top-0 right-0 -translate-y-1/4">{cartCount}</div>
+								<div className="bg-danger text-foreground p-1 text-sm rounded-full aspect-square text-center absolute font-bold top-0 right-0 -translate-y-1/4">{cartCount}</div>
 							)}
 						</button>
 					</div>

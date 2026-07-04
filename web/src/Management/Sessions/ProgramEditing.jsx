@@ -8,8 +8,8 @@ import interactionPlugin from "@fullcalendar/interaction";
 import rrulePlugin from "@fullcalendar/rrule";
 import scrollgridPlugin from "@fullcalendar/scrollgrid";
 import Swal from "sweetalert2";
-import { SessionForm } from "./SessionForm.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { SessionForm } from "./SessionForm";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { useSessions, useSessionActions } from "@/hooks/useSessions.js";
 
 function calculateDuration(start, end) {
@@ -150,10 +150,10 @@ export function ProgramEditing({ defaultGroup }) {
           />
         </FormModal>
       )}
-      <div className="whitespace-nowrap min-w-fit overflow-auto gap-4 bg-white rounded-lg p-4">
+      <div className="whitespace-nowrap min-w-fit overflow-auto gap-4 bg-canvas rounded-lg">
         <FullCalendar
           contentHeight="auto"
-          viewClassNames="bg-white"
+          viewClassNames="bg-canvas"
           navLinks={true}
           stickyFooterScrollbar={true}
           resourceAreaWidth="10%"

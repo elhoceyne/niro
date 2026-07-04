@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import NumidiaTeachers from "@/Components/Carousels/NumidiaTeachers.jsx";
-import IndexNavbar from "@/Components/Navbars/IndexNavbar.jsx";
-import Footer from "@/Components/Footers/Footer.jsx";
+import { NumidiaTeachers } from "@/Components/Carousels/NumidiaTeachers";
+import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
+import { Footer } from "@/Components/Footers/Footer";
 import { useNavigate } from "react-router-dom";
 import program from "@/assets/img/program-illustration.png";
 
@@ -104,7 +104,7 @@ const teachers = [
 	},
 ];
 
-export default function OurTeachers() {
+export function OurTeachers() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 
@@ -127,7 +127,7 @@ export default function OurTeachers() {
 	return (
 		<div className="flex justify-center items-center flex-col w-full">
 			<IndexNavbar
-				className={"z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-white bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins  px-12 py-4"}
+				className={"z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-foreground bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins  px-12 py-4"}
 			/>
 			<section className="w-full">
 				<NumidiaTeachers fade={"fade-left"} t={t} />
@@ -139,12 +139,12 @@ export default function OurTeachers() {
 							<input
 								type="text"
 								placeholder="Search for a teacher"
-								className="border border-gray-300 rounded-full p-3 focus:outline-none focus:border-blue-500 flex-1"
+								className=" border-accent rounded-full p-3 focus:outline-none focus:border-primary flex-1"
 								value={searchInput}
 								onChange={(e) => setSearchInput(e.target.value)}
 							/>
 							<div className="absolute inset-y-0 right-0 flex items-center pointer-events-none mx-4">
-								<i className="fa-solid fa-search text-gray-400"></i>
+								<i className="fa-solid fa-search text-placeholder"></i>
 							</div>
 						</div>
 					</div>
@@ -156,23 +156,23 @@ export default function OurTeachers() {
 							filteredTeachers.map((teacher) => (
 								<div
 									key={teacher.id}
-									className="flex flex-col md:flex-row md:items-start bg-white shadow-lg rounded-lg overflow-hidden my-6 w-full hover:shadow-xl transition-shadow duration-300"
+									className="flex flex-col md:flex-row md:items-start bg-canvas shadow-lg rounded-lg overflow-hidden my-6 w-full hover:shadow-xl transition-shadow duration-300"
 								>
 									<div className="md:w-1/2 p-6 flex flex-col items-center">
-										<h2 className="text-2xl font-bold text-gray-900">{teacher.name}</h2>
+										<h2 className="text-2xl font-bold text-foreground">{teacher.name}</h2>
 										<div className="w-full flex justify-center items-center my-4">
 											<img className="object-cover rounded-full w-48 h-48" src={program} alt={teacher.name} />
 										</div>
-										<p className="text-gray-700">{teacher.details}</p>
+										<p className="text-secondary-hover">{teacher.details}</p>
 									</div>
-									<div className="flex-1 p-6 bg-gray-50 flex flex-col min-h-full">
+									<div className="flex-1 p-6 bg-canvas flex flex-col min-h-full">
 										{selectedTeacher?.id === teacher.id && selectedGroup ? (
 											<div>
-												<h3 className="text-xl font-semibold text-gray-800">Group Details</h3>
-												<p className="text-gray-800">
+												<h3 className="text-xl font-semibold text-foreground">Group Details</h3>
+												<p className="text-foreground">
 													<strong>Group:</strong> {selectedGroup.level} {selectedGroup.module} {selectedGroup.type} ({selectedGroup.remark})
 												</p>
-												<h4 className="text-lg font-semibold text-gray-800 mt-4">Schedule:</h4>
+												<h4 className="text-lg font-semibold text-foreground mt-4">Schedule:</h4>
 												<table className="w-full mt-2">
 													<thead>
 														<tr>
@@ -193,21 +193,21 @@ export default function OurTeachers() {
 														))}
 													</tbody>
 												</table>
-												<button className="mt-4 p-2 bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] text-white rounded-lg " onClick={handleBackClick}>
+												<button className="mt-4 p-2 bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] text-foreground rounded-lg " onClick={handleBackClick}>
 													Back to Groups
 												</button>
 											</div>
 										) : (
 											<>
-												<h3 className="text-xl font-semibold text-gray-800">Groups:</h3>
+												<h3 className="text-xl font-semibold text-foreground">Groups:</h3>
 												<ul className="mt-4 space-y-3 flex-1">
 													{teacher.groups.map((group) => (
 														<li
 															key={group.id}
-															className="p-4 bg-white rounded-lg shadow-md cursor-pointer hover:bg-blue-50 transition duration-200"
+															className="p-4 bg-canvas rounded-lg shadow-md cursor-pointer hover:bg-surface transition duration-200"
 															onClick={() => handleGroupClick(teacher, group)}
 														>
-															<p className="text-gray-800">
+															<p className="text-foreground">
 																<strong>Group:</strong> {group.level} {group.module} {group.type} ({group.remark})
 															</p>
 														</li>
@@ -219,7 +219,7 @@ export default function OurTeachers() {
 								</div>
 							))
 						) : (
-							<p className="text-center text-gray-500">No teachers found</p>
+							<p className="text-center text-secondary">No teachers found</p>
 						)}
 					</div>
 				</div>

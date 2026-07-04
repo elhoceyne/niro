@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import Barcode from "react-barcode";
 import moment from "moment";
-import ReactToPrint from "@/Components/ReactToPrint";
+import { ReactToPrint } from "@/Components/ReactToPrint";
 import { toast } from "react-toastify";
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
@@ -17,7 +17,7 @@ export function NumidiaReceipt({ user, option, hide }) {
 			date: moment().format("YYYY-MM-DD"),
 			user,
 			type: option,
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	return (
@@ -25,13 +25,13 @@ export function NumidiaReceipt({ user, option, hide }) {
 			<div className="flex flex-wrap p-4">
 				<div className="w-full ">
 					<div className=" w-full ">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Amount
 						</label>
 						<input
 							type="number"
 							onWheel={(event) => event.target.blur()}
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Amount"
 							onChange={(event) => { setAmount(event.target.value); }}
 							value={amount}
@@ -41,7 +41,7 @@ export function NumidiaReceipt({ user, option, hide }) {
 			</div>
 			<div className=" p-4">
 				<div className="flex overflow-auto justify-center items-center">
-					<div className="border border-black flex flex-col bg-white w-full p-2" ref={ReceiptRef}>
+					<div className="border border-black flex flex-col bg-canvas w-full p-2" ref={ReceiptRef}>
 						<div className="flex flex-row justify-between items-center">
 							<img className="w-24 h-24" src={group}></img>
 							<div className="flex flex-col items-center">
@@ -72,7 +72,7 @@ export function NumidiaReceipt({ user, option, hide }) {
 					<ReactToPrint
 						trigger={() => (
 							<button
-								className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+								className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 								type="button"
 							>
 								{option}

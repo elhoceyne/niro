@@ -2,10 +2,10 @@ import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
 import moment from "moment/moment";
 
-export default function FeeInscriptionReceipt({ receipt }) {
+export function FeeInscriptionReceipt({ receipt }) {
 	return (
 		<>
-			<div className="border border-black flex flex-col bg-white w-full p-2">
+			<div className="border border-black flex flex-col bg-canvas w-full p-2">
 				<div className="flex flex-row justify-between items-center">
 					<img className="w-32 h-32" src={group}></img>
 					<div className="flex flex-col items-center">
@@ -13,7 +13,7 @@ export default function FeeInscriptionReceipt({ receipt }) {
 						<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
 					</div>
 
-						<img className="w-32 h-32" src={school}></img>
+					<img className="w-32 h-32" src={school}></img>
 				</div>
 
 				<div className="flex flex-row items-center gap-4">

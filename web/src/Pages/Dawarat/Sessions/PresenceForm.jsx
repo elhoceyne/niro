@@ -59,7 +59,7 @@ export function PresenceForm({ presences, setIds, ids }) {
 			}));
 			setAllSessions(mapped);
 			setSessions(mapped);
-		}).catch(() => {});
+		}).catch(() => { });
 	}, []);
 
 	useEffect(() => {
@@ -87,11 +87,10 @@ export function PresenceForm({ presences, setIds, ids }) {
 				position: "top-center", autoClose: 3000, hideProgressBar: true,
 				closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
 			});
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	return (
-		<div className="p-4">
 			<div className="w-full flex gap-4 flex-col">
 				<FullCalendar
 					schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
@@ -122,6 +121,5 @@ export function PresenceForm({ presences, setIds, ids }) {
 					eventClick={handleEventClick}
 				/>
 			</div>
-		</div>
 	);
 }

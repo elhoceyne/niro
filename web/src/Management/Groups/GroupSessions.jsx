@@ -55,7 +55,7 @@ export function GroupSessions({ group }) {
   return (
     <div className="w-full flex gap-4 flex-col">
       <FullCalendar
-        viewClassNames="bg-white"
+        viewClassNames="bg-canvas"
         navLinks={true}
         navLinkDayClick="resourceTimeline"
         titleFormat={{ weekday: "long" }}
@@ -106,4 +106,4 @@ export function GroupSessions({ group }) {
   );
 }
 
-export default GroupSessions;
+

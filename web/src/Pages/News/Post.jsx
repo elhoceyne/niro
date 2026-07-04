@@ -20,7 +20,7 @@ export function Post() {
 				const imgUrl = `${BASE}/files?url=${post.user.profile_picture.url}`;
 
 				return (
-					<div key={id} className={" flex flex-col break-words w-full shadow-lg rounded-lg bg-white "}>
+					<div key={id} className={" flex flex-col break-words w-full shadow-lg rounded-lg bg-canvas "}>
 						<div className="flex flex-row justify-between">
 							<div
 								onClick={(event) => { event.preventDefault(); navigate("/posts/" + post.id); }}
@@ -32,14 +32,14 @@ export function Post() {
 								{user_id == post.user_id && (
 									<>
 										<Link
-											className="bg-blue-500 text-white active:bg-indigo-600 font-bold uppercase rounded-lg outline-none focus:outline-none ease-linear transition-all duration-150 hover:text-slate-700"
+											className="bg-primary text-foreground active:bg-secondary font-bold uppercase rounded-lg outline-none focus:outline-none ease-linear transition-all duration-150 text-foreground"
 											role={"button"}
 											onClick={(event) => { event.preventDefault(); }}
 										>
 											<i className="fa-solid fa-edit"></i>
 										</Link>
 										<Link
-											className="bg-blue-500 text-white active:bg-indigo-600 font-bold uppercase rounded-lg outline-none focus:outline-none ease-linear transition-all duration-150 hover:text-red-600"
+											className="bg-primary text-foreground active:bg-secondary font-bold uppercase rounded-lg outline-none focus:outline-none ease-linear transition-all duration-150 text-danger"
 											role={"button"}
 											onClick={(event) => { event.preventDefault(); deletePost(post.id); }}
 										>

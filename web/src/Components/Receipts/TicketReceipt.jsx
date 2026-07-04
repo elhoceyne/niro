@@ -1,3 +1,3 @@
-export function TicketReceipt({id}){
-    
+export function TicketReceipt({ id }) {
+
 }

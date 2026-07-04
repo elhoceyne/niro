@@ -1,15 +1,15 @@
-import { userAtom } from "@/Components/Atoms/AuthAtoms.jsx";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { useAtom } from "jotai";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import logo from "@/assets/img/Numidia Education Group Logo/png/primary.png";
 
-export default function AdminSidebar({ sidebar, setSidebar }) {
+export function StaffSidebar({ sidebar, setSidebar }) {
 	let location = useLocation();
 	const [isExpanded, setISExpanded] = useState([false, false, false, false, false]);
-	const [user, ] = useAtom(userAtom);
+	const [user,] = useAtom(userAtom);
 	const [permissions, setPermissions] = useState([]);
-	useEffect(() => {}, [isExpanded]);
+	useEffect(() => { }, [isExpanded]);
 
 	useEffect(() => {
 		setPermissions(() => {
@@ -34,15 +34,15 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 							setSidebar("hidden");
 						}
 					}}
-					className="fixed  2xl:hidden text-white left-0  top-0 w-full bg-black/70 z-30  h-screen"
+					className="fixed  2xl:hidden text-foreground left-0  top-0 w-full bg-black/70 z-30  h-screen"
 				></div>
 			) : (
 				""
 			)}
 
-			<nav data-aos={"fade-right"} className={"md:sticky fixed w-96! top-0 left-0 bg-white " + sidebar + "   flex-wrap  z-40   h-screen overflow-auto p-4"}>
+			<nav data-aos={"fade-right"} className={"md:sticky fixed w-96! top-0 left-0 bg-canvas " + sidebar + "   flex-wrap  z-40   h-screen overflow-auto p-4"}>
 				<div className="  flex flex-col  w-full  gap-4">
-					<Link to="/" className="text-slate-700  font-medium leading-relaxed flex items-center w-full justify-center  whitespace-nowrap capitalize cursor-pointer my-2">
+					<Link to="/" className="text-foreground  font-medium leading-relaxed flex items-center w-full justify-center  whitespace-nowrap capitalize cursor-pointer my-2">
 						<img className="w-20 h-auto shadow hover:shadow-lg rounded-full" src={logo}></img>
 					</Link>
 
@@ -52,8 +52,8 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 					<p
 						className={
 							isExpanded[0]
-								? "w-full font-bold rounded-lg capitalize bg-sky-800 text-white p-3 cursor-pointer no-underline text-sm"
-								: "w-full font-bold text-slate-500  capitalize cursor-pointer no-underline text-sm"
+								? "w-full font-bold rounded-lg capitalize bg-secondary-hover text-foreground p-3 cursor-pointer no-underline text-sm"
+								: "w-full font-bold text-foreground  capitalize cursor-pointer no-underline text-sm"
 						}
 						onClick={() =>
 							setISExpanded((prev) => {
@@ -72,11 +72,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 								<Link
 									className={
 										" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-										(location.pathname == "/dashboard" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+										(location.pathname == "/dashboard" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 									}
 									to="/dashboard"
 								>
-									<i className={"fa-solid text-base fa-gauge-high   " + (location.pathname == "/dashboard" ? "" : "text-slate-300")}></i> Dashboard
+									<i className={"fa-solid text-base fa-gauge-high   " + (location.pathname == "/dashboard" ? "" : "text-accent")}></i> Dashboard
 								</Link>
 							</li>
 							{permissions?.includes("financials") && (
@@ -84,11 +84,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 									<Link
 										className={
 											" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-											(location.pathname == "/financials" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+											(location.pathname == "/financials" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 										}
 										to="/financials"
 									>
-										<i className={"fa-solid text-base fa-hand-holding-dollar   " + (location.pathname == "/financials" ? "" : "text-slate-300")}></i> financials
+										<i className={"fa-solid text-base fa-hand-holding-dollar   " + (location.pathname == "/financials" ? "" : "text-accent")}></i> financials
 									</Link>
 								</li>
 							)}
@@ -97,11 +97,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 									<Link
 										className={
 											" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-											(location.pathname == "/stats" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+											(location.pathname == "/stats" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 										}
 										to="/stats"
 									>
-										<i className={"fa-solid text-base fa-chart-pie   " + (location.pathname == "/stats" ? "" : "text-slate-300")}></i> Statistics
+										<i className={"fa-solid text-base fa-chart-pie   " + (location.pathname == "/stats" ? "" : "text-accent")}></i> Statistics
 									</Link>
 								</li>
 							)}
@@ -109,22 +109,22 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 								<Link
 									className={
 										" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-										(location.pathname == "/inbox" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+										(location.pathname == "/inbox" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 									}
 									to="/inbox"
 								>
-									<i className={"fa-solid text-base fa-bell   " + (location.pathname == "/inbox" ? "" : "text-slate-300")}></i> Notifications
+									<i className={"fa-solid text-base fa-bell   " + (location.pathname == "/inbox" ? "" : "text-accent")}></i> Notifications
 								</Link>
 							</li>
 							<li className="items-center">
 								<Link
 									className={
 										" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-										(location.pathname == "/profile" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+										(location.pathname == "/profile" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 									}
 									to="/profile"
 								>
-									<i className={"fa-solid text-base fa-circle-user   " + (location.pathname == "/profile" ? "" : "text-slate-300")}></i> Profile
+									<i className={"fa-solid text-base fa-circle-user   " + (location.pathname == "/profile" ? "" : "text-accent")}></i> Profile
 								</Link>
 							</li>
 
@@ -132,11 +132,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 								<Link
 									className={
 										" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-										(location.pathname == "/settings" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+										(location.pathname == "/settings" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 									}
 									to="/settings"
 								>
-									<i className={"fa-solid text-base fa-gear   " + (location.pathname == "/settings" ? "" : "text-slate-300")}></i> settings
+									<i className={"fa-solid text-base fa-gear   " + (location.pathname == "/settings" ? "" : "text-accent")}></i> settings
 								</Link>
 							</li>
 							{permissions?.includes("news") && (
@@ -144,11 +144,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 									<Link
 										className={
 											" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-											(location.pathname == "/news" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+											(location.pathname == "/news" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 										}
 										to="/news"
 									>
-										<i className={"fa-solid text-base fa-newspaper   " + (location.pathname == "/news" ? "" : "text-slate-300")}></i> News
+										<i className={"fa-solid text-base fa-newspaper   " + (location.pathname == "/news" ? "" : "text-accent")}></i> News
 									</Link>
 								</li>
 							)}
@@ -164,8 +164,8 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 							<p
 								className={
 									isExpanded[1]
-										? "w-full rounded-lg font-bold capitalize bg-sky-800 text-white p-3 cursor-pointer no-underline text-sm"
-										: "w-full font-bold text-slate-500  capitalize cursor-pointer no-underline text-sm"
+										? "w-full rounded-lg font-bold capitalize bg-secondary-hover text-foreground p-3 cursor-pointer no-underline text-sm"
+										: "w-full font-bold text-foreground  capitalize cursor-pointer no-underline text-sm"
 								}
 								onClick={() =>
 									setISExpanded((prev) => {
@@ -184,11 +184,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/users" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/users" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/users"
 											>
-												<i className={"fa-solid text-base fa-users-gear   " + (location.pathname == "/users" ? "" : "text-slate-300")}></i> Users
+												<i className={"fa-solid text-base fa-users-gear   " + (location.pathname == "/users" ? "" : "text-accent")}></i> Users
 											</Link>
 										</li>
 									)}
@@ -197,11 +197,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/teachers" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/teachers" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/teachers"
 											>
-												<i className={"fa-solid text-base fa-chalkboard-user   " + (location.pathname == "/teachers" ? "" : "text-slate-300")}></i> Teachers
+												<i className={"fa-solid text-base fa-chalkboard-user   " + (location.pathname == "/teachers" ? "" : "text-accent")}></i> Teachers
 											</Link>
 										</li>
 									)}
@@ -210,11 +210,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/students" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/students" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/students"
 											>
-												<i className={"fa-solid text-base fa-users   " + (location.pathname == "/students" ? "" : "text-slate-300")}></i> Students
+												<i className={"fa-solid text-base fa-users   " + (location.pathname == "/students" ? "" : "text-accent")}></i> Students
 											</Link>
 										</li>
 									)}
@@ -223,11 +223,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/parents" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/parents" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/parents"
 											>
-												<i className={"fa-solid text-base fa-person   " + (location.pathname == "/parents" ? "" : "text-slate-300")}></i> Parents
+												<i className={"fa-solid text-base fa-person   " + (location.pathname == "/parents" ? "" : "text-accent")}></i> Parents
 											</Link>
 										</li>
 									)}
@@ -246,8 +246,8 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 							<p
 								className={
 									isExpanded[2]
-										? "w-full font-bold rounded-lg capitalize bg-sky-800 text-white p-3 cursor-pointer no-underline text-sm"
-										: "w-full font-bold text-slate-500  capitalize cursor-pointer no-underline text-sm"
+										? "w-full font-bold rounded-lg capitalize bg-secondary-hover text-foreground p-3 cursor-pointer no-underline text-sm"
+										: "w-full font-bold text-foreground  capitalize cursor-pointer no-underline text-sm"
 								}
 								onClick={() =>
 									setISExpanded((prev) => {
@@ -266,11 +266,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/groups" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/groups" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/groups"
 											>
-												<i className={"fa-solid text-base fa-users-rectangle " + (location.pathname == "/groups" ? "" : "text-slate-300")}></i> Groups
+												<i className={"fa-solid text-base fa-users-rectangle " + (location.pathname == "/groups" ? "" : "text-accent")}></i> Groups
 											</Link>
 										</li>
 									)}
@@ -279,11 +279,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/levels" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/levels" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/levels"
 											>
-												<i className={"fa-solid text-base fa-layer-group   " + (location.pathname == "/levels" ? "" : "text-slate-300")}></i> Levels
+												<i className={"fa-solid text-base fa-layer-group   " + (location.pathname == "/levels" ? "" : "text-accent")}></i> Levels
 											</Link>
 										</li>
 									)}
@@ -293,11 +293,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/sessions" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/sessions" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/sessions"
 											>
-												<i className={"fa-solid text-base fa-calendar-days   " + (location.pathname == "/sessions" ? "" : "text-slate-300")}></i> Sessions
+												<i className={"fa-solid text-base fa-calendar-days   " + (location.pathname == "/sessions" ? "" : "text-accent")}></i> Sessions
 											</Link>
 										</li>
 									)}
@@ -306,11 +306,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/attendance" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/attendance" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/attendance"
 											>
-												<i className={"fa-solid text-base fa-calendar   " + (location.pathname == "/attendance" ? "" : "text-slate-300")}></i> Attendance
+												<i className={"fa-solid text-base fa-calendar   " + (location.pathname == "/attendance" ? "" : "text-accent")}></i> Attendance
 											</Link>
 										</li>
 									)}
@@ -319,11 +319,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/exams" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/exams" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/exams"
 											>
-												<i className={"fa-solid text-base fa-file-pen   " + (location.pathname == "/exams" ? "" : "text-slate-300")}></i> Exams
+												<i className={"fa-solid text-base fa-file-pen   " + (location.pathname == "/exams" ? "" : "text-accent")}></i> Exams
 											</Link>
 										</li>
 									)}
@@ -342,8 +342,8 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 							<p
 								className={
 									isExpanded[3]
-										? "w-full font-bold rounded-lg capitalize bg-sky-800 text-white p-3 cursor-pointer no-underline text-sm"
-										: "w-full font-bold text-slate-500  capitalize cursor-pointer no-underline text-sm"
+										? "w-full font-bold rounded-lg capitalize bg-secondary-hover text-foreground p-3 cursor-pointer no-underline text-sm"
+										: "w-full font-bold text-foreground  capitalize cursor-pointer no-underline text-sm"
 								}
 								onClick={() =>
 									setISExpanded((prev) => {
@@ -362,11 +362,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/library/dashboard" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/library/dashboard" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/library/dashboard"
 											>
-												<i className={"fa-solid text-base fa-book-open   " + (location.pathname == "/library/dashboard" ? "" : "text-slate-300")}></i> Library
+												<i className={"fa-solid text-base fa-book-open   " + (location.pathname == "/library/dashboard" ? "" : "text-accent")}></i> Library
 											</Link>
 										</li>
 									)}
@@ -375,11 +375,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/library/clients" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/library/clients" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/library/clients"
 											>
-												<i className={"fa-solid text-base fa-users   " + (location.pathname == "/library/clients" ? "" : "text-slate-300")}></i> Clients
+												<i className={"fa-solid text-base fa-users   " + (location.pathname == "/library/clients" ? "" : "text-accent")}></i> Clients
 											</Link>
 										</li>
 									)}
@@ -388,11 +388,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/library/orders" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/library/orders" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/library/orders"
 											>
-												<i className={"fa-solid text-base fa-file-lines   " + (location.pathname == "/library/orders" ? "" : "text-slate-300")}></i> Orders
+												<i className={"fa-solid text-base fa-file-lines   " + (location.pathname == "/library/orders" ? "" : "text-accent")}></i> Orders
 											</Link>
 										</li>
 									)}
@@ -401,11 +401,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/library/products" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/library/products" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/library/products"
 											>
-												<i className={"fa-solid text-base fa-book   " + (location.pathname == "/library/products" ? "" : "text-slate-300")}></i> Products
+												<i className={"fa-solid text-base fa-book   " + (location.pathname == "/library/products" ? "" : "text-accent")}></i> Products
 											</Link>
 										</li>
 									)}
@@ -424,8 +424,8 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 							<p
 								className={
 									isExpanded[4]
-										? "w-full rounded-lg font-bold capitalize bg-sky-800 text-white p-3 cursor-pointer no-underline text-sm"
-										: "w-full font-bold text-slate-500  capitalize cursor-pointer no-underline text-sm"
+										? "w-full rounded-lg font-bold capitalize bg-secondary-hover text-foreground p-3 cursor-pointer no-underline text-sm"
+										: "w-full font-bold text-foreground  capitalize cursor-pointer no-underline text-sm"
 								}
 								onClick={() =>
 									setISExpanded((prev) => {
@@ -444,11 +444,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/dawarat/dashboard" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/dawarat/dashboard" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/dawarat/dashboard"
 											>
-												<i className={"fa-solid text-base fa-building-columns  " + (location.pathname == "/dawarat/dashboard" ? "" : "text-slate-300")}></i> Dawarat
+												<i className={"fa-solid text-base fa-building-columns  " + (location.pathname == "/dawarat/dashboard" ? "" : "text-accent")}></i> Dawarat
 											</Link>
 										</li>
 									)}
@@ -458,11 +458,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/dawarat/amphitheaters" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/dawarat/amphitheaters" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/dawarat/amphitheaters"
 											>
-												<i className={"fa-solid text-base fa-people-roof   " + (location.pathname == "/dawarat/amphitheaters" ? "" : "text-slate-300")}></i> Amphitheatre
+												<i className={"fa-solid text-base fa-people-roof   " + (location.pathname == "/dawarat/amphitheaters" ? "" : "text-accent")}></i> Amphitheatre
 											</Link>
 										</li>
 									)}
@@ -471,11 +471,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/dawarat/students" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/dawarat/students" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/dawarat/students"
 											>
-												<i className={"fa-solid text-base fa-users   " + (location.pathname == "/dawarat/students" ? "" : "text-slate-300")}></i> Students
+												<i className={"fa-solid text-base fa-users   " + (location.pathname == "/dawarat/students" ? "" : "text-accent")}></i> Students
 											</Link>
 										</li>
 									)}
@@ -484,11 +484,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/dawarat/teachers" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/dawarat/teachers" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/dawarat/teachers"
 											>
-												<i className={"fa-solid text-base fa-chalkboard-user   " + (location.pathname == "/dawarat/teachers" ? "" : "text-slate-300")}></i> Teachers
+												<i className={"fa-solid text-base fa-chalkboard-user   " + (location.pathname == "/dawarat/teachers" ? "" : "text-accent")}></i> Teachers
 											</Link>
 										</li>
 									)}
@@ -497,11 +497,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/dawarat/groups" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/dawarat/groups" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/dawarat/groups"
 											>
-												<i className={"fa-solid text-base fa-users-rectangle  " + (location.pathname == "/dawarat/groups" ? "" : "text-slate-300")}></i> Dawarat Groups
+												<i className={"fa-solid text-base fa-users-rectangle  " + (location.pathname == "/dawarat/groups" ? "" : "text-accent")}></i> Dawarat Groups
 											</Link>
 										</li>
 									)}
@@ -510,11 +510,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/dawarat/sessions" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/dawarat/sessions" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/dawarat/sessions"
 											>
-												<i className={"fa-solid text-base fa-calendar " + (location.pathname == "/dawarat/sessions" ? "" : "text-slate-300")}></i> Sessions
+												<i className={"fa-solid text-base fa-calendar " + (location.pathname == "/dawarat/sessions" ? "" : "text-accent")}></i> Sessions
 											</Link>
 										</li>
 									)}
@@ -523,11 +523,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/dawarat/tickets" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/dawarat/tickets" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/dawarat/tickets"
 											>
-												<i className={"fa-solid text-base fa-ticket   " + (location.pathname == "/dawarat/tickets" ? "" : "text-slate-300")}></i> Tickets
+												<i className={"fa-solid text-base fa-ticket   " + (location.pathname == "/dawarat/tickets" ? "" : "text-accent")}></i> Tickets
 											</Link>
 										</li>
 									)}
@@ -536,11 +536,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/dawarat/presences" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/dawarat/presences" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/dawarat/presences"
 											>
-												<i className={"fa-solid text-base fa-calendar-check   " + (location.pathname == "/dawarat/presences" ? "" : "text-slate-300")}></i> Presence
+												<i className={"fa-solid text-base fa-calendar-check   " + (location.pathname == "/dawarat/presences" ? "" : "text-accent")}></i> Presence
 											</Link>
 										</li>
 									)}
@@ -550,11 +550,11 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 											<Link
 												className={
 													" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-													(location.pathname == "/dawarat/waiting-list" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+													(location.pathname == "/dawarat/waiting-list" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 												}
 												to="/dawarat/waiting-list"
 											>
-												<i className={"fa-solid text-base fa-clipboard-list   " + (location.pathname == "/dawarat/waiting-list" ? "" : "text-slate-300")}></i> Waiting List
+												<i className={"fa-solid text-base fa-clipboard-list   " + (location.pathname == "/dawarat/waiting-list" ? "" : "text-accent")}></i> Waiting List
 											</Link>
 										</li>
 									)}

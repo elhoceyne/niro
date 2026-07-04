@@ -1,22 +1,18 @@
-import moment from "moment";
 import { useRef, useState } from "react";
-import ReactToPrint from "@/Components/ReactToPrint";
+import { ReactToPrint } from "@/Components/ReactToPrint";
 import { toast } from "react-toastify";
-import { Checkouts } from "@/Management/Users/Users/Checkouts.jsx";
-import { CardGroups } from "@/Management/Groups/CardGroups.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import { Fees } from "@/Management/Users/Users/Fees.jsx";
-import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt.jsx";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { Fees } from "@/Management/Users/Users/Fees";
+import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt";
 import { Link } from "react-router-dom";
-import { InfoStudent } from "@/Management/Users/Students/InfoStudent.jsx";
-import { StudentForm } from "@/Management/Users/Students/StudentForm.jsx";
-import { MinimalTickets } from "./Tickets/MinimalTickets.jsx";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-import UserPrint from "@/Management/Users/Users/UserPrint.jsx";
-import { TicketForm } from "./Tickets/TicketForm.jsx";
+import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
+import { StudentForm } from "@/Management/Users/Students/StudentForm";
+import { MinimalTickets } from "./Tickets/MinimalTickets";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { UserPrint } from "@/Management/Users/Users/UserPrint";
+import { TicketForm } from "./Tickets/TicketForm";
 import { usersAtom, useUsers, useUser } from "@/hooks/useUsers.js";
 import { useAtom } from "jotai";
-import { useDawaratDashboard } from "@/hooks/useDawaratDashboard.js";
 import styled from "styled-components";
 
 const BASE = import.meta.env.VITE_API_URL;
@@ -34,7 +30,6 @@ export function Dashboard() {
 	const [showTicketForm, setShowTicketForm] = useState(false);
 	const [showStudentForm, setShowStudentForm] = useState(false);
 
-	useDawaratDashboard();
 
 	const [users] = useAtom(usersAtom);
 	useUsers({ page: currentPage, sortBy: "created_at", sortDirection: "desc", perPage: "5", search: userSearch, role: "student" });
@@ -85,11 +80,11 @@ export function Dashboard() {
 			)}
 
 			<div className="grid  grid-flow-row md:grid-flow-col grid-cols-1 md:grid-cols-3 gap-4 w-full">
-				<div className="rounded-lg bg-white shadow-lg p-2 md:col-span-2">
+				<div className="rounded-lg bg-canvas shadow-lg p-2 md:col-span-2">
 					<div className="flex flex-row justify-between items-center">
 						<h4 className=" font-bold">Tickets</h4>
 						<Link
-							className="ease-linear bg-sky-500 rounded-lg hover:bg-sky-600 text-white px-4 py-2"
+							className="ease-linear bg-primary rounded-lg hover:bg-primary-hover text-foreground px-4 py-2"
 							role={"button"}
 							onClick={(event) => { event.preventDefault(); setShowTicketForm(true); }}
 						>
@@ -100,7 +95,7 @@ export function Dashboard() {
 						<MinimalTickets user={user}></MinimalTickets>
 					)}
 				</div>
-				<div className="rounded-lg bg-white shadow-lg p-2">
+				<div className="rounded-lg bg-canvas shadow-lg p-2">
 					<div className="flex flex-row gap-2 justify-between items-center">
 						<SelectOption
 							onChange={(opt) => setSelectedUserId(opt.id)}
@@ -112,7 +107,7 @@ export function Dashboard() {
 							lastPage={totalPages}
 						/>
 						<Link
-							className=" ease-linear bg-sky-500 rounded-lg hover:bg-sky-600 text-white px-4 py-2"
+							className=" ease-linear bg-primary rounded-lg hover:bg-primary-hover text-foreground px-4 py-2"
 							role={"button"}
 							onClick={(event) => { event.preventDefault(); setShowStudentForm(true); }}
 						>
@@ -135,12 +130,12 @@ export function Dashboard() {
 												></img>
 											</div>
 
-											<div className="flex w-full flex-col font-light text-slate-500 ">
-												<div className="flex flex-row items-center gap-4 text-slate-900 font-medium font-mono capitalize">
+											<div className="flex w-full flex-col font-light text-foreground ">
+												<div className="flex flex-row items-center gap-4 text-foreground font-medium font-mono capitalize">
 													<h6 className="flex-1">{user.firstname}</h6>
 													<ReactToPrint
 														trigger={() => (
-															<button className="ml-4 border px-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 h-8 w-fit ease-linear transition-all duration-150">
+															<button className="ml-4  px-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface h-8 w-fit ease-linear transition-all duration-150">
 																<i className="fa-solid fa-print" />
 															</button>
 														)}
@@ -163,14 +158,14 @@ export function Dashboard() {
 															data-title="Pay the inscription fee"
 															role={"button"}
 															onClick={(event) => { event.stopPropagation(); setInfo("fees"); }}
-															className="justify-center text-red-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
+															className="justify-center text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 														>
 															<i className="fa-solid fa-dollar"></i>
 														</Link>
 													) : (
 														<div
 															data-title="Inscription fee is paid"
-															className="justify-center text-green-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
+															className="justify-center text-success transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 														>
 															<i className="fa-solid fa-check"></i>
 														</div>
@@ -193,10 +188,10 @@ export function Dashboard() {
 											<h6
 												className={
 													user.wallet?.balance > 0
-														? "font-play font-bold text-green-600"
+														? "font-play font-bold text-success-hover"
 														: user.wallet?.balance === 0
-														? "font-play font-bold text-yellow-500"
-														: "font-play font-bold text-red-600"
+															? "font-play font-bold text-warning"
+															: "font-play font-bold text-danger-hover"
 												}
 											>
 												{user.wallet?.balance}.00 DA
@@ -206,13 +201,13 @@ export function Dashboard() {
 											<div className="flex flex-col w-fit gap-2">
 												<button
 													onClick={(event) => { event.preventDefault(); setOption("deposit"); }}
-													className="bg-white p-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
+													className="bg-canvas p-2 shadow-lg rounded-lg bg-surface capitalize"
 												>
 													<i className="fa-solid fa-plus"></i>
 												</button>
 												<button
 													onClick={(event) => { event.preventDefault(); setOption("withdraw"); }}
-													className="bg-white  p-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
+													className="bg-canvas  p-2 shadow-lg rounded-lg bg-surface capitalize"
 												>
 													<i className="fa-solid fa-minus"></i>
 												</button>

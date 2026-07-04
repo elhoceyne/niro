@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-export default function NavMenu({ title, links }) {
+export function NavMenu({ title, links }) {
 	const location = useLocation();
 	const [isExpanded, setIsExpanded] = useState(false);
 
@@ -11,7 +11,7 @@ export default function NavMenu({ title, links }) {
 			<div className="w-full my-2 relative">
 				{/* Toggle Button */}
 				<p
-					className="w-full bg-slate-100 rounded-lg p-2 flex justify-between items-center font-bold text-slate-500 capitalize cursor-pointer no-underline text-sm transition-colors duration-200 ease-in-out"
+					className="w-full bg-surface rounded-lg p-2 flex justify-between items-center font-bold text-foreground capitalize cursor-pointer no-underline text-sm transition-colors duration-200 ease-in-out"
 					onClick={() => setIsExpanded(!isExpanded)}
 				>
 					{title}
@@ -23,12 +23,11 @@ export default function NavMenu({ title, links }) {
 					{links.map((link) => (
 						<li key={link.to} className="items-center">
 							<Link
-								className={`capitalize font-medium transition-all ease-in-out duration-500 p-3 flex items-center gap-3 text-sm ${
-									location.pathname === link.to ? "text-white bg-sky-600 rounded-lg" : "text-slate-700 hover:text-slate-500"
-								}`}
+								className={`capitalize font-medium transition-all ease-in-out duration-500 p-3 flex items-center gap-3 text-sm ${location.pathname === link.to ? "text-accent bg-primary rounded-lg" : "text-foreground hover:text-muted"
+									}`}
 								to={link.to}
 							>
-								<i className={`${link.icon} text-base ${location.pathname === link.to ? "" : "text-slate-300"}`}></i>
+								<i className={`${link.icon} text-base ${location.pathname === link.to ? "" : "text-accent"}`}></i>
 								{link.label}
 							</Link>
 						</li>

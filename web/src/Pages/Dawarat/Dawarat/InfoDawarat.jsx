@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { TicketReceipt } from "@/Components/Receipts/TicketReceipt";
-import { DawaratSessions } from "./DawaratSessions.jsx";
-import { ProgramEditing } from "../Sessions/ProgramEditing.jsx";
+import { DawaratSessions } from "./DawaratSessions";
+import { ProgramEditing } from "../Sessions/ProgramEditing";
 import { useDawarat } from "@/hooks/useDawarat.js";
 import { payTicket, cancelTicket, deleteTicket } from "@/services/dawarat.js";
-import { TicketForm } from "../Tickets/TicketForm.jsx";
+import { TicketForm } from "../Tickets/TicketForm";
 
 export function InfoDawarat({ id }) {
 	const { dawarat, reload } = useDawarat(id);
@@ -21,7 +21,7 @@ export function InfoDawarat({ id }) {
 	const hideForm = () => setForm(false);
 
 	const handlePay = async (t) => {
-		await payTicket(t.id).catch(() => {});
+		await payTicket(t.id).catch(() => { });
 		toast.success("Ticket paid successful", {
 			position: "top-center", autoClose: 3000, hideProgressBar: true,
 			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -30,7 +30,7 @@ export function InfoDawarat({ id }) {
 	};
 
 	const handleCancel = async (t) => {
-		await cancelTicket(t.id).catch(() => {});
+		await cancelTicket(t.id).catch(() => { });
 		toast.success("Ticket canceled successful", {
 			position: "top-center", autoClose: 3000, hideProgressBar: true,
 			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -39,7 +39,7 @@ export function InfoDawarat({ id }) {
 	};
 
 	const handleDelete = async (ticketId) => {
-		await deleteTicket(ticketId).catch(() => {});
+		await deleteTicket(ticketId).catch(() => { });
 		toast.success("Ticket deleted successful", {
 			position: "top-center", autoClose: 3000, hideProgressBar: true,
 			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -63,21 +63,21 @@ export function InfoDawarat({ id }) {
 				<div className="flex flex-row items-center justify-between">
 					<div className="flex flex-row gap-4">
 						<Link
-							className="text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+							className="text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
 							role="button"
 							onClick={(e) => { e.preventDefault(); setOption("tickets"); }}
 						>
 							Dawarat Tickets
 						</Link>
 						<Link
-							className="text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+							className="text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
 							role="button"
 							onClick={(e) => { e.preventDefault(); setOption("sessions"); }}
 						>
 							Dawarat Sessions
 						</Link>
 						<Link
-							className="text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+							className="text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
 							role="button"
 							onClick={(e) => { e.preventDefault(); setOption("editing_sessions"); }}
 						>
@@ -85,16 +85,16 @@ export function InfoDawarat({ id }) {
 						</Link>
 					</div>
 				</div>
-				<div className="overflow-auto p-4 bg-white rounded-lg">
+				<div className="overflow-auto p-4 bg-canvas rounded-lg">
 					{option === "tickets" ? (
 						<table className="w-full border-collapse">
 							<thead className="sticky top-0 whitespace-nowrap">
 								<tr>
-									<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>student</th>
-									<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>status</th>
-									<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>price</th>
-									<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>discount</th>
-									<th className={"uppercase font-semibold flex justify-around transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500"}>
+									<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>student</th>
+									<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>status</th>
+									<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>price</th>
+									<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>discount</th>
+									<th className={"uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary"}>
 										<Link
 											className="w-full ease-linear"
 											role="button"
@@ -107,17 +107,17 @@ export function InfoDawarat({ id }) {
 							</thead>
 							<tbody>
 								{dawarat.tickets?.map((t, idx) => (
-									<tr key={idx} className="bg-white hover:bg-slate-100">
-										<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{t?.student?.user?.firstname}</td>
-										<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{t.status}</td>
-										<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{t.price}.00 DA</td>
-										<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{t.discount}.00 DA</td>
-										<td className={"whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2"}>
+									<tr key={idx} className="bg-canvas bg-surface">
+										<td className={"whitespace-nowrap  border-accent text-left align-middle"}>{t?.student?.user?.firstname}</td>
+										<td className={"whitespace-nowrap  border-accent text-left align-middle"}>{t.status}</td>
+										<td className={"whitespace-nowrap  border-accent text-left align-middle"}>{t.price}.00 DA</td>
+										<td className={"whitespace-nowrap  border-accent text-left align-middle"}>{t.discount}.00 DA</td>
+										<td className={"whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2"}>
 											{t.status === "waiting" && (
 												<Link
 													role="button"
 													onClick={(e) => { e.preventDefault(); handlePay(t); }}
-													className="hover:text-green-500 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
+													className="hover:text-success transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
 												>
 													<i className="fa-solid fa-check" />
 												</Link>
@@ -126,7 +126,7 @@ export function InfoDawarat({ id }) {
 												<Link
 													role="button"
 													onClick={(e) => { e.preventDefault(); handleCancel(t); }}
-													className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
+													className="text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
 												>
 													<i className="fa-solid fa-close" />
 												</Link>
@@ -135,7 +135,7 @@ export function InfoDawarat({ id }) {
 												<Link
 													role="button"
 													onClick={(e) => { e.preventDefault(); showForm("edit", t); }}
-													className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
+													className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
 												>
 													<i className="fa-solid fa-pen-to-square" />
 												</Link>
@@ -144,7 +144,7 @@ export function InfoDawarat({ id }) {
 												<Link
 													role="button"
 													onClick={() => handleDelete(t.id)}
-													className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
+													className="text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
 												>
 													<i className="fa-solid fa-trash" />
 												</Link>
@@ -153,7 +153,7 @@ export function InfoDawarat({ id }) {
 												<Link
 													role="button"
 													onClick={() => { setTicket(t); setPrintTicket(true); }}
-													className="hover:text-slate-600 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
+													className="hover:text-secondary-hover transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
 												>
 													<i className="fa-solid fa-print" />
 												</Link>

@@ -1,5 +1,5 @@
 import "./style.css";
-export default function Searching({ weight, width, height, color }) {
+export function Searching({ weight, width, height, color }) {
 	return (
 		<>
 			<span className="searching"></span>

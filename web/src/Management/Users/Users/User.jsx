@@ -1,19 +1,19 @@
 import { useState, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
-import Student from "./Student.jsx";
-import { Teacher } from "./Teacher.jsx";
-import Parent from "./Parent.jsx";
-import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt.jsx";
+import { Student } from "./Student";
+import { Teacher } from "./Teacher";
+import { Parent } from "./Parent";
+import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt";
 import { toast } from "react-toastify";
-import ReactToPrint from "@/Components/ReactToPrint";
+import { ReactToPrint } from "@/Components/ReactToPrint";
 import Barcode from "react-barcode";
 import moment from "moment";
-import UserPrint from "./UserPrint.jsx";
+import { UserPrint } from "./UserPrint";
 import { XAxis, YAxis, CartesianGrid, Tooltip, Bar, BarChart, ResponsiveContainer, ReferenceLine, Brush, Cell, Line, LineChart } from "recharts";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import { Fees } from "./Fees.jsx";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { Fees } from "./Fees";
+import { Loading } from "@/Components/Loaders/Loading";
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
 import { useUser, useUserTransactions, useUpdateProfile, useChangePhoto } from "@/hooks/useUsers.js";
@@ -84,7 +84,7 @@ export function User({ userId }) {
 			)}
 			<div className="hidden">
 				{receipt && (
-					<div className="border p-2 border-black flex flex-col bg-white w-full " ref={ComponentRef}>
+					<div className=" p-2 border-black flex flex-col bg-canvas w-full " ref={ComponentRef}>
 						<div className="flex flex-row justify-between items-center">
 							<img className="w-32 h-32" src={group}></img>
 							<div className="flex flex-col items-center">
@@ -129,12 +129,12 @@ export function User({ userId }) {
 			<div className="flex flex-col w-full gap-4 ">
 				<div className="flex gap-4 md:flex-row flex-col">
 					<div className="flex flex-col md:w-1/2 w-full gap-4 ">
-						<div className="flex md:flex-row flex-col-reverse p-4 bg-white shadow-lg rounded-lg hover:bg-slate-100 justify-between gap-4 w-full ">
+						<div className="flex md:flex-row flex-col-reverse p-4 bg-canvas shadow-lg rounded-lg bg-surface justify-between gap-4 w-full ">
 							<div className="flex flex-row gap-4">
 								<div className="relative w-32 aspect-square">
 									<img className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer" src={`${BASE}/files?url=${user?.profile_picture?.url}`}></img>
 									<div className="w-full aspect-square rounded-lg bg-black/60 z-10 absolute top-0 flex items-center justify-center">
-										{photoPending ? <Loading width="40px" height={"40px"} color="white" weight={"4px"}></Loading> : <i className="fa-solid fa-camera text-white"></i>}
+										{photoPending ? <Loading width="40px" height={"40px"} color="white" weight={"4px"}></Loading> : <i className="fa-solid fa-camera text-foreground"></i>}
 									</div>
 									<input
 										type="file"
@@ -145,13 +145,13 @@ export function User({ userId }) {
 									/>
 								</div>
 
-								<div className="flex flex-col font-light text-slate-500 ">
-									<h6 className=" text-slate-900 font-medium font-mono capitalize">
+								<div className="flex flex-col font-light text-foreground ">
+									<h6 className=" text-foreground font-medium font-mono capitalize">
 										{user.firstname} {user.lastname}
 										{!userId && (
 											<ReactToPrint
 												trigger={() => (
-													<button className="ml-4 border px-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
+													<button className="ml-4  px-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150">
 														<i className="fa-solid fa-print" />
 													</button>
 												)}
@@ -187,7 +187,7 @@ export function User({ userId }) {
 
 							<div className="md:w-32 aspect-square w-full ">{user.id ? <QRCode value={user.id} style={{ height: "100%", width: "100%" }} /> : ""}</div>
 						</div>
-						<div className="flex p-4 bg-white shadow-lg rounded-lg  gap-4 w-full h-auto flex-col">
+						<div className="flex p-4 bg-canvas shadow-lg rounded-lg  gap-4 w-full h-auto flex-col">
 							<div className="flex  gap-4 flex-row">
 								<h6>User transactions </h6>
 								{chart === "bar" ? (
@@ -196,7 +196,7 @@ export function User({ userId }) {
 											event.preventDefault();
 											setChart("line");
 										}}
-										className="bg-white hover:bg-slate-50 rounded-lg shadow-lg px-4 py-2"
+										className="bg-canvas hover:bg-canvas rounded-lg shadow-lg px-4 py-2"
 									>
 										Change To Line Chart
 									</button>
@@ -206,19 +206,19 @@ export function User({ userId }) {
 											event.preventDefault();
 											setChart("bar");
 										}}
-										className="bg-white hover:bg-slate-50 rounded-lg shadow-lg px-4 py-2"
+										className="bg-canvas hover:bg-canvas rounded-lg shadow-lg px-4 py-2"
 									>
 										Change To Bar Chart
 									</button>
 								)}
 							</div>
 							<div className=" overflow-x-auto w-full  ">
-								<div className="flex flex-nowrap  h-full  w-fit  rounded-lg  bg-white">
+								<div className="flex flex-nowrap  h-full  w-fit  rounded-lg  bg-canvas">
 									{["all", "1h", "day", "week", "10days", "month"].map((p) => (
 										<button
 											key={p}
 											onClick={(event) => { event.preventDefault(); setPeriod(p); }}
-											className="w-fit hover:bg-slate-50 border px-4 py-2 capitalize first:rounded-l-lg last:rounded-r-lg"
+											className="w-fit hover:bg-canvas  px-4 py-2 capitalize first:rounded-l-lg last:rounded-r-lg"
 										>
 											{p === "all" ? "all the time" : p === "1h" ? "past 1 hour" : p === "day" ? "past day" : p === "week" ? "the last week" : p === "10days" ? "past 10 days" : "the last month"}
 										</button>
@@ -226,12 +226,12 @@ export function User({ userId }) {
 								</div>
 							</div>
 							<div className="overflow-x-auto   w-full">
-								<div className="flex flex-nowrap whitespace-nowrap h-full  w-fit  rounded-lg  bg-white">
+								<div className="flex flex-nowrap whitespace-nowrap h-full  w-fit  rounded-lg  bg-canvas">
 									{["all", "1h", "day", "week", "month"].map((g) => (
 										<button
 											key={g}
 											onClick={(event) => { event.preventDefault(); setGrouping(g); }}
-											className="w-fit hover:bg-slate-50 border px-4 py-2 capitalize first:rounded-l-lg last:rounded-r-lg"
+											className="w-fit hover:bg-canvas  px-4 py-2 capitalize first:rounded-l-lg last:rounded-r-lg"
 										>
 											{g === "all" ? "individually" : g === "1h" ? "by 1 hour" : g === "day" ? "by day" : g === "week" ? "by week" : "by month"}
 										</button>
@@ -276,8 +276,8 @@ export function User({ userId }) {
 							<div
 								className={
 									user.wallet?.balance >= 0
-										? "flex flex-row flex-auto p-4 bg-green-100 shadow-lg rounded-lg gap-4 w-full justify-between items-center"
-										: "flex flex-row flex-auto p-4 bg-red-100 shadow-lg rounded-lg gap-4 w-full justify-between items-center"
+										? "flex flex-row flex-auto p-4 bg-accent shadow-lg rounded-lg gap-4 w-full justify-between items-center"
+										: "flex flex-row flex-auto p-4 bg-accent shadow-lg rounded-lg gap-4 w-full justify-between items-center"
 								}
 							>
 								<div>
@@ -288,13 +288,13 @@ export function User({ userId }) {
 									<div className="flex flex-col w-fit gap-2">
 										<button
 											onClick={(event) => { event.preventDefault(); setOption("deposit"); }}
-											className="bg-white px-4 py-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
+											className="bg-canvas px-4 py-2 shadow-lg rounded-lg bg-surface capitalize"
 										>
 											deposit
 										</button>
 										<button
 											onClick={(event) => { event.preventDefault(); setOption("withdraw"); }}
-											className="bg-white  px-4 py-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
+											className="bg-canvas  px-4 py-2 shadow-lg rounded-lg bg-surface capitalize"
 										>
 											withdraw
 										</button>
@@ -307,8 +307,8 @@ export function User({ userId }) {
 								<div
 									className={
 										user.student.fee_inscription?.paid
-											? "p-4 bg-white flex flex-col shadow-lg rounded-lg gap-4 w-full justify-between"
-											: "p-4 bg-red-100 flex flex-col shadow-lg rounded-lg gap-4 w-full justify-between"
+											? "p-4 bg-canvas flex flex-col shadow-lg rounded-lg gap-4 w-full justify-between"
+											: "p-4 bg-accent flex flex-col shadow-lg rounded-lg gap-4 w-full justify-between"
 									}
 								>
 									<h6 className=" w-full flex justify-between items-center">
@@ -321,7 +321,7 @@ export function User({ userId }) {
 													event.stopPropagation();
 													setInfo("fees");
 												}}
-												className="justify-center hover:text-green-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
+												className="justify-center hover:text-success transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 											>
 												<i className="fa-solid fa-check"></i>
 											</Link>
@@ -343,19 +343,19 @@ export function User({ userId }) {
 						) : (
 							""
 						)}
-						<div className="p-4 flex flex-col bg-white shadow-lg rounded-lg hover:bg-slate-100-xl flex-1 justify-center">
-							<h4 className=" font-semibold dark:text-white">General information</h4>
+						<div className="p-4 flex flex-col bg-canvas shadow-lg rounded-lg bg-surface-xl flex-1 justify-center">
+							<h4 className=" font-semibold text-foreground">General information</h4>
 							<form action="#">
 								<div className=" my-2 flex flex-col gap-6">
 									<div className="my-2 w-full">
-										<label htmlFor="Name" className="block font-medium text-gray-900 dark:text-white">
+										<label htmlFor="Name" className="block font-medium text-foreground hover:text-muted">
 											Name
 										</label>
 										<input
 											type="text"
 											name="Name"
 											id="Name"
-											className="shadow-sm my-2 p-2 bg-gray-50 border border-gray-300 text-gray-900 sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500"
+											className="shadow-sm my-2 p-2 bg-canvas  border-accent text-foreground sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-secondary-hover border-accent dark:placeholder-placeholder text-foreground dark:focus:ring-primary-500 dark:focus:border-primary-500"
 											placeholder="Name"
 											required
 											value={name}
@@ -363,14 +363,14 @@ export function User({ userId }) {
 										/>
 									</div>
 									<div className="my-2 w-full">
-										<label htmlFor="gender" className="block font-medium text-gray-900 dark:text-white">
+										<label htmlFor="gender" className="block font-medium text-foreground hover:text-muted">
 											Gender
 										</label>
 										<input
 											type="gender"
 											name="gender"
 											id="gender"
-											className="my-2 p-2 shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500"
+											className="my-2 p-2 shadow-sm bg-canvas  border-accent text-foreground sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-secondary-hover border-accent dark:placeholder-placeholder text-foreground dark:focus:ring-primary-500 dark:focus:border-primary-500"
 											placeholder="example@company.com"
 											required
 											value={gender}
@@ -378,7 +378,7 @@ export function User({ userId }) {
 										/>
 									</div>
 									<div className="my-2 w-full">
-										<label htmlFor="phone_number" className="block font-medium text-gray-900 dark:text-white">
+										<label htmlFor="phone_number" className="block font-medium text-foreground hover:text-muted">
 											Phone Number
 										</label>
 										<input
@@ -386,7 +386,7 @@ export function User({ userId }) {
 											onWheel={(event) => event.target.blur()}
 											name="phone_number"
 											id="phone_number"
-											className="my-2 p-2 shadow-sm bg-gray-50 border border-gray-300 text-gray-900 sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500"
+											className="my-2 p-2 shadow-sm bg-canvas  border-accent text-foreground sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-secondary-hover border-accent dark:placeholder-placeholder text-foreground dark:focus:ring-primary-500 dark:focus:border-primary-500"
 											placeholder="Phone number"
 											required
 											onChange={(event) => setPhoneNumber(event.target.value)}
@@ -399,7 +399,7 @@ export function User({ userId }) {
 												updateProfile({ name, phone_number, gender });
 											}}
 											disabled={profilePending}
-											className=" font-medium px-4 py-2 text-center text-gray-900 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 focus:ring-4 focus:ring-primary-300 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600 dark:hover:text-white dark:hover:bg-gray-700"
+											className=" font-medium px-4 py-2 text-center text-foreground bg-canvas  border-accent rounded-lg hover:bg-surface focus:ring-4 focus:ring-primary-300 dark:bg-text dark:text-placeholder border-accent dark:hover:text-foreground dark:hover:bg-secondary-hover"
 										>
 											{profilePending ? <Loading width="20px" height={"20px"} color="gray" weight={"2px"}></Loading> : "Submit"}
 										</button>
@@ -411,29 +411,29 @@ export function User({ userId }) {
 				</div>
 
 				{user.role === "student" ? <Student student={user.student} /> : user.role === "teacher" ? <Teacher user={user} /> : user.role === "supervisor" ? <Parent user={user} /> : ""}
-				<div className="p-4 flex flex-col bg-white shadow-lg rounded-lg hover:bg-slate-100-xl">
-					<h4 className=" font-semibold dark:text-white">Receipts</h4>
+				<div className="p-4 flex flex-col bg-canvas shadow-lg rounded-lg bg-surface-xl">
+					<h4 className=" font-semibold text-foreground">Receipts</h4>
 					<div className="break-words w-full shadow-lg overflow-auto border-0">
 						<div className="w-full">
 							<table className=" w-full border-collapse ">
 								<thead className="sticky top-0 whitespace-nowrap">
 									<tr>
-										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Amount</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>date</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Type</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Amount</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>date</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Type</th>
 									</tr>
 								</thead>
 								<tbody>
 									{user.receipts?.map((item, id) => (
-										<tr key={id} className=" bg-white hover:bg-slate-100 ">
+										<tr key={id} className=" bg-canvas bg-surface ">
 											<th
-												className={"flex items-center gap-4 whitespace-nowrap border border-slate-200 text-left align-middle"}
+												className={"flex items-center gap-4 whitespace-nowrap  border-accent text-left align-middle"}
 												onMouseEnter={() => setReceipt(item)}
 											>
 												{!userId && (
 													<ReactToPrint
 														trigger={() => (
-															<button className="border placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
+															<button className=" placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150">
 																<i className="fa-solid fa-print" />
 															</button>
 														)}
@@ -454,10 +454,10 @@ export function User({ userId }) {
 												)}
 												<span className={"font-bold "}>{item.total}.00 DA</span>
 											</th>
-											<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+											<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
 												<span className={"font-bold "}>{moment(item.date).format("DD MMMM, YYYY h:mm")}</span>
 											</th>
-											<td className={" border border-slate-200 text-left align-middle"}>{item.type}</td>
+											<td className={"  border-accent text-left align-middle"}>{item.type}</td>
 										</tr>
 									))}
 								</tbody>

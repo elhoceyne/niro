@@ -1,5 +1,5 @@
 import "./style.css";
-export default function Loading({ width, height, color, weight }) {
+export function Loading({ width, height, color, weight }) {
 	return (
 		<>
 			<span

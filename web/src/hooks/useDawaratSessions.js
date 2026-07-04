@@ -5,7 +5,7 @@ import {
   fetchDawaratPresenceSheets,
   createDawaratSession,
 } from "@/services/sessions.js";
-import { dawaratPresenceSheetsAtom } from "@/atoms.js";
+import { dawaratPresenceSheetsAtom } from "@/config/atoms.js";
 
 export { dawaratPresenceSheetsAtom };
 

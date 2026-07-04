@@ -3,6 +3,6 @@ import { Link } from "react-router-dom";
 
 // components
 
-export default function AboutUs() {
+export function AboutUs() {
 	return <></>;
 }

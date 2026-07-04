@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import Barcode from "react-barcode";
 import moment from "moment";
-import ReactToPrint from "@/Components/ReactToPrint";
+import { ReactToPrint } from "@/Components/ReactToPrint";
 import { toast } from "react-toastify";
 import logo from "@/assets/img/Numidia Education Group Logo/png/black.png";
 
@@ -11,7 +11,7 @@ export function TicketReceipt({ ticket, hide }) {
 	return (
 		<div className="p-4">
 			<div className="flex overflow-auto justify-center items-center">
-				<div className="border border-black flex flex-col bg-white w-full p-2" ref={ReceiptRef}>
+				<div className=" border-black flex flex-col bg-canvas w-full p-2" ref={ReceiptRef}>
 					<div className="flex flex-col justify-center items-center">
 						<img className="w-36 h-36" src={logo} />
 						<div className="flex flex-col items-center">
@@ -54,7 +54,7 @@ export function TicketReceipt({ ticket, hide }) {
 				<ReactToPrint
 					trigger={() => (
 						<button
-							className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+							className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button"
 						>
 							Print

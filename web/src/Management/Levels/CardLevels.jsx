@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAtom } from "jotai";
-import { LevelForm } from "./LevelForm.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { LevelForm } from "./LevelForm";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { levelsAtom, levelsTotalPagesAtom, useLevels, useDeleteLevel } from "@/hooks/useLevels.js";
 
 export function CardLevels() {
@@ -51,7 +51,7 @@ export function CardLevels() {
           <div className="flex flex-col">
             <label>Levels Per Page:</label>
             <select
-              className="bg-white rounded-lg p-2 shadow ease-linear transition-all duration-150"
+              className="bg-canvas rounded-lg p-2 shadow ease-linear transition-all duration-150"
               value={perPage}
               onChange={(e) => setPerPage(e.target.value)}
             >
@@ -65,7 +65,7 @@ export function CardLevels() {
         </div>
         <div className="flex flex-col py-4">
           <label>Search</label>
-          <div className="flex flex-row flex-nowrap p-2 items-center bg-white rounded-lg shadow w-full ease-linear transition-all duration-150">
+          <div className="flex flex-row flex-nowrap p-2 items-center bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
             <input
               className="focus:outline-none"
               type="text"
@@ -87,14 +87,14 @@ export function CardLevels() {
                   { label: "Year", field: "year" },
                   { label: "Specialty", field: "specialty" },
                 ].map(({ label, field }) => (
-                  <th key={field} className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">
+                  <th key={field} className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
                     <button onClick={() => toggleSort(field)}>
                       <i className="fa-solid fa-filter" />
                     </button>
                     {label}
                   </th>
                 ))}
-                <th className="uppercase font-semibold flex justify-around transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500">
+                <th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary">
                   <Link
                     className="w-full ease-linear"
                     role="button"
@@ -107,24 +107,24 @@ export function CardLevels() {
             </thead>
             <tbody>
               {displayLevels.map((lvl, i) => (
-                <tr key={i} className="bg-white hover:bg-slate-100">
-                  <th className="whitespace-nowrap border border-slate-200 text-left align-middle">
+                <tr key={i} className="bg-canvas bg-surface">
+                  <th className="whitespace-nowrap  border-accent text-left align-middle">
                     <span className="font-bold">{lvl.education}</span>
                   </th>
-                  <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{lvl.year}</td>
-                  <td className="whitespace-nowrap border border-slate-200 text-left align-middle">{lvl.specialty}</td>
-                  <td className="whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2">
+                  <td className="whitespace-nowrap  border-accent text-left align-middle">{lvl.year}</td>
+                  <td className="whitespace-nowrap  border-accent text-left align-middle">{lvl.specialty}</td>
+                  <td className="whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2">
                     <Link
                       role="button"
                       onClick={(e) => { e.stopPropagation(); showForm("edit", lvl); }}
-                      className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+                      className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
                     >
                       <i className="fa-solid fa-pen-to-square" />
                     </Link>
                     <Link
                       role="button"
                       onClick={(e) => { e.stopPropagation(); deleteLevel(lvl.id); }}
-                      className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+                      className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
                     >
                       <i className="fa-solid fa-trash" />
                     </Link>
@@ -138,14 +138,14 @@ export function CardLevels() {
 
       <div className="flex flex-row justify-center gap-2 my-4">
         <button
-          className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+          className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
           disabled={currentPage === 1}
           onClick={() => setCurrentPage((p) => p - 1)}
         >
           <i className="fa-solid fa-backward" /> Previous
         </button>
         <button
-          className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+          className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
           disabled={currentPage === totalPages}
           onClick={() => setCurrentPage((p) => p + 1)}
         >

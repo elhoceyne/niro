@@ -30,7 +30,7 @@ export function PublicLibrary() {
 		<div className="relative w-full bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] h-auto overflow-hidden px-24">
 			{/* Item 1 */}
 			{currentIndex === 0 && (
-				<div className="flex text-white w-full transition-opacity duration-300 ease-in-out flex-wrap items-center">
+				<div className="flex text-foreground w-full transition-opacity duration-300 ease-in-out flex-wrap items-center">
 					<div className="w-full md:w-1/2 flex flex-col justify-evenly items-start h-fit">
 						<div className="flex flex-col items-start justify-around ">
 							<h3 className=" font-semibold leading-normal w-full md:text-2">{t("libraryTitle")}</h3>
@@ -46,7 +46,7 @@ export function PublicLibrary() {
 
 			{/* Item 2 */}
 			{currentIndex === 1 && (
-				<div className="flex text-white w-full transition-opacity duration-300 ease-in-out flex-wrap items-center">
+				<div className="flex text-foreground w-full transition-opacity duration-300 ease-in-out flex-wrap items-center">
 					<div className="w-full md:w-1/2 flex flex-col justify-evenly items-start h-fit">
 						<div className="flex flex-col items-start justify-around ">
 							<h3 className=" font-semibold leading-normal w-full">{t("libraryTitle")}</h3>
@@ -62,7 +62,7 @@ export function PublicLibrary() {
 
 			{/* Item 3 */}
 			{currentIndex === 2 && (
-				<div className="flex text-white w-full transition-opacity duration-300 ease-in-out flex-wrap items-center">
+				<div className="flex text-foreground w-full transition-opacity duration-300 ease-in-out flex-wrap items-center">
 					<div className="w-full md:w-1/2 flex flex-col justify-evenly items-start h-fit">
 						<div className="flex flex-col items-start justify-around ">
 							<h3 className=" font-semibold leading-normal w-full">{t("libraryTitle")}</h3>
@@ -85,7 +85,7 @@ export function PublicLibrary() {
 							setCurrentIndex(index);
 						}}
 						className={
-							index === currentIndex ? "w-16 h-4 bg-white rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-white rounded-full transition-all duration-300 ease-in-out"
+							index === currentIndex ? "w-16 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out"
 						}
 					></button>
 				))}

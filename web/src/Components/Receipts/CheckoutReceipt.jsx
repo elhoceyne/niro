@@ -3,10 +3,10 @@ import moment from "moment";
 import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
 import school from "@/assets/img/Numidia School Logo/png/black.png";
 
-export default function CheckoutReceipt({ receipt }) {
+export function CheckoutReceipt({ receipt }) {
 	return (
 		<>
-			<div className="border border-black flex flex-col bg-white w-full p-2 ">
+			<div className="border border-black flex flex-col bg-canvas w-full p-2 ">
 				<div className="flex flex-row justify-between items-center">
 					<img className="w-24 h-24" src={group}></img>
 					<div className="flex flex-col items-center">

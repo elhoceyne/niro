@@ -18,7 +18,7 @@ export function Exams() {
         {role !== "student" && role !== "supervisor" && (
           <button
             onClick={(e) => { e.stopPropagation(); navigate("/exams/create"); }}
-            className="text-white bg-blue-500 hover:bg-sky-900 rounded-lg h-fit px-4 py-2"
+            className="text-foreground bg-primary bg-primary rounded-lg h-fit px-4 py-2"
           >
             Create Exam
           </button>
@@ -26,30 +26,30 @@ export function Exams() {
       </div>
       <div className="grid grid-cols-3 gap-4">
         {exams.map((exam, id) => (
-          <div key={id} className="rounded-lg bg-white shadow-lg flex flex-col gap-4 p-4 hover:shadow-sm hover:border-slate-100 hover:border">
+          <div key={id} className="rounded-lg bg-canvas shadow-lg flex flex-col gap-4 p-4 hover:shadow-sm hover:border-surface hover:border">
             <div className="flex flex-row justify-between">
               <h4 className="font-medium flex flex-col">
                 {exam.title}
-                <span className={exam.status === "closed" ? "text-red-500" : exam.status === "pending" ? "text-yellow-500" : "text-green-500"}>
+                <span className={exam.status === "closed" ? "text-danger" : exam.status === "pending" ? "text-warning" : "text-success"}>
                   {exam.status}
                 </span>
               </h4>
               <div className="flex flex-row items-center justify-center gap-4">
                 <button onClick={(e) => { e.stopPropagation(); navigate("/exams/" + exam.id); }}>
-                  <i className="fa-solid fa-info text-sky-500 hover:bg-sky-100 hover:shadow-md p-2 rounded-full text-center" />
+                  <i className="fa-solid fa-info text-foreground hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
                 </button>
                 <>
                   {exam.status === "opened" ? (
                     <button onClick={(e) => { e.stopPropagation(); closeExam(exam.id); }}>
-                      <i className="fa-solid fa-lock text-yellow-500 hover:bg-yellow-100 hover:shadow-md p-2 rounded-full text-center" />
+                      <i className="fa-solid fa-lock text-warning hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
                     </button>
                   ) : (
                     <button onClick={(e) => { e.stopPropagation(); openExam(exam.id); }}>
-                      <i className="fa-solid fa-lock-open text-green-500 hover:bg-green-100 hover:shadow-md p-2 rounded-full text-center" />
+                      <i className="fa-solid fa-lock-open text-success hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
                     </button>
                   )}
                   <button onClick={(e) => { e.stopPropagation(); deleteExam(exam.id); }}>
-                    <i className="fa-solid fa-trash text-red-500 hover:bg-red-100 hover:shadow-md p-2 rounded-full text-center" />
+                    <i className="fa-solid fa-trash text-danger hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
                   </button>
                 </>
               </div>
@@ -72,7 +72,7 @@ export function Exams() {
               <div className="flex flex-row w-full">
                 <button
                   onClick={(e) => { e.stopPropagation(); navigate("/exams/" + exam.id + "/take"); }}
-                  className="text-white w-full bg-sky-500 hover:bg-sky-600 rounded-lg px-4 py-2"
+                  className="text-foreground w-full bg-primary hover:bg-primary-hover rounded-lg px-4 py-2"
                 >
                   Take Exam
                 </button>

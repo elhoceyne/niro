@@ -2,13 +2,13 @@
 import React, { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-import AdminSidebar from "./AdminSidebar.jsx";
-import StudentSidebar from "./StudentSidebar.jsx";
-import ParentSidebar from "./ParentSidebar.jsx";
-import TeacherSidebar from "./TeacherSidebar.jsx";
-import StaffSidebar from "./StaffSidebar.jsx";
+import {AdminSidebar} from "./AdminSidebar";
+import {StudentSidebar} from "./StudentSidebar";
+import {ParentSidebar} from "./ParentSidebar";
+import {TeacherSidebar} from "./TeacherSidebar";
+import {StaffSidebar} from "./StaffSidebar";
 
-export default function Sidebar({ sidebar, setSidebar }) {
+export function Sidebar({ sidebar, setSidebar }) {
 	let location = useLocation();
 	const role = localStorage.getItem("role");
 

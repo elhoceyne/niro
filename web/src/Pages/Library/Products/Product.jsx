@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Fragment } from "react";
-import ProductPhotos from "@/Components/Carousels/ProductPhotos.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { fetchProduct } from "@/services/products.js";
 import { useDeleteProduct } from "@/hooks/useProducts.js";
-import { Form } from "./Form.jsx";
+import { Form } from "./Form";
 
 export function Product() {
 	const { id } = useParams();
@@ -15,7 +15,7 @@ export function Product() {
 	const [product, setProduct] = useState({});
 	const destroy = useDeleteProduct();
 
-	const reload = () => fetchProduct(id).then(setProduct).catch(() => {});
+	const reload = () => fetchProduct(id).then(setProduct).catch(() => { });
 
 	useEffect(() => { reload(); }, [id]);
 
@@ -29,26 +29,26 @@ export function Product() {
 					<Form action={method} data={product} hide={hide} />
 				</FormModal>
 			)}
-			<div className="w-full flex justify-between gap-4 lg:flex-row flex-col rounded-lg bg-slate-50 shadow-md hover:shadow-2xl p-4 z-10" key={product.id}>
+			<div className="w-full flex justify-between gap-4 lg:flex-row flex-col rounded-lg bg-surface shadow-md hover:shadow-2xl p-4 z-10" key={product.id}>
 				<div className="lg:w-1/3 w-full">
 					<ProductPhotos product={product} />
 				</div>
 				<div className="h-auto flex-1 flex justify-between flex-col">
 					<div className="flex justify-between items-start hover:cursor-pointer my-2 gap-4">
 						<Link to={"/library/buy/products/" + product.id}>
-							<h4 className="text-s font-bold text-gray-800 overflow-hidden text-ellipsis">{product.name}</h4>
-							<h4 className="text-s font-bold text-sky-600 self-start">{product.price}.00 DA</h4>
+							<h4 className="text-s font-bold text-foreground overflow-hidden text-ellipsis">{product.name}</h4>
+							<h4 className="text-s font-bold text-foreground-hover self-start">{product.price}.00 DA</h4>
 						</Link>
 						<div className="flex justify-end items-start hover:cursor-pointer my-2 gap-4">
 							<button
 								onClick={() => showForm("edit", product)}
-								className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg text-center p-2"
+								className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg text-center p-2"
 							>
 								<i className="fa-solid fa-pen-to-square" />
 							</button>
 							<button
 								onClick={() => destroy(product.id).then(() => navigate("/library/products"))}
-								className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg text-center p-2"
+								className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg text-center p-2"
 							>
 								<i className="fa-solid fa-trash" />
 							</button>
@@ -57,7 +57,7 @@ export function Product() {
 					<div className="my-4 flex flex-wrap flex-row gap-4 h-fit">
 						{product.tags?.split("-").map((tag, i) => (
 							<Fragment key={i}>
-								<span className="w-fit rounded-lg bg-white-700 text-slate-500 border p-2">{tag.trim()}</span>
+								<span className="w-fit rounded-lg bg-canvas-700 text-foreground  p-2">{tag.trim()}</span>
 							</Fragment>
 						))}
 					</div>

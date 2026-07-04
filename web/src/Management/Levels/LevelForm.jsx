@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { Loading } from "@/Components/Loaders/Loading";
 import { useLevelMutation } from "@/hooks/useLevels.js";
 
 export function LevelForm({ action, data, getLevels, hide }) {
@@ -32,9 +32,9 @@ export function LevelForm({ action, data, getLevels, hide }) {
       <div className="flex flex-wrap">
         <div className="w-full">
           <div className="w-full my-2">
-            <label className="block uppercase text-slate-600 font-bold">Education</label>
+            <label className="block uppercase text-foreground font-bold">Education</label>
             <select
-              className="my-2 p-2 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+              className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
               onChange={(e) => setEducation(e.target.value)}
               value={education}
             >
@@ -48,9 +48,9 @@ export function LevelForm({ action, data, getLevels, hide }) {
           </div>
 
           <div className="w-full my-2">
-            <label className="block uppercase text-slate-600 font-bold">Year</label>
+            <label className="block uppercase text-foreground font-bold">Year</label>
             <select
-              className="my-2 p-2 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+              className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
               onChange={(e) => setYear(e.target.value)}
               value={year}
             >
@@ -67,9 +67,9 @@ export function LevelForm({ action, data, getLevels, hide }) {
 
           {education === "high school" && (
             <div className="w-full my-2">
-              <label className="block uppercase text-slate-600 font-bold">Specialty</label>
+              <label className="block uppercase text-foreground font-bold">Specialty</label>
               <select
-                className="my-2 p-2 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
               >
@@ -90,7 +90,7 @@ export function LevelForm({ action, data, getLevels, hide }) {
 
       <div className="flex justify-center w-full my-4">
         <button
-          className="px-4 py-2 w-full text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+          className="px-4 py-2 w-full text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
           type="button"
           onClick={submit}
           disabled={isPending}

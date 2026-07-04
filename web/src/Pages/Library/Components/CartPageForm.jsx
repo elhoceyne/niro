@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useAtom } from "jotai";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { formVisibilityAtom, emailAtom, phoneNumAtom, cartProductsAtom, cartCountAtom, genderAtom } from "@/Components/Atoms/CartFormAtoms.jsx";
-import ProductPhotos from "@/Components/Carousels/ProductPhotos.jsx";
+import { formVisibilityAtom, emailAtom, phoneNumAtom, cartProductsAtom, cartCountAtom, genderAtom } from "@/Components/Atoms/CartFormAtoms";
+import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
 import { toast } from "react-toastify";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { Loading } from "@/Components/Loaders/Loading";
 import { createGuestOrder } from "@/services/orders.js";
 import { fetchProduct } from "@/services/products.js";
 
@@ -33,7 +33,7 @@ export function CartPageForm() {
 
 	useEffect(() => {
 		if (productId) {
-			fetchProduct(productId).then(handleAddButton).catch(() => {});
+			fetchProduct(productId).then(handleAddButton).catch(() => { });
 		}
 	}, []);
 
@@ -71,7 +71,7 @@ export function CartPageForm() {
 			setCartCount(0);
 			setCartProducts([]);
 			navigate("/library");
-		}).catch(() => {}).finally(() => setLoading(false));
+		}).catch(() => { }).finally(() => setLoading(false));
 	};
 
 	return (
@@ -80,14 +80,14 @@ export function CartPageForm() {
 				{cartProducts && (
 					<div className="flex flex-wrap justify-center gap-4">
 						{cartProducts.map((product, index) => (
-							<div className="flex w-full rounded-lg bg-white shadow-md hover:shadow-lg border p-4 gap-4 z-50" key={product.id}>
+							<div className="flex w-full rounded-lg bg-canvas shadow-md hover:shadow-lg  p-4 gap-4 z-50" key={product.id}>
 								<div className="flex w-64 aspect-square">
 									<ProductPhotos product={product} />
 								</div>
 								<div className="flex flex-col flex-1 justify-between items-start gap-4">
 									<Link to={"/products/" + product.id} className="flex justify-between items-start w-full">
-										<p className="text-s font-bold text-gray-800">{product.name}</p>
-										<p className="text-s font-bold text-sky-600">{product.price}.00 DA</p>
+										<p className="text-s font-bold text-foreground">{product.name}</p>
+										<p className="text-s font-bold text-foreground-hover">{product.price}.00 DA</p>
 									</Link>
 									<div className="flex items-center w-full gap-2">
 										<label className="whitespace-nowrap">Quantity:</label>
@@ -96,11 +96,11 @@ export function CartPageForm() {
 											onWheel={(e) => e.target.blur()}
 											value={product.qte}
 											onChange={(e) => handleInputChange(index, "qte", e.target.value)}
-											className="p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow flex-1"
+											className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow flex-1"
 										/>
 										<button
 											type="button"
-											className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full justify-center shadow-md hover:shadow-lg p-3 flex items-center"
+											className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full justify-center shadow-md hover:shadow-lg p-3 flex items-center"
 											onClick={() => handleRemoveProduct(product.id, product.qte)}
 										>
 											<i className="fa-solid fa-trash" />
@@ -112,36 +112,36 @@ export function CartPageForm() {
 					</div>
 				)}
 			</div>
-			<div className="lg:w-1/3 lg:sticky rounded-lg bg-white p-4 shadow-lg w-full flex bottom-0 h-full">
+			<div className="lg:w-1/3 lg:sticky rounded-lg bg-canvas p-4 shadow-lg w-full flex bottom-0 h-full">
 				<div className="w-full flex flex-row flex-wrap gap-4 justify-center">
 					<div className="flex-1">
-						<label className="block uppercase text-slate-600 font-bold">Last Name</label>
+						<label className="block uppercase text-foreground font-bold">Last Name</label>
 						<input type="text"
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Last Name" onChange={(e) => setLastName(e.target.value)} value={lastName} />
 					</div>
 					<div className="flex-1">
-						<label className="block uppercase text-slate-600 font-bold">First Name</label>
+						<label className="block uppercase text-foreground font-bold">First Name</label>
 						<input type="text"
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="First Name" onChange={(e) => setFirstName(e.target.value)} value={firstName} />
 					</div>
 					<div className="w-full">
-						<label className="block uppercase text-slate-600 font-bold">Phone Number</label>
+						<label className="block uppercase text-foreground font-bold">Phone Number</label>
 						<input type="number" onWheel={(e) => e.target.blur()}
-							className="my-2 p-3 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Phone number" onChange={(e) => setPhone(e.target.value)} />
 					</div>
 					<div className="w-full">
-						<label className="block uppercase text-slate-600 font-bold">Email</label>
+						<label className="block uppercase text-foreground font-bold">Email</label>
 						<input type="email"
-							className="my-2 p-3 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Email" onChange={(e) => setEmail(e.target.value)} value={email} />
 					</div>
 					<div className="w-full">
-						<label className="block uppercase text-slate-600 font-bold">Gender</label>
+						<label className="block uppercase text-foreground font-bold">Gender</label>
 						<select
-							className="my-2 p-3 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							onChange={(e) => setGender(e.target.value)} value={gender}>
 							<option value="">Select gender</option>
 							<option value="male">Male</option>
@@ -150,7 +150,7 @@ export function CartPageForm() {
 					</div>
 					<div className="flex justify-center w-full my-4">
 						<button
-							className="px-4 py-2 whitespace-nowrap w-full text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+							className="px-4 py-2 whitespace-nowrap w-full text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button" onClick={create_order} disabled={loading}>
 							{loading ? <Loading width="20px" height="20px" color="white" weight="2px" /> : "Order now"}
 						</button>

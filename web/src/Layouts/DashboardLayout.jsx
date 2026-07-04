@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
-import Sidebar from "@/Components/Navbars/Sidebar.jsx";
-import Navbar from "@/Components/Navbars/Navbar.jsx";
-import FooterSmall from "@/Components/Footers/FooterSmall.jsx";
-import { VerifyToken } from "@/Auth/VerifyToken.jsx";
-import NavLinks from "@/Components/Navbars/NavLinks.jsx";
+import {Sidebar} from "@/Components/Navbars/Sidebar";
+import {Navbar} from "@/Components/Navbars/Navbar";
+import {FooterSmall} from "@/Components/Footers/FooterSmall";
+import { VerifyToken } from "@/Auth/VerifyToken";
+import {NavLinks} from "@/Components/Navbars/NavLinks";
 // Import your FooterSmall component
 
-const DashboardLayout = (props) => {
+export const DashboardLayout = (props) => {
 	const [sidebar, setSidebar] = useState("hidden");
 	const [role, setRole] = useState(localStorage.getItem("role"));
 	useEffect(() => {

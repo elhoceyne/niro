@@ -107,10 +107,10 @@ export function Teacher({ user }) {
 
 	return (
 		<>
-			<div className="grid grid-cols-2 gap-4 p-4 bg-white shadow-lg rounded-lg ">
+			<div className="grid grid-cols-2 gap-4 p-4 bg-canvas shadow-lg rounded-lg ">
 				<div className="flex justify-center w-full my-4 col-span-2">
 					<button
-						className="w-full px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+						className="w-full px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
 						onClick={(event) => {
 							event.preventDefault();
@@ -122,14 +122,14 @@ export function Teacher({ user }) {
 				</div>
 				<div className=" flex flex-col ">
 					<div className="flex justify-between items-center">
-						<h6 className=" font-semibold dark:text-white">Groups</h6>
+						<h6 className=" font-semibold text-foreground">Groups</h6>
 						<div className="flex items-center space-x-4 px-4">
 							<button
 								onClick={(event) => {
 									event.preventDefault();
 									setMonth((prev) => (prev - 1 + 12) % 12);
 								}}
-								className="text-slate-400"
+								className="text-foreground"
 							>
 								<i className="fa-solid fa-chevron-left text-lg"></i>
 							</button>
@@ -139,7 +139,7 @@ export function Teacher({ user }) {
 									event.preventDefault();
 									setMonth((prev) => (prev + 1) % 12);
 								}}
-								className="text-slate-400 "
+								className="text-foreground "
 							>
 								<i className="fa-solid fa-chevron-right text-lg"></i>
 							</button>
@@ -150,10 +150,10 @@ export function Teacher({ user }) {
 							<table className=" w-full border-collapse ">
 								<thead className="sticky top-0 whitespace-nowrap">
 									<tr>
-										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Module</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Type</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Level</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Capacity</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Module</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Type</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Level</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Capacity</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -168,16 +168,16 @@ export function Teacher({ user }) {
 												}
 											}}
 											key={id}
-											className={selected_group.id === group.id ? " bg-slate-200 hover:bg-slate-100 cursor-grab" : " bg-white hover:bg-slate-100 cursor-grab"}
+											className={selected_group.id === group.id ? " bg-accent bg-surface cursor-grab" : " bg-canvas bg-surface cursor-grab"}
 										>
-											<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+											<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
 												<span className={"font-bold "}>{group.module}</span>
 											</th>
-											<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{group.type.name}</td>
-											<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+											<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{group.type.name}</td>
+											<td className={" whitespace-nowrap  border-accent text-left align-middle"}>
 												{group.level.year} {group.level.education} {group.level.specialty}
 											</td>
-											<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+											<td className={" whitespace-nowrap  border-accent text-left align-middle"}>
 												{group.students.length} / {group.capacity}
 											</td>
 										</tr>
@@ -188,17 +188,17 @@ export function Teacher({ user }) {
 					</div>
 				</div>
 				<div className=" flex flex-col ">
-					<h6 className=" font-semibold dark:text-white">Students</h6>
+					<h6 className=" font-semibold text-foreground">Students</h6>
 					{selected_group != {} && (
 						<div className="break-words w-full shadow-lg overflow-auto border-0">
 							<div className="w-full">
 								<table className=" w-full border-collapse ">
 									<thead className="sticky top-0 whitespace-nowrap">
 										<tr>
-											<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Name</th>
-											<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Phone Number</th>
+											<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Name</th>
+											<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Phone Number</th>
 											{selected_group?.presences?.map((_, index) => (
-												<th key={index} className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+												<th key={index} className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
 													<span className="font-bold">
 														{moment()
 															.month(_.month - 1)
@@ -217,15 +217,15 @@ export function Teacher({ user }) {
 													navigate("/users/" + student.user_id);
 												}}
 												key={id}
-												className="bg-white hover:bg-slate-100 cursor-grab "
+												className="bg-canvas bg-surface cursor-grab "
 											>
-												<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+												<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
 													<span className={"font-bold "}>{student.user.firstname}</span>
 												</th>
-												<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{student.user?.phone_number}</td>
+												<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{student.user?.phone_number}</td>
 												{selected_group.presences?.map((session, i) => {
 													const presenceStatus = session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status || "";
-													return <td key={i} className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{presenceStatus}</td>;
+													return <td key={i} className={" whitespace-nowrap  border-accent text-left align-middle"}>{presenceStatus}</td>;
 												})}
 											</tr>
 										))}

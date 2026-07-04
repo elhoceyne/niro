@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useAtom } from "jotai";
-import { groupsPresenceSheetsAtom } from "@/atoms.js";
+import { groupsPresenceSheetsAtom } from "@/config/atoms.js";
 import FullCalendar from "@fullcalendar/react";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -83,7 +83,6 @@ export function PresenceForm({ presences, setIds, ids }) {
   };
 
   return (
-    <div className="min-w-full p-4">
       <div className="w-full flex gap-4 flex-col">
         <FullCalendar
           schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
@@ -127,6 +126,5 @@ export function PresenceForm({ presences, setIds, ids }) {
           eventClick={createPresenceSheet}
         />
       </div>
-    </div>
   );
 }

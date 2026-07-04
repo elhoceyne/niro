@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import { TicketForm } from "./TicketForm.jsx";
-import { TicketReceipt } from "./TicketReceipt.jsx";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { TicketForm } from "./TicketForm";
+import { TicketReceipt } from "./TicketReceipt";
 import { fetchTickets, payTicket, cancelTicket, deleteTicket } from "@/services/tickets.js";
 import { toast } from "react-toastify";
 
@@ -16,7 +16,7 @@ export function MinimalTickets({ user }) {
 	const reload = () => {
 		fetchTickets({ student_id: user?.student?.id }).then((res) => {
 			setTickets(res.data ?? []);
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	useEffect(() => { reload(); }, [user?.student?.id]);
@@ -25,7 +25,7 @@ export function MinimalTickets({ user }) {
 	const hide = () => setForm(false);
 
 	const handlePay = async (t) => {
-		await payTicket(t.id).catch(() => {});
+		await payTicket(t.id).catch(() => { });
 		toast.success("Ticket paid successful", {
 			position: "top-center", autoClose: 3000, hideProgressBar: true,
 			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -34,7 +34,7 @@ export function MinimalTickets({ user }) {
 	};
 
 	const handleCancel = async (t) => {
-		await cancelTicket(t.id).catch(() => {});
+		await cancelTicket(t.id).catch(() => { });
 		toast.success("Ticket canceled successful", {
 			position: "top-center", autoClose: 3000, hideProgressBar: true,
 			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -43,7 +43,7 @@ export function MinimalTickets({ user }) {
 	};
 
 	const handleDelete = async (id) => {
-		await deleteTicket(id).catch(() => {});
+		await deleteTicket(id).catch(() => { });
 		toast.success("Ticket deleted successful", {
 			position: "top-center", autoClose: 3000, hideProgressBar: true,
 			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -68,11 +68,11 @@ export function MinimalTickets({ user }) {
 					<table className="w-full border-collapse">
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>
-								<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>dawarat</th>
-								<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>location</th>
-								<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>row - seat</th>
-								<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>price</th>
-								<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>action</th>
+								<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>dawarat</th>
+								<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>location</th>
+								<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>row - seat</th>
+								<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>price</th>
+								<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>action</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -80,45 +80,45 @@ export function MinimalTickets({ user }) {
 								<tr
 									key={id}
 									className={
-										t.status === "paid" ? "bg-white hover:bg-slate-100"
-										: t.status === "waiting" ? "bg-amber-100 hover:bg-amber-200"
-										: "bg-rose-100 hover:bg-rose-200"
+										t.status === "paid" ? "bg-canvas bg-surface"
+											: t.status === "waiting" ? "bg-accent hover:bg-accent-hover"
+												: "bg-rose-100 hover:bg-rose-200"
 									}
 								>
-									<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>
+									<td className={"whitespace-nowrap  border-accent text-left align-middle"}>
 										{t.dawarat?.module} {t.dawarat?.teacher?.user?.firstname} {t.dawarat?.level?.year} {t.dawarat?.level?.specialty} {t.dawarat?.level?.education}
 									</td>
-									<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{t.location}</td>
-									<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{t.row} - {t.seat}</td>
-									<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{t.price - t.discount}.00 DA</td>
-									<td className={"whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2"}>
+									<td className={"whitespace-nowrap  border-accent text-left align-middle"}>{t.location}</td>
+									<td className={"whitespace-nowrap  border-accent text-left align-middle"}>{t.row} - {t.seat}</td>
+									<td className={"whitespace-nowrap  border-accent text-left align-middle"}>{t.price - t.discount}.00 DA</td>
+									<td className={"whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2"}>
 										{t.status === "waiting" && (
 											<Link role="button" onClick={(e) => { e.preventDefault(); handlePay(t); }}
-												className="hover:text-green-500 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
+												className="hover:text-success transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
 												<i className="fa-solid fa-check" />
 											</Link>
 										)}
 										{(t.status === "waiting" || t.status === "paid") && (
 											<Link role="button" onClick={(e) => { e.preventDefault(); handleCancel(t); }}
-												className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
+												className="text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
 												<i className="fa-solid fa-close" />
 											</Link>
 										)}
 										{t.status === "waiting" && (
 											<Link role="button" onClick={(e) => { e.preventDefault(); showForm("edit", t); }}
-												className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
+												className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
 												<i className="fa-solid fa-pen-to-square" />
 											</Link>
 										)}
 										{t.status === "canceled" && (
 											<Link role="button" onClick={() => handleDelete(t.id)}
-												className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
+												className="text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
 												<i className="fa-solid fa-trash" />
 											</Link>
 										)}
 										{t.status === "paid" && (
 											<Link role="button" onClick={() => { setTicket(t); setPrintTicket(true); }}
-												className="hover:text-slate-600 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
+												className="hover:text-secondary-hover transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center">
 												<i className="fa-solid fa-print" />
 											</Link>
 										)}

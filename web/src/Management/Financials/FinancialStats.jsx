@@ -11,22 +11,22 @@ export function FinancialStats() {
 
   return (
     <div className="w-full flex flex-col capitalize gap-12">
-      <div className="flex p-4 flex-col bg-white shadow-lg rounded-lg gap-4 w-full justify-between h-auto">
+      <div className="flex p-4 flex-col bg-canvas shadow-lg rounded-lg gap-4 w-full justify-between h-auto">
         <div className="flex gap-4 flex-row">
           <h6>User transactions</h6>
           <button
             onClick={(e) => { e.preventDefault(); setChart(chart === "bar" ? "line" : "bar"); }}
-            className="bg-white hover:bg-slate-50 rounded-lg shadow-lg px-4 py-2"
+            className="bg-canvas hover:bg-canvas rounded-lg shadow-lg px-4 py-2"
           >
             Change To {chart === "bar" ? "Line" : "Bar"} Chart
           </button>
         </div>
 
         <div className="overflow-x-auto w-full">
-          <div className="flex flex-nowrap h-full w-fit rounded-lg bg-white">
-            {[["all","all the time"],["1h","past 1 hour"],["day","past day"],["week","the last week"],["10days","past 10 days"],["month","the last month"]].map(([val, label], i, arr) => (
+          <div className="flex flex-nowrap h-full w-fit rounded-lg bg-canvas">
+            {[["all", "all the time"], ["1h", "past 1 hour"], ["day", "past day"], ["week", "the last week"], ["10days", "past 10 days"], ["month", "the last month"]].map(([val, label], i, arr) => (
               <button key={val} onClick={(e) => { e.preventDefault(); setPeriod(val); }}
-                className={`w-fit hover:bg-slate-50 border px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : ""}${i === arr.length - 1 ? " rounded-r-lg" : ""}`}>
+                className={`w-fit hover:bg-canvas  px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : ""}${i === arr.length - 1 ? " rounded-r-lg" : ""}`}>
                 {label}
               </button>
             ))}
@@ -34,10 +34,10 @@ export function FinancialStats() {
         </div>
 
         <div className="overflow-x-auto w-full">
-          <div className="flex flex-nowrap whitespace-nowrap h-full w-fit rounded-lg bg-white">
-            {[["all","individually"],["1h","by 1 hour"],["day","by day"],["week","by week"],["month","by month"]].map(([val, label], i, arr) => (
+          <div className="flex flex-nowrap whitespace-nowrap h-full w-fit rounded-lg bg-canvas">
+            {[["all", "individually"], ["1h", "by 1 hour"], ["day", "by day"], ["week", "by week"], ["month", "by month"]].map(([val, label], i, arr) => (
               <button key={val} onClick={(e) => { e.preventDefault(); setGrouping(val); }}
-                className={`w-fit hover:bg-slate-50 border px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : ""}${i === arr.length - 1 ? " rounded-r-lg" : ""}`}>
+                className={`w-fit hover:bg-canvas  px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : ""}${i === arr.length - 1 ? " rounded-r-lg" : ""}`}>
                 {label}
               </button>
             ))}
@@ -76,22 +76,22 @@ export function FinancialStats() {
       </div>
 
       <div className="w-full flex gap-12 md:flex-row flex-col justify-center items-center">
-        <div className="flex w-full gap-4 flex-col h-auto aspect-square bg-white shadow-lg rounded-lg p-4">
+        <div className="flex w-full gap-4 flex-col h-auto aspect-square bg-canvas shadow-lg rounded-lg p-4">
           <h6>Number of Student's Checkouts Paid and Not Paid</h6>
           <ResponsiveContainer><PieChart><Tooltip /><Legend /><Pie dataKey="value" data={studentsCheckouts} label /></PieChart></ResponsiveContainer>
         </div>
-        <div className="flex w-full gap-4 flex-col h-auto aspect-square bg-white shadow-lg rounded-lg p-4">
+        <div className="flex w-full gap-4 flex-col h-auto aspect-square bg-canvas shadow-lg rounded-lg p-4">
           <h6>Number of Student's Fees Paid and Not Paid</h6>
           <ResponsiveContainer><PieChart><Tooltip /><Legend /><Pie dataKey="value" data={studentsFees} label /></PieChart></ResponsiveContainer>
         </div>
-        <div className="flex w-full gap-4 flex-col h-auto aspect-square bg-white shadow-lg rounded-lg p-4">
+        <div className="flex w-full gap-4 flex-col h-auto aspect-square bg-canvas shadow-lg rounded-lg p-4">
           <h6>Budget Allocation for Each Employee</h6>
           <ResponsiveContainer><PieChart><Tooltip /><Legend /><Pie dataKey="value" data={employeesRegister} label /></PieChart></ResponsiveContainer>
         </div>
       </div>
 
       <div className="w-full grid md:grid-cols-2 gap-12 grid-cols-1 justify-center items-center">
-        <div className="flex w-full gap-4 flex-col h-auto aspect-2/1 bg-white shadow-lg rounded-lg p-4">
+        <div className="flex w-full gap-4 flex-col h-auto aspect-2/1 bg-canvas shadow-lg rounded-lg p-4">
           <h6>Employee's Daily Budget Expenditure</h6>
           <ResponsiveContainer>
             <BarChart data={employee} stackOffset="sign">
@@ -106,7 +106,7 @@ export function FinancialStats() {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex w-full gap-4 flex-col h-auto aspect-2/1 bg-white shadow-lg rounded-lg p-4">
+        <div className="flex w-full gap-4 flex-col h-auto aspect-2/1 bg-canvas shadow-lg rounded-lg p-4">
           <h6>Daily Student's Checkouts</h6>
           <ResponsiveContainer>
             <LineChart data={checkouts}>
@@ -118,7 +118,7 @@ export function FinancialStats() {
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex w-full gap-4 flex-col h-auto aspect-2/1 bg-white shadow-lg rounded-lg p-4">
+        <div className="flex w-full gap-4 flex-col h-auto aspect-2/1 bg-canvas shadow-lg rounded-lg p-4">
           <h6>Daily Student's Fees</h6>
           <ResponsiveContainer>
             <LineChart data={fees}>
@@ -130,7 +130,7 @@ export function FinancialStats() {
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex w-full gap-4 flex-col h-auto aspect-2/1 bg-white shadow-lg rounded-lg p-4">
+        <div className="flex w-full gap-4 flex-col h-auto aspect-2/1 bg-canvas shadow-lg rounded-lg p-4">
           <h6>Daily Expenses</h6>
           <ResponsiveContainer>
             <AreaChart data={expenses}>

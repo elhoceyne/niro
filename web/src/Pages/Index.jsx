@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 
-import IndexNavbar from "@/Components/Navbars/IndexNavbar.jsx";
-import Footer from "@/Components/Footers/Footer.jsx";
-import { Index as IndexCarousel } from "@/Components/Carousels/Index.jsx";
+import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
+import { Footer } from "@/Components/Footers/Footer";
+import { Index as IndexCarousel } from "@/Components/Carousels/Index";
 import { useTranslation } from "react-i18next";
 import benefits from "@/assets/img/benefits-illustration.png";
 import computer from "@/assets/img/computer.jpeg";
@@ -17,12 +17,12 @@ import becomeStudent from "@/assets/img/become-student-illustration.png";
 import googlePlay from "@/assets/img/Social Media/google-play-logo.png";
 import numidiaApp from "@/assets/img/numidia-app.svg";
 
-export default function Index() {
+export function Index() {
 	const { t } = useTranslation();
 	return (
 		<div className="flex justify-center items-center flex-col w-full">
 			<IndexNavbar
-				className={"z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-white bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins  px-12 py-4"}
+				className={"z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-foreground bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins  px-12 py-4"}
 			/>
 			<IndexCarousel />
 			<section className="relative flex flex-wrap justify-between items-center w-full px-24 py-12">
@@ -59,34 +59,34 @@ export default function Index() {
 						<div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
 							<div className="w-full ">
 								<h5 className=" font-semibold  text-center my-4">Numidia School</h5>
-								<Link to={"/school"} className="hover:-mt-4  flex flex-col break-words bg-white w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
+								<Link to={"/school"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
 									<img alt="..." className="align-middle rounded-lg" src={school} />
 								</Link>
 							</div>
 
 							<div className="w-full">
 								<h5 className=" font-semibold  text-center my-4">Numidia Academy</h5>
-								<Link to={"/academy"} className="hover:-mt-4  flex flex-col break-words bg-white w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
+								<Link to={"/academy"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
 									<img alt="..." className="align-middle rounded-lg" src={academy} />
 								</Link>
 							</div>
 
 							<div className="w-full">
 								<h5 className=" font-semibold  text-center my-4">Numidia Profession</h5>
-								<Link to={"/profession"} className="hover:-mt-4  flex flex-col break-words bg-white w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
+								<Link to={"/profession"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
 									<img alt="..." className="align-middle rounded-lg" src={profession} />
 								</Link>
 							</div>
 							<div className="w-full">
 								<h5 className=" font-semibold  text-center my-4">Numidia Library</h5>
-								<Link to={"/library"} className="hover:-mt-4  flex flex-col break-words bg-white w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
+								<Link to={"/library"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
 									<img alt="..." className="align-middle rounded-lg" src={library} />
 								</Link>
 							</div>
 
 							<div className="w-full xl:col-span-2">
 								<h5 className=" font-semibold  text-center my-4">Numidia Dawarat</h5>
-								<Link to={"/dawarat"} className="hover:-mt-4  flex flex-col break-words bg-white w-full shadow-lg rounded-lg ease-linear transition-all duration-150">
+								<Link to={"/dawarat"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full shadow-lg rounded-lg ease-linear transition-all duration-150">
 									<img alt="..." className="align-middle rounded-lg xl:h-auto xl:aspect-3/1 xl:w-full xl:object-cover" src={dawarat} />
 								</Link>
 							</div>
@@ -102,7 +102,7 @@ export default function Index() {
 							<small className=" font-medium leading-relaxed w-full ">{t("educationGroupText")}</small>
 						</div>
 
-						<Link to={"/register"} className=" text-white bg-[rgb(1,42,74)] rounded-full my-8 py-2 px-4">
+						<Link to={"/register"} className=" text-foreground bg-[rgb(1,42,74)] rounded-full my-8 py-2 px-4">
 							{t("getStartedButton")}
 						</Link>
 					</div>
@@ -118,13 +118,13 @@ export default function Index() {
 						<div className="flex flex-col items-start font-poppins gap-4">
 							<h3 className=" font-semibold leading-normal w-full ">{t("getItNowTitle")}</h3>
 							<p className=" font-medium leading-relaxed w-full 2">{t("getItNowText")}</p>
-							<p className=" font-medium leading-relaxed w-full text-slate-600">{t("appDescription")}</p>
+							<p className=" font-medium leading-relaxed w-full text-foreground">{t("appDescription")}</p>
 						</div>
 
-						<Link className=" bg-slate-100 text-[rgb(1,42,74)] rounded-lg flex flex-row shadow-lg hover:shadow-2xl z-50 px-4  py-2">
+						<Link className=" bg-surface text-[rgb(1,42,74)] rounded-lg flex flex-row shadow-lg hover:shadow-2xl z-50 px-4  py-2">
 							<img className="w-8 h-auto object-contain" src={googlePlay}></img>
-							<div className=" text-slate-600 font-play">
-								<p className="uppercase ! font-semibold text-slate-900 ">Get it now on</p>
+							<div className=" text-foreground font-play">
+								<p className="uppercase ! font-semibold text-foreground ">Get it now on</p>
 								Google Play
 							</div>
 						</Link>

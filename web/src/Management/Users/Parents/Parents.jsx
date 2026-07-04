@@ -1,8 +1,8 @@
-import { CardParents } from "./CardParents.jsx";
+import { CardParents } from "./CardParents";
 
 // components
 
-export default function Parents() {
+export function Parents() {
 	return (
 		<>
 			<CardParents data-title="All parents" />

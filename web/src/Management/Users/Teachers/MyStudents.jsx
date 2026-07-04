@@ -12,10 +12,10 @@ export function MyStudents() {
 					<table className=" w-full border-collapse ">
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Name</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Email</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Level</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Phone Number</th>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Name</th>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Email</th>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Level</th>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Phone Number</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -27,16 +27,16 @@ export function MyStudents() {
 											navigate("/users/" + student.user_id);
 										}}
 										key={id}
-										className={student.active ? " bg-white hover:bg-slate-100 cursor-grab " : "bg-rose-100 cursor-grab "}
+										className={student.active ? " bg-canvas bg-surface cursor-grab " : "bg-rose-100 cursor-grab "}
 									>
-										<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+										<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
 											<span className={"font-bold "}>{student.user.firstname}</span>
 										</th>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{student.user.email}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{student.user.email}</td>
+										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>
 											{student.level.year} {student.level.education} {student.level.specialty}
 										</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{student.user.phone_number}</td>
+										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{student.user.phone_number}</td>
 									</tr>
 								);
 							})}

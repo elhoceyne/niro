@@ -3,7 +3,6 @@ import FullCalendar from "@fullcalendar/react";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
 import { fetchAllDawaratSessions } from "@/services/sessions.js";
 import { fetchDawarats } from "@/services/dawarat.js";
 import { fetchLevels } from "@/services/levels.js";
@@ -70,12 +69,12 @@ export function ProgramCalendar() {
 			});
 			setAllSessions(mapped);
 			setSessions(mapped);
-		}).catch(() => {});
+		}).catch(() => { });
 
 		fetchDawarats({ page: dawaratPage }).then((res) => {
 			setDawarats((res.data ?? []).map((item) => ({ ...item, label: item.module ?? "" })));
 			setLastDawaratPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 
 		fetchLevels({ page: levelPage }).then((res) => {
 			setLevels((res.data ?? []).map((item) => ({
@@ -83,12 +82,12 @@ export function ProgramCalendar() {
 				label: `${item.education ?? ""} ${item.year ?? ""} ${item.specialty ?? ""}`.trim(),
 			})));
 			setLastLevelPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 
 		fetchTeachers({ level: levelOption, page: teacherPage }).then((res) => {
 			setTeachers((res.data ?? []).map((item) => ({ ...item, label: item.user.firstname })));
 			setLastTeacherPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 	}, [levelPage, dawaratPage, teacherPage]);
 
 	useEffect(() => {
@@ -100,10 +99,10 @@ export function ProgramCalendar() {
 	}, [levelOption, teacherOption, dawaratOption, allSessions]);
 
 	return (
-		<div className="w-full flex gap-4 flex-col bg-white rounded-lg p-4">
+		<div className="w-full flex gap-4 flex-col bg-canvas rounded-lg">
 			<FullCalendar
 				eventMaxStack={1}
-				viewClassNames="bg-white"
+				viewClassNames="bg-canvas"
 				schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
 				ref={calendarRef}
 				aspectRatio={1}

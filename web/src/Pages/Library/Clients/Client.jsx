@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
-import ReactToPrint from "@/Components/ReactToPrint";
-import UserPrint from "@/Management/Users/Users/UserPrint.jsx";
-import { Orders } from "../Orders/Orders.jsx";
+import { ReactToPrint } from "@/Components/ReactToPrint";
+import { UserPrint } from "@/Management/Users/Users/UserPrint";
+import { Orders } from "../Orders/Orders";
 import { toast } from "react-toastify";
 import { fetchClient } from "@/services/clients.js";
 
@@ -14,7 +14,7 @@ export function Client() {
 	const BASE = import.meta.env.VITE_API_URL;
 
 	useEffect(() => {
-		fetchClient(id).then(setClient).catch(() => {});
+		fetchClient(id).then(setClient).catch(() => { });
 	}, [id]);
 
 	return (
@@ -24,7 +24,7 @@ export function Client() {
 					<UserPrint user={client} />
 				</div>
 			</div>
-			<div className="flex md:flex-row border flex-col-reverse p-4 bg-white shadow-lg rounded-lg hover:bg-slate-100 justify-between gap-4 w-full">
+			<div className="flex md:flex-row  flex-col-reverse p-4 bg-canvas shadow-lg rounded-lg bg-surface justify-between gap-4 w-full">
 				<div className="flex flex-row gap-4">
 					<div className="relative w-32 aspect-square">
 						<img
@@ -32,12 +32,12 @@ export function Client() {
 							src={`${BASE}/files?url=${client?.profile_picture?.url}`}
 						/>
 					</div>
-					<div className="flex flex-col font-light text-slate-500">
-						<h6 className="text-slate-900 font-medium font-mono capitalize">
+					<div className="flex flex-col font-light text-foreground">
+						<h6 className="text-foreground font-medium font-mono capitalize">
 							{client.name}
 							<ReactToPrint
 								trigger={() => (
-									<button className="ml-4 border px-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
+									<button className="ml-4  px-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150">
 										<i className="fa-solid fa-print" />
 									</button>
 								)}

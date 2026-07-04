@@ -1,6 +1,6 @@
 
 import "./style.css";
-export default function Loader({ weight, width, height, color }) {
+export function Loader({ weight, width, height, color }) {
 	return (
 		<>
 			<span className="loader"></span>

@@ -2,10 +2,10 @@ import React, { useEffect, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import Numidia from "./Numidia.jsx";
-import NumidiaAcademy from "./NumidiaAcademy.jsx";
-import NumidiaProfession from "./NumidiaProfession.jsx";
-import NumidiaSchool from "./NumidiaSchool.jsx";
+import { Numidia } from "./Numidia";
+import { NumidiaAcademy } from "./NumidiaAcademy";
+import { NumidiaProfession } from "./NumidiaProfession";
+import { NumidiaSchool } from "./NumidiaSchool";
 import { useTranslation } from "react-i18next";
 import leftSide from "@/assets/img/left-slide.svg";
 import indexHeader from "@/assets/img/index-header.png";
@@ -68,7 +68,7 @@ export function Index() {
 								setCurrentSlide([true, false, false, false]);
 							}}
 							className={
-								current_slide[0] ? "w-16 h-4 bg-white rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-white rounded-full transition-all duration-300 ease-in-out"
+								current_slide[0] ? "w-16 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out"
 							}
 						></button>
 						<button
@@ -77,7 +77,7 @@ export function Index() {
 								setCurrentSlide([false, true, false, false]);
 							}}
 							className={
-								current_slide[1] ? "w-16 h-4 bg-white rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-white rounded-full transition-all duration-300 ease-in-out"
+								current_slide[1] ? "w-16 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out"
 							}
 						></button>
 						<button
@@ -86,7 +86,7 @@ export function Index() {
 								setCurrentSlide([false, false, true, false]);
 							}}
 							className={
-								current_slide[2] ? "w-16 h-4 bg-white rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-white rounded-full transition-all duration-300 ease-in-out"
+								current_slide[2] ? "w-16 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out"
 							}
 						></button>
 						<button
@@ -95,7 +95,7 @@ export function Index() {
 								setCurrentSlide([false, false, false, true]);
 							}}
 							className={
-								current_slide[3] ? "w-16 h-4 bg-white rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-white rounded-full transition-all duration-300 ease-in-out"
+								current_slide[3] ? "w-16 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out"
 							}
 						></button>
 					</div>

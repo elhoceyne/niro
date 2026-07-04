@@ -2,15 +2,15 @@ import moment from "moment";
 import { useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { useAtom } from "jotai";
-import { Checkouts } from "@/Management/Users/Users/Checkouts.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import { Fees } from "@/Management/Users/Users/Fees.jsx";
-import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt.jsx";
+import { Checkouts } from "@/Management/Users/Users/Checkouts";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { Fees } from "@/Management/Users/Users/Fees";
+import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt";
 import { Link } from "react-router-dom";
-import { InfoStudent } from "@/Management/Users/Students/InfoStudent.jsx";
-import { StudentForm } from "@/Management/Users/Students/StudentForm.jsx";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-import UserPrint from "../Users/UserPrint";
+import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
+import { StudentForm } from "@/Management/Users/Students/StudentForm";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { UserPrint } from "../Users/UserPrint";
 import { usersAtom, useUsers, useUser } from "@/hooks/useUsers.js";
 
 export function CardStudents() {
@@ -97,9 +97,9 @@ export function CardStudents() {
 				""
 			)}
 			<div className="flex flex-row justify-between items-center">
-				<h5 className="font-semibold my-2 dark:text-white">Students</h5>
+				<h5 className="font-semibold my-2 text-foreground">Students</h5>
 				<button
-					className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+					className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 					type="button"
 					onClick={showForm}
 				>
@@ -107,13 +107,13 @@ export function CardStudents() {
 				</button>
 			</div>
 			<div className="grid grid-flow-row md:grid-flow-col grid-cols-1 md:grid-cols-3 gap-4 w-full">
-				<div className="rounded-lg bg-white shadow-lg p-4 md:col-span-2">
+				<div className="rounded-lg bg-canvas shadow-lg p-4 md:col-span-2">
 					{selectedUserId && (
 						<>
 							<div className="flex flex-row justify-between items-center mb-4">
-								<h6 className="font-semibold my-2 dark:text-white">Groups</h6>
+								<h6 className="font-semibold my-2 text-foreground">Groups</h6>
 								<button
-									className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+									className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 									type="button"
 									onClick={showInfo}
 								>
@@ -124,7 +124,7 @@ export function CardStudents() {
 						</>
 					)}
 				</div>
-				<div className="rounded-lg bg-white shadow-lg p-2">
+				<div className="rounded-lg bg-canvas shadow-lg p-2">
 					<div className="flex flex-col my-2">
 						<SelectOption
 							onChange={(option) => setSelectedUserId(option.id)}
@@ -150,8 +150,8 @@ export function CardStudents() {
 												></img>
 											</div>
 
-											<div className="flex w-full flex-col font-light text-slate-500 ">
-												<div className="flex flex-row items-center gap-4 text-slate-900 font-medium font-mono capitalize">
+											<div className="flex w-full flex-col font-light text-foreground ">
+												<div className="flex flex-row items-center gap-4 text-foreground font-medium font-mono capitalize">
 													<h6 className="flex-1">{user.firstname}</h6>
 													{!user.student?.fee_inscription || !user.student?.fee_inscription?.paid ? (
 														<Link
@@ -161,14 +161,14 @@ export function CardStudents() {
 																event.stopPropagation();
 																setInfo("fees");
 															}}
-															className="justify-center text-red-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
+															className="justify-center text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 														>
 															<i className="fa-solid fa-dollar"></i>
 														</Link>
 													) : (
 														<div
 															data-title="Inscription fee is paid"
-															className="justify-center text-green-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
+															className="justify-center text-success transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 														>
 															<i className="fa-solid fa-check"></i>
 														</div>
@@ -199,10 +199,10 @@ export function CardStudents() {
 											<h6
 												className={
 													user.wallet?.balance > 0
-														? "font-play font-bold text-green-600"
+														? "font-play font-bold text-success-hover"
 														: user.wallet?.balance === 0
-														? "font-play font-bold text-yellow-500"
-														: "font-play font-bold text-red-600"
+															? "font-play font-bold text-warning"
+															: "font-play font-bold text-danger-hover"
 												}
 											>
 												{user.wallet?.balance}.00 DA
@@ -215,7 +215,7 @@ export function CardStudents() {
 														event.preventDefault();
 														setOption("deposit");
 													}}
-													className="bg-white p-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
+													className="bg-canvas p-2 shadow-lg rounded-lg bg-surface capitalize"
 												>
 													<i className="fa-solid fa-plus"></i>
 												</button>
@@ -224,7 +224,7 @@ export function CardStudents() {
 														event.preventDefault();
 														setOption("withdraw");
 													}}
-													className="bg-white  p-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
+													className="bg-canvas  p-2 shadow-lg rounded-lg bg-surface capitalize"
 												>
 													<i className="fa-solid fa-minus"></i>
 												</button>

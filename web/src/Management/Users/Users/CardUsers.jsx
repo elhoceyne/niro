@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAtom } from "jotai";
 import { usersAtom, useUsers, useDeleteUser } from "@/hooks/useUsers.js";
-import { UserForm } from "./UserForm.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { UserForm } from "./UserForm";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
 
 export function CardUsers() {
 	const navigate = useNavigate();
@@ -48,7 +48,7 @@ export function CardUsers() {
 						<label>Role Filter:</label>
 						<select
 							value={role}
-							className="my-2 p-2 bg-white rounded-lg shadow ease-linear transition-all duration-150 "
+							className="my-2 p-2 bg-canvas rounded-lg shadow ease-linear transition-all duration-150 "
 							onChange={(event) => {
 								setRole(event.target.value);
 							}}
@@ -64,7 +64,7 @@ export function CardUsers() {
 				</div>
 				<div className="flex flex-col my-2">
 					<label>Search</label>
-					<div className="flex p-2 my-2 items-center flex-row flex-nowrap bg-white rounded-lg shadow w-full ease-linear transition-all duration-150 ">
+					<div className="flex p-2 my-2 items-center flex-row flex-nowrap bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150 ">
 						<input
 							className="focus:outline-none"
 							type="text"
@@ -82,7 +82,7 @@ export function CardUsers() {
 					<table className=" w-full border-collapse ">
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
 									<button
 										className=""
 										onClick={(event) => {
@@ -95,7 +95,7 @@ export function CardUsers() {
 									</button>
 									Name
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
 									<button
 										className=""
 										onClick={(event) => {
@@ -108,7 +108,7 @@ export function CardUsers() {
 									</button>
 									Email
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
 									<button
 										className=""
 										onClick={(event) => {
@@ -121,7 +121,7 @@ export function CardUsers() {
 									</button>
 									Role
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
 									<button
 										className=""
 										onClick={(event) => {
@@ -134,28 +134,28 @@ export function CardUsers() {
 									</button>
 									Gender
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Phone Number</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Actions</th>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Phone Number</th>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Actions</th>
 							</tr>
 						</thead>
 						<tbody>
 							{optimisticUsers.map((u, id) => (
-								<tr key={id} className="bg-white hover:bg-slate-100">
-									<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+								<tr key={id} className="bg-canvas bg-surface">
+									<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
 										<span className={"font-bold "}>{u.firstname}</span>
 									</th>
-									<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.email}</td>
-									<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.role}</td>
-									<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.gender}</td>
-									<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.phone_number}</td>
-									<td className={" whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2"}>
+									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.email}</td>
+									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.role}</td>
+									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.gender}</td>
+									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.phone_number}</td>
+									<td className={" whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2"}>
 										<Link
 											role={"button"}
 											onClick={(event) => {
 												event.preventDefault();
 												navigate("/users/" + u.id);
 											}}
-											className="hover:text-blue-500 transition duration-150 ease-in-out  bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+											className="hover:text-foreground transition duration-150 ease-in-out  bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 										>
 											<i className="fa-solid fa-info"></i>
 										</Link>
@@ -165,7 +165,7 @@ export function CardUsers() {
 												event.stopPropagation();
 												showForm("edit", u);
 											}}
-											className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+											className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 										>
 											<i className="fa-solid fa-pen-to-square"></i>
 										</Link>
@@ -176,7 +176,7 @@ export function CardUsers() {
 													event.stopPropagation();
 													deleteUser(u.id);
 												}}
-												className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+												className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 											>
 												<i className="fa-solid fa-trash"></i>
 											</Link>
@@ -192,7 +192,7 @@ export function CardUsers() {
 			</div>
 			<div className="flex flex-row justify-center gap-4 my-4 ">
 				<button
-					className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+					className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
 					disabled={currentPage === 1}
 					onClick={() => handlePageChange(currentPage - 1)}
 				>
@@ -200,7 +200,7 @@ export function CardUsers() {
 					Previous
 				</button>
 				<button
-					className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+					className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
 					disabled={currentPage === totalPages}
 					onClick={() => handlePageChange(currentPage + 1)}
 				>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { Loading } from "@/Components/Loaders/Loading";
 import moment from "moment/moment";
 import { createDawaratSession } from "@/services/sessions.js";
 import { fetchAllDawarats } from "@/services/dawarat.js";
@@ -33,7 +33,7 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 				].filter(Boolean).join(" "),
 			})));
 			setLastGroupPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 	}, [groupSearch, groupPage]);
 
 	const addEvent = async () => {
@@ -62,7 +62,7 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 		<div className="flex-auto p-4 min-w-96">
 			<form>
 				<div className="flex flex-wrap">
-					<h6 className="text-slate-400 uppercase font-semibold">
+					<h6 className="text-foreground uppercase font-semibold">
 						{moment(selectedInfo.startStr).format("dddd HH:mm")}
 						{" - "}
 						{moment(selectedInfo.endStr).format("HH:mm")}
@@ -70,7 +70,7 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 					<div className="w-full my-2">
 						{!defaultGroup && (
 							<div className="w-full">
-								<label className="block uppercase text-slate-600 font-bold">Dawarat</label>
+								<label className="block uppercase text-foreground font-bold">Dawarat</label>
 								<SelectOption
 									onChange={(option) => setGroup(option)}
 									data={groups}
@@ -83,9 +83,9 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 							</div>
 						)}
 						<div className="w-full my-2">
-							<label className="block uppercase text-slate-600 font-bold">repeating</label>
+							<label className="block uppercase text-foreground font-bold">repeating</label>
 							<select
-								className="p-2 my-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="p-2 my-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								onChange={(e) => setRepeating(e.target.value)}
 								value={repeating}
 							>
@@ -99,7 +99,7 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 				</div>
 				<div className="flex justify-center w-full my-4">
 					<button
-						className="w-full px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+						className="w-full px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
 						onClick={addEvent}
 						disabled={loading}

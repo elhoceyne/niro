@@ -4,11 +4,11 @@ import { useAtom } from "jotai";
 import Swal from "sweetalert2";
 import moment from "moment/moment";
 import { toast } from "react-toastify";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { ordersAtom, useOrders } from "@/hooks/useOrders.js";
 import { payOrder, fetchOrderReceipt, updateOrder, deleteOrder } from "@/services/orders.js";
-import { Form } from "./Form.jsx";
-import { OrderReceipt } from "./OrderReceipt.jsx";
+import { Form } from "./Form";
+import { OrderReceipt } from "./OrderReceipt";
 
 export function Orders({ data }) {
 	const [form, setForm] = useState(false);
@@ -61,10 +61,10 @@ export function Orders({ data }) {
 			denyButtonText: "Delete Order",
 		}).then(async (result) => {
 			if (result.isConfirmed) {
-				await updateOrder(id, { action: "canceled" }).catch(() => {});
+				await updateOrder(id, { action: "canceled" }).catch(() => { });
 				reload();
 			} else if (result.isDenied) {
-				await deleteOrder(id).catch(() => {});
+				await deleteOrder(id).catch(() => { });
 				reload();
 			}
 		});
@@ -88,12 +88,12 @@ export function Orders({ data }) {
 					<table className="w-full border-collapse">
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>
-								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Client name</th>
-								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Phone number</th>
-								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Total</th>
-								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Status</th>
-								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">Date</th>
-								<th className="uppercase font-semibold flex justify-around transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500">
+								<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Client name</th>
+								<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Phone number</th>
+								<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Total</th>
+								<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Status</th>
+								<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Date</th>
+								<th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary">
 									<button className="w-full ease-linear" onClick={() => setForm(true)}>
 										Add <i className="fa-solid fa-plus" />
 									</button>
@@ -102,25 +102,25 @@ export function Orders({ data }) {
 						</thead>
 						<tbody>
 							{displayOrders.map((o, idx) => (
-								<tr key={idx} className="bg-white hover:bg-slate-100">
-									<th className="whitespace-nowrap border border-slate-200 text-left align-middle">
+								<tr key={idx} className="bg-canvas bg-surface">
+									<th className="whitespace-nowrap  border-accent text-left align-middle">
 										<span className="font-bold">{o.client?.user?.firstname}</span>
 									</th>
-									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{o.client?.user?.phone_number}</td>
-									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{o.total}</td>
-									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{o.status}</td>
-									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{moment(o.created_at).format("MMMM Do YYYY, h:mm")}</td>
-									<td className="whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2">
+									<td className="whitespace-nowrap  border-accent text-left align-middle">{o.client?.user?.phone_number}</td>
+									<td className="whitespace-nowrap  border-accent text-left align-middle">{o.total}</td>
+									<td className="whitespace-nowrap  border-accent text-left align-middle">{o.status}</td>
+									<td className="whitespace-nowrap  border-accent text-left align-middle">{moment(o.created_at).format("MMMM Do YYYY, h:mm")}</td>
+									<td className="whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2">
 										<button
 											onClick={() => navigate("/library/orders/" + o.id)}
-											className="hover:text-blue-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+											className="hover:text-foreground transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 										>
 											<i className="fa-solid fa-info" />
 										</button>
 										{o.status !== "paid" && (
 											<button
 												onClick={() => pay(o)}
-												className="hover:text-green-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+												className="hover:text-success transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 											>
 												<i className="fa-solid fa-dollar" />
 											</button>
@@ -128,7 +128,7 @@ export function Orders({ data }) {
 										{o.status === "paid" && (
 											<button
 												onClick={() => print(o)}
-												className="hover:text-slate-200 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+												className="hover:text-accent transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 											>
 												<i className="fa-solid fa-receipt" />
 											</button>
@@ -136,7 +136,7 @@ export function Orders({ data }) {
 										{o.status === "pending" && (
 											<button
 												onClick={() => destroy(o.id)}
-												className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+												className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 											>
 												<i className="fa-solid fa-trash" />
 											</button>

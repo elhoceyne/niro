@@ -1,7 +1,7 @@
 
-import { EmployeeDashboard } from "./EmployeeDashboard.jsx";
-import ProgramCalendar from "@/Management/Sessions/ProgramCalendar.jsx";
-import { User } from "@/Management/Users/Users/User.jsx";
+import { EmployeeDashboard } from "./EmployeeDashboard";
+import {ProgramCalendar} from "@/Management/Sessions/ProgramCalendar";
+import { User } from "@/Management/Users/Users/User";
 
 export function Dashboard() {
 	const role = localStorage.getItem("role");

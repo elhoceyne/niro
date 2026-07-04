@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import NumidiaProgram from "@/Components/Carousels/NumidiaProgram.jsx";
-import IndexNavbar from "@/Components/Navbars/IndexNavbar.jsx";
-import Footer from "@/Components/Footers/Footer.jsx";
-import DatePicker from "react-datepicker";
+import { NumidiaProgram } from "@/Components/Carousels/NumidiaProgram";
+import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
+import { Footer } from "@/Components/Footers/Footer";
+import { DatePicker } from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import people from "@/assets/img/people.jpeg"
 const teachers = [
@@ -101,7 +101,7 @@ const uniqueLevels = [...new Set(teachers.flatMap((teacher) => teacher.groups.ma
 // Extract unique dates and sort them
 const uniqueDates = [...new Set(teachers.flatMap((teacher) => teacher.groups.flatMap((group) => group.sessions.map((session) => session.date))))].sort((a, b) => new Date(a) - new Date(b));
 
-export default function Program() {
+export function Program() {
 	const { t } = useTranslation();
 	const [selectedLevel, setSelectedLevel] = useState(uniqueLevels[0]);
 	const [teacherSearch, setTeacherSearch] = useState("");
@@ -114,12 +114,12 @@ export default function Program() {
 	return (
 		<div className="flex justify-center items-center flex-col w-full">
 			<IndexNavbar
-				className={"z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-white bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins  px-12 py-4"}
+				className={"z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-foreground bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins  px-12 py-4"}
 			/>
 			<section className="w-full">
 				<NumidiaProgram fade={"fade-left"} t={t} />
 			</section>
-			<main className="w-full bg-white mb-96">
+			<main className="w-full bg-canvas mb-96">
 				<div className="sticky top-0 w-full flex flex-col z-20">
 					<div className="flex flex-row w-full items-center justify-between bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] gap-4 px-24 py-4 h-fit">
 						<div className="flex items-center space-x-4 flex-1 justify-end relative">
@@ -127,14 +127,14 @@ export default function Program() {
 								<input
 									type="text"
 									placeholder="Search by teacher name"
-									className="border border-gray-300 rounded-full p-3 focus:outline-none focus:border-blue-500 flex-1"
+									className=" border-accent rounded-full p-3 focus:outline-none focus:border-primary flex-1"
 									value={teacherSearch}
 									onChange={(e) => setTeacherSearch(e.target.value)}
 								/>
 							</div>
 							<div className="relative flex items-center max-w-lg flex-1">
 								<select
-									className="border border-gray-300 rounded-full p-3 focus:outline-none focus:border-blue-500 flex-1"
+									className=" border-accent rounded-full p-3 focus:outline-none focus:border-primary flex-1"
 									value={selectedLevel}
 									onChange={(e) => setSelectedLevel(e.target.value)}
 								>
@@ -149,7 +149,7 @@ export default function Program() {
 								</select>
 							</div>
 							<div className="relative flex items-center max-w-lg flex-1">
-								<button className="border border-gray-300 rounded-full p-3 focus:outline-none focus:border-blue-500 flex-1 bg-white " onClick={() => setIsDatePickerVisible(true)}>
+								<button className=" border-accent rounded-full p-3 focus:outline-none focus:border-primary flex-1 bg-canvas " onClick={() => setIsDatePickerVisible(true)}>
 									{selectedDate ? selectedDate.toDateString() : "Select date"}
 								</button>
 							</div>
@@ -158,7 +158,7 @@ export default function Program() {
 				</div>
 				<div className="flex flex-col items-center p-8 w-full">
 					{filteredTeachers.map((teacher) => (
-						<div key={teacher.name} className="border border-gray-300 rounded-lg p-4 mb-4 w-full max-w-4xl">
+						<div key={teacher.name} className=" border-accent rounded-lg p-4 mb-4 w-full max-w-4xl">
 							<div className="flex">
 								<img src={people} alt={teacher.name} className="w-48 mr-4 rounded-lg" />
 								<div>
@@ -190,10 +190,10 @@ export default function Program() {
 												<tbody>
 													{group.sessions.map((session, i) => (
 														<tr key={i} className={session.date === selectedDate?.toISOString().split("T")[0] ? "bg-[rgb(126,181,230)]" : ""}>
-															<td className="border px-4 py-2">{session.day}</td>
-															<td className="border px-4 py-2">{session.date}</td>
-															<td className="border px-4 py-2">{session.startTime}</td>
-															<td className="border px-4 py-2">{session.endTime}</td>
+															<td className=" px-4 py-2">{session.day}</td>
+															<td className=" px-4 py-2">{session.date}</td>
+															<td className=" px-4 py-2">{session.startTime}</td>
+															<td className=" px-4 py-2">{session.endTime}</td>
 														</tr>
 													))}
 												</tbody>
@@ -211,7 +211,7 @@ export default function Program() {
 
 			{isDatePickerVisible && (
 				<div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50" onClick={() => setIsDatePickerVisible(false)}>
-					<div className="bg-white p-4 rounded-lg" onClick={(e) => e.stopPropagation()}>
+					<div className="bg-canvas p-4 rounded-lg" onClick={(e) => e.stopPropagation()}>
 						<DatePicker
 							selected={selectedDate}
 							onChange={(date) => {

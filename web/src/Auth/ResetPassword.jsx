@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import FooterSmallDark from "@/Components/Footers/FooterSmallDark.jsx";
+import { FooterSmallDark } from "@/Components/Footers/FooterSmallDark";
 import ReactCodeInput from "react-code-input";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { Loading } from "@/Components/Loaders/Loading";
 import authLogo from "@/assets/img/auth-logo.png";
 import { useResetPassword } from "@/hooks/useAuth.js";
 
@@ -11,27 +11,27 @@ export function ResetPassword() {
   const { action, isPending } = useResetPassword();
 
   return (
-    <div className="flex flex-col bg-linear-to-r min-h-screen from-[rgb(1,42,74)] to-sky-600 w-full h-fit justify-between">
+    <div className="flex flex-col bg-linear-to-r min-h-screen from-[rgb(1,42,74)] to-primary-hover w-full h-fit justify-between">
       <div className="flex content-center justify-center z-50 w-full m-auto p-8">
         <div className="w-full lg:w-1/3 my-24">
-          <div className="relative flex flex-col wrap-break-word w-full shadow-lg rounded-3xl bg-slate-200 p-6">
-            <Link to="/" className="absolute w-24 h-24 left-1/2 -translate-x-1/2 -translate-y-2/3 rounded-full bg-white z-50 shadow-lg">
+          <div className="relative flex flex-col wrap-break-word w-full shadow-lg rounded-3xl bg-accent p-6">
+            <Link to="/" className="absolute w-24 h-24 left-1/2 -translate-x-1/2 -translate-y-2/3 rounded-full bg-canvas z-50 shadow-lg">
               <img className="object-contain w-full h-full" src={authLogo} />
             </Link>
             <div className="flex-auto mt-12">
               <div className="text-center">
                 <h6 className="font-bold">Password Restore Process</h6>
               </div>
-              <div className="text-slate-600 text-center">
+              <div className="text-foreground text-center">
                 <small>
                   Check Your email, we had sent you a code enter it then enter your new password. for more information{" "}
-                  <Link className="text-blue-600 underline" to="/contact.us">contact us</Link>.
+                  <Link className="text-foreground-hover underline" to="/contact.us">contact us</Link>.
                 </small>
               </div>
               <form action={action}>
                 <input type="hidden" name="code" value={code} />
                 <div className="relative w-full my-2">
-                  <label className="block uppercase text-slate-600 font-bold" htmlFor="code-input">
+                  <label className="block uppercase text-foreground font-bold" htmlFor="code-input">
                     Code
                   </label>
                   <div className="flex justify-center my-2">
@@ -51,37 +51,37 @@ export function ResetPassword() {
                   </div>
                 </div>
                 <div className="relative w-full my-2">
-                  <label className="block uppercase text-slate-600 font-bold">Email</label>
+                  <label className="block uppercase text-foreground font-bold">Email</label>
                   <input
                     name="email"
                     type="email"
-                    className="my-2 p-3 placeholder-blueGray-300 text-blueGray-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                    className="my-2 p-3 placeholder-primaryGray-300 text-infoGray-600 bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                     placeholder="Email"
                   />
                 </div>
                 <div className="flex flex-row gap-2 my-2">
                   <div className="relative w-1/2">
-                    <label className="block uppercase text-slate-600 font-bold">Password</label>
+                    <label className="block uppercase text-foreground font-bold">Password</label>
                     <input
                       name="password"
                       type="password"
-                      className="my-2 p-3 placeholder-blueGray-300 text-blueGray-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                      className="my-2 p-3 placeholder-primaryGray-300 text-infoGray-600 bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                       placeholder="Password"
                     />
                   </div>
                   <div className="relative w-1/2">
-                    <label className="block uppercase text-slate-600 font-bold">Password Confirm</label>
+                    <label className="block uppercase text-foreground font-bold">Password Confirm</label>
                     <input
                       name="password_confirmation"
                       type="password"
-                      className="my-2 p-3 placeholder-blueGray-300 text-blueGray-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                      className="my-2 p-3 placeholder-primaryGray-300 text-infoGray-600 bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                       placeholder="Password Confirmation"
                     />
                   </div>
                 </div>
                 <div className="text-center my-4">
                   <button
-                    className="bg-[rgb(10,58,92)] text-white active:bg-slate-600 py-2 font-bold capitalize rounded-lg shadow hover:shadow-lg outline-none focus:outline-none w-full ease-linear transition-all duration-150"
+                    className="bg-[rgb(10,58,92)] text-foreground active:bg-secondary-hover py-2 font-bold capitalize rounded-lg shadow hover:shadow-lg outline-none focus:outline-none w-full ease-linear transition-all duration-150"
                     type="submit"
                     disabled={isPending}
                   >
@@ -92,10 +92,10 @@ export function ResetPassword() {
               </form>
               <div className="flex flex-wrap relative">
                 <div className="w-1/2 text-left">
-                  <Link to="/login" className="text-slate-700"><small>Go back to login</small></Link>
+                  <Link to="/login" className="text-foreground"><small>Go back to login</small></Link>
                 </div>
                 <div className="w-1/2 text-right">
-                  <Link to="/forgot.password" className="text-slate-700"><small>Resend code</small></Link>
+                  <Link to="/forgot.password" className="text-foreground"><small>Resend code</small></Link>
                 </div>
               </div>
             </div>

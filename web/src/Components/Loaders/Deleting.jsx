@@ -1,5 +1,5 @@
 import "./style.css";
-export default function Deleting({ weight, width, height, color }) {
+export function Deleting({ weight, width, height, color }) {
 	return (
 		<>
 			<span className="deleting"></span>

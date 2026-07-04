@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-import Loading from "@/Components/Loaders/Loading.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import { StudentForm } from "@/Management/Users/Students/StudentForm.jsx";
-import TicketChair from "../Amphitheaters/TicketChair";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { Loading } from "@/Components/Loaders/Loading";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { StudentForm } from "@/Management/Users/Students/StudentForm";
+import { TicketChair } from "../Amphitheaters/TicketChair";
 import chroma from "chroma-js";
 import { useTicketMutation } from "@/hooks/useTickets.js";
 import { fetchStudents } from "@/services/students.js";
@@ -33,7 +33,7 @@ export function TicketForm({ action, data, hide }) {
 				label: item.user?.firstname ? `${item.user.firstname} ` : "",
 			})));
 			setLastStudentPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 	}, [studentPage]);
 
 	useEffect(() => {
@@ -43,7 +43,7 @@ export function TicketForm({ action, data, hide }) {
 				label: `${item.module ? item.module + " " : ""}${item.teacher?.user?.firstname ? item.teacher.user.firstname + " " : ""}`,
 			})));
 			setLastGroupPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 	}, [groupPage]);
 
 	useEffect(() => {
@@ -111,15 +111,15 @@ export function TicketForm({ action, data, hide }) {
 				<form>
 					<div className="flex flex-wrap">
 						<div className="w-full my-2">
-							<label className="block uppercase text-slate-600 font-bold">Dawarat</label>
+							<label className="block uppercase text-foreground font-bold">Dawarat</label>
 							<SelectOption onChange={setDawarat} data={groups} page={groupPage} setPage={setGroupPage} withPagination lastPage={lastGroupPage} />
 						</div>
 						<div className="w-full my-2">
-							<label className="block uppercase text-slate-600 font-bold">Student</label>
+							<label className="block uppercase text-foreground font-bold">Student</label>
 							<div className="flex flex-row gap-4 items-center">
 								<SelectOption onChange={(option) => setStudentId(option.id)} data={students} page={studentPage} setPage={setStudentPage} withPagination lastPage={lastStudentPage} />
 								<button
-									className="w-fit px-4 py-2 items-center text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+									className="w-fit px-4 py-2 items-center text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 									type="button"
 									onClick={() => setStudentForm(true)}
 								>
@@ -128,12 +128,12 @@ export function TicketForm({ action, data, hide }) {
 							</div>
 						</div>
 						<div className="w-full my-2">
-							<label className="block uppercase text-slate-600 font-bold">
+							<label className="block uppercase text-foreground font-bold">
 								Discount | {dawarat?.price_per_month ? `(NB: The Price: ${dawarat.price_per_month}.00 DA)` : ""}
 							</label>
 							<input
 								placeholder="Discount"
-								className="my-2 p-2 placeholder-blueGray-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="my-2 p-2 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								value={discount}
 								onChange={(e) => setDiscount(e.target.value)}
 								type="number"
@@ -142,7 +142,7 @@ export function TicketForm({ action, data, hide }) {
 						</div>
 						{dawarat?.amphi && (
 							<div className="w-full my-2">
-								<label className="block uppercase text-slate-600 font-bold">Amphi</label>
+								<label className="block uppercase text-foreground font-bold">Amphi</label>
 								<div className="overflow-auto w-full my-4 h-full">
 									<div className="flex scroll-auto m-auto flex-col flex-nowrap overflow-auto w-fit">
 										{chairs?.map((rows, rowIndex) => (
@@ -159,7 +159,7 @@ export function TicketForm({ action, data, hide }) {
 					</div>
 					<div className="flex justify-center w-full my-4">
 						<button
-							className="w-full px-4 py-2 items-center text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+							className="w-full px-4 py-2 items-center text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button"
 							onClick={() => dispatch({ row, seat, discount, location: "", student_id, dawarat_id: dawarat.id })}
 							disabled={isPending}

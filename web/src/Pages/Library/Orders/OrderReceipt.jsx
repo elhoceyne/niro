@@ -1,19 +1,19 @@
 import { useEffect, useRef } from "react";
 import Barcode from "react-barcode";
 import moment from "moment";
-import ReactToPrint from "@/Components/ReactToPrint";
+import { ReactToPrint } from "@/Components/ReactToPrint";
 import { toast } from "react-toastify";
 import logo from "@/assets/img/Numidia Education Group Logo/png/black.png";
 
 export function OrderReceipt({ receipt, order, hide }) {
 	var ReceiptRef = useRef();
 
-	useEffect(() => {}, []);
+	useEffect(() => { }, []);
 	return (
 		<div>
 			<div className=" p-4">
 				<div className="flex overflow-auto justify-center items-center">
-					<div className="border border-black flex flex-col bg-white w-full p-2" ref={ReceiptRef}>
+					<div className=" border-black flex flex-col bg-canvas w-full p-2" ref={ReceiptRef}>
 						<div className="flex flex-row justify-center gap-4 items-center">
 							<img className="w-32 h-32" src={logo}></img>
 							<div className="flex flex-col items-center">
@@ -59,7 +59,7 @@ export function OrderReceipt({ receipt, order, hide }) {
 						trigger={() => {
 							return (
 								<button
-									className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+									className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 									type="button"
 								>
 									Print

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { Loading } from "@/Components/Loaders/Loading";
 import { useTeacherMutation } from "@/hooks/useTeachers.js";
 
 const subjects = [
@@ -94,10 +94,10 @@ export function TeacherForm({ action, data, hide }) {
 				<div className="flex flex-wrap gap-4">
 					{action === "edit" ? (
 						<div className="w-full">
-							<label className="block uppercase text-slate-600 font-bold">Name</label>
+							<label className="block uppercase text-foreground font-bold">Name</label>
 							<input
 								type="text"
-								className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								placeholder="Name"
 								onChange={(e) => setName(e.target.value)}
 								value={name}
@@ -106,20 +106,20 @@ export function TeacherForm({ action, data, hide }) {
 					) : (
 						<>
 							<div className="flex-1">
-								<label className="block uppercase text-slate-600 font-bold">Last Name</label>
+								<label className="block uppercase text-foreground font-bold">Last Name</label>
 								<input
 									type="text"
-									className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+									className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 									placeholder="Last Name"
 									onChange={(e) => setLastName(e.target.value)}
 									value={lastName}
 								/>
 							</div>
 							<div className="flex-1">
-								<label className="block uppercase text-slate-600 font-bold">First Name</label>
+								<label className="block uppercase text-foreground font-bold">First Name</label>
 								<input
 									type="text"
-									className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+									className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 									placeholder="First Name"
 									onChange={(e) => setFirstName(e.target.value)}
 									value={firstName}
@@ -128,9 +128,9 @@ export function TeacherForm({ action, data, hide }) {
 						</>
 					)}
 					<div className="w-full">
-						<label className="block uppercase text-slate-600 font-bold">Gender</label>
+						<label className="block uppercase text-foreground font-bold">Gender</label>
 						<select
-							className="my-2 p-2 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							onChange={(e) => setGender(e.target.value)}
 							value={gender}
 						>
@@ -139,47 +139,47 @@ export function TeacherForm({ action, data, hide }) {
 						</select>
 					</div>
 					<div className="w-full">
-						<label className="block uppercase text-slate-600 font-bold">Phone Number</label>
+						<label className="block uppercase text-foreground font-bold">Phone Number</label>
 						<input
 							type="number"
 							onWheel={(e) => e.target.blur()}
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Phone Number"
 							onChange={(e) => setPhoneNumber(e.target.value)}
 							value={phone_number}
 						/>
 					</div>
 					<div className="w-full">
-						<label className="block uppercase text-slate-600 font-bold">Email address</label>
+						<label className="block uppercase text-foreground font-bold">Email address</label>
 						<div className="flex my-2 gap-4">
 							<input
 								type="email"
-								className="p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								placeholder="Email"
 								onChange={(e) => setEmail(e.target.value)}
 								value={email}
 							/>
-							<button className="bg-white rounded-lg shadow p-2 flex items-center justify-center" onClick={generateEmail}>
+							<button className="bg-canvas rounded-lg shadow p-2 flex items-center justify-center" onClick={generateEmail}>
 								<i className="fa-solid fa-gear" />
 							</button>
 						</div>
 					</div>
 					<div className="w-full">
-						<label className="block uppercase text-slate-600 font-bold">Percentage</label>
+						<label className="block uppercase text-foreground font-bold">Percentage</label>
 						<input
 							type="number"
 							onWheel={(e) => e.target.blur()}
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Percentage"
 							onChange={(e) => setPercentage(e.target.value)}
 							value={percentage}
 						/>
 					</div>
 					<div className="w-full">
-						<label className="block uppercase text-slate-600 font-bold">Levels</label>
+						<label className="block uppercase text-foreground font-bold">Levels</label>
 						<div className="w-full flex flex-row gap-4 my-2">
 							<select
-								className="p-2 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								onChange={(e) => setLevel(e.target.value)}
 								value={level}
 							>
@@ -195,18 +195,18 @@ export function TeacherForm({ action, data, hide }) {
 									e.preventDefault();
 									if (level.trim()) { setLevelList((prev) => [...prev, level]); setLevel(""); }
 								}}
-								className="p-2 text-slate-600 bg-white rounded-lg shadow w-fit ease-linear transition-all duration-150"
+								className="p-2 text-foreground bg-canvas rounded-lg shadow w-fit ease-linear transition-all duration-150"
 							>
 								<i className="fa-solid fa-add" />
 							</button>
 						</div>
 						<ul className="flex flex-row gap-2 w-full flex-wrap">
 							{level_list.map((item, index) => (
-								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-white shadow rounded-lg">
+								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-canvas shadow rounded-lg">
 									{item}
 									<button
 										onClick={(e) => { e.preventDefault(); setLevelList((prev) => prev.filter((_, i) => i !== index)); }}
-										className="text-center text-slate-800 hover:bg-slate-100 rounded-full aspect-square w-8"
+										className="text-center text-foreground bg-surface rounded-full aspect-square w-8"
 									>
 										<i className="fa-solid fa-close" />
 									</button>
@@ -215,7 +215,7 @@ export function TeacherForm({ action, data, hide }) {
 						</ul>
 					</div>
 					<div className="w-full">
-						<label className="block uppercase text-slate-600 font-bold">Module</label>
+						<label className="block uppercase text-foreground font-bold">Module</label>
 						<div className="w-full flex flex-row gap-4 my-2">
 							<SelectOption onChange={(option) => setModule(option.id)} data={subjects} />
 							<button
@@ -223,18 +223,18 @@ export function TeacherForm({ action, data, hide }) {
 									e.preventDefault();
 									if (module.trim()) { setModuleList((prev) => [...prev, module]); setModule(""); }
 								}}
-								className="p-2 text-slate-600 bg-white rounded-lg shadow w-fit ease-linear transition-all duration-150"
+								className="p-2 text-foreground bg-canvas rounded-lg shadow w-fit ease-linear transition-all duration-150"
 							>
 								<i className="fa-solid fa-add" />
 							</button>
 						</div>
 						<ul className="flex flex-row gap-2 w-full flex-wrap">
 							{module_list.map((item, index) => (
-								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-white shadow rounded-lg">
+								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-canvas shadow rounded-lg">
 									{item}
 									<button
 										onClick={(e) => { e.preventDefault(); setModuleList((prev) => prev.filter((_, i) => i !== index)); }}
-										className="text-center text-slate-800 hover:bg-slate-100 rounded-full aspect-square w-8"
+										className="text-center text-foreground bg-surface rounded-full aspect-square w-8"
 									>
 										<i className="fa-solid fa-close" />
 									</button>
@@ -245,7 +245,7 @@ export function TeacherForm({ action, data, hide }) {
 				</div>
 				<div className="flex justify-center my-4 w-full">
 					<button
-						className="text-white px-4 w-full py-2 bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+						className="text-foreground px-4 w-full py-2 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
 						onClick={handleSave}
 						disabled={isPending}

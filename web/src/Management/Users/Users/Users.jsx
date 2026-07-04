@@ -1,4 +1,4 @@
-import { CardUsers } from "./CardUsers.jsx";
+import { CardUsers } from "./CardUsers";
 
 export function Users() {
 	return (

@@ -4,11 +4,11 @@ import { Link } from "react-router-dom";
 import footer from "@/assets/img/footer.png";
 import logo from "@/assets/img/Numidia Education Group Logo/png/white.png";
 
-export default function Footer() {
+export function Footer() {
 	const { t } = useTranslation();
 
 	return (
-		<footer className=" relative flex w-full flex-col text-white ">
+		<footer className=" relative flex w-full flex-col text-foreground ">
 			<div className="relative ">
 				<img className="md:w-full object-contain absolute bottom-0" src={footer} />
 			</div>
@@ -25,17 +25,17 @@ export default function Footer() {
 								<h5 className=" font-bold">{t("platform")}</h5>
 								<ul className="flex flex-col capitalize gap-2">
 									<li>
-										<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
+										<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
 											{t("home")}
 										</Link>
 									</li>
 									<li>
-										<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
+										<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
 											{t("about")}
 										</Link>
 									</li>
 									<li>
-										<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
+										<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
 											{t("github")}
 										</Link>
 									</li>
@@ -45,17 +45,17 @@ export default function Footer() {
 								<h5 className=" font-bold">{t("help")}</h5>
 								<ul className="flex flex-col capitalize  gap-2">
 									<li>
-										<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
+										<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
 											{t("termsConditions")}
 										</Link>
 									</li>
 									<li>
-										<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
+										<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
 											{t("howItWorks")}
 										</Link>
 									</li>
 									<li>
-										<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
+										<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
 											{t("mitLicense")}
 										</Link>
 									</li>
@@ -65,17 +65,17 @@ export default function Footer() {
 								<h5 className=" font-bold">{t("contact")}</h5>
 								<ul className="flex flex-col capitalize gap-2">
 									<li>
-										<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
+										<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
 											{t("contactForm")}
 										</Link>
 									</li>
 									<li>
-										<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
+										<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
 											{t("phoneNumber")}
 										</Link>
 									</li>
 									<li>
-										<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
+										<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/">
 											{t("address")}
 										</Link>
 									</li>
@@ -88,7 +88,7 @@ export default function Footer() {
 						<div className="w-full md:w-4/12 ">
 							<div className=" font-semibold text-center md:text-left">
 								Copyright © {new Date().getFullYear()}{" "}
-								<a href="https://hoceyne.me" target="_blank" className="text-slate-100 hover:text-slate-900 font-semibold ">
+								<a href="https://hoceyne.me" target="_blank" className="text-surface hover:text-foreground font-semibold ">
 									Souala El-Houssine
 								</a>
 							</div>
@@ -96,27 +96,27 @@ export default function Footer() {
 						<div className="w-full md:w-8/12 ">
 							<ul className="flex flex-wrap list-none md:justify-end justify-center">
 								<li>
-									<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/about">
+									<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/about">
 										<i className="fa-solid fa-info"></i>
 									</Link>
 								</li>
 								<li>
-									<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="contact">
+									<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="contact">
 										<i className="fa-solid fa-phone"></i>
 									</Link>
 								</li>
 								<li>
-									<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/about">
+									<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="/about">
 										<i className="fa-brands fa-facebook"></i>
 									</Link>
 								</li>
 								<li>
-									<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="contact">
+									<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="contact">
 										<i className="fa-brands fa-instagram"></i>
 									</Link>
 								</li>
 								<li>
-									<Link className=" px-4 py-2  hover:bg-white hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="contact">
+									<Link className=" px-4 py-2  bg-canvas hover:text-[rgb(1,42,74)] rounded-lg transition-all duration-100 ease-linear " to="contact">
 										<i className="fa-brands fa-youtube"></i>
 									</Link>
 								</li>

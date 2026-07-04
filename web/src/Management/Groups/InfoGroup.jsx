@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import GroupSessions from "./GroupSessions.jsx";
-import { InfoStudent } from "@/Management/Users/Students/InfoStudent.jsx";
-import { ProgramEditing } from "@/Management/Sessions/ProgramEditing.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { GroupSessions } from "./GroupSessions";
+import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
+import { ProgramEditing } from "@/Management/Sessions/ProgramEditing";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { Loading } from "@/Components/Loaders/Loading";
 import Swal from "sweetalert2";
 import { useGroupDetails } from "@/hooks/useGroups.js";
 
@@ -51,7 +51,7 @@ export function InfoGroup({ id, hide }) {
             {["members", "sessions", "editing_sessions"].map((opt) => (
               <Link
                 key={opt}
-                className="text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+                className="text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
                 role="button"
                 onClick={(e) => { e.preventDefault(); setOption(opt); }}
               >
@@ -63,14 +63,14 @@ export function InfoGroup({ id, hide }) {
             {option === "add_members" ? (
               <>
                 <Link
-                  className="text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+                  className="text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
                   role="button"
                   onClick={(e) => { e.preventDefault(); setOption("members"); }}
                 >
                   <i className="fa-solid fa-close" /> cancel
                 </Link>
                 <button
-                  className="text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+                  className="text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
                   onClick={(e) => { e.preventDefault(); handleAddMember(); }}
                   disabled={loading}
                 >
@@ -80,7 +80,7 @@ export function InfoGroup({ id, hide }) {
               </>
             ) : (
               <Link
-                className="text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+                className="text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
                 role="button"
                 onClick={(e) => { e.preventDefault(); setOption("add_members"); }}
               >
@@ -90,24 +90,24 @@ export function InfoGroup({ id, hide }) {
           </div>
         </div>
 
-        <div className="overflow-auto p-4 bg-white rounded-lg">
+        <div className="overflow-auto p-4 bg-canvas rounded-lg">
           {option === "add_members" ? (
             <table className="items-center w-full border-collapse">
               <thead>
                 <tr>
-                  <th className="border align-middle uppercase whitespace-nowrap font-semibold text-left text-slate-500 bg-slate-50 border-slate-100">Name</th>
-                  <th className="border align-middle uppercase whitespace-nowrap font-semibold text-left text-slate-500 bg-slate-50 border-slate-100">Email</th>
-                  <th className="border align-middle uppercase whitespace-nowrap font-semibold text-left text-slate-500 bg-slate-50 border-slate-100">Phone Number</th>
+                  <th className=" align-middle uppercase whitespace-nowrap font-semibold text-left text-foreground bg-surface border-acccent">Name</th>
+                  <th className=" align-middle uppercase whitespace-nowrap font-semibold text-left text-foreground bg-surface border-acccent">Email</th>
+                  <th className=" align-middle uppercase whitespace-nowrap font-semibold text-left text-foreground bg-surface border-acccent">Phone Number</th>
                 </tr>
               </thead>
               <tbody>
                 {group?.students?.map((s, i) => (
                   <tr key={i}>
-                    <th className="border align-middle whitespace-nowrap text-left bg-white">
+                    <th className=" align-middle whitespace-nowrap text-left bg-canvas">
                       <input
                         defaultChecked
                         type="checkbox"
-                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-lg focus:ring-blue-500 focus:ring-2"
+                        className="w-4 h-4 text-foreground-hover bg-surface border-accent rounded-lg focus:ring-primary focus:ring-2"
                         onChange={(e) => {
                           setMembers((prev) => {
                             const next = { ...prev };
@@ -117,18 +117,18 @@ export function InfoGroup({ id, hide }) {
                           });
                         }}
                       />
-                      <span className="ml-3 font-bold text-slate-600">{s.user.firstname}</span>
+                      <span className="ml-3 font-bold text-foreground">{s.user.firstname}</span>
                     </th>
-                    <td className="border align-middle whitespace-nowrap bg-white">{s.user.email}</td>
-                    <td className="border align-middle whitespace-nowrap bg-white">{s.user.phone_number}</td>
+                    <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.email}</td>
+                    <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.phone_number}</td>
                   </tr>
                 ))}
                 {unenrolledStudents.map((s, i) => (
                   <tr key={`u-${i}`}>
-                    <th className="border align-middle whitespace-nowrap text-left bg-white">
+                    <th className=" align-middle whitespace-nowrap text-left bg-canvas">
                       <input
                         type="checkbox"
-                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-lg focus:ring-blue-500 focus:ring-2"
+                        className="w-4 h-4 text-foreground-hover bg-surface border-accent rounded-lg focus:ring-primary focus:ring-2"
                         onChange={(e) => {
                           setMembers((prev) => {
                             const next = { ...prev };
@@ -138,10 +138,10 @@ export function InfoGroup({ id, hide }) {
                           });
                         }}
                       />
-                      <span className="ml-3 font-bold text-slate-600">{s.user.firstname}</span>
+                      <span className="ml-3 font-bold text-foreground">{s.user.firstname}</span>
                     </th>
-                    <td className="border align-middle whitespace-nowrap bg-white">{s.user.email}</td>
-                    <td className="border align-middle whitespace-nowrap bg-white">{s.user.phone_number}</td>
+                    <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.email}</td>
+                    <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.phone_number}</td>
                   </tr>
                 ))}
               </tbody>
@@ -151,37 +151,37 @@ export function InfoGroup({ id, hide }) {
               <thead>
                 <tr>
                   {["Name", "Email", "Phone Number", "Balance", "Status", "Actions"].map((h) => (
-                    <th key={h} className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">{h}</th>
+                    <th key={h} className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {group?.students?.map((s, i) => {
                   const balance = (s.pivot.nb_session * group.price_per_month) / group.nb_session;
-                  const rowClass = balance > 0 ? "bg-white hover:bg-slate-50" : balance === 0 ? "bg-amber-100 hover:bg-amber-200" : "bg-rose-100 hover:bg-rose-200";
+                  const rowClass = balance > 0 ? "bg-canvas hover:bg-canvas" : balance === 0 ? "bg-accent hover:bg-accent-hover" : "bg-rose-100 hover:bg-rose-200";
                   return (
                     <tr key={i} className={rowClass}>
-                      <th className="border align-middle whitespace-nowrap text-left flex items-center">
-                        <span className="ml-3 font-bold text-slate-600">{s.user.firstname}</span>
+                      <th className=" align-middle whitespace-nowrap text-left flex items-center">
+                        <span className="ml-3 font-bold text-foreground">{s.user.firstname}</span>
                       </th>
-                      <td className="border align-middle whitespace-nowrap">{s.user.email}</td>
-                      <td className="border align-middle whitespace-nowrap">{s.user.phone_number}</td>
-                      <td className="border align-middle whitespace-nowrap">{balance}</td>
-                      <td className="border align-middle whitespace-nowrap">{s.pivot.status}</td>
-                      <td className="border align-middle whitespace-nowrap">
+                      <td className=" align-middle whitespace-nowrap">{s.user.email}</td>
+                      <td className=" align-middle whitespace-nowrap">{s.user.phone_number}</td>
+                      <td className=" align-middle whitespace-nowrap">{balance}</td>
+                      <td className=" align-middle whitespace-nowrap">{s.pivot.status}</td>
+                      <td className=" align-middle whitespace-nowrap">
                         {s.pivot.debt > 0 && (
                           <div className="flex justify-around">
                             <Link
                               role="button"
                               onClick={() => { setStudent(s); setStep("groups"); }}
-                              className="hover:text-green-600 transition duration-150 ease-in-out"
+                              className="hover:text-success-hover transition duration-150 ease-in-out"
                             >
                               <i className="fa-solid fa-check" />
                             </Link>
                             <Link
                               role="button"
                               onClick={() => removeMember(s.id)}
-                              className="hover:text-red-600 transition duration-150 ease-in-out"
+                              className="text-danger transition duration-150 ease-in-out"
                             >
                               <i className="fa-solid fa-trash" />
                             </Link>
@@ -204,4 +204,3 @@ export function InfoGroup({ id, hide }) {
   );
 }
 
-export default InfoGroup;

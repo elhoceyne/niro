@@ -1,5 +1,5 @@
 
-function NumidiaLocation() {
+export function NumidiaLocation() {
  
 }
 

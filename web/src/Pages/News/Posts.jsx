@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { PostForm } from "./PostForm.jsx";
+import { PostForm } from "./PostForm";
 import moment from "moment/moment";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { postsAtom, usePosts, useDeletePost } from "@/hooks/usePosts.js";
 import { useAtom } from "jotai";
 
@@ -32,7 +32,7 @@ export function Posts() {
 			<div className="flex flex-row justify-between items-center ">
 				<h4 className=" font-bold">Latest News</h4>
 				<Link
-					className="bg-blue-500 px-4 py-2 text-white flex w-fit items-center gap-2 justify-center rounded-lg hover:bg-sky-900 ease-linear transition-all duration-150"
+					className="bg-primary px-4 py-2 text-foreground flex w-fit items-center gap-2 justify-center rounded-lg bg-primary ease-linear transition-all duration-150"
 					role={"button"}
 					onClick={(event) => { event.preventDefault(); showForm("add"); }}
 				>
@@ -44,7 +44,7 @@ export function Posts() {
 				const imgUrl = post.user?.profile_picture?.url ? `${BASE}/files?url=${post.user.profile_picture.url}` : null;
 
 				return (
-					<div key={id} className={" flex flex-col gap-4 w-full shadow-lg rounded-lg bg-white p-4 my-4"}>
+					<div key={id} className={" flex flex-col gap-4 w-full shadow-lg rounded-lg bg-canvas p-4 my-4"}>
 						<div className="flex flex-row justify-between gap-4">
 							<div
 								onClick={(event) => { event.preventDefault(); navigate("/posts/" + post.id); }}
@@ -56,14 +56,14 @@ export function Posts() {
 								{user_id == post.user_id && (
 									<>
 										<Link
-											className="bg-blue-500 p-2 text-white active:bg-indigo-600 font-bold uppercase rounded-lg outline-none focus:outline-none ease-linear transition-all duration-150 hover:text-slate-700"
+											className="bg-primary p-2 text-foreground active:bg-secondary font-bold uppercase rounded-lg outline-none focus:outline-none ease-linear transition-all duration-150 text-foreground"
 											role={"button"}
 											onClick={(event) => { event.preventDefault(); showForm("edit", post); }}
 										>
 											<i className="fa-solid fa-edit"></i>
 										</Link>
 										<Link
-											className="bg-blue-500 p-2 text-white active:bg-indigo-600 font-bold uppercase rounded-lg outline-none focus:outline-none ease-linear transition-all duration-150 hover:text-red-600"
+											className="bg-primary p-2 text-foreground active:bg-secondary font-bold uppercase rounded-lg outline-none focus:outline-none ease-linear transition-all duration-150 text-danger"
 											role={"button"}
 											onClick={(event) => { event.preventDefault(); deletePost(post.id); }}
 										>

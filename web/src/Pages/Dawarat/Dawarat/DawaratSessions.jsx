@@ -55,7 +55,7 @@ export function DawaratSessions({ dawarat }) {
 				rrule: option.repeating === "once" ? null : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
 				exdate: option.repeating === "once" ? [] : option.exceptions.map((e) => e.date),
 			})));
-		}).catch(() => {});
+		}).catch(() => { });
 	}, [dawarat?.id]);
 
 	const renderEventContent = (eventInfo) => (
@@ -68,7 +68,7 @@ export function DawaratSessions({ dawarat }) {
 	return (
 		<div className="w-full flex gap-4 flex-col">
 			<FullCalendar
-				viewClassNames="bg-white"
+				viewClassNames="bg-canvas"
 				navLinks={true}
 				navLinkDayClick="resourceTimeline"
 				titleFormat={{ weekday: "long" }}

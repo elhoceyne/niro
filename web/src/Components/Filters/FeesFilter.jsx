@@ -1,4 +1,4 @@
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { useStudentOptions, useGroupOptions } from "@/hooks/useFilters.js";
 import { fetchCheckouts } from "@/services/financials.js";
 
@@ -32,14 +32,14 @@ export function FeesFilter({
 				setCheckouts(result?.data);
 				setTotalPages(result?.last_page);
 			})
-			.catch(() => {});
+			.catch(() => { });
 	};
 
 	return (
 		<div className="flex w-full justify-between p-4 flex-col align-middle items-center  gap-4   ">
 			<div className="flex flex-col w-full my-2">
 				<label>Search</label>
-				<div className="flex flex-row my-2 p-2 flex-nowrap  justify-between bg-white rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
+				<div className="flex flex-row my-2 p-2 flex-nowrap  justify-between bg-canvas rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
 					<input
 						className="focus:outline-none"
 						type="text"
@@ -52,7 +52,7 @@ export function FeesFilter({
 			<div className="flex flex-col my-2 w-full">
 				<label>Per {type}</label>
 				<select
-					className="bg-white my-2 p-2 rounded-lg  shadow ease-linear transition-all duration-150  "
+					className="bg-canvas my-2 p-2 rounded-lg  shadow ease-linear transition-all duration-150  "
 					value={type}
 					onChange={(event) => { setType(event.target.value); }}
 				>
@@ -87,7 +87,7 @@ export function FeesFilter({
 				</div>
 				<div className="flex flex-col my-2 w-full">
 					<label>Start Date</label>
-					<div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-white rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
+					<div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-canvas rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
 						<input
 							className="focus:outline-none w-full"
 							type="date"
@@ -98,7 +98,7 @@ export function FeesFilter({
 				</div>
 				<div className="flex flex-col my-2 w-full">
 					<label>End Date</label>
-					<div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-white rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
+					<div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-canvas rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
 						<input
 							className="focus:outline-none w-full"
 							type="date"
@@ -110,7 +110,7 @@ export function FeesFilter({
 			</div>
 			<div className="flex justify-center my-4 w-full">
 				<button
-					className=" text-white bg-sky-600 active:bg-sky-700 font-bold uppercase  w-full py-2 px-4  rounded-lg shadow hover:shadow-md outline-none focus:outline-none  ease-linear transition-all duration-150"
+					className=" text-foreground bg-primary bg-primary font-bold uppercase  w-full py-2 px-4  rounded-lg shadow hover:shadow-md outline-none focus:outline-none  ease-linear transition-all duration-150"
 					type="button"
 					onClick={(event) => { event.preventDefault(); applyFilter(); hide(); }}
 				>

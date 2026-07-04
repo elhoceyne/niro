@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { EmployeeData } from "./EmployeeData.jsx";
+import { EmployeeData } from "./EmployeeData";
 import { useEmployeeFinancials } from "@/hooks/useFinancials.js";
 
 export function EmployeeFinancials() {
@@ -10,7 +10,7 @@ export function EmployeeFinancials() {
     <>
       <div className="flex flex-row justify-between items-center my-4">
         <h4 className="my-2 font-bold">Financials Per Employee</h4>
-        <div className="flex flex-row flex-nowrap items-center p-2 justify-between bg-white rounded-lg shadow ease-linear transition-all duration-150">
+        <div className="flex flex-row flex-nowrap items-center p-2 justify-between bg-canvas rounded-lg shadow ease-linear transition-all duration-150">
           <input
             className="focus:outline-none"
             type="text"

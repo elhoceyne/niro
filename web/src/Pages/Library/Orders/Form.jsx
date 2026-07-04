@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import Loading from "@/Components/Loaders/Loading.jsx";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import { ClientForm } from "../Clients/ClientForm.jsx";
+import { Loading } from "@/Components/Loaders/Loading";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { ClientForm } from "../Clients/ClientForm";
 import { fetchClients } from "@/services/clients.js";
 import { fetchProducts } from "@/services/products.js";
 import { createOrder } from "@/services/orders.js";
@@ -26,14 +26,14 @@ export function Form({ hide }) {
 		fetchClients({ page: clientPage }).then((res) => {
 			setClients((res.data ?? []).map((c) => ({ ...c, label: c.name })));
 			setLastClientPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	const loadProducts = () => {
 		fetchProducts({ page: productPage }).then((res) => {
 			setAvailableProducts((res.data ?? []).map((p) => ({ ...p, label: p.name })));
 			setLastProductPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	useEffect(() => { loadClients(); }, [clientPage]);
@@ -47,7 +47,7 @@ export function Form({ hide }) {
 
 	const add_order = async () => {
 		setLoading(true);
-		await createOrder(client.id, { products }).catch(() => {}).finally(() => setLoading(false));
+		await createOrder(client.id, { products }).catch(() => { }).finally(() => setLoading(false));
 		hide();
 	};
 
@@ -71,14 +71,14 @@ export function Form({ hide }) {
 								lastPage={lastClientPage}
 							/>
 						</div>
-						<button type="button" onClick={() => setForm(true)} className="px-4 py-2 bg-sky-500 hover:bg-sky-600 rounded-lg text-white w-fit whitespace-nowrap">
+						<button type="button" onClick={() => setForm(true)} className="px-4 py-2 bg-primary hover:bg-primary-hover rounded-lg text-foreground w-fit whitespace-nowrap">
 							Add Client
 						</button>
 					</div>
 					<div className="w-full">
 						<div className="flex flex-row justify-between items-center">
-							<label className="block uppercase text-slate-600 font-bold">Products</label>
-							<button type="button" onClick={() => setProducts([...products, { id: "", price: "", qte: 1 }])} className="px-4 py-2 bg-sky-500 hover:bg-sky-600 rounded-lg text-white">
+							<label className="block uppercase text-foreground font-bold">Products</label>
+							<button type="button" onClick={() => setProducts([...products, { id: "", price: "", qte: 1 }])} className="px-4 py-2 bg-primary hover:bg-primary-hover rounded-lg text-foreground">
 								Add Product
 							</button>
 						</div>
@@ -96,15 +96,15 @@ export function Form({ hide }) {
 									lastPage={lastProductPage}
 								/>
 								<input type="number" onWheel={(e) => e.target.blur()}
-									className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+									className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 									placeholder="Price" value={product.price}
 									onChange={(e) => handleInputChange(index, "price", e.target.value)} />
 								<input type="number" onWheel={(e) => e.target.blur()}
-									className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+									className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 									placeholder="Quantity" value={product.qte}
 									onChange={(e) => handleInputChange(index, "qte", e.target.value)} />
 								<button type="button"
-									className="p-2 hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-lg shadow-md hover:shadow-lg min-w-fit flex items-center"
+									className="p-2 text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg min-w-fit flex items-center"
 									onClick={() => setProducts(products.filter((_, i) => i !== index))}>
 									<i className="fa-solid fa-trash" />
 								</button>
@@ -114,7 +114,7 @@ export function Form({ hide }) {
 				</div>
 				<div className="flex justify-center w-full my-4">
 					<button
-						className="py-2 px-4 w-full text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+						className="py-2 px-4 w-full text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button" onClick={add_order} disabled={loading}>
 						{loading ? <Loading width="20px" height="20px" color="white" weight="2px" /> : "Save"}
 					</button>

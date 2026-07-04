@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { Loading } from "@/Components/Loaders/Loading";
 import { useTeacherMutation } from "@/hooks/useTeachers.js";
 
 const subjects = [
@@ -83,47 +83,47 @@ export function TeacherForm({ action, data, hide }) {
 			<form>
 				<div className="flex flex-wrap gap-4">
 					<div className="flex-1  ">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Last Name
 						</label>
 						<input
 							type="text"
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Last Name"
 							onChange={(event) => setLastName(event.target.value)}
 							value={lastName}
 						/>
 					</div>
 					<div className=" flex-1 ">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							First Name
 						</label>
 						<input
 							type="text"
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="First Name"
 							onChange={(event) => setFirstName(event.target.value)}
 							value={firstName}
 						/>
 					</div>
 					<div className="flex-1  ">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Birthdate
 						</label>
 						<input
 							type="date"
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							onChange={(event) => setBirthdate(event.target.value)}
 							value={birthdate}
 						/>
 					</div>
 					<div className="flex-1  ">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Birthplace
 						</label>
 						<input
 							type="text"
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Birthplace"
 							onChange={(event) => setBirthplace(event.target.value)}
 							value={birthplace}
@@ -131,11 +131,11 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 
 					<div className=" w-full">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Gender
 						</label>
 						<select
-							className="my-2 p-2 placeholder-blueGray-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							default="male"
 							onChange={(event) => setGender(event.target.value)}
 						>
@@ -144,12 +144,12 @@ export function TeacherForm({ action, data, hide }) {
 						</select>
 					</div>
 					<div className=" w-full">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Phone Number
 						</label>
 						<input
 							type="number"
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Phone Number"
 							onChange={(event) => setPhoneNumber(event.target.value)}
 							onWheel={(event) => event.target.blur()}
@@ -157,43 +157,43 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 
 					<div className=" w-full">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Email address
 						</label>
 						<div className="flex my-2 gap-4">
 							<input
 								type="email"
-								className=" p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className=" p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								placeholder="Email"
 								onChange={(event) => setEmail(event.target.value)}
 								value={email}
 							/>
-							<button className="bg-white rounded-lg shadow p-2 flex items-center justify-center" onClick={generateEmail}>
+							<button className="bg-canvas rounded-lg shadow p-2 flex items-center justify-center" onClick={generateEmail}>
 								<i className="fa-solid fa-gear"></i>{" "}
 							</button>
 						</div>
 					</div>
 
 					<div className=" w-full">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Percentage
 						</label>
 						<input
 							type="number"
 							onWheel={(event) => event.target.blur()}
-							className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Percentage"
 							onChange={(event) => setPercentage(event.target.value)}
 							value={percentage}
 						/>
 					</div>
 					<div className=" w-full">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Levels
 						</label>
 						<div className="w-full flex flex-row gap-4 my-2">
 							<select
-								className=" p-2   text-slate-600 bg-white rounded-lg  shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className=" p-2   text-foreground bg-canvas rounded-lg  shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								onChange={(event) => {
 									event.preventDefault();
 									const l = event.target.value;
@@ -213,14 +213,14 @@ export function TeacherForm({ action, data, hide }) {
 						</div>
 						<ul className="flex flex-row gap-2 w-full flex-wrap">
 							{level_list.map((item, index) => (
-								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-white shadow rounded-lg">
+								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-canvas shadow rounded-lg">
 									{item}
 									<button
 										onClick={(event) => {
 											event.preventDefault();
 											setLevelList((prev) => prev.filter((_, i) => i !== index));
 										}}
-										className="text-center text-slate-800 hover:bg-slate-100 rounded-full aspect-square w-8"
+										className="text-center text-foreground bg-surface rounded-full aspect-square w-8"
 									>
 										<i className="fa-solid fa-close"></i>
 									</button>
@@ -229,7 +229,7 @@ export function TeacherForm({ action, data, hide }) {
 						</ul>
 					</div>
 					<div className=" w-full">
-						<label className="block uppercase text-slate-600 font-bold " htmlFor="grid-password">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Module
 						</label>
 						<div className="w-full flex flex-row gap-4 my-2">
@@ -242,14 +242,14 @@ export function TeacherForm({ action, data, hide }) {
 						</div>
 						<ul className="flex flex-row gap-2 w-full flex-wrap">
 							{module_list.map((item, index) => (
-								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-white shadow rounded-lg">
+								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-canvas shadow rounded-lg">
 									{item}
 									<button
 										onClick={(event) => {
 											event.preventDefault();
 											setModuleList((prev) => prev.filter((_, i) => i !== index));
 										}}
-										className="text-center text-slate-800 hover:bg-slate-100 rounded-full aspect-square w-8"
+										className="text-center text-foreground bg-surface rounded-full aspect-square w-8"
 									>
 										<i className="fa-solid fa-close"></i>
 									</button>
@@ -260,7 +260,7 @@ export function TeacherForm({ action, data, hide }) {
 				</div>
 				<div className="flex justify-center my-4 w-full">
 					<button
-						className=" text-white px-4 w-full py-2 bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+						className=" text-foreground px-4 w-full py-2 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
 						onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, birthdate, birthplace, phone_number, gender, modules: module_list, levels: level_list, percentage })}
 						disabled={isPending}

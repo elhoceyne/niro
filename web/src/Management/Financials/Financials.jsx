@@ -1,4 +1,4 @@
-import { EmployeeFinancials } from "./EmployeeFinancials.jsx";
+import { EmployeeFinancials } from "./EmployeeFinancials";
 
 export function Financials() {
   return <EmployeeFinancials />;

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ProgramCalendar } from "./ProgramCalendar.jsx";
-import { ProgramEditing } from "./ProgramEditing.jsx";
+import { ProgramCalendar } from "./ProgramCalendar";
+import { ProgramEditing } from "./ProgramEditing";
 import { Link } from "react-router-dom";
 
 export function Sessions() {
@@ -15,7 +15,7 @@ export function Sessions() {
             className={
               editing
                 ? "ease-linear transition-all duration-150 text-black font-bold uppercase"
-                : "text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+                : "text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
             }
             onClick={(e) => { e.preventDefault(); setEditing(true); }}
           >
@@ -24,7 +24,7 @@ export function Sessions() {
           <Link
             className={
               editing
-                ? "text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+                ? "text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
                 : "text-black ease-linear transition-all duration-150 font-bold uppercase"
             }
             role="button"

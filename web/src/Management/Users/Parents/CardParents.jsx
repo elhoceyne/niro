@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAtom } from "jotai";
-import { ParentForm } from "./ParentForm.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { ParentForm } from "./ParentForm";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { parentsAtom, useParents, useDeleteParent } from "@/hooks/useParents.js";
 
 export function CardParents() {
@@ -44,7 +44,7 @@ export function CardParents() {
 					<div className="flex flex-col ">
 						<label>Students Per Page:</label>
 						<select
-							className="bg-white p-2 rounded-lg shadow ease-linear transition-all duration-150 "
+							className="bg-canvas p-2 rounded-lg shadow ease-linear transition-all duration-150 "
 							value={perPage}
 							onChange={(event) => setPerPage(event.target.value)}
 						>
@@ -59,7 +59,7 @@ export function CardParents() {
 						<label>Gender Filter:</label>
 						<select
 							value={gender}
-							className="bg-white p-2 rounded-lg shadow ease-linear transition-all duration-150 "
+							className="bg-canvas p-2 rounded-lg shadow ease-linear transition-all duration-150 "
 							onChange={(event) => setGender(event.target.value)}
 						>
 							<option value="">All</option>
@@ -70,7 +70,7 @@ export function CardParents() {
 				</div>
 				<div className="flex flex-col my-4 ">
 					<label>Search</label>
-					<div className="flex flex-row flex-nowrap p-2 items-center bg-white rounded-lg shadow w-full ease-linear transition-all duration-150 ">
+					<div className="flex flex-row flex-nowrap p-2 items-center bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150 ">
 						<input
 							className="focus:outline-none"
 							type="text"
@@ -86,7 +86,7 @@ export function CardParents() {
 					<table className=" w-full border-collapse ">
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
 									<button
 										className=""
 										onClick={(event) => {
@@ -99,7 +99,7 @@ export function CardParents() {
 									</button>
 									Name
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
 									<button
 										className=""
 										onClick={(event) => {
@@ -112,7 +112,7 @@ export function CardParents() {
 									</button>
 									Email
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
 									<button
 										className=""
 										onClick={(event) => {
@@ -125,8 +125,8 @@ export function CardParents() {
 									</button>
 									Gender
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Phone Number</th>
-								<th className={" uppercase font-semibold flex justify-around transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500"}>
+								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Phone Number</th>
+								<th className={" uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary"}>
 									<Link
 										className="w-full ease-linear "
 										role={"button"}
@@ -144,21 +144,21 @@ export function CardParents() {
 						<tbody>
 							{optimisticParents.map((parent, id) => {
 								return (
-									<tr key={id} className="bg-white ">
-										<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+									<tr key={id} className="bg-canvas ">
+										<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
 											<span className={"font-bold "}>{parent.user.firstname}</span>
 										</th>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{parent.user.email}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{parent.user.gender}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{parent.user.phone_number}</td>
-										<td className={" whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2"}>
+										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.email}</td>
+										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.gender}</td>
+										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.phone_number}</td>
+										<td className={" whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2"}>
 											<Link
 												role={"button"}
 												onClick={(event) => {
 													event.preventDefault();
 													navigate("/users/" + parent.user_id);
 												}}
-												className="hover:text-blue-500 transition duration-150 ease-in-out  bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+												className="hover:text-foreground transition duration-150 ease-in-out  bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 											>
 												<i className="fa-solid fa-info"></i>
 											</Link>
@@ -168,7 +168,7 @@ export function CardParents() {
 													event.stopPropagation();
 													showForm("edit", parent);
 												}}
-												className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+												className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 											>
 												<i className="fa-solid fa-pen-to-square"></i>
 											</Link>
@@ -178,7 +178,7 @@ export function CardParents() {
 													event.stopPropagation();
 													deleteParent(parent.user.id);
 												}}
-												className="hover:text-red-600 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+												className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 											>
 												<i className="fa-solid fa-trash"></i>
 											</Link>
@@ -192,7 +192,7 @@ export function CardParents() {
 			</div>
 			<div className="flex flex-row justify-center gap-2 my-4">
 				<button
-					className=" flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+					className=" flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
 					disabled={currentPage === 1}
 					onClick={() => setCurrentPage((p) => p - 1)}
 				>
@@ -200,7 +200,7 @@ export function CardParents() {
 					Previous
 				</button>
 				<button
-					className="flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+					className="flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
 					disabled={currentPage === totalPages}
 					onClick={() => setCurrentPage((p) => p + 1)}
 				>

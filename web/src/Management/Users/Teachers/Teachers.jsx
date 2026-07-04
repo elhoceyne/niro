@@ -1,8 +1,8 @@
-import { CardTeachers } from "./CardTeachers.jsx";
+import { CardTeachers } from "./CardTeachers";
 
 // components
 
-export default function Teachers() {
+export function Teachers() {
 	return (
 		<>
 			<CardTeachers data-title="All Teachers" />

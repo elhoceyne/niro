@@ -5,7 +5,7 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
 import resourceTimeGridPlugin from "@fullcalendar/resource-timegrid";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { fetchSessions } from "@/services/sessions.js";
 import { fetchAllGroups } from "@/services/groups.js";
 
@@ -55,11 +55,11 @@ export function MySessions() {
 			const data = (response ?? []).map((option) => ({
 				backgroundColor:
 					option.classroom === "A1" ? "#104e84" :
-					option.classroom === "A2" ? "#1631c4" :
-					option.classroom === "S1" ? "#0f5bdd" :
-					option.classroom === "S2" ? "#1290d4" :
-					option.classroom === "CC" ? "#1ec3c0" :
-					option.classroom === "OPTIONAL" ? "#b3b3b3" : "",
+						option.classroom === "A2" ? "#1631c4" :
+							option.classroom === "S1" ? "#0f5bdd" :
+								option.classroom === "S2" ? "#1290d4" :
+									option.classroom === "CC" ? "#1ec3c0" :
+										option.classroom === "OPTIONAL" ? "#b3b3b3" : "",
 				borderColor: "white",
 				resourceId: option.classroom,
 				title:
@@ -82,7 +82,7 @@ export function MySessions() {
 			}));
 			setSessions(data);
 			setEvents(data);
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	const getGroups = () => {
@@ -99,7 +99,7 @@ export function MySessions() {
 			}));
 			setGroups(data);
 			setLastGroupPage(response?.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	useEffect(() => {
@@ -114,10 +114,10 @@ export function MySessions() {
 
 	return (
 		<>
-			<div className="  bg-white rounded-lg  w-full flex gap-4 flex-col">
+			<div className="  bg-canvas rounded-lg  w-full flex gap-4 flex-col">
 				<div>
 					<h1> Filter by classroom</h1>
-					<button onClick={() => setClassroomOption("")} className="border  ">
+					<button onClick={() => setClassroomOption("")} className="  ">
 						All
 					</button>
 					{classrooms.map((classroom) => (
@@ -125,12 +125,12 @@ export function MySessions() {
 							key={classroom}
 							onClick={() => setClassroomOption(classroom)}
 							className={
-								classroom === "A1" ? "border text-white bg-[#104e84]" :
-								classroom === "A2" ? "border text-white bg-[#1631c4]" :
-								classroom === "S1" ? "border text-white bg-[#0f5bdd]" :
-								classroom === "S2" ? "border text-white bg-[#1290d4]" :
-								classroom === "CC" ? "border text-white bg-[#1ec3c0]" :
-								classroom === "OPTIONAL" ? "border text-white bg-[#b3b3b3]" : ""
+								classroom === "A1" ? " text-foreground bg-secondary-hover" :
+									classroom === "A2" ? " text-foreground bg-primary-hover" :
+										classroom === "S1" ? " text-foreground bg-primary-hover" :
+											classroom === "S2" ? " text-foreground bg-primary-hover" :
+												classroom === "CC" ? " text-foreground bg-primary" :
+													classroom === "OPTIONAL" ? " text-foreground bg-placeholder" : ""
 							}
 						>
 							{classroom}

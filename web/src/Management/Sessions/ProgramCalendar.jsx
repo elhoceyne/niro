@@ -5,7 +5,6 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
 import resourceTimeGridPlugin from "@fullcalendar/resource-timegrid";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
 import { useSessions, useGroupOptions } from "@/hooks/useSessions.js";
 import { useLevelOptions, useTeacherOptions } from "@/hooks/useGroups.js";
 
@@ -87,10 +86,10 @@ export function ProgramCalendar() {
   }, []);
 
   return (
-    <div className="w-full flex gap-4 flex-col bg-white rounded-lg p-4">
+    <div className="w-full flex gap-4 flex-col bg-canvas rounded-lg">
       <FullCalendar
         eventMaxStack={1}
-        viewClassNames="bg-white"
+        viewClassNames="bg-canvas"
         schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
         ref={calendarRef}
         aspectRatio={1}

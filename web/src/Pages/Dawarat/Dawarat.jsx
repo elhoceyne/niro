@@ -1,3 +1,3 @@
-export default function Dawarat() {
+export function Dawarat() {
 	return <></>;
 }

@@ -2,10 +2,10 @@
 import React, { useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 import AOS from "aos";
-import NavMenu from "@/Components/Dropdowns/NavMenu.jsx";
+import { NavMenu } from "@/Components/Dropdowns/NavMenu";
 import logo from "@/assets/img/Numidia Education Group Logo/png/primary.png";
 
-export default function AdminSidebar({ sidebar, setSidebar }) {
+export function AdminSidebar({ sidebar, setSidebar }) {
 	useLayoutEffect(() => {
 		AOS.init();
 	}, [sidebar]);
@@ -18,12 +18,12 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 						event.preventDefault();
 						setSidebar((prev) => (prev === "hidden" ? "flex" : "hidden"));
 					}}
-					className="fixed 2xl:hidden text-white left-0 top-0 w-full bg-black/70 z-30 h-screen"
+					className="fixed 2xl:hidden text-foreground left-0 top-0 w-full bg-black/70 z-30 h-screen"
 				></div>
 			)}
-			<nav className={`2xl:sticky fixed w-96! top-0 left-0 bg-white ${sidebar} flex-wrap z-40 h-screen overflow-y-scroll p-4`} data-aos="fade-right">
+			<nav className={`2xl:sticky fixed w-96! top-0 left-0 bg-canvas ${sidebar} flex-wrap z-40 h-screen overflow-y-scroll p-4`} data-aos="fade-right">
 				<div className="flex flex-col w-full">
-					<Link to="/" className="text-slate-700 font-medium leading-relaxed flex items-center w-full justify-center whitespace-nowrap capitalize cursor-pointer my-4">
+					<Link to="/" className="text-foreground font-medium leading-relaxed flex items-center w-full justify-center whitespace-nowrap capitalize cursor-pointer my-4">
 						<img className="w-20 h-auto shadow hover:shadow-lg rounded-full" src={logo} alt="Logo" />
 					</Link>
 

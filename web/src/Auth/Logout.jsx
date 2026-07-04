@@ -1,4 +1,4 @@
-import Loading from "@/Components/Loaders/Loading.jsx";
+import {Loading} from "@/Components/Loaders/Loading";
 import { useLogout } from "@/hooks/useAuth.js";
 
 export function Logout() {

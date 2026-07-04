@@ -15,7 +15,7 @@ export function MyExams() {
 						event.stopPropagation();
 						navigate("/exams/create");
 					}}
-					className="text-white bg-sky-500 hover:bg-sky-600 rounded-lg "
+					className="text-foreground bg-primary hover:bg-primary-hover rounded-lg "
 				>
 					Create Exam
 				</button>
@@ -29,11 +29,11 @@ export function MyExams() {
 								event.preventDefault();
 								navigate("/exams/" + exam.id);
 							}}
-							className="rounded-lg bg-white shadow-lg flex flex-col gap-4"
+							className="rounded-lg bg-canvas shadow-lg flex flex-col gap-4"
 						>
 							<div className="flex flex-row justify-between">
 								<h1 className=" font-medium flex flex-col">
-									{exam.title} <span className={exam.status === "closed" ? "text-red-500" : exam.status === "pending" ? "text-yellow-500" : "text-green-500"}>{exam.status}</span>
+									{exam.title} <span className={exam.status === "closed" ? "text-danger" : exam.status === "pending" ? "text-warning" : "text-success"}>{exam.status}</span>
 								</h1>
 								<div className="flex flex-col ">
 									{exam.status !== "opened" ? (
@@ -43,7 +43,7 @@ export function MyExams() {
 												openExam(exam.id);
 											}}
 										>
-											<i className="fa-solid fa-lock-open text-green-500 hover:bg-slate-100 rounded-full text-center "></i>
+											<i className="fa-solid fa-lock-open text-success bg-surface rounded-full text-center "></i>
 										</button>
 									) : (
 										<button
@@ -52,7 +52,7 @@ export function MyExams() {
 												closeExam(exam.id);
 											}}
 										>
-											<i className="fa-solid fa-lock text-red-500 hover:bg-slate-100 rounded-full text-center "></i>
+											<i className="fa-solid fa-lock text-danger bg-surface rounded-full text-center "></i>
 										</button>
 									)}
 									<button
@@ -61,7 +61,7 @@ export function MyExams() {
 											navigate("/exams/" + exam.id);
 										}}
 									>
-										<i className="fa-solid fa-info text-sky-500 hover:bg-slate-100 rounded-full text-center "></i>
+										<i className="fa-solid fa-info text-foreground bg-surface rounded-full text-center "></i>
 									</button>
 									<button
 										onClick={(event) => {
@@ -69,7 +69,7 @@ export function MyExams() {
 											deleteExam(exam.id);
 										}}
 									>
-										<i className="fa-solid fa-trash text-red-500 hover:bg-slate-100 rounded-full text-center "></i>
+										<i className="fa-solid fa-trash text-danger bg-surface rounded-full text-center "></i>
 									</button>
 								</div>
 							</div>
@@ -94,7 +94,7 @@ export function MyExams() {
 											event.stopPropagation();
 											navigate("/exams/" + exam.id + "/take");
 										}}
-										className="text-white bg-sky-500 hover:bg-sky-600 rounded-lg "
+										className="text-foreground bg-primary hover:bg-primary-hover rounded-lg "
 									>
 										Take Exam
 									</button>

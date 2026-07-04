@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import CardLevels from "./CardLevels.jsx";
+import {CardLevels} from "./CardLevels";
 
 // components
 
-export default function Level() {
+export function Level() {
 	return (
 		<>
 			<CardLevels data-title="All levels" />

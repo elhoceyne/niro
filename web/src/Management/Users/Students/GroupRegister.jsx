@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { Loading } from "@/Components/Loaders/Loading";
 import { useUnenrolledGroups, useRegisterInGroups } from "@/hooks/useStudents.js";
 
 export function GroupRegister({ student, hide, setStep }) {
@@ -12,11 +12,11 @@ export function GroupRegister({ student, hide, setStep }) {
 	return (
 		<>
 			<div className="flex flex-row items-center justify-between ">
-				<h6 className="text-slate-400 font-bold uppercase">Registration Form</h6>
+				<h6 className="text-foreground font-bold uppercase">Registration Form</h6>
 				<div className="flex justify-center my-4 ">
 					{Object.keys(groups).length > 0 && (
 						<button
-							className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+							className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button"
 							onClick={() => register(groups)}
 							disabled={isPending}
@@ -26,7 +26,7 @@ export function GroupRegister({ student, hide, setStep }) {
 						</button>
 					)}
 				</div>
-				<Link className="text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase" role={"button"} onClick={() => setStep("groups")}>
+				<Link className="text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase" role={"button"} onClick={() => setStep("groups")}>
 					<>
 						<i className="fa-solid fa-close"></i> Cancel
 					</>
@@ -36,22 +36,22 @@ export function GroupRegister({ student, hide, setStep }) {
 				<table className="items-center w-full bg-transparent border-collapse">
 					<thead>
 						<tr>
-							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100"}>Name</th>
-							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100"}>Capacity</th>
-							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100"}>Teacher</th>
-							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100"}>Price</th>
-							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100"}>Number of Rest Sessions</th>
-							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100"}>Discount</th>
-							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100"}>Total</th>
+							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent"}>Name</th>
+							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent"}>Capacity</th>
+							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent"}>Teacher</th>
+							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent"}>Price</th>
+							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent"}>Number of Rest Sessions</th>
+							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent"}>Discount</th>
+							<th className={"align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent"}>Total</th>
 						</tr>
 					</thead>
 					<tbody>
 						{other_groups.map((other_group, id) => (
 							<tr key={id}>
-								<th className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-white">
+								<th className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-canvas">
 									<input
 										type="checkbox"
-										className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-lg focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+										className="w-4 h-4 text-foreground-hover bg-surface border-accent rounded-lg focus:ring-primary dark:focus:ring-primary-hover dark:ring-offset-gray-800 focus:ring-2 dark:bg-secondary-hover border-accent"
 										onChange={(event) => {
 											setGroups((prev) => {
 												const newGroups = { ...prev };
@@ -68,15 +68,15 @@ export function GroupRegister({ student, hide, setStep }) {
 											});
 										}}
 									/>
-									<span className="ml-3 font-bold text-slate-600">{other_group.name}</span>
+									<span className="ml-3 font-bold text-foreground">{other_group.name}</span>
 								</th>
-								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-white">
+								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-canvas">
 									{other_group.students?.length} / {other_group.capacity}
 								</td>
-								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-white">{other_group.teacher.user.firstname}</td>
-								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-white">{other_group.price_per_month}</td>
-								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-white">{other_group.nb_session - other_group.current_nb_session + 1}</td>
-								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-white">
+								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-canvas">{other_group.teacher.user.firstname}</td>
+								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-canvas">{other_group.price_per_month}</td>
+								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-canvas">{other_group.nb_session - other_group.current_nb_session + 1}</td>
+								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-canvas">
 									{groups[other_group.id] ? (
 										<input
 											type="number"
@@ -98,7 +98,7 @@ export function GroupRegister({ student, hide, setStep }) {
 										"Select the group first"
 									)}
 								</td>
-								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-white">
+								<td className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left bg-canvas">
 									{groups[other_group.id]
 										? (other_group.price_per_month / other_group.nb_session) * groups[other_group.id].rest_session - groups[other_group.id].discount
 										: other_group.price_per_month}

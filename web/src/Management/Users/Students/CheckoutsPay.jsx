@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import moment from "moment";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { Loading } from "@/Components/Loaders/Loading";
 import { useCheckoutsForStudent } from "@/hooks/useStudents.js";
 import { usePayCheckouts } from "@/hooks/useUsers.js";
 
@@ -32,10 +32,10 @@ export function CheckoutsPay({ student, setStep, setReceipt }) {
 	return (
 		<>
 			<div className="flex flex-row items-center justify-between ">
-				<h6 className="text-slate-400 font-bold uppercase">pay checkout</h6>
+				<h6 className="text-foreground font-bold uppercase">pay checkout</h6>
 
 				<Link
-					className=" text-slate-400 ease-linear transition-all duration-150 hover:text-slate-700 font-bold uppercase"
+					className=" text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
 					role={"button"}
 					onClick={(event) => {
 						event.preventDefault();
@@ -51,23 +51,23 @@ export function CheckoutsPay({ student, setStep, setReceipt }) {
 				<table className="items-center w-full bg-transparent border-collapse">
 					<thead>
 						<tr>
-							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Date</th>
-							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Price</th>
-							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Discount</th>
-							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Paid Price</th>
-							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">To Be Paid Price</th>
-							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Teacher</th>
-							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Group</th>
+							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Date</th>
+							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Price</th>
+							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Discount</th>
+							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Paid Price</th>
+							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">To Be Paid Price</th>
+							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Teacher</th>
+							<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Group</th>
 						</tr>
 					</thead>
 					<tbody>
 						{checkouts.map((checkout, id) => (
-							<tr key={id} className={checkout.price - checkout.discount - checkout.paid_price <= 0 ? "bg-white hover:bg-slate-100" : "bg-rose-100"}>
+							<tr key={id} className={checkout.price - checkout.discount - checkout.paid_price <= 0 ? "bg-canvas bg-surface" : "bg-rose-100"}>
 								<th className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left flex items-center">
 									{checkout.price - checkout.discount - checkout.paid_price > 0 && (
 										<input
 											type="checkbox"
-											className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-lg focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+											className="w-4 h-4 text-foreground-hover bg-surface border-accent rounded-lg focus:ring-primary dark:focus:ring-primary-hover dark:ring-offset-gray-800 focus:ring-2 dark:bg-secondary-hover border-accent"
 											onChange={(event) => {
 												setPaid((prev) => {
 													const newPaid = { ...prev };
@@ -143,7 +143,7 @@ export function CheckoutsPay({ student, setStep, setReceipt }) {
 			{Object.keys(paid).length > 0 && (
 				<div className="flex justify-center gap-4 my-4">
 					<button
-						className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+						className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
 						onClick={(event) => {
 							event.preventDefault();

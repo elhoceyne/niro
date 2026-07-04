@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import Chair from "./Chair.jsx";
+import { Chair } from "./Chair";
 import chroma from "chroma-js";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { Loading } from "@/Components/Loaders/Loading";
 import { useAmphitheaterMutation } from "@/hooks/useAmphitheaters.js";
 
 export function AmphiForm({ hide, data, action }) {
@@ -156,9 +156,9 @@ export function AmphiForm({ hide, data, action }) {
 	return (
 		<div className="flex flex-col items-center px-8">
 			<div className="my-2 w-full ">
-				<label className="block uppercase text-slate-600  font-bold ">Name</label>
+				<label className="block uppercase text-foreground  font-bold ">Name</label>
 				<input
-					className="my-2 p-3   text-slate-600 bg-white rounded-lg  shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+					className="my-2 p-3   text-foreground bg-canvas rounded-lg  shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 					onChange={(event) => { setName(event.target.value); }}
 					value={name}
 					placeholder="Name"
@@ -166,9 +166,9 @@ export function AmphiForm({ hide, data, action }) {
 				></input>
 			</div>
 			<div className="my-2 w-full">
-				<label className="block uppercase text-slate-600  font-bold ">Location</label>
+				<label className="block uppercase text-foreground  font-bold ">Location</label>
 				<input
-					className="my-2 p-3   text-slate-600 bg-white rounded-lg  shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+					className="my-2 p-3   text-foreground bg-canvas rounded-lg  shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 					onChange={(event) => { setLocation(event.target.value); }}
 					value={location}
 					placeholder="Location"
@@ -176,9 +176,9 @@ export function AmphiForm({ hide, data, action }) {
 				></input>
 			</div>
 			<div className="my-2 w-full">
-				<label className="block uppercase text-slate-600  font-bold ">Capacity</label>
+				<label className="block uppercase text-foreground  font-bold ">Capacity</label>
 				<input
-					className="my-2 p-3   text-slate-600 bg-white rounded-lg  shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+					className="my-2 p-3   text-foreground bg-canvas rounded-lg  shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 					onChange={(event) => { setCapacity(event.target.value); }}
 					value={capacity}
 					placeholder="Capacity"
@@ -203,7 +203,7 @@ export function AmphiForm({ hide, data, action }) {
 									key={colIndex}
 									row={rowIndex}
 									col={colIndex}
-									onClick={() => {}}
+									onClick={() => { }}
 									onMouseDown={handleMouseDown}
 									onMouseEnter={handleMouseEnter}
 									onMouseUp={handleMouseUp}
@@ -216,7 +216,7 @@ export function AmphiForm({ hide, data, action }) {
 			</div>
 			<div className="flex justify-center my-2 w-full">
 				<button
-					className=" text-white w-full py-2 bg-sky-600 active:bg-sky-700 font-bold uppercase  px-4  rounded-lg shadow hover:shadow-md outline-none focus:outline-none  ease-linear transition-all duration-150"
+					className=" text-foreground w-full py-2 bg-primary bg-primary font-bold uppercase  px-4  rounded-lg shadow hover:shadow-md outline-none focus:outline-none  ease-linear transition-all duration-150"
 					type="button"
 					onClick={() => dispatch({ name, location, capacity, nb_columns: nbColumns, nb_rows: nbRows, sections })}
 					disabled={isPending}

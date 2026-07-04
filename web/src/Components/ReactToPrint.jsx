@@ -8,7 +8,7 @@ import { useReactToPrint } from "react-to-print";
  * - content: () => RefObject     (returns the ref of the element to print)
  * - onAfterPrint: () => void     (optional callback after printing)
  */
-export default function ReactToPrint({ trigger, content, onAfterPrint, ...rest }) {
+export function ReactToPrint({ trigger, content, onAfterPrint, ...rest }) {
 	const handlePrint = useReactToPrint({
 		contentRef: content(),
 		onAfterPrint,
@@ -17,3 +17,4 @@ export default function ReactToPrint({ trigger, content, onAfterPrint, ...rest }
 
 	return cloneElement(trigger(), { onClick: handlePrint });
 }
+

@@ -1,16 +1,17 @@
-import React, { useEffect,  } from "react";
+import React, { useEffect, } from "react";
 
-import UserDropdown from "../Dropdowns/UserDropdown.jsx";
+import { UserDropdown } from "../Dropdowns/UserDropdown";
 import { Link } from "react-router-dom";
-import { NotificationDropdown } from "../Dropdowns/NotificationDropdown.jsx";
+import { NotificationDropdown } from "../Dropdowns/NotificationDropdown";
+import { ThemeSwitcher } from "../Dropdowns/ThemeSwitcher";
 
-export default function Navbar({ sidebar, setSidebar }) {
+export function Navbar({ sidebar, setSidebar }) {
 
-	useEffect(() => {}, []);
+	useEffect(() => { }, []);
 
 	return (
 		<>
-			<nav className="sticky top-0 w-full z-20 flex-row flex-nowrap justify-start flex items-center bg-sky-600 py-2 px-12">
+			<nav className="sticky top-0 w-full z-20 flex-row flex-nowrap justify-start flex items-center bg-primary py-2 px-12">
 				<div className="w-full  items-center flex justify-between">
 					<button
 						className="flex  text-white text-3xl"
@@ -23,12 +24,13 @@ export default function Navbar({ sidebar, setSidebar }) {
 							}
 						}}
 					>
-						{sidebar === "hidden" ? <i className="fa-solid fa-bars text-xl"></i> : <i className="fa-solid fa-arrow-left text-xl"></i>}
+						{sidebar === "hidden" ? <i className="fa-solid fa-bars text-white text-xl"></i> : <i className="fa-solid text-white fa-arrow-left text-xl"></i>}
 					</button>
 					<Link className="text-white uppercase inline-block text-lg font-semibold" to={"/dashboard"}>
 						Numidia
 					</Link>
 					<div className="flex-row items-center flex gap-4">
+						<ThemeSwitcher />
 						<NotificationDropdown />
 						<UserDropdown />
 					</div>

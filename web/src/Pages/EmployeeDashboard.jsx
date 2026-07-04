@@ -1,17 +1,17 @@
 import moment from "moment";
 import { useRef, useState } from "react";
-import ReactToPrint from "@/Components/ReactToPrint";
+import { ReactToPrint } from "@/Components/ReactToPrint";
 import { toast } from "react-toastify";
-import { Checkouts } from "@/Management/Users/Users/Checkouts.jsx";
-import { CardGroups } from "@/Management/Groups/CardGroups.jsx";
+import { Checkouts } from "@/Management/Users/Users/Checkouts";
+import { CardGroups } from "@/Management/Groups/CardGroups";
 import Calendar from "react-calendar";
 import styled from "styled-components";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import { Fees } from "@/Management/Users/Users/Fees.jsx";
-import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt.jsx";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { Fees } from "@/Management/Users/Users/Fees";
+import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt";
 import { Link } from "react-router-dom";
-import { InfoStudent } from "@/Management/Users/Students/InfoStudent.jsx";
-import { StudentForm } from "@/Management/Users/Students/StudentForm.jsx";
+import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
+import { StudentForm } from "@/Management/Users/Students/StudentForm";
 import { usersAtom, useUsers, useUser } from "@/hooks/useUsers.js";
 import { useAtom } from "jotai";
 
@@ -84,8 +84,8 @@ export function EmployeeDashboard() {
 								<div
 									className={
 										user.wallet?.balance >= 0
-											? "flex flex-row flex-auto p-4 bg-white shadow-lg rounded-lg gap-4 w-full justify-between items-center"
-											: "flex flex-row flex-auto p-4 bg-red-100 shadow-lg rounded-lg gap-4 w-full justify-between items-center"
+											? "flex flex-row flex-auto p-4 bg-canvas shadow-lg rounded-lg gap-4 w-full justify-between items-center"
+											: "flex flex-row flex-auto p-4 bg-accent shadow-lg rounded-lg gap-4 w-full justify-between items-center"
 									}
 								>
 									<div>
@@ -95,13 +95,13 @@ export function EmployeeDashboard() {
 									<div className="flex flex-col w-fit gap-2">
 										<button
 											onClick={(event) => { event.preventDefault(); setOption("deposit"); }}
-											className="bg-white px-4 py-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
+											className="bg-canvas px-4 py-2 shadow-lg rounded-lg bg-surface capitalize"
 										>
 											deposit
 										</button>
 										<button
 											onClick={(event) => { event.preventDefault(); setOption("withdraw"); }}
-											className="bg-white  px-4 py-2 shadow-lg rounded-lg hover:bg-slate-100 capitalize"
+											className="bg-canvas  px-4 py-2 shadow-lg rounded-lg bg-surface capitalize"
 										>
 											withdraw
 										</button>
@@ -112,12 +112,12 @@ export function EmployeeDashboard() {
 										<div className="relative w-28 aspect-square">
 											<img className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer" src={`${auth_api_url}/files?url=${user?.profile_picture?.url}`}></img>
 										</div>
-										<div className="flex flex-col font-light text-slate-500 ">
-											<div className="flex flex-row items-center gap-4 text-slate-900 font-medium font-mono capitalize">
+										<div className="flex flex-col font-light text-foreground ">
+											<div className="flex flex-row items-center gap-4 text-foreground font-medium font-mono capitalize">
 												<h6>{user.firstname}</h6>
 												<ReactToPrint
 													trigger={() => (
-														<button className="ml-4 border px-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
+														<button className="ml-4  px-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150">
 															<i className="fa-solid fa-print" />
 														</button>
 													)}
@@ -140,14 +140,14 @@ export function EmployeeDashboard() {
 														data-title="Pay the inscription fee"
 														role={"button"}
 														onClick={(event) => { event.stopPropagation(); setInfo("fees"); }}
-														className="justify-center text-red-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
+														className="justify-center text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 													>
 														<i className="fa-solid fa-dollar"></i>
 													</Link>
 												) : (
 													<div
 														data-title="Inscription fee is paid"
-														className="justify-center text-green-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
+														className="justify-center text-success transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
 													>
 														<i className="fa-solid fa-check"></i>
 													</div>
@@ -166,9 +166,9 @@ export function EmployeeDashboard() {
 							</div>
 
 							<div className="flex flex-row justify-between items-center">
-								<h6 className="font-semibold my-2 dark:text-white">Groups</h6>
+								<h6 className="font-semibold my-2 text-foreground">Groups</h6>
 								<button
-									className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+									className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 									type="button"
 									onClick={() => setStep("register")}
 								>
@@ -181,10 +181,10 @@ export function EmployeeDashboard() {
 									<table className="w-full border-collapse">
 										<thead className="sticky top-0 whitespace-nowrap">
 											<tr>
-												<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>Module</th>
-												<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>Teacher</th>
-												<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>Current Month / Session</th>
-												<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>Debt</th>
+												<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>Module</th>
+												<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>Teacher</th>
+												<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>Current Month / Session</th>
+												<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>Debt</th>
 											</tr>
 										</thead>
 										<tbody>
@@ -192,16 +192,16 @@ export function EmployeeDashboard() {
 												<tr
 													onClick={() => setGroup(g)}
 													key={id}
-													className={g.pivot.status === "active" ? "bg-white hover:bg-slate-100 cursor-grab" : "bg-red-100 hover:bg-red-300 cursor-grab"}
+													className={g.pivot.status === "active" ? "bg-canvas bg-surface cursor-grab" : "bg-accent hover:bg-accent-hover cursor-grab"}
 												>
-													<th className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>
+													<th className={"whitespace-nowrap  border-accent text-left align-middle"}>
 														<span className={"font-bold"}>{g.module}</span>
 													</th>
-													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{g.teacher.user.firstname}</td>
-													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>
+													<td className={"whitespace-nowrap  border-accent text-left align-middle"}>{g.teacher.user.firstname}</td>
+													<td className={"whitespace-nowrap  border-accent text-left align-middle"}>
 														{g.current_month} / {g.current_nb_session}
 													</td>
-													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>{g.pivot.debt}</td>
+													<td className={"whitespace-nowrap  border-accent text-left align-middle"}>{g.pivot.debt}</td>
 												</tr>
 											))}
 										</tbody>
@@ -209,28 +209,28 @@ export function EmployeeDashboard() {
 								</div>
 							</div>
 
-							<h6 className="font-semibold my-2 dark:text-white">Checkouts</h6>
+							<h6 className="font-semibold my-2 text-foreground">Checkouts</h6>
 							<Checkouts student={user.student} groupId={group?.id} />
 
-							<h6 className="font-semibold dark:text-white">Presences</h6>
+							<h6 className="font-semibold text-foreground">Presences</h6>
 							<div className="break-words w-full shadow-lg overflow-auto border-0">
 								<div className="w-full">
 									<table className="w-full border-collapse">
 										<thead className="sticky top-0 whitespace-nowrap">
 											<tr>
-												<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>Group</th>
-												<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 w-full"}>Presence (Month / Session)</th>
+												<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>Group</th>
+												<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground w-full"}>Presence (Month / Session)</th>
 											</tr>
 										</thead>
 										<tbody>
 											{user?.student?.groups?.map((g, id) => (
-												<tr key={id} className="bg-white hover:bg-slate-100 cursor-grab">
-													<th className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>
+												<tr key={id} className="bg-canvas bg-surface cursor-grab">
+													<th className={"whitespace-nowrap  border-accent text-left align-middle"}>
 														<span className={"font-bold"}>
 															{g.module} {g.teacher.user.firstname}
 														</span>
 													</th>
-													<td className={"whitespace-nowrap border border-slate-200 text-left align-middle p-0 flex"}>
+													<td className={"whitespace-nowrap  border-accent text-left align-middle p-0 flex"}>
 														{g.presences?.map((item, id) => (
 															<div key={id} className="h-full border-x p-2 flex flex-col items-center">
 																<span className="font-bold">
@@ -251,9 +251,9 @@ export function EmployeeDashboard() {
 				</div>
 				<div className="rounded-lg shadow-lg p-2">
 					<div className="flex flex-row justify-between items-center">
-						<h6 className="font-semibold my-2 dark:text-white">Students</h6>
+						<h6 className="font-semibold my-2 text-foreground">Students</h6>
 						<button
-							className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+							className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button"
 							onClick={() => setForm(true)}
 						>
@@ -265,7 +265,7 @@ export function EmployeeDashboard() {
 							<div className="flex flex-col my-2">
 								<label>Users Per Page:</label>
 								<select
-									className="my-2 p-2 bg-white rounded-lg shadow ease-linear transition-all duration-150 "
+									className="my-2 p-2 bg-canvas rounded-lg shadow ease-linear transition-all duration-150 "
 									value={perPage}
 									onChange={(event) => { setPerPage(event.target.value); }}
 								>
@@ -279,7 +279,7 @@ export function EmployeeDashboard() {
 						</div>
 						<div className="flex flex-col my-2">
 							<label>Search</label>
-							<div className="flex p-2 my-2 items-center flex-row flex-nowrap bg-white rounded-lg shadow w-full ease-linear transition-all duration-150 ">
+							<div className="flex p-2 my-2 items-center flex-row flex-nowrap bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150 ">
 								<input
 									className="focus:outline-none"
 									type="text"
@@ -295,7 +295,7 @@ export function EmployeeDashboard() {
 							<table className=" w-full border-collapse ">
 								<thead className="sticky top-0 whitespace-nowrap">
 									<tr>
-										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>
+										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
 											<button
 												className=""
 												onClick={(event) => {
@@ -308,16 +308,16 @@ export function EmployeeDashboard() {
 											</button>
 											Name
 										</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500 "}>Phone Number</th>
+										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Phone Number</th>
 									</tr>
 								</thead>
 								<tbody>
 									{users?.map((u, id) => (
-										<tr onClick={() => setSelectedUserId(u.id)} key={id} className="bg-white hover:bg-slate-100 cursor-grab">
-											<th className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>
+										<tr onClick={() => setSelectedUserId(u.id)} key={id} className="bg-canvas bg-surface cursor-grab">
+											<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
 												<span className={"font-bold "}>{u.firstname}</span>
 											</th>
-											<td className={" whitespace-nowrap border border-slate-200 text-left align-middle"}>{u.phone_number}</td>
+											<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.phone_number}</td>
 										</tr>
 									))}
 								</tbody>
@@ -326,7 +326,7 @@ export function EmployeeDashboard() {
 					</div>
 					<div className="flex flex-row justify-center gap-4 my-4 ">
 						<button
-							className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+							className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
 							disabled={currentPage === 1}
 							onClick={() => setCurrentPage((p) => p - 1)}
 						>
@@ -334,7 +334,7 @@ export function EmployeeDashboard() {
 							Previous
 						</button>
 						<button
-							className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+							className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
 							disabled={currentPage === totalPages}
 							onClick={() => setCurrentPage((p) => p + 1)}
 						>

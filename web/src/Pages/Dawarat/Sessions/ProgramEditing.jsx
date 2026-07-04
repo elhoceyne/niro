@@ -9,8 +9,8 @@ import rrulePlugin from "@fullcalendar/rrule";
 import scrollgridPlugin from "@fullcalendar/scrollgrid";
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
-import { SessionForm } from "./SessionForm.jsx";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { SessionForm } from "./SessionForm";
 import {
 	fetchAllDawaratSessions,
 	updateSession,
@@ -68,7 +68,7 @@ export function ProgramEditing({ defaultGroup }) {
 					rrule: option.repeating === "once" ? null : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
 				},
 			})));
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	useEffect(() => {
@@ -91,7 +91,7 @@ export function ProgramEditing({ defaultGroup }) {
 		}).then(async (result) => {
 			if (result.isConfirmed) {
 				event.remove();
-				await deleteSession(event.extendedProps.session.id).catch(() => {});
+				await deleteSession(event.extendedProps.session.id).catch(() => { });
 				toast.success("Session Deleted", {
 					position: "top-center", autoClose: 3000, hideProgressBar: true,
 					closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -113,7 +113,7 @@ export function ProgramEditing({ defaultGroup }) {
 					},
 				});
 				event.remove();
-				await createException(event.extendedProps.session.id, { date: event.startStr }).catch(() => {});
+				await createException(event.extendedProps.session.id, { date: event.startStr }).catch(() => { });
 				toast.success("Session Deleted", {
 					position: "top-center", autoClose: 3000, hideProgressBar: true,
 					closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -126,7 +126,7 @@ export function ProgramEditing({ defaultGroup }) {
 		await updateSession(info.event.extendedProps.session.id, {
 			starts_at: info.event.startStr,
 			ends_at: info.event.endStr,
-		}).catch(() => {});
+		}).catch(() => { });
 		toast.success("Session Updated", {
 			position: "top-center", autoClose: 3000, hideProgressBar: true,
 			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -137,7 +137,7 @@ export function ProgramEditing({ defaultGroup }) {
 		await updateSession(info.event.extendedProps.session.id, {
 			starts_at: info.event.startStr,
 			ends_at: info.event.endStr,
-		}).catch(() => {});
+		}).catch(() => { });
 		toast.success("Session Updated", {
 			position: "top-center", autoClose: 3000, hideProgressBar: true,
 			closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
@@ -156,10 +156,10 @@ export function ProgramEditing({ defaultGroup }) {
 					/>
 				</FormModal>
 			)}
-			<div className="whitespace-nowrap min-w-fit overflow-auto gap-4 bg-white rounded-lg p-4">
+			<div className="whitespace-nowrap min-w-fit overflow-auto gap-4 bg-canvas rounded-lg">
 				<FullCalendar
 					contentHeight="auto"
-					viewClassNames="bg-white"
+					viewClassNames="bg-canvas"
 					navLinks={true}
 					stickyFooterScrollbar={true}
 					resourceAreaWidth="10%"

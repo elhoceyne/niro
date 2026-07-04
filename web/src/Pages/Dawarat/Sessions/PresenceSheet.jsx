@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import moment from "moment";
-import ReactToPrint from "@/Components/ReactToPrint";
+import { ReactToPrint } from "@/Components/ReactToPrint";
 import {
 	markDawaratPresence,
 	removeDawaratPresence,
@@ -34,7 +34,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
 				});
 			}
 			getPresences();
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	const handleRemovePresence = (presenceId, studentId) => {
@@ -44,7 +44,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
 				closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
 			});
 			getPresences();
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	const handleCancelSession = (p) => {
@@ -54,7 +54,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
 				closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
 			});
 			handleCancel(p.id);
-		}).catch(() => {});
+		}).catch(() => { });
 	};
 
 	const filter = (input) => {
@@ -65,21 +65,21 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
 		<table className="w-full border-collapse border">
 			<thead className="sticky top-0">
 				<tr>
-					<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>Student</th>
-					<th className={"align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500"}>Presence</th>
+					<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>Student</th>
+					<th className={"align-middle uppercase font-semibold text-left bg-surface text-foreground"}>Presence</th>
 				</tr>
 			</thead>
 			<tbody>
 				{students.map((student, id) => (
-					<tr key={id} className="bg-white hover:bg-slate-100">
-						<th className={"whitespace-nowrap border border-slate-200 text-left align-middle"}>
+					<tr key={id} className="bg-canvas bg-surface">
+						<th className={"whitespace-nowrap  border-accent text-left align-middle"}>
 							<span className="font-bold">{student.user.firstname}</span>
 						</th>
-						<td className={"border border-slate-200 align-middle h-full"}>
+						<td className={" border-accent align-middle h-full"}>
 							<input
 								type="checkbox"
 								defaultChecked={student.pivot.status === "present"}
-								className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-lg focus:ring-blue-500 focus:ring-2"
+								className="w-4 h-4 text-foreground-hover bg-surface border-accent rounded-lg focus:ring-primary focus:ring-2"
 								onChange={(e) => {
 									if (e.target.checked) handleMarkPresence(presence.id, student.id);
 									else handleRemovePresence(presence.id, student.id);
@@ -93,25 +93,25 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
 	);
 
 	return (
-		<div className="p-2 flex flex-col gap-2 my-2 w-full bg-white shadow-lg rounded-lg overflow-x-auto">
+		<div className="p-2 flex flex-col gap-2 my-2 w-full bg-canvas shadow-lg rounded-lg overflow-x-auto">
 			<div className="flex flex-col justify-between w-full">
 				<div className="w-full flex flex-row justify-between">
 					<div>
-						<h6 className="p-0 m-0 uppercase font-semibold text-left text-slate-500">
+						<h6 className="p-0 m-0 uppercase font-semibold text-left text-foreground">
 							{presence.group.module} {presence.group.type}
 						</h6>
-						<p className="uppercase font-semibold text-left text-slate-500">{presence.group.teacher.user.firstname}</p>
+						<p className="uppercase font-semibold text-left text-foreground">{presence.group.teacher.user.firstname}</p>
 					</div>
 					<div className="flex items-start gap-2">
 						<button
 							onClick={() => handleCancelSession(presence)}
-							className="text-red-600 bg-white rounded-lg shadow hover:bg-slate-100 w-8 h-8 ease-linear transition-all duration-150"
+							className="text-danger-hover bg-canvas rounded-lg shadow bg-surface w-8 h-8 ease-linear transition-all duration-150"
 						>
 							<i className="fa-solid fa-close" />
 						</button>
 						<button
 							onClick={() => handleCancel(presence.id)}
-							className="text-green-600 bg-white rounded-lg shadow hover:bg-slate-100 w-8 h-8 ease-linear transition-all duration-150"
+							className="text-success-hover bg-canvas rounded-lg shadow bg-surface w-8 h-8 ease-linear transition-all duration-150"
 						>
 							<i className="fa-solid fa-check" />
 						</button>
@@ -129,13 +129,13 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
 			<div className="flex flex-row gap-2 w-full">
 				<input
 					type="text"
-					className="border flex-1 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg focus:outline-none focus:ring ease-linear transition-all duration-150"
+					className=" flex-1 p-2 placeholder-accent text-foreground bg-canvas rounded-lg focus:outline-none focus:ring ease-linear transition-all duration-150"
 					placeholder="Search"
 					onChange={(e) => filter(e.target.value)}
 				/>
 				<ReactToPrint
 					trigger={() => (
-						<button className="border p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150">
+						<button className=" p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150">
 							<i className="fa-solid fa-print" />
 						</button>
 					)}

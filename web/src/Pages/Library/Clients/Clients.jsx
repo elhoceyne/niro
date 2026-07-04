@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAtom } from "jotai";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { clientsAtom, clientsTotalPagesAtom, useClients } from "@/hooks/useClients.js";
-import { ClientForm } from "./ClientForm.jsx";
+import { ClientForm } from "./ClientForm";
 
 export function Clients() {
 	const [form, setForm] = useState(false);
@@ -40,7 +40,7 @@ export function Clients() {
 					<div className="flex flex-col">
 						<label>Clients Per Page:</label>
 						<select
-							className="bg-white p-2 rounded-lg shadow ease-linear transition-all duration-150"
+							className="bg-canvas p-2 rounded-lg shadow ease-linear transition-all duration-150"
 							value={perPage}
 							onChange={(e) => setPerPage(e.target.value)}
 						>
@@ -54,7 +54,7 @@ export function Clients() {
 				</div>
 				<div className="flex flex-col my-4">
 					<label>Search</label>
-					<div className="flex flex-row flex-nowrap p-2 bg-white rounded-lg shadow w-full ease-linear transition-all duration-150">
+					<div className="flex flex-row flex-nowrap p-2 bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
 						<input
 							className="focus:outline-none"
 							type="text"
@@ -70,25 +70,25 @@ export function Clients() {
 					<table className="w-full border-collapse">
 						<thead className="sticky top-0 whitespace-nowrap">
 							<tr>
-								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">
+								<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
 									<button onClick={() => toggleSort("name")}>
 										<i className="fa-solid fa-filter" />
 									</button>
 									Name
 								</th>
-								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">
+								<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
 									<button onClick={() => toggleSort("email")}>
 										<i className="fa-solid fa-filter" />
 									</button>
 									Email
 								</th>
-								<th className="align-middle uppercase font-semibold text-left bg-slate-50 text-slate-500">
+								<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
 									<button onClick={() => toggleSort("phone_number")}>
 										<i className="fa-solid fa-filter" />
 									</button>
 									Phone Number
 								</th>
-								<th className="uppercase font-semibold flex justify-around transition-all duration-150 hover:bg-sky-900 text-white bg-blue-500">
+								<th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary">
 									<button
 										className="w-full ease-linear"
 										onClick={() => showForm("add")}
@@ -100,22 +100,22 @@ export function Clients() {
 						</thead>
 						<tbody>
 							{clients.map((c, idx) => (
-								<tr key={idx} className="bg-white hover:bg-slate-100">
-									<th className="whitespace-nowrap border border-slate-200 text-left align-middle">
+								<tr key={idx} className="bg-canvas bg-surface">
+									<th className="whitespace-nowrap  border-accent text-left align-middle">
 										<span className="font-bold">{c.name}</span>
 									</th>
-									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{c.email}</td>
-									<td className="whitespace-nowrap border border-slate-200 text-left align-middle">{c.phone_number}</td>
-									<td className="whitespace-nowrap border border-slate-200 text-left items-center flex justify-evenly gap-2">
+									<td className="whitespace-nowrap  border-accent text-left align-middle">{c.email}</td>
+									<td className="whitespace-nowrap  border-accent text-left align-middle">{c.phone_number}</td>
+									<td className="whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2">
 										<button
 											onClick={() => navigate("/library/clients/" + c.id)}
-											className="hover:text-blue-500 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+											className="hover:text-foreground transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 										>
 											<i className="fa-solid fa-info" />
 										</button>
 										<button
 											onClick={() => showForm("edit", c)}
-											className="hover:text-yellow-400 transition duration-150 ease-in-out bg-white rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
+											className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
 										>
 											<i className="fa-solid fa-pen-to-square" />
 										</button>
@@ -128,14 +128,14 @@ export function Clients() {
 			</div>
 			<div className="flex flex-row justify-center gap-2 my-4">
 				<button
-					className="flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+					className="flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
 					disabled={currentPage === 1}
 					onClick={() => setCurrentPage((p) => p - 1)}
 				>
 					<i className="fa-solid fa-backward" /> Previous
 				</button>
 				<button
-					className="flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-white rounded-lg cursor-pointer disabled:cursor-default disabled:bg-slate-100"
+					className="flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
 					disabled={currentPage === totalPages}
 					onClick={() => setCurrentPage((p) => p + 1)}
 				>

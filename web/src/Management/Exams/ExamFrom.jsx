@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { Loading } from "@/Components/Loaders/Loading";
 import { useCreateExam } from "@/hooks/useExams.js";
 
 export function ExamForm() {
@@ -23,7 +23,7 @@ export function ExamForm() {
       <div className="flex flex-row justify-between items-center">
         <button
           onClick={(e) => { e.stopPropagation(); navigate("/exams"); }}
-          className="text-white bg-sky-500 hover:bg-sky-600 rounded-lg h-fit py-2 px-4 flex items-center gap-2"
+          className="text-foreground bg-primary hover:bg-primary-hover rounded-lg h-fit py-2 px-4 flex items-center gap-2"
         >
           <i className="fa-solid fa-arrow-left" />Return to Exams
         </button>
@@ -32,9 +32,9 @@ export function ExamForm() {
       <form className="flex flex-col py-4 gap-4">
         <div className="w-full grid grid-cols-4 gap-4">
           <div className="my-2">
-            <label className="block uppercase text-slate-600 font-bold">title</label>
+            <label className="block uppercase text-foreground font-bold">title</label>
             <input
-              className="my-2 p-3 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+              className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
               onChange={(e) => setTitle(e.target.value)}
               value={title}
               placeholder="Title"
@@ -42,22 +42,22 @@ export function ExamForm() {
             />
           </div>
           <div className="my-2">
-            <label className="block uppercase text-slate-600 font-bold">date</label>
+            <label className="block uppercase text-foreground font-bold">date</label>
             <input
               type="datetime-local"
-              className="my-2 p-3 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+              className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
               placeholder="Date"
               onChange={(e) => setDate(e.target.value)}
               value={date}
             />
           </div>
           <div className="my-2">
-            <label className="block uppercase text-slate-600 font-bold">Number of Questions</label>
+            <label className="block uppercase text-foreground font-bold">Number of Questions</label>
             <input
               type="number"
               onWheel={(e) => e.target.blur()}
               min="0"
-              className="my-2 p-3 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+              className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
               placeholder="Number Of questions"
               onChange={(e) => {
                 const parsed = parseInt(e.target.value, 10);
@@ -75,11 +75,11 @@ export function ExamForm() {
             />
           </div>
           <div className="my-2">
-            <label className="block uppercase text-slate-600 font-bold">Duration in minutes</label>
+            <label className="block uppercase text-foreground font-bold">Duration in minutes</label>
             <input
               type="number"
               onWheel={(e) => e.target.blur()}
-              className="my-2 p-3 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+              className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
               placeholder="Duration"
               onChange={(e) => setDuration(e.target.value)}
             />
@@ -88,12 +88,12 @@ export function ExamForm() {
 
         <div className="grid grid-cols-1 gap-4 w-full">
           {questions.map((question, index) => (
-            <div key={index} className="w-full p-4 flex flex-col gap-4 bg-white shadow-lg rounded-lg">
+            <div key={index} className="w-full p-4 flex flex-col gap-4 bg-canvas shadow-lg rounded-lg">
               <h5 className="font-bold">Question {index + 1}</h5>
               <div className="w-full my-2">
-                <label className="block uppercase text-slate-600 font-bold">Question</label>
+                <label className="block uppercase text-foreground font-bold">Question</label>
                 <textarea
-                  className="my-2 p-3 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                  className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                   onChange={(e) => {
                     const temp = [...questions];
                     temp[index].content = e.target.value;
@@ -104,7 +104,7 @@ export function ExamForm() {
                 />
                 <div className="flex w-full gap-4 items-center my-2">
                   <label>
-                    <div className="rounded-full border-dashed border text-slate-500 flex justify-center gap-4 w-fit p-4 items-center hover:cursor-pointer hover:border-blue-500 transition-all duration-200 ease-in-out hover:text-blue-500 hover:border-solid">
+                    <div className="rounded-full border-dashed  text-foreground flex justify-center gap-4 w-fit p-4 items-center hover:cursor-pointer hover:border-primary transition-all duration-200 ease-in-out hover:text-foreground hover:border-solid">
                       <i className="fa-solid fa-add" />Upload Audio
                     </div>
                     <input
@@ -130,13 +130,13 @@ export function ExamForm() {
               </div>
               <div className="grid grid-cols-2 w-full gap-4">
                 <div className="my-2">
-                  <label className="block uppercase text-slate-600 font-bold">Number of Choices</label>
+                  <label className="block uppercase text-foreground font-bold">Number of Choices</label>
                   <input
                     type="number"
                     onWheel={(e) => e.target.blur()}
                     min="0"
                     defaultValue={question.nb_choice}
-                    className="my-2 p-3 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                    className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                     onChange={(e) => {
                       const parsed = parseInt(e.target.value, 10);
                       const updated = [...questions];
@@ -149,9 +149,9 @@ export function ExamForm() {
                   />
                 </div>
                 <div className="my-2">
-                  <label className="block uppercase text-slate-600 font-bold">Answer</label>
+                  <label className="block uppercase text-foreground font-bold">Answer</label>
                   <select
-                    className="my-2 p-3 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                    className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                     onChange={(e) => {
                       const temp = [...questions];
                       temp[index].answer = e.target.value;
@@ -165,11 +165,11 @@ export function ExamForm() {
                   </select>
                 </div>
               </div>
-              <label className="block my-2 uppercase text-slate-600 font-bold">Choices</label>
+              <label className="block my-2 uppercase text-foreground font-bold">Choices</label>
               {question.choices.map((choice, id) => (
                 <input
                   key={id}
-                  className="my-2 p-3 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                  className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                   onChange={(e) => {
                     const temp = [...questions];
                     temp[index].choices[id].content = e.target.value;
@@ -186,7 +186,7 @@ export function ExamForm() {
 
         <div className="flex justify-center my-2 w-full">
           <button
-            className="text-white w-full py-2 bg-sky-600 active:bg-sky-700 font-bold uppercase px-4 rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+            className="text-foreground w-full py-2 bg-primary bg-primary font-bold uppercase px-4 rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
             type="button"
             onClick={submit}
             disabled={isPending}

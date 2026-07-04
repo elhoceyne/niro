@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useAtom } from "jotai";
-import { groupsPresenceSheetsAtom } from "@/atoms.js";
-import { PresenceSheet } from "./PresenceSheet.jsx";
-import { PresenceForm } from "./PresenceForm.jsx";
-import FormModal from "@/Components/Dropdowns/FormModal.jsx";
+import { groupsPresenceSheetsAtom } from "@/config/atoms.js";
+import { PresenceSheet } from "./PresenceSheet";
+import { PresenceForm } from "./PresenceForm";
+import FormModal from "@/Components/Dropdowns/FormModal";
 import { usePresenceSheets } from "@/hooks/useSessions.js";
 
 export function Attendance() {
@@ -22,29 +22,27 @@ export function Attendance() {
       )}
 
       <div className="flex flex-col gap-4 w-full">
-        <div className="flex flex-row gap-4 bg-white rounded-lg shadow p-4">
-          <div className="w-1/2 flex flex-row gap-4">
-            <button
-              className="my-2 py-2 px-4 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow hover:bg-slate-100 w-fit ease-linear transition-all duration-150"
-              onClick={(e) => { e.preventDefault(); setForm(true); }}
-            >
-              <i className="fa-solid fa-add" />
-            </button>
-            <h4 className="font-bold">Presence Sheets</h4>
-          </div>
+        <div className="w-1/2 flex flex-row gap-4">
+          <button
+            className="my-2 py-2 px-4 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150"
+            onClick={(e) => { e.preventDefault(); setForm(true); }}
+          >
+            <i className="fa-solid fa-add" />
+          </button>
+          <h4 className="font-bold">Presence Sheets</h4>
         </div>
-        <div className="w-full flex flex-col">
-          <div className="w-full md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 grid-cols-1 grid gap-4">
-            {presences.map((presence) => (
-              <PresenceSheet
-                key={presence.id}
-                getPresences={getPresences}
-                presence={presence}
-                setIds={setIds}
-                ids={ids}
-              />
-            ))}
-          </div>
+      </div>
+      <div className="w-full flex flex-col">
+        <div className="w-full md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 grid-cols-1 grid gap-4">
+          {presences.map((presence) => (
+            <PresenceSheet
+              key={presence.id}
+              getPresences={getPresences}
+              presence={presence}
+              setIds={setIds}
+              ids={ids}
+            />
+          ))}
         </div>
       </div>
     </>

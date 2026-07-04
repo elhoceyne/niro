@@ -1,31 +1,146 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+
+@theme {
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-placeholder: var(--placeholder);
+
+  --color-info: var(--info);
+  --color-info-hover: var(--info-hover);
+
+  --color-success: var(--success);
+  --color-success-hover: var(--success-hover);
+
+  --color-warning: var(--warning);
+  --color-warning-hover: var(--warning-hover);
+
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+}
+
+:root,
+[data-theme="light"] {
+  --primary: #256eeb;
+  --primary-hover: #1d4ed8;
+
+  --secondary: #475569;
+  --secondary-hover: #334155;
+
+  --accent: #e2e8f0;
+  --accent-hover: #cbd5e1;
+
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+
+  --foreground: #282a2f;
+  --muted: #64748b;
+  --placeholder: #94a3b8;
+
+  --info: #06b6d4;
+  --info-hover: #0891b2;
+
+  --success: #10b981;
+  --success-hover: #059669;
+
+  --warning: #f59e0b;
+  --warning-hover: #d97706;
+
+  --danger: #ef4444;
+  --danger-hover: #dc2626;
+}
+
+[data-theme="dark"] {
+  --primary: #1a2438;
+  --primary-hover: #60a5fa;
+
+  --secondary: #94a3b8;
+  --secondary-hover: #cbd5e1;
+
+  --accent: #1e293b;
+  --accent-hover: #334155;
+
+  --canvas: #222c3f;
+  --surface: #141e33;
+
+  --foreground: #f8fafc;
+  --muted: #94a3b8;
+  --placeholder: #475569;
+
+  --info: #22d3ee;
+  --info-hover: #67e8f9;
+
+  --success: #34d399;
+  --success-hover: #6ee7b7;
+
+  --warning: #fbbf24;
+  --warning-hover: #fcd34d;
+
+  --danger: #f87171;
+  --danger-hover: #fca5a5;
+}
+
+
 body {
   overflow-x: hidden;
+  background-color: var(--color-canvas);
+  color: var(--color-foreground);
 }
+
 * {
   min-width: 0;
   font-size: calc(0.5vw + 10px);
 }
 
+input,
+textarea,
+select,
+button {
+  color: inherit;
+}
+
+::placeholder {
+  color: var(--color-placeholder);
+}
+
 h1 {
   font-size: calc(4vw + 48px);
 }
+
 h2 {
   font-size: calc(3vw + 32px);
 }
+
 h3 {
   font-size: calc(2vw + 20px);
 }
+
 h4 {
   font-size: calc(1.4vw + 16px);
 }
+
 h5 {
   font-size: calc(1vw + 14px);
 }
+
 h6 {
   font-size: calc(0.8vw + 12px);
 }
+
 label {
   font-weight: normal;
 }
@@ -34,18 +149,25 @@ th,
 td {
   padding: calc(0.2vw + 8px);
 }
+
 th > *,
 td > * {
-  padding: 0px calc(0.2vw + 4px);
+  padding: 0 calc(0.2vw + 4px);
 }
 
 i[title]:hover::after {
   border-radius: 0.5rem;
 }
+
 .fc * {
-  padding: 0px;
+  padding: 0;
 }
-[data-title]:hover:after {
+
+[data-title] {
+  position: relative;
+}
+
+[data-title]:hover::after {
   margin: 10px;
   opacity: 1;
   font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
@@ -56,7 +178,8 @@ i[title]:hover::after {
   white-space: nowrap;
   text-transform: capitalize;
 }
-[data-title]:after {
+
+[data-title]::after {
   margin: 10px;
   font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
   font-size: large;
@@ -75,17 +198,13 @@ i[title]:hover::after {
   text-transform: capitalize;
 }
 
-[data-title] {
-  position: relative;
-}
-
-input[type=number]::-webkit-outer-spin-button,
-input[type=number]::-webkit-inner-spin-button {
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-/* For Firefox */
-input[type=number] {
+input[type='number'] {
   -moz-appearance: textfield;
 }
+

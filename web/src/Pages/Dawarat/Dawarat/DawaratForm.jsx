@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ProgramEditing } from "../Sessions/ProgramEditing.jsx";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { ProgramEditing } from "../Sessions/ProgramEditing";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { Loading } from "@/Components/Loaders/Loading";
 import imageCompression from "browser-image-compression";
 import { useDawaratMutation } from "@/hooks/useDawarat.js";
 import { fetchLevels } from "@/services/levels.js";
@@ -84,14 +84,14 @@ export function DawaratForm({ action, data, hide }) {
 				label: `${item.education || ""} ${item.year || ""} ${item.specialty || ""}`.trim(),
 			})));
 			setLastLevelPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 		fetchAmphitheaters({ page: amphiPage }).then((res) => {
 			setAmphitheaters((res.data ?? []).map((item) => ({
 				...item,
 				label: `${item.name || ""}: ${item.location || ""}`.trim(),
 			})));
 			setLastAmphiPage(res.last_page ?? 1);
-		}).catch(() => {});
+		}).catch(() => { });
 	}, [amphiPage, levelPage]);
 
 	useEffect(() => {
@@ -99,7 +99,7 @@ export function DawaratForm({ action, data, hide }) {
 			fetchTeachers({ level: formData.level, page: teacherPage }).then((res) => {
 				setTeachers((res.data ?? []).map((item) => ({ ...item, label: item.user.firstname })));
 				setLastTeacherPage(res.last_page ?? 1);
-			}).catch(() => {});
+			}).catch(() => { });
 		}
 	}, [formData.level, teacherPage]);
 
@@ -135,7 +135,7 @@ export function DawaratForm({ action, data, hide }) {
 				<form className="p-4 w-full">
 					<div className="grid grid-cols-2 w-full gap-4">
 						<div className="w-full col-span-2">
-							<label className="block uppercase text-slate-600 font-bold">Amphitheaters</label>
+							<label className="block uppercase text-foreground font-bold">Amphitheaters</label>
 							<div className="my-2">
 								<SelectOption
 									onChange={(option) => handleInputChange("amphi", option)}
@@ -148,7 +148,7 @@ export function DawaratForm({ action, data, hide }) {
 							</div>
 						</div>
 						<div className="flex-1">
-							<label className="block uppercase text-slate-600 font-bold">Levels</label>
+							<label className="block uppercase text-foreground font-bold">Levels</label>
 							<div className="my-2">
 								<SelectOption
 									onChange={(option) => handleInputChange("level", option)}
@@ -161,7 +161,7 @@ export function DawaratForm({ action, data, hide }) {
 							</div>
 						</div>
 						<div className="flex-1">
-							<label className="block uppercase text-slate-600 font-bold">Teachers</label>
+							<label className="block uppercase text-foreground font-bold">Teachers</label>
 							<div className="my-2">
 								<SelectOption
 									onChange={(option) => {
@@ -178,17 +178,17 @@ export function DawaratForm({ action, data, hide }) {
 							</div>
 						</div>
 						<div className="flex-1">
-							<label className="block uppercase text-slate-600 font-bold">Module</label>
+							<label className="block uppercase text-foreground font-bold">Module</label>
 							<div className="my-2">
 								<SelectOption onChange={(option) => handleInputChange("module", option.id)} data={formData.modules} />
 							</div>
 						</div>
 						<div className="flex-1">
-							<label className="block uppercase text-slate-600 font-bold mb-2">Percentage</label>
+							<label className="block uppercase text-foreground font-bold mb-2">Percentage</label>
 							<input
 								type="number"
 								onWheel={(e) => e.target.blur()}
-								className="w-full p-2 text-slate-600 placeholder-slate-400 bg-white rounded-lg shadow focus:outline-none focus:ring"
+								className="w-full p-2 text-foreground placeholder-placeholder bg-canvas rounded-lg shadow focus:outline-none focus:ring"
 								onChange={(e) => handleInputChange("percentage", e.target.value)}
 								value={formData.percentage}
 								placeholder="Enter percentage for this group"
@@ -197,33 +197,33 @@ export function DawaratForm({ action, data, hide }) {
 					</div>
 					<div className="flex flex-row gap-2 w-full my-2">
 						<div className="flex-1">
-							<label className="block uppercase text-slate-600 font-bold">Number of Sessions</label>
+							<label className="block uppercase text-foreground font-bold">Number of Sessions</label>
 							<input
 								type="number"
 								onWheel={(e) => e.target.blur()}
-								className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								onChange={(e) => handleInputChange("nb_session", e.target.value)}
 								value={formData.nb_session}
 								placeholder="Enter the number of sessions per 1 month"
 							/>
 						</div>
 						<div className="flex-1">
-							<label className="block uppercase text-slate-600 font-bold">Capacity</label>
+							<label className="block uppercase text-foreground font-bold">Capacity</label>
 							<input
 								type="number"
 								onWheel={(e) => e.target.blur()}
-								className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								onChange={(e) => handleInputChange("capacity", e.target.value)}
 								value={formData.capacity}
 								placeholder="Enter the maximum capacity of the dawarat"
 							/>
 						</div>
 						<div className="flex-1">
-							<label className="block uppercase text-slate-600 font-bold">Price of Dawarat</label>
+							<label className="block uppercase text-foreground font-bold">Price of Dawarat</label>
 							<input
 								type="number"
 								onWheel={(e) => e.target.blur()}
-								className="my-2 p-2 placeholder-slate-300 text-slate-600 bg-white rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 								onChange={(e) => handleInputChange("price_per_month", e.target.value)}
 								value={formData.price_per_month}
 								placeholder="Enter Dawarat's price per 1 month"
@@ -231,11 +231,11 @@ export function DawaratForm({ action, data, hide }) {
 						</div>
 					</div>
 					<div className="my-2">
-						<label className="block uppercase text-slate-600 font-bold">Upload Photos</label>
+						<label className="block uppercase text-foreground font-bold">Upload Photos</label>
 						<div className="flex flex-row w-full overflow-auto gap-4">
 							<div>
-								<label className="text-slate-500">
-									<div className="w-[200px] h-[120px] rounded-lg border-dashed border-2 border-slate-200 text-slate-500 flex justify-center items-center hover:cursor-pointer hover:border-blue-500 transition-all duration-200 ease-in-out hover:text-blue-500 hover:border-solid">
+								<label className="text-foreground">
+									<div className="w-[200px] h-[120px] rounded-lg border-dashed border-2 border-accent text-foreground flex justify-center items-center hover:cursor-pointer hover:border-primary transition-all duration-200 ease-in-out hover:text-foreground hover:border-solid">
 										{loadingImages ? (
 											<><Loading width="20px" height="20px" color="black" weight="2px" />Uploading Image</>
 										) : (
@@ -249,7 +249,7 @@ export function DawaratForm({ action, data, hide }) {
 								<div key={index} className="relative min-w-fit">
 									<img src={URL.createObjectURL(image)} className="w-[200px] h-[120px] object-cover rounded-lg" alt={`uploaded-image-${index}`} />
 									<button
-										className="absolute top-0 right-0 rounded-full bg-black/50 text-white w-8! h-8 hover:text-red-600 transition-all duration-200"
+										className="absolute top-0 right-0 rounded-full bg-black/50 text-foreground w-8! h-8 text-danger transition-all duration-200"
 										onClick={(e) => handleRemoveImage(e, index)}
 									>
 										<i className="fa-solid fa-close" />
@@ -260,7 +260,7 @@ export function DawaratForm({ action, data, hide }) {
 					</div>
 					<div className="flex justify-center w-full my-4">
 						<button
-							className="text-white w-full px-4 py-2 bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+							className="text-foreground w-full px-4 py-2 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button"
 							onClick={() => dispatch({
 								capacity: formData.capacity,
@@ -286,7 +286,7 @@ export function DawaratForm({ action, data, hide }) {
 				<div className="w-full p-4">
 					<div className="flex justify-center w-full my-4">
 						<button
-							className="w-full px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+							className="w-full px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 							type="button"
 							onClick={hide}
 						>

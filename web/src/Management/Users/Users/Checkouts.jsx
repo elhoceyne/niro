@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { toast } from "react-toastify";
-import CheckoutReceipt from "../../../Components/Receipts/CheckoutReceipt";
+import { CheckoutReceipt } from "../../../Components/Receipts/CheckoutReceipt";
 import moment from "moment";
-import Loading from "@/Components/Loaders/Loading.jsx";
-import ReactToPrint from "@/Components/ReactToPrint";
+import { Loading } from "@/Components/Loaders/Loading";
+import { ReactToPrint } from "@/Components/ReactToPrint";
 import { useStudentCheckouts, usePayCheckouts, usePayBySession } from "@/hooks/useUsers.js";
 
 export function Checkouts({ student, getUser, groupId }) {
@@ -52,14 +52,14 @@ export function Checkouts({ student, getUser, groupId }) {
 		<div className="block w-full">
 			{step === "checkouts" ? (
 				<>
-					<div className="block min-w-0 break-words border shadow-lg w-full overflow-x-auto ">
+					<div className="block min-w-0 break-words  shadow-lg w-full overflow-x-auto ">
 						<table className="items-center w-full bg-transparent border-collapse">
 							<thead>
 								<tr>
-									<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Group Name</th>
-									<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Price</th>
-									<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Discount</th>
-									<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-slate-50 text-slate-500 border-slate-100">Balance</th>
+									<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Group Name</th>
+									<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Price</th>
+									<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Discount</th>
+									<th className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent">Balance</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -67,14 +67,14 @@ export function Checkouts({ student, getUser, groupId }) {
 									<tr
 										key={id}
 										className={
-											checkout.balance > 0 ? "bg-white hover:bg-slate-100" : checkout.balance < 0 ? "bg-rose-100  hover:bg-rose-200" : "bg-amber-100  hover:bg-amber-200"
+											checkout.balance > 0 ? "bg-canvas bg-surface" : checkout.balance < 0 ? "bg-rose-100  hover:bg-rose-200" : "bg-accent  hover:bg-accent-hover"
 										}
 									>
 										<th className="border-t-0 align-middle border-l-0 border-r-0 whitespace-nowrap text-left flex items-center">
 											{checkout.price - checkout.discount - checkout.paid_price > 0 ? (
 												<input
 													type="checkbox"
-													className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-lg focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+													className="w-4 h-4 text-foreground-hover bg-surface border-accent rounded-lg focus:ring-primary dark:focus:ring-primary-hover dark:ring-offset-gray-800 focus:ring-2 dark:bg-secondary-hover border-accent"
 													onChange={(event) => {
 														setPaid((prev) => {
 															const newPaid = { ...prev };
@@ -93,7 +93,7 @@ export function Checkouts({ student, getUser, groupId }) {
 											) : (
 												<input
 													type="checkbox"
-													className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded-lg focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+													className="w-4 h-4 text-foreground-hover bg-surface border-accent rounded-lg focus:ring-primary dark:focus:ring-primary-hover dark:ring-offset-gray-800 focus:ring-2 dark:bg-secondary-hover border-accent"
 													onChange={(event) => {
 														setGroups((prev) => {
 															const newGroup = { ...prev };
@@ -127,7 +127,7 @@ export function Checkouts({ student, getUser, groupId }) {
 																return newPaid;
 															});
 														}}
-														className="bg-slate-50 hover:bg-slate-100 px-2"
+														className="bg-surface bg-surface px-2"
 													>
 														-
 													</button>
@@ -158,7 +158,7 @@ export function Checkouts({ student, getUser, groupId }) {
 																return newPaid;
 															});
 														}}
-														className="bg-slate-50 hover:bg-slate-100 px-2"
+														className="bg-surface bg-surface px-2"
 													>
 														+
 													</button>
@@ -175,7 +175,7 @@ export function Checkouts({ student, getUser, groupId }) {
 																return newGroups;
 															});
 														}}
-														className="bg-slate-50 hover:bg-slate-100 px-2"
+														className="bg-surface bg-surface px-2"
 													>
 														-
 													</button>
@@ -190,7 +190,7 @@ export function Checkouts({ student, getUser, groupId }) {
 																return newGroups;
 															});
 														}}
-														className="bg-slate-50 hover:bg-slate-100 px-2"
+														className="bg-surface bg-surface px-2"
 													>
 														+
 													</button>
@@ -231,7 +231,7 @@ export function Checkouts({ student, getUser, groupId }) {
 					<div className="flex justify-center gap-4 mt-4">
 						{(Object.keys(paid).length > 0 || Object.keys(groups).length > 0) && (
 							<button
-								className="px-4 py-2 text-white w-full flex justify-center items-center gap-4 bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+								className="px-4 py-2 text-foreground w-full flex justify-center items-center gap-4 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 								type="button"
 								onClick={handlePay}
 								disabled={loading}
@@ -260,7 +260,7 @@ export function Checkouts({ student, getUser, groupId }) {
 					<div className="flex flex-row w-full gap-4">
 						<ReactToPrint
 							trigger={() => (
-								<button className="px-4 mt-4 py-2 text-white w-full flex justify-center items-center gap-4 bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150">
+								<button className="px-4 mt-4 py-2 text-foreground w-full flex justify-center items-center gap-4 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150">
 									Print
 								</button>
 							)}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import SelectOption from "@/Components/Dropdowns/SelectOption.jsx";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { fetchCheckouts, fetchStudentOptions } from "@/services/financials.js";
 import { fetchAllGroups } from "@/services/groups.js";
 
@@ -53,12 +53,12 @@ export function EmployeeReceiptFilter({
   };
 
   return (
-    <div className="rounded-lg bg-slate-100 gap-4 shadow-lg h-fit w-full max-w-xl flex flex-col max-h-[calc(100vh-3rem)] overflow-auto scrollbar-hide">
-      <div className="rounded-t-lg bg-white sticky top-0 align-middle p-3">
+    <div className="rounded-lg bg-surface gap-4 shadow-lg h-fit w-full max-w-xl flex flex-col max-h-[calc(100vh-3rem)] overflow-auto scrollbar-hide">
+      <div className="rounded-t-lg bg-canvas sticky top-0 align-middle p-3">
         <div className="items-center flex justify-between">
-          <h6 className="text-slate-700 font-bold capitalize">Checkout Filter</h6>
+          <h6 className="text-foreground font-bold capitalize">Checkout Filter</h6>
           <button
-            className="hover:text-white hover:bg-red-600 text-gray-500 w-8 h-8 rounded-full hover:shadow-lg outline-none ease-linear transition-all duration-150"
+            className="hover:text-foreground hover:bg-danger-hover text-secondary w-8 h-8 rounded-full hover:shadow-lg outline-none ease-linear transition-all duration-150"
             type="button"
             onClick={(e) => { e.preventDefault(); hide(); }}
           >
@@ -70,7 +70,7 @@ export function EmployeeReceiptFilter({
         <div className="grid grid-cols-2 gap-2 w-full">
           <div className="flex flex-col w-full my-2">
             <label>Search</label>
-            <div className="flex flex-row flex-nowrap items-center my-2 p-2 justify-between bg-white rounded-lg shadow w-full ease-linear transition-all duration-150">
+            <div className="flex flex-row flex-nowrap items-center my-2 p-2 justify-between bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
               <input className="focus:outline-none" type="text" value={search} onChange={(e) => setSearch(e.target.value)} />
               <i className="fa-solid fa-search" />
             </div>
@@ -94,7 +94,7 @@ export function EmployeeReceiptFilter({
           <div className="flex flex-col w-full my-2">
             <label>Per {type}</label>
             <select
-              className="bg-white rounded-lg my-2 p-2 shadow ease-linear transition-all duration-150"
+              className="bg-canvas rounded-lg my-2 p-2 shadow ease-linear transition-all duration-150"
               value={type}
               onChange={(e) => setPerPage(e.target.value)}
             >
@@ -106,20 +106,20 @@ export function EmployeeReceiptFilter({
           </div>
           <div className="flex flex-col my-2 w-full">
             <label>Start Date</label>
-            <div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-white rounded-lg shadow w-full ease-linear transition-all duration-150">
+            <div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
               <input className="focus:outline-none w-full" type="date" value={start_date} onChange={(e) => setStartDate(e.target.value)} />
             </div>
           </div>
           <div className="flex flex-col my-2 w-full">
             <label>End Date</label>
-            <div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-white rounded-lg shadow w-full ease-linear transition-all duration-150">
+            <div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
               <input className="focus:outline-none w-full" type="date" value={end_date} onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
         </div>
         <div className="flex justify-center my-4 w-full">
           <button
-            className="text-white bg-sky-600 active:bg-sky-700 font-bold uppercase w-full px-4 py-2 rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+            className="text-foreground bg-primary bg-primary font-bold uppercase w-full px-4 py-2 rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
             type="button"
             onClick={applyFilter}
           >

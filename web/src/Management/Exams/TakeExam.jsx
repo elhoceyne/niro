@@ -4,7 +4,7 @@ import moment from "moment/moment";
 import momentDurationFormatSetup from "moment-duration-format";
 import Swal from "sweetalert2";
 import warningSound from "@/assets/audio/warning.wav";
-import Loading from "@/Components/Loaders/Loading.jsx";
+import { Loading } from "@/Components/Loaders/Loading";
 import { useExamRaw, useSubmitExam } from "@/hooks/useExams.js";
 
 const BASE = import.meta.env.VITE_API_URL;
@@ -92,7 +92,7 @@ export function TakeExam() {
         audioElement.addEventListener("canplaythrough", () => {
           const audioSource = audioContext.createMediaElementSource(audioElement);
           audioSource.connect(audioContext.destination);
-          audioElement.play().catch(() => {});
+          audioElement.play().catch(() => { });
         });
         Swal.fire({
           text: "Switching tabs during the exam is not allowed. Please focus on the exam.",
@@ -152,7 +152,7 @@ export function TakeExam() {
       <div className="flex flex-row justify-between items-center">
         <button
           onClick={(e) => { e.stopPropagation(); navigate("/exams"); }}
-          className="text-white bg-sky-500 hover:bg-sky-600 rounded-lg px-4 py-2 flex items-center gap-2"
+          className="text-foreground bg-primary hover:bg-primary-hover rounded-lg px-4 py-2 flex items-center gap-2"
         >
           <i className="fa-solid fa-arrow-left" />Return to Exams
         </button>
@@ -165,13 +165,13 @@ export function TakeExam() {
             <i
               onClick={(e) => { e.preventDefault(); setView(false); }}
               data-title="click to see one question at time"
-              className="fa-solid fa-file text-xl hover:bg-sky-600 hover:text-white cursor-pointer p-2 rounded-lg transition-all duration-150 ease-linear"
+              className="fa-solid fa-file text-xl hover:bg-primary-hover hover:text-foreground cursor-pointer p-2 rounded-lg transition-all duration-150 ease-linear"
             />
           ) : (
             <i
               onClick={(e) => { e.preventDefault(); setView(true); }}
               data-title="click to see all questions"
-              className="fa-solid fa-layer-group text-xl hover:bg-sky-600 hover:text-white cursor-pointer p-2 rounded-lg transition-all duration-150 ease-linear"
+              className="fa-solid fa-layer-group text-xl hover:bg-primary-hover hover:text-foreground cursor-pointer p-2 rounded-lg transition-all duration-150 ease-linear"
             />
           )}
         </h4>
@@ -183,7 +183,7 @@ export function TakeExam() {
             {rawExam.questions?.map((question, index) => (
               <div
                 key={index}
-                className={viewAll || current_question === index ? "w-full flex flex-col gap-4 bg-white shadow-lg rounded-lg p-4" : "hidden"}
+                className={viewAll || current_question === index ? "w-full flex flex-col gap-4 bg-canvas shadow-lg rounded-lg p-4" : "hidden"}
               >
                 <h5 className="font-bold">Question {index + 1}</h5>
                 <div className="w-full text-lg capitalize">{question.content}</div>
@@ -194,7 +194,7 @@ export function TakeExam() {
                     </audio>
                   </div>
                 )}
-                <label className="block underline uppercase text-slate-600 font-bold">Choices :</label>
+                <label className="block underline uppercase text-foreground font-bold">Choices :</label>
                 {question.choices?.map((choice, id) => (
                   <div key={id} className="flex flex-row gap-4 items-center capitalize px-4">
                     <input
@@ -224,7 +224,7 @@ export function TakeExam() {
           <div className="flex justify-center gap-4 items-center">
             {!viewAll && current_question > 0 && (
               <button
-                className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+                className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
                 type="button"
                 onClick={() => setCurrentQuestion((p) => (p > 0 ? p - 1 : p))}
               >
@@ -233,7 +233,7 @@ export function TakeExam() {
             )}
             {!viewAll && current_question < rawExam.nb_question - 1 && (
               <button
-                className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+                className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
                 type="button"
                 onClick={() => setCurrentQuestion((p) => (p < rawExam.nb_question ? p + 1 : p))}
               >
@@ -242,7 +242,7 @@ export function TakeExam() {
             )}
             {(viewAll || current_question === rawExam.nb_question - 1) && (
               <button
-                className="px-4 py-2 text-white bg-sky-600 active:bg-sky-700 font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+                className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
                 type="button"
                 onClick={submit}
                 disabled={isPending}

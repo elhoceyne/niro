@@ -2,10 +2,10 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import logo from "@/assets/img/Numidia Education Group Logo/png/primary.png";
 
-export default function AdminSidebar({ sidebar, setSidebar }) {
+export function ParentSidebar({ sidebar, setSidebar }) {
 	let location = useLocation();
 	const [isExpanded, setISExpanded] = useState([false, false, false, false, false]);
-	useEffect(() => {}, [isExpanded]);
+	useEffect(() => { }, [isExpanded]);
 	return (
 		<>
 			{sidebar === "flex" ? (
@@ -18,15 +18,15 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 							setSidebar("hidden");
 						}
 					}}
-					className="fixed  2xl:hidden text-white left-0  top-0 w-full bg-black/70 z-30  h-screen"
+					className="fixed  2xl:hidden text-foreground left-0  top-0 w-full bg-black/70 z-30  h-screen"
 				></div>
 			) : (
 				""
 			)}
 
-			<nav data-aos={"fade-right"} className={"md:sticky fixed w-96! top-0 left-0 bg-white " + sidebar + "   flex-wrap  z-40   h-screen overflow-auto p-4"}>
+			<nav data-aos={"fade-right"} className={"md:sticky fixed w-96! top-0 left-0 bg-canvas " + sidebar + "   flex-wrap  z-40   h-screen overflow-auto p-4"}>
 				<div className="  flex flex-col  w-full  gap-4">
-					<Link to="/" className="text-slate-700  font-medium leading-relaxed flex items-center w-full justify-center  whitespace-nowrap capitalize cursor-pointer my-2">
+					<Link to="/" className="text-foreground  font-medium leading-relaxed flex items-center w-full justify-center  whitespace-nowrap capitalize cursor-pointer my-2">
 						<img className="w-20 h-auto shadow hover:shadow-lg rounded-full" src={logo}></img>
 					</Link>
 
@@ -36,8 +36,8 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 					<p
 						className={
 							isExpanded[0]
-								? "w-full font-bold rounded-lg capitalize bg-sky-800 text-white p-3 cursor-pointer no-underline text-sm"
-								: "w-full font-bold text-slate-500  capitalize cursor-pointer no-underline text-sm"
+								? "w-full font-bold rounded-lg capitalize bg-secondary-hover text-foreground p-3 cursor-pointer no-underline text-sm"
+								: "w-full font-bold text-foreground  capitalize cursor-pointer no-underline text-sm"
 						}
 						onClick={() =>
 							setISExpanded((prev) => {
@@ -56,33 +56,33 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 								<Link
 									className={
 										" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-										(location.pathname == "/dashboard" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+										(location.pathname == "/dashboard" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 									}
 									to="/dashboard"
 								>
-									<i className={"fa-solid text-base fa-gauge-high   " + (location.pathname == "/dashboard" ? "" : "text-slate-300")}></i> Dashboard
+									<i className={"fa-solid text-base fa-gauge-high   " + (location.pathname == "/dashboard" ? "" : "text-accent")}></i> Dashboard
 								</Link>
 							</li>
 							<li className="items-center">
 								<Link
 									className={
 										" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-										(location.pathname == "/inbox" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+										(location.pathname == "/inbox" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 									}
 									to="/inbox"
 								>
-									<i className={"fa-solid text-base fa-bell   " + (location.pathname == "/inbox" ? "" : "text-slate-300")}></i> Notifications
+									<i className={"fa-solid text-base fa-bell   " + (location.pathname == "/inbox" ? "" : "text-accent")}></i> Notifications
 								</Link>
 							</li>
 							<li className="items-center">
 								<Link
 									className={
 										" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-										(location.pathname == "/profile" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+										(location.pathname == "/profile" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 									}
 									to="/profile"
 								>
-									<i className={"fa-solid text-base fa-circle-user   " + (location.pathname == "/profile" ? "" : "text-slate-300")}></i> Profile
+									<i className={"fa-solid text-base fa-circle-user   " + (location.pathname == "/profile" ? "" : "text-accent")}></i> Profile
 								</Link>
 							</li>
 
@@ -90,22 +90,22 @@ export default function AdminSidebar({ sidebar, setSidebar }) {
 								<Link
 									className={
 										" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-										(location.pathname == "/settings" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+										(location.pathname == "/settings" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 									}
 									to="/settings"
 								>
-									<i className={"fa-solid text-base fa-gear   " + (location.pathname == "/settings" ? "" : "text-slate-300")}></i> settings
+									<i className={"fa-solid text-base fa-gear   " + (location.pathname == "/settings" ? "" : "text-accent")}></i> settings
 								</Link>
 							</li>
 							<li className="items-center">
 								<Link
 									className={
 										" capitalize  font-medium  transition-all ease-in-out duration-300 p-3 flex items-center gap-3 text-sm " +
-										(location.pathname == "/news" ? "text-white bg-sky-600 rounded-lg " : "text-slate-700 hover:text-slate-500")
+										(location.pathname == "/news" ? "text-accent bg-primary rounded-lg " : "text-foreground hover:text-muted")
 									}
 									to="/news"
 								>
-									<i className={"fa-solid text-base fa-newspaper   " + (location.pathname == "/news" ? "" : "text-slate-300")}></i> News
+									<i className={"fa-solid text-base fa-newspaper   " + (location.pathname == "/news" ? "" : "text-accent")}></i> News
 								</Link>
 							</li>
 						</ul>

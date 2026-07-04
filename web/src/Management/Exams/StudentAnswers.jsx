@@ -7,8 +7,8 @@ export function StudentAnswers({ answers }) {
             key={index}
             className={
               answer.score === 1
-                ? "w-full flex flex-col gap-2 shadow-lg whitespace-nowrap rounded-lg p-4 bg-white"
-                : "w-full flex flex-col gap-2 shadow-lg whitespace-nowrap rounded-lg p-4 bg-red-50"
+                ? "w-full flex flex-col gap-2 shadow-lg whitespace-nowrap rounded-lg p-4 bg-canvas"
+                : "w-full flex flex-col gap-2 shadow-lg whitespace-nowrap rounded-lg p-4 bg-surface"
             }
           >
             <h6 className="font-bold">Question {index + 1}</h6>

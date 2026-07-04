@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-const SelectOption = ({ onChange, data, page, setPage, withPagination, lastPage, setSearch }) => {
+export const SelectOption = ({ onChange, data, page, setPage, withPagination, lastPage, setSearch }) => {
 	const [value, setValue] = useState({});
 	const [showMenu, setShowMenu] = useState(false);
 	const [options, setOptions] = useState([]);
@@ -48,15 +48,15 @@ const SelectOption = ({ onChange, data, page, setPage, withPagination, lastPage,
 						event.preventDefault();
 						setShowMenu(!showMenu);
 					}}
-					className="flex flex-row items-center justify-between bg-white p-2 rounded-lg shadow  cursor-pointer w-full"
+					className="flex flex-row items-center justify-between bg-canvas p-2 rounded-lg shadow  cursor-pointer w-full"
 				>
 					<div className="flex flex-row flex-wrap">{!value?.id ? "Select..." : value.label}</div>
-					<div className="text-slate-700 font-bold">
+					<div className="text-foreground font-bold">
 						<i className="fa-solid fa-chevron-down"></i>
 					</div>
 				</div>
 				{showMenu && (
-					<div className="absolute top-0  bg-white p-2 gap-2  rounded-lg shadow ease-linear transition-all duration-150  z-50 flex flex-col min-w-fit  w-full   ">
+					<div className="absolute top-0  bg-canvas p-2 gap-2  rounded-lg shadow ease-linear transition-all duration-150  z-50 flex flex-col min-w-fit  w-full   ">
 						<div>
 							<input
 								onChange={(event) => {
@@ -67,7 +67,7 @@ const SelectOption = ({ onChange, data, page, setPage, withPagination, lastPage,
 										setOptions(temp);
 									}
 								}}
-								className="rounded-lg border p-2  w-full"
+								className="rounded-lg  p-2  w-full"
 								autoFocus={true}
 							/>
 							{options && options.length !== 0 ? "" : <div className="  ">No results...</div>}
@@ -79,7 +79,7 @@ const SelectOption = ({ onChange, data, page, setPage, withPagination, lastPage,
 										onItemClick(option);
 									}}
 									key={id}
-									className={` border p-2 w-full rounded-lg hover:bg-slate-100 cursor-pointer ${isSelected(option) && "text-white bg-blue-500!"}`}
+									className={`  p-2 w-full rounded-lg bg-surface cursor-pointer ${isSelected(option) && "text-foreground bg-primary!"}`}
 								>
 									{option.label}
 								</div>
@@ -96,7 +96,7 @@ const SelectOption = ({ onChange, data, page, setPage, withPagination, lastPage,
 												return prev - 1;
 											});
 										}}
-										className="flex items-center justify-center p-2 rounded-lg shadow bg-white"
+										className="flex items-center justify-center p-2 rounded-lg shadow bg-canvas"
 										disabled={page <= 1}
 									>
 										<i className="fa-solid fa-chevron-left"></i>
@@ -109,7 +109,7 @@ const SelectOption = ({ onChange, data, page, setPage, withPagination, lastPage,
 												return prev + 1;
 											});
 										}}
-										className="flex items-center justify-center p-2 rounded-lg shadow bg-white"
+										className="flex items-center justify-center p-2 rounded-lg shadow bg-canvas"
 										disabled={page >= lastPage}
 									>
 										<i className="fa-solid fa-chevron-right"></i>

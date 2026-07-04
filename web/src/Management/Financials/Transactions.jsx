@@ -15,19 +15,19 @@ export function Transactions() {
         <h6>User transactions</h6>
         <button
           onClick={(e) => { e.preventDefault(); setChart(chart === "bar" ? "line" : "bar"); }}
-          className="bg-white hover:bg-slate-50 rounded-lg shadow-lg px-4 py-2"
+          className="bg-canvas hover:bg-canvas rounded-lg shadow-lg px-4 py-2"
         >
           Change To {chart === "bar" ? "Line" : "Bar"} Chart
         </button>
       </div>
 
       <div className="overflow-x-auto w-full">
-        <div className="flex flex-nowrap h-full w-fit rounded-lg bg-white">
+        <div className="flex flex-nowrap h-full w-fit rounded-lg bg-canvas">
           {[["all", "all the time"], ["1h", "past 1 hour"], ["day", "past day"], ["week", "the last week"], ["10days", "past 10 days"], ["month", "the last month"]].map(([val, label], i, arr) => (
             <button
               key={val}
               onClick={(e) => { e.preventDefault(); setPeriod(val); }}
-              className={`w-fit hover:bg-slate-50 border px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : ""}${i === arr.length - 1 ? " rounded-r-lg" : ""}`}
+              className={`w-fit hover:bg-canvas  px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : ""}${i === arr.length - 1 ? " rounded-r-lg" : ""}`}
             >
               {label}
             </button>
@@ -36,12 +36,12 @@ export function Transactions() {
       </div>
 
       <div className="overflow-x-auto w-full">
-        <div className="flex flex-nowrap whitespace-nowrap h-full w-fit rounded-lg bg-white">
+        <div className="flex flex-nowrap whitespace-nowrap h-full w-fit rounded-lg bg-canvas">
           {[["all", "individually"], ["1h", "by 1 hour"], ["day", "by day"], ["week", "by week"], ["month", "by month"]].map(([val, label], i, arr) => (
             <button
               key={val}
               onClick={(e) => { e.preventDefault(); setGrouping(val); }}
-              className={`w-fit hover:bg-slate-50 border px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : ""}${i === arr.length - 1 ? " rounded-r-lg" : ""}`}
+              className={`w-fit hover:bg-canvas  px-4 py-2 capitalize${i === 0 ? " rounded-l-lg" : ""}${i === arr.length - 1 ? " rounded-r-lg" : ""}`}
             >
               {label}
             </button>
