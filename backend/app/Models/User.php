@@ -46,7 +46,7 @@ class User extends Authenticatable
         'id' => 'string',
     ];
 
-    public function phone_number()
+    public function phone_numbers()
     {
         return $this->hasMany(PhoneNumber::class);
     }

@@ -91,7 +91,7 @@ export function CardTeachers() {
 										className=""
 										onClick={(event) => {
 											event.preventDefault();
-											setSortBy("phone_number");
+											setSortBy("phone_numbers");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
@@ -123,7 +123,7 @@ export function CardTeachers() {
 											<span className={"font-bold "}>{teacher.user.firstname}</span>
 										</th>
 										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{teacher.user.email}</td>
-										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{teacher.user.phone_number}</td>
+										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{teacher.user.phone_numbers}</td>
 										<td className={" whitespace-nowrap  border-accent text-left align-middle capitalize"}>{teacher.modules.replace("|", ", ")}</td>
 										<td className={" whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2"}>
 											<Link

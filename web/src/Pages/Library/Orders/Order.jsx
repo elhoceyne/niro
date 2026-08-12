@@ -22,7 +22,7 @@ export function Order() {
 				</div>
 				<div className="flex-1">
 					Phone Number:
-					<p className="text-secondary-hover">{order.client?.user?.phone_number}</p>
+					<p className="text-secondary-hover">{order.client?.user?.phone_numbers}</p>
 				</div>
 				<div className="flex-1">
 					Total:

@@ -10,7 +10,7 @@ export function ParentForm({ action, data, hide }) {
 	const [birthplace, setBirthplace] = useState("");
 	const [address, setAddress] = useState("");
 	const [gender, setGender] = useState("male");
-	const [phone_number, setPhoneNumber] = useState("");
+	const [phone_numbers, setPhoneNumbers] = useState("");
 
 	const { dispatch, isPending } = useParentMutation(action, data, hide);
 
@@ -29,7 +29,7 @@ export function ParentForm({ action, data, hide }) {
 			setBirthdate(data.user?.birthdate ?? "");
 			setBirthplace(data.user?.birthplace ?? "");
 			setAddress(data.user?.address ?? "");
-			setPhoneNumber(data.user?.phone_number ?? "");
+			setPhoneNumbers(data.user?.phone_numbers ?? "");
 			setGender(data.user?.gender ?? "male");
 		}
 	}, []);
@@ -145,7 +145,7 @@ export function ParentForm({ action, data, hide }) {
 				<button
 					className=" text-foreground w-full py-2 px-4 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 					type="button"
-					onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, address, birthdate, birthplace, phone_number, gender })}
+					onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, address, birthdate, birthplace, phone_numbers, gender })}
 					disabled={isPending}
 				>
 					{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}

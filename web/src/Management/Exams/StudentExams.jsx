@@ -50,7 +50,7 @@ export function StudentExams() {
         <div className="flex flex-row gap-4">
           <div className="flex flex-col font-light text-foreground">
             <h5 className="text-foreground font-medium font-mono capitalize">{student.user?.firstname}</h5>
-            <h6>{student.user?.email} / {student.user?.phone_number}</h6>
+            <h6>{student.user?.email} / {student.user?.phone_numbers}</h6>
             <h6 className="capitalize">Student</h6>
           </div>
         </div>

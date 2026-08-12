@@ -68,7 +68,8 @@ class ParentController extends Controller
             'address' => ['required', 'string', 'max:255'],
             'birthdate' => ['required', 'string', 'max:255'],
             'birthplace' => ['required', 'string', 'max:255'],
-            'phone_number' => ['required', 'string', 'max:10'],
+            'phone_numbers' => ['array'],
+            'phone_numbers.*' => ['string'],
             'gender' => ['required', 'in:male,female'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
         ]);
@@ -86,9 +87,13 @@ class ParentController extends Controller
             ]);
             $user->student()->save(new Student());
 
-            $user->phone_number()->save(new PhoneNumber([
-                'value' => $request->phone_number,
-            ]));
+            $user->phone_numbers()->delete();
+            $user->phone_numbers()->createMany(
+                collect($request->phone_numbers ?? [])
+                    ->map(fn($phone) => ['value' => $phone])
+                    ->toArray()
+            );
+
             $password = Str::upper(Str::random(6));
             $user->update(['password' => Hash::make($password)]);
 
@@ -111,7 +116,6 @@ class ParentController extends Controller
                     'birthdate' => $request->birthdate,
                     'email' => $user->email,
                     'code' => $password,
-                    'value' => $request->phone_number,
                     'gender' => $request->gender,
                 ];
                 $user->save();

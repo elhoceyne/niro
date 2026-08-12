@@ -181,9 +181,13 @@ class OrderController extends Controller
                 'gender' => $request->gender,
             ]);
             $user->client()->save($client);
-            $user->phone_number()->save(new PhoneNumber([
-                'value' => $request->phone_number,
-            ]));
+
+            $user->phone_numbers()->delete();
+            $user->phone_numbers()->createMany(
+                collect($request->phone_numbers ?? [])
+                    ->map(fn($phone) => ['value' => $phone])
+                    ->toArray()
+            );
 
             if ($request->wilaya && $request->city && $request->street) {
                 $address = new Address([
@@ -191,6 +195,7 @@ class OrderController extends Controller
                     'wilaya' => $request->wilaya,
                     'street' => $request->street,
                 ]);
+                $user->address()->save($address);
             }
             if ($user->role == 'teacher') {
                 $user->teacher()->save(new Teacher([
@@ -207,7 +212,6 @@ class OrderController extends Controller
             } elseif ($user->role == 'supervisor') {
                 $user->supervisor()->save(new Supervisor());
             }
-            $user->address()->save($address);
             $client->save();
             $password = Str::upper(Str::random(6));
             $user->update(['password' => Hash::make($password)]);
@@ -231,7 +235,6 @@ class OrderController extends Controller
                     'birthdate' => $request->birthdate,
                     'email' => $user->email,
                     'code' => $password,
-                    'value' => $request->phone_number,
                     'gender' => $request->gender,
                 ];
                 $user->save();

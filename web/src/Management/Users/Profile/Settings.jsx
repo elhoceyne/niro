@@ -11,7 +11,7 @@ export function Settings() {
 	const { dispatch: passwordDispatch, isPending: changingPassword } = useChangePassword(reload);
 
 	const [name, setName] = useState("");
-	const [phone_number, setPhoneNumber] = useState("");
+	const [phone_numbers, setPhoneNumbers] = useState("");
 	const [gender, setGender] = useState("male");
 	const [old_password, setOldPassword] = useState("");
 	const [password, setPassword] = useState("");
@@ -40,7 +40,7 @@ export function Settings() {
 					<div className="flex flex-col font-light text-foreground ">
 						<h5 className=" text-foreground font-medium font-mono capitalize ">{user.firstname}</h5>
 						<h6>
-							{user.email} / {user.phone_number}
+							{user.email} / {user.phone_numbers}
 						</h6>
 						<h6 className="capitalize">{user.role}</h6>
 					</div>
@@ -92,13 +92,13 @@ export function Settings() {
 								className=" my-2 p-2 shadow-sm bg-canvas  border-accent text-foreground sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-secondary-hover border-accent dark:placeholder-placeholder text-foreground dark:focus:ring-primary-500 dark:focus:border-primary-500"
 								placeholder="Phone number"
 								required
-								value={phone_number}
-								onChange={(event) => { setPhoneNumber(event.target.value); }}
+								value={phone_numbers}
+								onChange={(event) => { setPhoneNumbers(event.target.value); }}
 							/>
 						</div>
 						<div className="flex w-full items-center justify-center">
 							<button
-								onClick={(event) => { event.preventDefault(); updateDispatch({ name, phone_number, gender }); }}
+								onClick={(event) => { event.preventDefault(); updateDispatch({ name, phone_numbers, gender }); }}
 								disabled={updatingProfile}
 								className="px-4 py-2 font-medium text-center text-foreground bg-canvas  border-accent rounded-lg hover:bg-surface focus:ring-4 focus:ring-primary-300 dark:bg-text dark:text-placeholder border-accent dark:hover:text-foreground dark:hover:bg-secondary-hover"
 							>

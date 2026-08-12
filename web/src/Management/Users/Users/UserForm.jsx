@@ -11,7 +11,7 @@ export function UserForm({ action, data, hide }) {
 	const [email, setEmail] = useState("");
 	const [permissions, setPermissions] = useState([]);
 	const [gender, setGender] = useState("male");
-	const [phone_number, setPhoneNumber] = useState("");
+	const [phone_numbers, setPhoneNumbers] = useState("");
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
 	const [birthdate, setBirthdate] = useState("");
@@ -47,7 +47,7 @@ export function UserForm({ action, data, hide }) {
 			setBirthplace(data.birthplace ?? "");
 			setAddress(data.address ?? "");
 			setGender(data.gender);
-			setPhoneNumber(data.phone_number);
+			setPhoneNumbers(data.phone_numbers);
 			setEmail(data.email);
 		}
 	}, []);
@@ -268,7 +268,7 @@ export function UserForm({ action, data, hide }) {
 								address,
 								birthdate,
 								birthplace,
-								phone_number,
+								phone_numbers,
 								gender,
 							})
 						}

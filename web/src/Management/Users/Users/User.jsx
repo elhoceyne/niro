@@ -27,7 +27,7 @@ export function User({ userId }) {
 	const [period, setPeriod] = useState("all");
 	const [grouping, setGrouping] = useState("all");
 	const [name, setName] = useState("");
-	const [phone_number, setPhoneNumber] = useState();
+	const [phone_numbers, setPhoneNumbers] = useState();
 	const [gender, setGender] = useState("male");
 	const [receipt, setReceipt] = useState({});
 
@@ -172,7 +172,7 @@ export function User({ userId }) {
 										)}
 									</h6>
 									<p>
-										{user.email} / {user.phone_number}
+										{user.email} / {user.phone_numbers}
 									</p>
 									<p className="capitalize">{user.role}</p>
 									{user.role === "student" ? (
@@ -384,19 +384,19 @@ export function User({ userId }) {
 										<input
 											type="number"
 											onWheel={(event) => event.target.blur()}
-											name="phone_number"
-											id="phone_number"
+											name="phone_numbers"
+											id="phone_numbers"
 											className="my-2 p-2 shadow-sm bg-canvas  border-accent text-foreground sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-secondary-hover border-accent dark:placeholder-placeholder text-foreground dark:focus:ring-primary-500 dark:focus:border-primary-500"
 											placeholder="Phone number"
 											required
-											onChange={(event) => setPhoneNumber(event.target.value)}
+											onChange={(event) => setPhoneNumbers(event.target.value)}
 										/>
 									</div>
 									<div className="flex w-full items-center justify-center">
 										<button
 											onClick={(event) => {
 												event.preventDefault();
-												updateProfile({ name, phone_number, gender });
+												updateProfile({ name, phone_numbers, gender });
 											}}
 											disabled={profilePending}
 											className=" font-medium px-4 py-2 text-center text-foreground bg-canvas  border-accent rounded-lg hover:bg-surface focus:ring-4 focus:ring-primary-300 dark:bg-text dark:text-placeholder border-accent dark:hover:text-foreground dark:hover:bg-secondary-hover"

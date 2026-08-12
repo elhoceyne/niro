@@ -13,7 +13,7 @@ export function CartPageForm() {
 	const [cartCount, setCartCount] = useAtom(cartCountAtom);
 	const [gender, setGender] = useAtom(genderAtom);
 	const [email, setEmail] = useAtom(emailAtom);
-	const [phone_number, setPhone] = useAtom(phoneNumAtom);
+	const [phone_numbers, setPhones] = useAtom(phoneNumAtom);
 	const [cartProducts, setCartProducts] = useAtom(cartProductsAtom);
 	const [loading, setLoading] = useState(false);
 	const [firstName, setFirstName] = useState("");
@@ -59,7 +59,7 @@ export function CartPageForm() {
 		await createGuestOrder({
 			name: lastName + " " + firstName,
 			email,
-			phone_number,
+			phone_numbers,
 			gender,
 			products: cartProducts,
 		}).then(() => {
@@ -130,7 +130,7 @@ export function CartPageForm() {
 						<label className="block uppercase text-foreground font-bold">Phone Number</label>
 						<input type="number" onWheel={(e) => e.target.blur()}
 							className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Phone number" onChange={(e) => setPhone(e.target.value)} />
+							placeholder="Phone number" onChange={(e) => setPhones(e.target.value)} />
 					</div>
 					<div className="w-full">
 						<label className="block uppercase text-foreground font-bold">Email</label>

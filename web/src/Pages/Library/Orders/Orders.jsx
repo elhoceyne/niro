@@ -106,7 +106,7 @@ export function Orders({ data }) {
 									<th className="whitespace-nowrap  border-accent text-left align-middle">
 										<span className="font-bold">{o.client?.user?.firstname}</span>
 									</th>
-									<td className="whitespace-nowrap  border-accent text-left align-middle">{o.client?.user?.phone_number}</td>
+									<td className="whitespace-nowrap  border-accent text-left align-middle">{o.client?.user?.phone_numbers}</td>
 									<td className="whitespace-nowrap  border-accent text-left align-middle">{o.total}</td>
 									<td className="whitespace-nowrap  border-accent text-left align-middle">{o.status}</td>
 									<td className="whitespace-nowrap  border-accent text-left align-middle">{moment(o.created_at).format("MMMM Do YYYY, h:mm")}</td>

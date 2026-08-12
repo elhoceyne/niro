@@ -120,7 +120,7 @@ export function InfoGroup({ id, hide }) {
                       <span className="ml-3 font-bold text-foreground">{s.user.firstname}</span>
                     </th>
                     <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.email}</td>
-                    <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.phone_number}</td>
+                    <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.phone_numbers}</td>
                   </tr>
                 ))}
                 {unenrolledStudents.map((s, i) => (
@@ -141,7 +141,7 @@ export function InfoGroup({ id, hide }) {
                       <span className="ml-3 font-bold text-foreground">{s.user.firstname}</span>
                     </th>
                     <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.email}</td>
-                    <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.phone_number}</td>
+                    <td className=" align-middle whitespace-nowrap bg-canvas">{s.user.phone_numbers}</td>
                   </tr>
                 ))}
               </tbody>
@@ -165,7 +165,7 @@ export function InfoGroup({ id, hide }) {
                         <span className="ml-3 font-bold text-foreground">{s.user.firstname}</span>
                       </th>
                       <td className=" align-middle whitespace-nowrap">{s.user.email}</td>
-                      <td className=" align-middle whitespace-nowrap">{s.user.phone_number}</td>
+                      <td className=" align-middle whitespace-nowrap">{s.user.phone_numbers}</td>
                       <td className=" align-middle whitespace-nowrap">{balance}</td>
                       <td className=" align-middle whitespace-nowrap">{s.pivot.status}</td>
                       <td className=" align-middle whitespace-nowrap">

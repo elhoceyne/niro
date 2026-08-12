@@ -28,7 +28,7 @@ export function Profile() {
 								{user.firstname} / <span className="font-light text-foreground text-lg">{user.role}</span>
 							</h5>
 							<h6>
-								{user.email} / {user.phone_number}
+								{user.email} / {user.phone_numbers}
 							</h6>
 							<h5 className=" text-foreground font-mono capitalize ">
 								Balance:<span className="font-play font-bold text-lg">{user.wallet?.balance}.00 DA</span>

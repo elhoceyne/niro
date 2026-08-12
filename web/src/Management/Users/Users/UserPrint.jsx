@@ -14,7 +14,7 @@ export function UserPrint({ user }) {
 					<div className="flex flex-col font-light text-foreground ">
 						<h6 className=" text-foreground font-medium font-mono capitalize">{user.firstname}</h6>
 						<p>
-							{user.email} / {user.phone_number}
+							{user.email} / {user.phone_numbers}
 						</p>
 						<p className="capitalize">{user.role}</p>
 						{user.role === "student" ? (

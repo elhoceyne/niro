@@ -150,7 +150,7 @@ export function CardParents() {
 										</th>
 										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.email}</td>
 										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.gender}</td>
-										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.phone_number}</td>
+										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.phone_numbers}</td>
 										<td className={" whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2"}>
 											<Link
 												role={"button"}

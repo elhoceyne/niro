@@ -115,7 +115,8 @@ class UserController extends Controller
                 'birthdate' => ['required', 'string', 'max:255'],
                 'birthplace' => ['required', 'string', 'max:255'],
                 'role' => ['required', 'string', 'max:255'],
-                'phone_number' => ['required', 'string', 'max:10'],
+                'phone_numbers' => ['required', 'array'],
+                'phone_numbers.*' => ['required', 'string', 'max:10'],
                 'gender' => 'required|in:male,female',
                 'email' => ['required', 'string', 'email', 'max:255', 'unique:users',],
             ];
@@ -158,7 +159,6 @@ class UserController extends Controller
                     'birthdate' => $request->birthdate,
                     'email' => $user->email,
                     'code' => $password,
-                    'value' => $request->phone_number,
                     'gender' => $request->gender,
                 ];
                 $user->save();
@@ -166,9 +166,13 @@ class UserController extends Controller
             } catch (\Throwable $th) {
             }
 
-            $user->phone_number()->save(new PhoneNumber([
-                'value' => $request->phone_number,
-            ]));
+            $user->phone_numbers()->delete();
+            $user->phone_numbers()->createMany(
+                collect($request->phone_numbers ?? [])
+                    ->map(fn($phone) => ['value' => $phone])
+                    ->toArray()
+            );
+
             if ($user->role == 'teacher') {
                 $user->teacher()->save(new Teacher([
                     'modules' => implode("|", $request->modules),
@@ -206,7 +210,8 @@ class UserController extends Controller
             'address' => ['required', 'string', 'max:255'],
             'birthdate' => ['required', 'string', 'max:255'],
             'birthplace' => ['required', 'string', 'max:255'],
-            'phone_number' => ['required', 'string', 'max:10'],
+            'phone_numbers' => ['required', 'array'],
+            'phone_numbers.*' => ['required', 'string', 'max:10'],
             'gender' => 'required|in:male,female',
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users',],
         ]);
@@ -225,9 +230,12 @@ class UserController extends Controller
                 'gender' => $request->gender,
                 'password' => Hash::make($password),
             ]);
-            $user->phone_number()->save(new PhoneNumber([
-                'value' => $request->phone_number,
-            ]));
+            $user->phone_numbers()->delete();
+            $user->phone_numbers()->createMany(
+                collect($request->phone_numbers ?? [])
+                    ->map(fn($phone) => ['value' => $phone])
+                    ->toArray()
+            );
             if ($user->role == 'teacher') {
                 $user->teacher()->save(new Teacher([
                     'modules' => implode("|", $request->modules),
@@ -263,7 +271,6 @@ class UserController extends Controller
                     'birthdate' => $request->birthdate,
                     'email' => $user->email,
                     'code' => $password,
-                    'value' => $request->phone_number,
                     'gender' => $request->gender,
                 ];
                 $user->save();

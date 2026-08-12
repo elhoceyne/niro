@@ -298,7 +298,7 @@ class FinancialController extends Controller
 
             if ($total !== 0) {
                 $data[] = [
-                    'user' => $user->only(['id', 'name', 'email', 'phone_number', 'role', 'gender']), // Include only necessary user data
+                    'user' => $user->only(['id', 'name', 'email', 'role', 'gender']), // Include only necessary user data
                     'total' => $total,
                 ];
             }
@@ -331,7 +331,7 @@ class FinancialController extends Controller
 
             if ($totalCheckoutsPaid !== 0 || $totalExpenses !== 0 || $totalPaidInscriptionFees !== 0) {
                 $data['employees'][] = [
-                    'user' => $user->only(['id', 'name', 'email', 'phone_number', 'role', 'gender']),
+                    'user' => $user->only(['id', 'name', 'email',  'role', 'gender']),
                     'checkouts_paid' => $totalCheckoutsPaid,
                     'expenses' => -$totalExpenses,
                     'fees_paid' => $totalPaidInscriptionFees,

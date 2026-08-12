@@ -47,7 +47,7 @@ export function useRegister() {
           name: `${formData.get("firstname")} ${formData.get("lastname")}`,
           role: formData.get("role"),
           gender: formData.get("gender"),
-          phone_number: formData.get("phone_number"),
+          phone_numbers: formData.get("phone_number"),
           password: formData.get("password"),
           password_confirmation: formData.get("password_confirmation"),
           level_id: formData.get("level_id"),

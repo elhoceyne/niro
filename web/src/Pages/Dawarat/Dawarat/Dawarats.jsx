@@ -170,7 +170,7 @@ export function Dawarats({ minimal }) {
 												onClick={() => navigate("/users/" + teacher.user_id)}
 											>
 												<th className={"whitespace-nowrap  border-accent text-left align-middle"} colSpan={6}>
-													{teacher.user.firstname} / {teacher.user.phone_number}
+													{teacher.user.firstname} / {teacher.user.phone_numbers}
 												</th>
 											</tr>
 											{teacher.groups.map((dawarat, id) => (

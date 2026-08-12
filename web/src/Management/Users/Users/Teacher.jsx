@@ -222,7 +222,7 @@ export function Teacher({ user }) {
 												<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
 													<span className={"font-bold "}>{student.user.firstname}</span>
 												</th>
-												<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{student.user?.phone_number}</td>
+												<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{student.user?.phone_numbers}</td>
 												{selected_group.presences?.map((session, i) => {
 													const presenceStatus = session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status || "";
 													return <td key={i} className={" whitespace-nowrap  border-accent text-left align-middle"}>{presenceStatus}</td>;

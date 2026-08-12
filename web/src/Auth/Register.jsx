@@ -91,7 +91,7 @@ export function Register() {
                       <div className="w-2/3">
                         <label className="block capitalize text-infoGray-600 font-bold">Phone Number</label>
                         <input
-                          name="phone_number"
+                          name="phone_numbers"
                           type="number"
                           onWheel={(e) => e.target.blur()}
                           className="my-2 p-3 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"

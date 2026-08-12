@@ -14,7 +14,7 @@ export function StudentForm({ action, hide, data }) {
 	const [firstname, setFirstName] = useState("");
 	const [lastname, setLastName] = useState("");
 	const [gender, setGender] = useState("male");
-	const [phone_number, setPhoneNumber] = useState("");
+	const [phoneNumbers, setPhoneNumbers] = useState([""]);
 	const [level_id, setLevelId] = useState("");
 	const [levels, setLevels] = useState([]);
 	const [levelPage, setLevelPage] = useState(1);
@@ -45,11 +45,23 @@ export function StudentForm({ action, hide, data }) {
 			setAddress(data.user.address ?? "");
 			setBirthdate(data.user.birthdate);
 			setGender(data.user.gender);
-			setPhoneNumber(data.user.phone_number);
+			setPhoneNumbers(data.user.phone_numbers?.length ? data.user.phone_numbers : data.user.phone_number ? [data.user.phone_number] : [""]);
 			setEmail(data.user.email);
 			setLevelId(data.level_id);
 		}
 	}, []);
+
+	const updatePhoneNumber = (index, value) => {
+		setPhoneNumbers((prev) => prev.map((item, itemIndex) => (itemIndex === index ? value : item)));
+	};
+
+	const addPhoneNumber = () => {
+		setPhoneNumbers((prev) => [...prev, ""]);
+	};
+
+	const removePhoneNumber = (index) => {
+		setPhoneNumbers((prev) => (prev.length === 1 ? prev : prev.filter((_, itemIndex) => itemIndex !== index)));
+	};
 
 	useEffect(() => {
 		fetchLevels({ page: levelPage, search: levelSearch }).then((res) => {
@@ -172,17 +184,31 @@ export function StudentForm({ action, hide, data }) {
 					</div>
 					<div className="flex-1">
 						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
-							Phone Number
+							Phone Numbers
 						</label>
-						<input
-							type="number"
-							onWheel={(e) => e.target.blur()}
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Phone Number"
-							onChange={(event) => {
-								setPhoneNumber(event.target.value);
-							}}
-						/>
+						{phoneNumbers.map((phoneNumber, index) => (
+							<div className="flex my-2 gap-2" key={index}>
+								<input
+									type="text"
+									className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+									placeholder="Phone Number"
+									value={phoneNumber}
+									onChange={(event) => updatePhoneNumber(index, event.target.value)}
+								/>
+								<button
+									type="button"
+									className="bg-canvas rounded-lg shadow px-3"
+									onClick={() => removePhoneNumber(index)}
+									disabled={phoneNumbers.length === 1}
+								>
+									<i className="fa-solid fa-minus"></i>
+								</button>
+							</div>
+						))}
+						<button type="button" className="bg-canvas rounded-lg shadow px-3 py-2" onClick={addPhoneNumber}>
+							<i className="fa-solid fa-plus mr-2"></i>
+							Add Phone
+						</button>
 					</div>
 
 					<div className="flex-1">
@@ -210,7 +236,7 @@ export function StudentForm({ action, hide, data }) {
 						type="button"
 						onClick={(event) => {
 							event.preventDefault();
-							dispatch({ email, firstname, lastname, address, birthplace, birthdate, phone_number, level_id, gender });
+							dispatch({ email, firstname, lastname, address, birthplace, birthdate, phone_number: phoneNumbers.filter((number) => number.trim() !== ""), level_id, gender });
 						}}
 						disabled={isPending}
 					>

@@ -8,7 +8,7 @@ export function ClientForm({ action, data, hide }) {
 	const [lastName, setLastName] = useState("");
 	const [email, setEmail] = useState("");
 	const [gender, setGender] = useState("male");
-	const [phone_number, setPhone] = useState("");
+	const [phone_numbers, setPhones] = useState("");
 	const [city, setCity] = useState("");
 	const [wilaya, setWilaya] = useState("");
 
@@ -18,7 +18,7 @@ export function ClientForm({ action, data, hide }) {
 		if (action === "edit" && data) {
 			setName(data.name ?? "");
 			setGender(data.gender ?? "male");
-			setPhone(data.phone_number ?? "");
+			setPhones(data.phone_numbers ?? "");
 			setEmail(data.email ?? "");
 			setWilaya(data.address?.wilaya ?? "");
 			setCity(data.address?.city ?? "");
@@ -36,7 +36,7 @@ export function ClientForm({ action, data, hide }) {
 		dispatch({
 			email,
 			name: action === "add" ? lastName + " " + firstName : name,
-			phone_number,
+			phone_numbers,
 			gender,
 			city,
 			wilaya,
@@ -88,7 +88,7 @@ export function ClientForm({ action, data, hide }) {
 						onWheel={(e) => e.target.blur()}
 						className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 						placeholder="Phone number"
-						onChange={(e) => setPhone(e.target.value)}
+						onChange={(e) => setPhones(e.target.value)}
 					/>
 				</div>
 				<div className="w-full">

@@ -154,7 +154,7 @@ export function EmployeeDashboard() {
 												)}
 											</div>
 											<p>{user.email}</p>
-											<p>{user.phone_number}</p>
+											<p>{user.phone_numbers}</p>
 											{user.role === "student" && (
 												<p>
 													{user.student?.level?.year} {user.student?.level?.education} {user.student?.level?.specialty}
@@ -317,7 +317,7 @@ export function EmployeeDashboard() {
 											<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
 												<span className={"font-bold "}>{u.firstname}</span>
 											</th>
-											<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.phone_number}</td>
+											<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.phone_numbers}</td>
 										</tr>
 									))}
 								</tbody>

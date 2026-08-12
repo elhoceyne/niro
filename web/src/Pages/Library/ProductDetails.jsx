@@ -24,7 +24,7 @@ export function ProductDetails() {
 	const [product, setProduct] = useState({});
 	const [gender, setGender] = useState("male");
 	const [email, setEmail] = useState("");
-	const [phone_number, setPhone] = useState("");
+	const [phone_numbers, setPhones] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [qte, setQte] = useState(1);
 	const [firstName, setFirstName] = useState("");
@@ -47,7 +47,7 @@ export function ProductDetails() {
 		await createGuestOrder({
 			name: lastName + " " + firstName,
 			email,
-			phone_number,
+			phone_numbers,
 			gender,
 			products: [{ ...product, qte }],
 		}).then(() => {
@@ -99,7 +99,7 @@ export function ProductDetails() {
 									<label className="block uppercase text-foreground font-bold">Phone Number</label>
 									<input type="number" onWheel={(e) => e.target.blur()}
 										className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
-										placeholder="Phone Number" onChange={(e) => setPhone(e.target.value)} />
+										placeholder="Phone Number" onChange={(e) => setPhones(e.target.value)} />
 								</div>
 								<div className="w-full">
 									<label className="block uppercase text-foreground font-bold">Email</label>

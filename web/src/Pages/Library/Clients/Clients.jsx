@@ -83,7 +83,7 @@ export function Clients() {
 									Email
 								</th>
 								<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-									<button onClick={() => toggleSort("phone_number")}>
+									<button onClick={() => toggleSort("phone_numbers")}>
 										<i className="fa-solid fa-filter" />
 									</button>
 									Phone Number
@@ -105,7 +105,7 @@ export function Clients() {
 										<span className="font-bold">{c.name}</span>
 									</th>
 									<td className="whitespace-nowrap  border-accent text-left align-middle">{c.email}</td>
-									<td className="whitespace-nowrap  border-accent text-left align-middle">{c.phone_number}</td>
+									<td className="whitespace-nowrap  border-accent text-left align-middle">{c.phone_numbers}</td>
 									<td className="whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2">
 										<button
 											onClick={() => navigate("/library/clients/" + c.id)}

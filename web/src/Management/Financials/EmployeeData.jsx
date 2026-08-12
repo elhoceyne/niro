@@ -20,7 +20,7 @@ export function EmployeeData({ employee }) {
 					<div className="w-fit flex flex-col gap-1">
 						<p className="font-bold text-lg capitalize">{employee.user.firstname} </p>
 						<small>{employee.user.email}</small>
-						<small>{employee.user.phone_number}</small>
+						<small>{employee.user.phone_numbers}</small>
 					</div>
 				</div>
 				<div className="w-fit font-play gap-4 whitespace-nowrap items-center flex">

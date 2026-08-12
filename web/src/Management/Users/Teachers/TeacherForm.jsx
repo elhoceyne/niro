@@ -50,7 +50,7 @@ export function TeacherForm({ action, data, hide }) {
 	const [birthplace, setBirthplace] = useState("");
 	const [address, setAddress] = useState("");
 	const [gender, setGender] = useState("male");
-	const [phone_number, setPhoneNumber] = useState("");
+	const [phoneNumbers, setPhoneNumbers] = useState([""]);
 	const [module_list, setModuleList] = useState([]);
 	const [level_list, setLevelList] = useState([]);
 	const [percentage, setPercentage] = useState();
@@ -72,13 +72,25 @@ export function TeacherForm({ action, data, hide }) {
 			setBirthplace(data.user.birthplace ?? "");
 			setAddress(data.user.address ?? "");
 			setGender(data.user.gender);
-			setPhoneNumber(data.user.phone_number);
+			setPhoneNumbers(data.user.phone_numbers?.length ? data.user.phone_numbers : data.user.phone_number ? [data.user.phone_number] : [""]);
 			setEmail(data.user.email);
 			setPercentage(data.percentage);
 			setModuleList(data.modules.split("|"));
 			setLevelList(data.levels.split("|"));
 		}
 	}, []);
+
+	const updatePhoneNumber = (index, value) => {
+		setPhoneNumbers((prev) => prev.map((item, itemIndex) => (itemIndex === index ? value : item)));
+	};
+
+	const addPhoneNumber = () => {
+		setPhoneNumbers((prev) => [...prev, ""]);
+	};
+
+	const removePhoneNumber = (index) => {
+		setPhoneNumbers((prev) => (prev.length === 1 ? prev : prev.filter((_, itemIndex) => itemIndex !== index)));
+	};
 
 	return (
 		<div className="p-4 ">
@@ -159,15 +171,31 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 					<div className=" w-full">
 						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
-							Phone Number
+							Phone Numbers
 						</label>
-						<input
-							type="number"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Phone Number"
-							onChange={(event) => setPhoneNumber(event.target.value)}
-							onWheel={(event) => event.target.blur()}
-						/>
+						{phoneNumbers.map((phoneNumber, index) => (
+							<div className="flex my-2 gap-2" key={index}>
+								<input
+									type="text"
+									className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+									placeholder="Phone Number"
+									value={phoneNumber}
+									onChange={(event) => updatePhoneNumber(index, event.target.value)}
+								/>
+								<button
+									type="button"
+									className="bg-canvas rounded-lg shadow px-3"
+									onClick={() => removePhoneNumber(index)}
+									disabled={phoneNumbers.length === 1}
+								>
+									<i className="fa-solid fa-minus"></i>
+								</button>
+							</div>
+						))}
+						<button type="button" className="bg-canvas rounded-lg shadow px-3 py-2" onClick={addPhoneNumber}>
+							<i className="fa-solid fa-plus mr-2"></i>
+							Add Phone
+						</button>
 					</div>
 
 					<div className=" w-full">
@@ -276,7 +304,7 @@ export function TeacherForm({ action, data, hide }) {
 					<button
 						className=" text-foreground px-4 w-full py-2 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
-						onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, address, birthdate, birthplace, phone_number, gender, modules: module_list, levels: level_list, percentage })}
+						onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, address, birthdate, birthplace, phone_number: phoneNumbers.filter((number) => number.trim() !== ""), gender, modules: module_list, levels: level_list, percentage })}
 						disabled={isPending}
 					>
 						{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}

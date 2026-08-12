@@ -147,7 +147,7 @@ export function CardUsers() {
 									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.email}</td>
 									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.role}</td>
 									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.gender}</td>
-									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.phone_number}</td>
+									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.phone_numbers}</td>
 									<td className={" whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2"}>
 										<Link
 											role={"button"}

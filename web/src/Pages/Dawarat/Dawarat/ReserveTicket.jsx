@@ -15,7 +15,7 @@ export function ReserveTicket() {
 
 	const [gender, setGender] = useState("male");
 	const [email, setEmail] = useState("");
-	const [phone_number, setPhone] = useState("");
+	const [phone_numbers, setPhones] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [dawarat, setDawarat] = useState({});
 	const [loadingDawarat, setLoadingDawarat] = useState(true);
@@ -50,7 +50,7 @@ export function ReserveTicket() {
 		await reserveGuestTicket({
 			name: lastName + " " + firstName,
 			email,
-			phone_number,
+			phone_numbers,
 			gender,
 			level_id,
 			dawarat_id: dawarat.id,
@@ -135,7 +135,7 @@ export function ReserveTicket() {
 										onWheel={(e) => e.target.blur()}
 										className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full transition-all duration-150"
 										placeholder="Phone Number"
-										onChange={(e) => setPhone(e.target.value)}
+										onChange={(e) => setPhones(e.target.value)}
 									/>
 								</div>
 								<div className="flex-1">

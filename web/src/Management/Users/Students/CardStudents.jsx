@@ -180,7 +180,7 @@ export function CardStudents() {
 												</p>
 												<p>
 													<i className="fa-solid fa-phone mr-2"></i>
-													{user.phone_number}
+													{user.phone_numbers}
 												</p>
 												{user.role === "student" ? (
 													<p>

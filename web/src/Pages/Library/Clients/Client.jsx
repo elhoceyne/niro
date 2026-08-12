@@ -50,7 +50,7 @@ export function Client() {
 								content={() => ClientRef}
 							/>
 						</h6>
-						<p>{client.email} / {client.phone_number}</p>
+						<p>{client.email} / {client.phone_numbers}</p>
 						<p className="capitalize">Client</p>
 					</div>
 				</div>

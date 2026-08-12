@@ -52,7 +52,7 @@ export function Parent({ user }) {
 										<div className="flex flex-col font-light text-foreground ">
 											<h4 className=" text-foreground font-medium font-mono capitalize ">{student.user.firstname}</h4>
 											<h6>
-												{student.user.email} / {student.user.phone_number}
+												{student.user.email} / {student.user.phone_numbers}
 											</h6>
 										</div>
 

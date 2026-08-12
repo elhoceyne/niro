@@ -48,7 +48,7 @@ export function TeacherForm({ action, data, hide }) {
 	const [name, setName] = useState("");
 	const [address, setAddress] = useState("");
 	const [gender, setGender] = useState("male");
-	const [phone_number, setPhoneNumber] = useState("");
+	const [phone_numbers, setPhoneNumbers] = useState("");
 	const [module, setModule] = useState("");
 	const [module_list, setModuleList] = useState([]);
 	const [level, setLevel] = useState("");
@@ -62,7 +62,7 @@ export function TeacherForm({ action, data, hide }) {
 			setName(data.user.firstname);
 			setAddress(data.user.address ?? "");
 			setGender(data.user.gender);
-			setPhoneNumber(data.user.phone_number);
+			setPhoneNumbers(data.user.phone_numbers);
 			setEmail(data.user.email);
 			setPercentage(data.percentage);
 			setModuleList(data.modules?.split("|") ?? []);
@@ -83,7 +83,7 @@ export function TeacherForm({ action, data, hide }) {
 			email,
 			name: action === "edit" ? name : lastName + " " + firstName,
 			address,
-			phone_number,
+			phone_numbers,
 			gender,
 			modules: module_list,
 			levels: level_list,
@@ -158,8 +158,8 @@ export function TeacherForm({ action, data, hide }) {
 							onWheel={(e) => e.target.blur()}
 							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
 							placeholder="Phone Number"
-							onChange={(e) => setPhoneNumber(e.target.value)}
-							value={phone_number}
+							onChange={(e) => setPhoneNumbers(e.target.value)}
+							value={phone_numbers}
 						/>
 					</div>
 					<div className="w-full">

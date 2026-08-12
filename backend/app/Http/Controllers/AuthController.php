@@ -108,9 +108,14 @@ class AuthController extends Controller
                 'code' => Str::upper(Str::random(6)),
                 'gender' => $request->gender,
             ]);
-            $user->phone_number()->save(new PhoneNumber([
-                'value' => $request->phone_number,
-            ]));
+
+            $user->phone_numbers()->delete();
+            $user->phone_numbers()->createMany(
+                collect($request->phone_numbers ?? [])
+                    ->map(fn($phone) => ['value' => $phone])
+                    ->toArray()
+            );
+
 
             $content = Storage::get('default-profile-picture.jpeg');
             if ($content !== null) {
@@ -135,7 +140,6 @@ class AuthController extends Controller
                 'birthdate' => $request->birthdate,
                 'email' => $user->email,
                 'code' => $user->code,
-                'value' => $request->phone_number,
                 'gender' => $request->gender,
             ];
 
@@ -164,9 +168,14 @@ class AuthController extends Controller
                 'gender' => $request->gender,
             ]);
 
-            $user->phone_number()->save(new PhoneNumber([
-                'value' => $request->phone_number,
-            ]));
+
+            $user->phone_numbers()->delete();
+            $user->phone_numbers()->createMany(
+                collect($request->phone_numbers ?? [])
+                    ->map(fn($phone) => ['value' => $phone])
+                    ->toArray()
+            );
+
             $content = Storage::get('default-profile-picture.jpeg');
             if ($content !== null) {
                 $bytes = random_bytes(ceil(64 / 2));
@@ -185,7 +194,6 @@ class AuthController extends Controller
                 'birthdate' => $request->birthdate,
                 'email' => $user->email,
                 'code' => $password,
-                'value' => $request->phone_number,
                 'gender' => $request->gender,
             ];
 
@@ -491,7 +499,8 @@ class AuthController extends Controller
             'birthdate' => ['required', 'string', 'max:255'],
             'birthplace' => ['required', 'string', 'max:255'],
             'role' => ['required', 'string'],
-            'phone_number' => ['required', 'string', 'max:15'],
+            'phone_numbers' => ['array'],
+    'phone_numbers.*' => ['string'],
             'gender' => ['required', 'in:male,female'],
             'address' => ['required', 'string', 'max:255'],
             'level_id' => ['required_if:role,student', 'exists:levels,id'],
@@ -508,9 +517,14 @@ class AuthController extends Controller
                 'role' => $request->role,
                 'gender' => $request->gender,
             ]);
-            $user->phone_number()->save(new PhoneNumber([
-                'value' => $request->phone_number,
-            ]));
+
+            $user->phone_numbers()->delete();
+            $user->phone_numbers()->createMany(
+                collect($request->phone_numbers ?? [])
+                    ->map(fn($phone) => ['value' => $phone])
+                    ->toArray()
+            );
+
             if ($user->role == 'student') {
                 $level = Level::findOrFail($request->level_id);
                 $student = new Student();
@@ -540,7 +554,8 @@ class AuthController extends Controller
             'birthdate' => ['required', 'string', 'max:255'],
             'birthplace' => ['required', 'string', 'max:255'],
             'role' => ['required', 'string', 'max:255'],
-            'phone_number' => ['required', 'string', 'max:10'],
+            'phone_numbers' => ['array'],
+    'phone_numbers.*' => ['string'],
             'gender' => 'required|in:male,female',
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users',],
             'password' => ['required', 'confirmed'],
@@ -563,9 +578,14 @@ class AuthController extends Controller
                 'password' => Hash::make($request->password),
                 'code' => Str::upper(Str::random(6)),
             ]);
-            $user->phone_number()->save(new PhoneNumber([
-                'value' => $request->phone_number,
-            ]));
+
+            $user->phone_numbers()->delete();
+            $user->phone_numbers()->createMany(
+                collect($request->phone_numbers ?? [])
+                    ->map(fn($phone) => ['value' => $phone])
+                    ->toArray()
+            );
+
             if ($user->role == 'teacher') {
                 $user->teacher()->save(new Teacher([
                     'modules' => implode("|", $request->modules),
@@ -599,7 +619,6 @@ class AuthController extends Controller
                 'birthdate' => $request->birthdate,
                 'email' => $user->email,
                 'code' => $user->code,
-                'value' => $request->phone_number,
                 'gender' => $request->gender,
             ];
 

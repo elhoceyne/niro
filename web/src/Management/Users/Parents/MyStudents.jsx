@@ -36,7 +36,7 @@ export function MyStudents() {
 										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>
 											{student.level.year} {student.level.education} {student.level.specialty}
 										</td>
-										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{student.user.phone_number}</td>
+										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{student.user.phone_numbers}</td>
 									</tr>
 								);
 							})}

@@ -172,7 +172,7 @@ export function Dashboard() {
 													)}
 												</div>
 												<p><i className="fa-solid fa-envelope mr-2"></i>{user.email}</p>
-												<p><i className="fa-solid fa-phone mr-2"></i>{user.phone_number}</p>
+												<p><i className="fa-solid fa-phone mr-2"></i>{user.phone_numbers}</p>
 												{user.role === "student" && (
 													<p>
 														<i className="fa-solid fa-layer-group mr-2"></i>
