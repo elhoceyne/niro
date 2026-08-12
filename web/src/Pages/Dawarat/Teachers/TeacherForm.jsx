@@ -46,6 +46,7 @@ export function TeacherForm({ action, data, hide }) {
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
 	const [name, setName] = useState("");
+	const [address, setAddress] = useState("");
 	const [gender, setGender] = useState("male");
 	const [phone_number, setPhoneNumber] = useState("");
 	const [module, setModule] = useState("");
@@ -59,6 +60,7 @@ export function TeacherForm({ action, data, hide }) {
 	useEffect(() => {
 		if (data?.user) {
 			setName(data.user.firstname);
+			setAddress(data.user.address ?? "");
 			setGender(data.user.gender);
 			setPhoneNumber(data.user.phone_number);
 			setEmail(data.user.email);
@@ -80,6 +82,7 @@ export function TeacherForm({ action, data, hide }) {
 			role: "teacher",
 			email,
 			name: action === "edit" ? name : lastName + " " + firstName,
+			address,
 			phone_number,
 			gender,
 			modules: module_list,
@@ -127,6 +130,16 @@ export function TeacherForm({ action, data, hide }) {
 							</div>
 						</>
 					)}
+					<div className="w-full">
+						<label className="block uppercase text-foreground font-bold">Address</label>
+						<input
+							type="text"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							placeholder="Address"
+							onChange={(e) => setAddress(e.target.value)}
+							value={address}
+						/>
+					</div>
 					<div className="w-full">
 						<label className="block uppercase text-foreground font-bold">Gender</label>
 						<select
@@ -245,7 +258,7 @@ export function TeacherForm({ action, data, hide }) {
 				</div>
 				<div className="flex justify-center my-4 w-full">
 					<button
-						className="text-foreground px-4 w-full py-2 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+						className="text-foreground px-4 w-full py-2 bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
 						onClick={handleSave}
 						disabled={isPending}

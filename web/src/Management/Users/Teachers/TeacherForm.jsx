@@ -48,6 +48,7 @@ export function TeacherForm({ action, data, hide }) {
 	const [lastName, setLastName] = useState("");
 	const [birthdate, setBirthdate] = useState("");
 	const [birthplace, setBirthplace] = useState("");
+	const [address, setAddress] = useState("");
 	const [gender, setGender] = useState("male");
 	const [phone_number, setPhoneNumber] = useState("");
 	const [module_list, setModuleList] = useState([]);
@@ -69,6 +70,7 @@ export function TeacherForm({ action, data, hide }) {
 			setLastName(data.user.lastname ?? "");
 			setBirthdate(data.user.birthdate ?? "");
 			setBirthplace(data.user.birthplace ?? "");
+			setAddress(data.user.address ?? "");
 			setGender(data.user.gender);
 			setPhoneNumber(data.user.phone_number);
 			setEmail(data.user.email);
@@ -127,6 +129,18 @@ export function TeacherForm({ action, data, hide }) {
 							placeholder="Birthplace"
 							onChange={(event) => setBirthplace(event.target.value)}
 							value={birthplace}
+						/>
+					</div>
+					<div className="flex-1  ">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+							Address
+						</label>
+						<input
+							type="text"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							placeholder="Address"
+							onChange={(event) => setAddress(event.target.value)}
+							value={address}
 						/>
 					</div>
 
@@ -262,7 +276,7 @@ export function TeacherForm({ action, data, hide }) {
 					<button
 						className=" text-foreground px-4 w-full py-2 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 						type="button"
-						onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, birthdate, birthplace, phone_number, gender, modules: module_list, levels: level_list, percentage })}
+						onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, address, birthdate, birthplace, phone_number, gender, modules: module_list, levels: level_list, percentage })}
 						disabled={isPending}
 					>
 						{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}

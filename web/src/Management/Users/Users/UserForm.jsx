@@ -16,6 +16,7 @@ export function UserForm({ action, data, hide }) {
 	const [lastName, setLastName] = useState("");
 	const [birthdate, setBirthdate] = useState("");
 	const [birthplace, setBirthplace] = useState("");
+	const [address, setAddress] = useState("");
 
 	const { dispatch, isPending } = useUserMutation(action, data, () => {
 		hide();
@@ -44,6 +45,7 @@ export function UserForm({ action, data, hide }) {
 			setLastName(data.lastname ?? "");
 			setBirthdate(data.birthdate ?? "");
 			setBirthplace(data.birthplace ?? "");
+			setAddress(data.address ?? "");
 			setGender(data.gender);
 			setPhoneNumber(data.phone_number);
 			setEmail(data.email);
@@ -197,6 +199,18 @@ export function UserForm({ action, data, hide }) {
 							value={birthplace}
 						/>
 					</div>
+					<div className="flex-1  ">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+							Address
+						</label>
+						<input
+							type="text"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							placeholder="Address"
+							onChange={(event) => setAddress(event.target.value)}
+							value={address}
+						/>
+					</div>
 					<div className=" w-full">
 						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
 							Gender
@@ -251,6 +265,7 @@ export function UserForm({ action, data, hide }) {
 								email,
 								firstname: firstName,
 								lastname: lastName,
+								address,
 								birthdate,
 								birthplace,
 								phone_number,

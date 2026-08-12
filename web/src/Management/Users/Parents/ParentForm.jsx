@@ -8,6 +8,7 @@ export function ParentForm({ action, data, hide }) {
 	const [lastName, setLastName] = useState("");
 	const [birthdate, setBirthdate] = useState("");
 	const [birthplace, setBirthplace] = useState("");
+	const [address, setAddress] = useState("");
 	const [gender, setGender] = useState("male");
 	const [phone_number, setPhoneNumber] = useState("");
 
@@ -27,6 +28,7 @@ export function ParentForm({ action, data, hide }) {
 			setLastName(data.user?.lastname ?? "");
 			setBirthdate(data.user?.birthdate ?? "");
 			setBirthplace(data.user?.birthplace ?? "");
+			setAddress(data.user?.address ?? "");
 			setPhoneNumber(data.user?.phone_number ?? "");
 			setGender(data.user?.gender ?? "male");
 		}
@@ -82,6 +84,18 @@ export function ParentForm({ action, data, hide }) {
 						value={birthplace}
 					/>
 				</div>
+				<div className="flex-1  ">
+					<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+						Address
+					</label>
+					<input
+						type="text"
+						className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+						placeholder="Address"
+						onChange={(event) => setAddress(event.target.value)}
+						value={address}
+					/>
+				</div>
 
 				<div className=" w-full">
 					<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
@@ -131,7 +145,7 @@ export function ParentForm({ action, data, hide }) {
 				<button
 					className=" text-foreground w-full py-2 px-4 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
 					type="button"
-					onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, birthdate, birthplace, phone_number, gender })}
+					onClick={() => dispatch({ email, firstname: firstName, lastname: lastName, address, birthdate, birthplace, phone_number, gender })}
 					disabled={isPending}
 				>
 					{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}

@@ -20,6 +20,7 @@ use Laravel\Passport\HasApiTokens;
     'lastname',
     'code',
     'gender',
+    'address',
     'password',
     'birthplace',
     'birthdate',

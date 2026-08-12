@@ -100,6 +100,7 @@ class AuthController extends Controller
                 'id' => $request->id,
                 'firstname' => $request->firstname,
                 'lastname' => $request->lastname,
+                'address' => $request->address,
                 'birthplace' => $request->birthplace,
                 'birthdate' => $request->birthdate,
                 'email' => $request->email,
@@ -121,29 +122,31 @@ class AuthController extends Controller
                 $user->profile_picture()->updateOrCreate(['url' => $file_url]);
             }
 
+            $data = [
+                'url' =>
+                env('APP_URL') .
+                    '/api/email/verify?id=' .
+                    $user->id .
+                    '&code=' .
+                    $user->code,
+                'firstname' => $request->firstname,
+                'lastname' => $request->lastname,
+                'birthplace' => $request->birthplace,
+                'birthdate' => $request->birthdate,
+                'email' => $user->email,
+                'code' => $user->code,
+                'value' => $request->phone_number,
+                'gender' => $request->gender,
+            ];
+
             try {
-                $data = [
-                    'url' =>
-                    env('APP_URL') .
-                        '/api/email/verify?id=' .
-                        $user->id .
-                        '&code=' .
-                        $user->code,
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'birthplace' => $request->birthplace,
-                    'birthdate' => $request->birthdate,
-                    'email' => $user->email,
-                    'code' => $user->code,
-                    'value' => $request->phone_number,
-                    'gender' => $request->gender,
-                ];
                 Mail::to($user)->queue(new VerifyEmail($data));
             } catch (\Throwable $th) {
             }
             return response()->json($data, 200);
         });
     }
+
     public function create(Request $request)
     {
 
@@ -153,6 +156,7 @@ class AuthController extends Controller
                 'id' => $request->id,
                 'firstname' => $request->firstname,
                 'lastname' => $request->lastname,
+                'address' => $request->address,
                 'birthplace' => $request->birthplace,
                 'birthdate' => $request->birthdate,
                 'email' => $request->email,
@@ -173,23 +177,19 @@ class AuthController extends Controller
                 $user->profile_picture()->updateOrCreate(['url' => $file_url]);
             }
 
+            $data = [
+                'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
+                'firstname' => $request->firstname,
+                'lastname' => $request->lastname,
+                'birthplace' => $request->birthplace,
+                'birthdate' => $request->birthdate,
+                'email' => $user->email,
+                'code' => $password,
+                'value' => $request->phone_number,
+                'gender' => $request->gender,
+            ];
+
             try {
-                $data = [
-                    'url' =>
-                    env('APP_URL') .
-                        '/api/email/verify?id=' .
-                        $user->id .
-                        '&code=' .
-                        $user->password,
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'birthplace' => $request->birthplace,
-                    'birthdate' => $request->birthdate,
-                    'email' => $user->email,
-                    'code' => $password,
-                    'value' => $request->phone_number,
-                    'gender' => $request->gender,
-                ];
                 $user->save();
                 Mail::to($user)->queue(new WelcomeEmail($data));
             } catch (\Throwable $th) {
@@ -202,6 +202,7 @@ class AuthController extends Controller
         $request->validate([
             'firstname' => ['required', 'string', 'max:255'],
             'lastname' => ['required', 'string', 'max:255'],
+            'address' => ['required', 'string', 'max:255'],
             'birthdate' => ['required', 'string', 'max:255'],
             'birthplace' => ['required', 'string', 'max:255'],
             'gender' => ['required', 'in:male,female'],
@@ -219,6 +220,7 @@ class AuthController extends Controller
             $user->update([
                 'firstname' => $request->firstname,
                 'lastname' => $request->lastname,
+                'address' => $request->address,
                 'birthplace' => $request->birthplace,
                 'birthdate' => $request->birthdate,
                 'gender' => $request->gender,
@@ -491,6 +493,7 @@ class AuthController extends Controller
             'role' => ['required', 'string'],
             'phone_number' => ['required', 'string', 'max:15'],
             'gender' => ['required', 'in:male,female'],
+            'address' => ['required', 'string', 'max:255'],
             'level_id' => ['required_if:role,student', 'exists:levels,id'],
         ]);
         return DB::transaction(function () use ($request, $id) {
@@ -501,6 +504,7 @@ class AuthController extends Controller
                 'lastname' => $request->lastname,
                 'birthplace' => $request->birthplace,
                 'birthdate' => $request->birthdate,
+                'address' => $request->address,
                 'role' => $request->role,
                 'gender' => $request->gender,
             ]);
@@ -532,6 +536,7 @@ class AuthController extends Controller
         $request->validate([
             'firstname' => ['required', 'string', 'max:255'],
             'lastname' => ['required', 'string', 'max:255'],
+            'address' => ['required', 'string', 'max:255'],
             'birthdate' => ['required', 'string', 'max:255'],
             'birthplace' => ['required', 'string', 'max:255'],
             'role' => ['required', 'string', 'max:255'],
@@ -550,6 +555,7 @@ class AuthController extends Controller
                 'email' => $request->email,
                 'firstname' => $request->firstname,
                 'lastname' => $request->lastname,
+                'address' => $request->address,
                 'birthplace' => $request->birthplace,
                 'birthdate' => $request->birthdate,
                 'role' => $request->role,
@@ -585,18 +591,19 @@ class AuthController extends Controller
                 $user->profile_picture()->updateOrCreate(['url' => $file_url]);
             }
 
+            $data = [
+                'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->code,
+                'firstname' => $request->firstname,
+                'lastname' => $request->lastname,
+                'birthplace' => $request->birthplace,
+                'birthdate' => $request->birthdate,
+                'email' => $user->email,
+                'code' => $user->code,
+                'value' => $request->phone_number,
+                'gender' => $request->gender,
+            ];
+
             try {
-                $data = [
-                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->code,
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'birthplace' => $request->birthplace,
-                    'birthdate' => $request->birthdate,
-                    'email' => $user->email,
-                    'code' => $user->code,
-                    'value' => $request->phone_number,
-                    'gender' => $request->gender,
-                ];
                 Mail::to($user)->queue(new VerifyEmail($data));
             } catch (\Throwable $th) {
             }

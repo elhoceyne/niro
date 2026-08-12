@@ -9,6 +9,7 @@ export function StudentForm({ action, hide, data }) {
 	const method = action === "add" ? "post" : "put";
 	const [email, setEmail] = useState("");
 	const [birthplace, setBirthplace] = useState("");
+	const [address, setAddress] = useState("");
 	const [birthdate, setBirthdate] = useState("");
 	const [firstname, setFirstName] = useState("");
 	const [lastname, setLastName] = useState("");
@@ -41,6 +42,7 @@ export function StudentForm({ action, hide, data }) {
 			setFirstName(data.user.firstname);
 			setLastName(data.user.lastname);
 			setBirthplace(data.user.birthplace);
+			setAddress(data.user.address ?? "");
 			setBirthdate(data.user.birthdate);
 			setGender(data.user.gender);
 			setPhoneNumber(data.user.phone_number);
@@ -104,6 +106,20 @@ export function StudentForm({ action, hide, data }) {
 								setBirthplace(event.target.value);
 							}}
 							value={birthplace}
+						/>
+					</div>
+					<div className=" flex-1 ">
+						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+							Address
+						</label>
+						<input
+							type="text"
+							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							placeholder="address"
+							onChange={(event) => {
+								setAddress(event.target.value);
+							}}
+							value={address}
 						/>
 					</div>
 					<div className=" flex-1 ">
@@ -194,7 +210,7 @@ export function StudentForm({ action, hide, data }) {
 						type="button"
 						onClick={(event) => {
 							event.preventDefault();
-							dispatch({ email, firstname, lastname, birthplace, birthdate, phone_number, level_id, gender });
+							dispatch({ email, firstname, lastname, address, birthplace, birthdate, phone_number, level_id, gender });
 						}}
 						disabled={isPending}
 					>

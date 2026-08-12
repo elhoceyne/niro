@@ -111,6 +111,7 @@ class UserController extends Controller
             $rules = [
                 'firstname' => ['required', 'string', 'max:255'],
                 'lastname' => ['required', 'string', 'max:255'],
+                'address' => ['required', 'string', 'max:255'],
                 'birthdate' => ['required', 'string', 'max:255'],
                 'birthplace' => ['required', 'string', 'max:255'],
                 'role' => ['required', 'string', 'max:255'],
@@ -130,6 +131,7 @@ class UserController extends Controller
                 'email' => $request->email,
                 'firstname' => $request->firstname,
                 'lastname' => $request->lastname,
+                'address' => $request->address,
                 'birthplace' => $request->birthplace,
                 'birthdate' => $request->birthdate,
                 'role' => $request->role,
@@ -201,6 +203,7 @@ class UserController extends Controller
         $request->validate([
             'firstname' => ['required', 'string', 'max:255'],
             'lastname' => ['required', 'string', 'max:255'],
+            'address' => ['required', 'string', 'max:255'],
             'birthdate' => ['required', 'string', 'max:255'],
             'birthplace' => ['required', 'string', 'max:255'],
             'phone_number' => ['required', 'string', 'max:10'],
@@ -215,6 +218,7 @@ class UserController extends Controller
                 'email' => $request->email,
                 'firstname' => $request->firstname,
                 'lastname' => $request->lastname,
+                'address' => $request->address,
                 'birthplace' => $request->birthplace,
                 'birthdate' => $request->birthdate,
                 'role' => $request->role,
@@ -275,6 +279,7 @@ class UserController extends Controller
         $request->validate([
             'firstname' => ['required', 'string', 'max:255'],
             'lastname' => ['required', 'string', 'max:255'],
+            'address' => ['required', 'string', 'max:255'],
             'birthdate' => ['required', 'string', 'max:255'],
             'birthplace' => ['required', 'string', 'max:255'],
             'gender' => ['required', 'in:male,female'],
@@ -292,6 +297,7 @@ class UserController extends Controller
             $user->update([
                 'firstname' => $request->firstname,
                 'lastname' => $request->lastname,
+                'address' => $request->address,
                 'birthplace' => $request->birthplace,
                 'birthdate' => $request->birthdate,
                 'gender' => $request->gender,
