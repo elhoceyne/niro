@@ -89,7 +89,7 @@ class UserController extends Controller
             } else {
                 $user->load("receipts.services",);
             }
-            $user->load('profile_picture');
+            $user->load(['profile_picture', 'wallet']);
 
             return response()->json($user, 200);
         }

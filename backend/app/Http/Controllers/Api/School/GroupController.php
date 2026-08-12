@@ -178,7 +178,7 @@ class GroupController extends Controller
                 'percentage' => $request->percentage,
                 'name' => $request->name,
                 'current_month' => date('n'),
-                'current_nb_Session' => 1,
+                'current_nb_session' => 1,
             ]);
             $teacher->groups()->save($group);
             $level->groups()->save($group);
@@ -213,11 +213,10 @@ class GroupController extends Controller
 
         return DB::transaction(function () use ($request, $id) {
             $group = Group::findOrFail($id);
-            $group->delete();
             $teacher = Teacher::findOrFail($request->teacher_id);
             $level = Level::findOrFail($request->level_id);
             Annex::updateOrCreate(['annex' => $request->annex], []);
-            $group = Group::create([
+            $group->update([
                 'module' => $request->module,
                 'annex' => $request->annex,
                 'price_per_month' => $request->price_per_month,
@@ -226,13 +225,11 @@ class GroupController extends Controller
                 'nb_session' => $request->nb_session,
                 'name' => $request->name,
                 'percentage' => $request->percentage,
+                'teacher_id' => $teacher->id,
+                'level_id' => $level->id,
             ]);
-            $teacher->groups()->save($group);
-            $level->groups()->save($group);
 
-            $group->save();
-
-            return response()->json(200);
+            return response()->json($group->fresh(['teacher.user', 'level']), 200);
         });
     }
     public function students_create(Request $request, $id)

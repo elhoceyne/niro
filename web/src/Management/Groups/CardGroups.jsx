@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAtom } from "jotai";
 import { GroupForm } from "./GroupForm";
@@ -189,9 +189,8 @@ export function CardGroups({ minimal }) {
               <tbody>
                 {displayGroups.map((teacher, i) => (
                   teacher.groups?.length > 0 && (
-                    <>
+                    <Fragment key={teacher.id ?? teacher.user_id ?? i}>
                       <tr
-                        key={i}
                         className="bg-accent-hover hover:bg-placeholder hover:cursor-grab"
                         onClick={() => navigate("/users/" + teacher.user_id)}
                       >
@@ -199,8 +198,8 @@ export function CardGroups({ minimal }) {
                           {teacher.user.firstname} / {teacher.user.phone_number}
                         </th>
                       </tr>
-                      {teacher.groups.map((group, id) => (
-                        <tr key={id} className="bg-canvas bg-surface">
+                      {teacher.groups.map((group) => (
+                        <tr key={group.id} className="bg-canvas bg-surface">
                           <th className="whitespace-nowrap  border-accent text-left align-middle">
                             <span className="font-bold">{group.module} {group.name}</span>
                           </th>
@@ -239,7 +238,7 @@ export function CardGroups({ minimal }) {
                           </td>
                         </tr>
                       ))}
-                    </>
+                    </Fragment>
                   )
                 ))}
               </tbody>

@@ -20,6 +20,10 @@ class AttendanceController extends Controller
 {
     public function sessions(Request $request)
     {
+        $request->validate([
+            'starts_at' => ['required', 'date'],
+            'ends_at' => ['required', 'date', 'after_or_equal:starts_at'],
+        ]);
         $sessions = Session::with(['exceptions', 'group.teacher.user'])->get();
 
         $finalSessions = [];
@@ -48,11 +52,13 @@ class AttendanceController extends Controller
         $temp = [];
         if ($repeating == "once" && $sessionStart->betweenIncluded($start, $end)) {
             $temp[] = $session;
-        } elseif ($repeating == "weekly" || $repeating == "monthly") {
+        } elseif (in_array($repeating, ['daily', 'weekly', 'monthly'], true)) {
             $firstSessionDate = $sessionStart->copy();
 
             while ($firstSessionDate->lessThan($start)) {
-                if ($repeating == "weekly") {
+                if ($repeating == 'daily') {
+                    $firstSessionDate->addDay();
+                } elseif ($repeating == "weekly") {
                     $firstSessionDate->addWeek();
                 } else {
                     $firstSessionDate->addMonth();
@@ -75,7 +81,9 @@ class AttendanceController extends Controller
                     $temp[] = $sessionCopy;
                 }
 
-                if ($repeating == "weekly") {
+                if ($repeating == 'daily') {
+                    $firstSessionDate->addDay();
+                } elseif ($repeating == "weekly") {
                     $firstSessionDate->addWeek();
                 } else {
                     $firstSessionDate->addMonth();

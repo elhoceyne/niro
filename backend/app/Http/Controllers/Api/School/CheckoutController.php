@@ -92,114 +92,86 @@ class CheckoutController extends Controller
 
     public function pay_debt(Request $request)
     {
-        // Validate the incoming request
         $request->validate([
-            'checkouts' => ['array'],
+            'checkouts' => ['required', 'array', 'min:1'],
+            'checkouts.*.id' => ['required', 'uuid', 'distinct'],
+            'checkouts.*.paid_price' => ['required', 'numeric', 'gt:0'],
+            'checkouts.*.discount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         return DB::transaction(function () use ($request) {
-            // Initialize variables
-            $ids = $request->checkouts;
-            $user = User::findOrFail($request->user["id"]);
+            $employee = User::findOrFail($request->user['id']);
             $total = 0;
-
-            // Create a new receipt
             $receipt = new Receipt([
-                "total" => $total,
-                "type" => "debt",
-                'employee_id' => $user->id,
+                'total' => 0,
+                'type' => 'debt',
+                'employee_id' => $employee->id,
             ]);
+            $studentUserId = null;
 
-            // Process each checkout
-            foreach ($ids as $checkout) {
-                $id = $checkout['id'];
-                $paid_price = $checkout['paid_price'];
+            foreach ($request->checkouts as $payment) {
+                $checkout = Checkout::with(['group.teacher.user.wallet', 'student.user.wallet'])
+                    ->lockForUpdate()
+                    ->findOrFail($payment['id']);
+                $group = $checkout->group;
+                $student = $checkout->student;
+                $teacher = $group->teacher;
+                $admin = User::where('role', 'admin')->with('wallet')->firstOrFail();
 
-                $checkout = Checkout::findOrFail($id);
+                if (!$group || !$student || !$teacher || !$teacher->user || !$teacher->user->wallet || !$student->user->wallet || !$admin->wallet) {
+                    abort(422, 'A checkout must have a group, student, teacher, and wallets before it can be paid.');
+                }
 
-                // Check if the checkout is not paid
-                if ($checkout->status !== "paid") {
-                    $group = $checkout->group;
-                    $student = $group->students()->where('student_id', $checkout->student->id)->firstOrFail();
-                    $teacher = $group->teacher;
-                    $admin = User::where("role", "admin")->firstOrFail();
+                $discount = array_key_exists('discount', $payment) ? (float) $payment['discount'] : (float) $checkout->discount;
+                if ($discount > $checkout->price) {
+                    abort(422, 'The discount cannot exceed the checkout price.');
+                }
+                $remaining = (float) $checkout->price - $discount - (float) $checkout->paid_price;
+                $paidPrice = (float) $payment['paid_price'];
+                if ($remaining <= 0 || $paidPrice > $remaining) {
+                    abort(422, 'The payment amount exceeds the checkout balance.');
+                }
 
-                    // Update checkout details
-                    $checkout->paid_price += $paid_price;
-                    $checkout->pay_date = Carbon::now();
+                $studentInGroup = $group->students()->whereKey($student->id)->firstOrFail();
+                if ($studentUserId !== null && $studentUserId !== $student->user->id) {
+                    abort(422, 'A payment receipt can only contain checkouts for one student.');
+                }
+                $wasPaid = $checkout->status === 'paid';
+                $checkout->discount = $discount;
+                $checkout->paid_price += $paidPrice;
+                $checkout->pay_date = Carbon::now();
+                $checkout->status = $checkout->paid_price >= ($checkout->price - $checkout->discount) ? 'paid' : 'paying';
+                $checkout->save();
 
-                    if ($checkout->paid_price >= ($checkout->price - $checkout->discount)) {
-                        $checkout->status = 'paid';
-                        $group->students()->updateExistingPivot($student->id, [
-                            "nb_session" => $student->pivot->nb_session + $checkout->nb_session,
-                        ]);
-                    } else {
-                        $checkout->status = 'paying';
-                    }
-
-
-
-                    // Save the checkout
-                    $checkout->save();
-
-                    // Update the total amount paid
-                    $total += $paid_price;
-                    $receipt->save();
-                    // Save the receipt and related services
-                    $receipt->services()->save(ReceiptService::create([
-                        'text' => $group->name . ' ' . $group->type . ' ' . $teacher->user->firstname . ' ' . $teacher->user->lastname . ' ' . $group->level->year . ' ' . $group->level->education . ' ' . $group->level->specialty,
-                        'price' => $paid_price,
-                        'receipt_id' => $receipt->id,
-                    ]));
-
-                    // Update the student's debt for the group
-                    $student->groups()->updateExistingPivot($group->id, [
-                        'debt' => $student->groups()->where('group_id', $group->id)->firstOrFail()->pivot->debt - $paid_price
+                if (!$wasPaid && $checkout->status === 'paid') {
+                    $group->students()->updateExistingPivot($student->id, [
+                        'nb_session' => $studentInGroup->pivot->nb_session + $checkout->nb_session,
                     ]);
                 }
-            }
+                $group->students()->updateExistingPivot($student->id, [
+                    'debt' => max(0, $studentInGroup->pivot->debt - $paidPrice),
+                ]);
 
-            // If total is non-zero, finalize the receipt and send notifications
-            if ($total != 0) {
-                // Update teacher's wallet
-                $amount = ($checkout->teacher_percentage * $total) / 100;
-                $user = $teacher->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
-
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
-                // Update admin's wallet
-                $amount =  ((100 - $checkout->teacher_percentage) * $total) / 100;
-                $user = $admin;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
-
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
-                // Update student's wallet
-                $amount =  $total;
-                $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
-
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
-                $receipt->total = $total;
-                $receipt->user_id = $student->user->id;
-                $receipt->employee_id = $user->id;
                 $receipt->save();
-                $receipt->load(['user', 'employee', 'services']);
+                $receipt->services()->create([
+                        'text' => $group->name . ' ' . $group->type . ' ' . $teacher->user->firstname . ' ' . $teacher->user->lastname . ' ' . $group->level->year . ' ' . $group->level->education . ' ' . $group->level->specialty,
+                        'price' => $paidPrice,
+                    ]);
 
-                // Return the receipt as JSON response
-                return response()->json($receipt, 200);
+                $teacherAmount = $paidPrice * $checkout->teacher_percentage / 100;
+                $adminAmount = $paidPrice - $teacherAmount;
+                $teacher->user->wallet->increment('balance', $teacherAmount);
+                $teacher->user->transactions()->create(['amount' => $teacherAmount]);
+                $admin->wallet->increment('balance', $adminAmount);
+                $admin->transactions()->create(['amount' => $adminAmount]);
+                $student->user->wallet->increment('balance', $paidPrice);
+                $student->user->transactions()->create(['amount' => $paidPrice]);
+                $total += $paidPrice;
+                $studentUserId ??= $student->user->id;
             }
 
-            // Return a response indicating no payments were made
-            return response()->json(['message' => 'No checkouts payments were made'], 200);
+            $receipt->update(['total' => $total, 'user_id' => $studentUserId]);
+            return response()->json($receipt->load(['user', 'employee', 'services']), 200);
         });
     }
 

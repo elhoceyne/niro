@@ -52,6 +52,8 @@ export function GroupForm({ action, data, getGroups, hide }) {
         nb_session: data.nb_session ?? "",
         capacity: data.capacity ?? "",
         price_per_month: data.price_per_month ?? "",
+        name: data.name ?? "",
+        percentage: data.percentage ?? 0,
       }));
       setGroup(data);
     }

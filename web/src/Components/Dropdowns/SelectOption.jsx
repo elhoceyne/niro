@@ -1,5 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
 
+const optionLabel = (option) => {
+	if (!option) return "";
+	if (typeof option.label === "string" && option.label.trim()) return option.label;
+
+	const user = option.user ?? option.student?.user ?? option.teacher?.user;
+	const person = [user?.firstname, user?.lastname].filter(Boolean).join(" ");
+	if (person) return person;
+
+	const ownPerson = [option.firstname, option.lastname].filter(Boolean).join(" ");
+	if (ownPerson) return ownPerson;
+
+	const group = [option.name, option.module, option.type].filter(Boolean).join(" ");
+	if (group) return group;
+
+	const level = [option.education, option.year, option.specialty].filter(Boolean).join(" ");
+	return level || option.name || option.email || "Unnamed option";
+};
+
 export const SelectOption = ({ onChange, data, page, setPage, withPagination, lastPage, setSearch }) => {
 	const [value, setValue] = useState({});
 	const [showMenu, setShowMenu] = useState(false);
@@ -23,7 +41,7 @@ export const SelectOption = ({ onChange, data, page, setPage, withPagination, la
 	};
 
 	useEffect(() => {
-		setOptions(data);
+		setOptions(Array.isArray(data) ? data : []);
 	}, [data]);
 
 	useEffect(() => {
@@ -50,7 +68,7 @@ export const SelectOption = ({ onChange, data, page, setPage, withPagination, la
 					}}
 					className="flex flex-row items-center justify-between bg-canvas p-2 rounded-lg shadow  cursor-pointer w-full"
 				>
-					<div className="flex flex-row flex-wrap">{!value?.id ? "Select..." : value.label}</div>
+					<div className="flex flex-row flex-wrap">{!value?.id ? "Select..." : optionLabel(value)}</div>
 					<div className="text-foreground font-bold">
 						<i className="fa-solid fa-chevron-down"></i>
 					</div>
@@ -63,7 +81,9 @@ export const SelectOption = ({ onChange, data, page, setPage, withPagination, la
 									if (withPagination) {
 										setSearch(event.target.value);
 									} else {
-										const temp = data.filter((option) => option?.label.toLowerCase().includes(event.target.value.toLowerCase()));
+										const temp = (Array.isArray(data) ? data : []).filter((option) =>
+											optionLabel(option).toLowerCase().includes(event.target.value.toLowerCase()),
+										);
 										setOptions(temp);
 									}
 								}}
@@ -81,7 +101,7 @@ export const SelectOption = ({ onChange, data, page, setPage, withPagination, la
 									key={id}
 									className={`  p-2 w-full rounded-lg bg-surface cursor-pointer ${isSelected(option) && "text-foreground bg-primary!"}`}
 								>
-									{option.label}
+									{optionLabel(option)}
 								</div>
 							))}
 						</div>
