@@ -134,22 +134,23 @@ export function NotificationDropdown() {
     };
   }, [open]);
 
+  const activeUserId =
+    bootstrap?.user?.id || window.localStorage.getItem("user_id") || null;
+
   useEffect(() => {
-    const userId =
-      bootstrap?.user?.id || window.localStorage.getItem("user_id");
-    if (userId && echo) {
-      const channel = echo
-        .private(`notifications.${userId}`)
-        .listen("NewNotifications", () => {
-          reload({ notifyOnFlag: true });
-        });
-      return () => {
-        channel.stopListening("NewNotifications");
-        echo.disconnect();
-      };
-    }
-    return undefined;
-  }, [bootstrap?.user?.id, echo, reload]);
+    if (!activeUserId || !echo) return undefined;
+
+    const channelName = `notifications.${activeUserId}`;
+    const channel = echo
+      .private(channelName)
+      .listen("NewNotifications", () => {
+        reload({ notifyOnFlag: true });
+      });
+    return () => {
+      channel.stopListening("NewNotifications");
+      echo.leave(channelName);
+    };
+  }, [activeUserId, echo, reload]);
 
   const handleMarkSeen = async (id) => {
     if (!id || actionLockRef.current) return;
