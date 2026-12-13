@@ -82,10 +82,10 @@ export function InscriptionFees() {
 					<table className="w-full border-collapse text-sm">
 						<thead>
 							<tr className="border-b border-slate-300">
-								<th className="py-2 text-left font-semibold uppercase text-slate-700">Date</th>
-								<th className="py-2 text-left font-semibold uppercase text-slate-700">Pay Date</th>
-								<th className="py-2 text-left font-semibold uppercase text-slate-700">Price</th>
-								<th className="py-2 text-left font-semibold uppercase text-slate-700">Student</th>
+								<th className="py-2 text-start font-semibold uppercase text-slate-700">Date</th>
+								<th className="py-2 text-start font-semibold uppercase text-slate-700">Pay Date</th>
+								<th className="py-2 text-start font-semibold uppercase text-slate-700">Price</th>
+								<th className="py-2 text-start font-semibold uppercase text-slate-700">Student</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-slate-200">
@@ -164,24 +164,24 @@ export function InscriptionFees() {
 						<table className="w-full border-collapse text-sm">
 							<thead className="sticky top-0 bg-surface-elevated whitespace-nowrap">
 								<tr>
-									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
 										<button
 											type="button"
 											onClick={toggleSort}
 											aria-label="Sort by date"
-											className="mr-1.5 inline-flex items-center text-muted hover:text-foreground"
+											className="me-1.5 inline-flex items-center text-muted hover:text-foreground"
 										>
 											<i className="fa-solid fa-filter" />
 										</button>
 										Date
 									</th>
-									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
 										Pay Date
 									</th>
-									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
 										Price
 									</th>
-									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
 										Student
 									</th>
 								</tr>
@@ -193,16 +193,16 @@ export function InscriptionFees() {
 											key={fee.id ?? idx}
 											className={fee.paid ? "bg-surface hover:bg-surface-elevated" : "bg-danger/10"}
 										>
-											<th className="whitespace-nowrap px-4 py-3 text-left font-semibold text-foreground">
+											<th className="whitespace-nowrap px-4 py-3 text-start font-semibold text-foreground">
 												{fee.date ? moment(fee.date).format("DD-MMMM hh:mm") : "—"}
 											</th>
-											<td className="whitespace-nowrap px-4 py-3 text-left text-muted">
+											<td className="whitespace-nowrap px-4 py-3 text-start text-muted">
 												{fee.pay_date ? moment(fee.pay_date).format("DD-MMMM hh:mm") : "N/A"}
 											</td>
-											<td className="whitespace-nowrap px-4 py-3 text-left font-medium text-foreground">
+											<td className="whitespace-nowrap px-4 py-3 text-start font-medium text-foreground">
 												{fee.total ?? 0}.00 DA
 											</td>
-											<td className="whitespace-nowrap px-4 py-3 text-left text-foreground">
+											<td className="whitespace-nowrap px-4 py-3 text-start text-foreground">
 												{fee.student?.user?.firstname || "—"}
 											</td>
 										</tr>

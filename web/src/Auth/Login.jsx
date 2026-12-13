@@ -1,5 +1,6 @@
 import { startTransition, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { GoogleSignInButton } from "@/Auth/GoogleSignInButton";
@@ -13,7 +14,7 @@ const loginFormSchema = z.object({
 });
 
 const INPUT_BASE =
-  "w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+  "w-full rounded-md border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
 
 const inputClass = (hasError) =>
   `${INPUT_BASE} ${
@@ -23,6 +24,7 @@ const inputClass = (hasError) =>
   }`;
 
 export function Login() {
+  const { t } = useTranslation();
   const { annex } = useParams();
   const [location, setLocation] = useState("unknown");
   const [email, setEmail] = useState("");
@@ -43,6 +45,19 @@ export function Login() {
       () => setLocation("unknown")
     );
   }, []);
+
+  const clearFieldError = (field) => {
+    if (clientErrors[field]) {
+      setClientErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+    if (clientErrorMessage) {
+      setClientErrorMessage("");
+    }
+  };
 
   const hasClientErrors = Object.keys(clientErrors).length > 0;
   const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors;
@@ -74,22 +89,22 @@ export function Login() {
 
   return (
     <AuthLayout
-      title="Sign in to Niro"
-      subtitle="Access your classes, schedules, attendance, and academic records."
+      title={t("authSignInTitle")}
+      subtitle={t("authSignInSub")}
       branchLabel={branchLabel}
     >
-      <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface-elevated p-1">
+      <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-elevated p-1">
         <Link
           to={annex ? `/login/${annex}` : "/login"}
-          className="rounded-lg bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-xs"
+          className="rounded-md bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-xs"
         >
-          Sign in
+          {t("login")}
         </Link>
         <Link
           to={annex ? `/register/${annex}` : "/register"}
-          className="rounded-lg py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
+          className="rounded-md py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
         >
-          Create account
+          {t("register")}
         </Link>
       </div>
 
@@ -98,7 +113,7 @@ export function Login() {
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="login-email">
-            Email address
+            {t("authEmailLabel")}
           </label>
           <input
             id="login-email"
@@ -108,9 +123,7 @@ export function Login() {
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
-              if (clientErrors.email) {
-                setClientErrors((prev) => ({ ...prev, email: undefined }));
-              }
+              clearFieldError("email");
             }}
             className={inputClass(fieldErrors.email)}
             placeholder="you@example.com"
@@ -121,13 +134,13 @@ export function Login() {
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <label className="block text-sm font-medium text-foreground" htmlFor="login-password">
-              Password
+              {t("authPasswordLabel")}
             </label>
             <Link
               to="/forgot.password"
               className="text-xs font-medium text-primary hover:underline"
             >
-              Forgot password?
+              {t("authForgotLink")}
             </Link>
           </div>
           <div className="relative">
@@ -139,9 +152,7 @@ export function Login() {
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
-                if (clientErrors.password) {
-                  setClientErrors((prev) => ({ ...prev, password: undefined }));
-                }
+                clearFieldError("password");
               }}
               className={`${inputClass(fieldErrors.password)} pe-10`}
               placeholder="Enter your password"
@@ -162,10 +173,10 @@ export function Login() {
           type="submit"
           loading={isPending}
           disabled={isPending || isGooglePending}
-          loadingText="Signing in..."
+          loadingText={t("authSigningIn")}
           className="w-full py-2.5 text-sm font-semibold"
         >
-          Sign in
+          {t("login")}
         </ActionButton>
 
         <GoogleSignInButton

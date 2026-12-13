@@ -7,11 +7,11 @@ import { requiredString, validateSchema } from "@/utils/validation.js";
 const levelSchema = z.object({
   education: requiredString("Education"),
   year: z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : v),
-    z.coerce
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z
       .number({
-        required_error: "Year is required",
-        invalid_type_error: "Year is required",
+        error: (issue) =>
+          issue.input === undefined ? "Year is required" : "Year must be a number",
       })
       .int("Year must be a whole number")
       .min(1, "Year is required")
@@ -89,13 +89,14 @@ export function LevelForm({ action, data, getLevels, hide }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="p-4 min-w-96">
+    <form onSubmit={submit} noValidate className="w-full p-4 sm:min-w-96">
       <div className="flex flex-wrap gap-2">
         <FormErrorBanner message={bannerError} className="w-full" />
         <div className="w-full">
           <div className="w-full my-2">
-            <label className="block uppercase text-foreground font-bold">Education</label>
+            <label htmlFor="level-education" className="block uppercase text-foreground font-bold">Education</label>
             <select
+              id="level-education"
               className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
               onChange={(e) => {
                 const nextEdu = e.target.value;
@@ -124,8 +125,9 @@ export function LevelForm({ action, data, getLevels, hide }) {
           </div>
 
           <div className="w-full my-2">
-            <label className="block uppercase text-foreground font-bold">Year</label>
+            <label htmlFor="level-year" className="block uppercase text-foreground font-bold">Year</label>
             <select
+              id="level-year"
               className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
               onChange={(e) => {
                 setYear(e.target.value);
@@ -147,8 +149,9 @@ export function LevelForm({ action, data, getLevels, hide }) {
 
           {education === "high school" && (
             <div className="w-full my-2">
-              <label className="block uppercase text-foreground font-bold">Specialty</label>
+              <label htmlFor="level-specialty" className="block uppercase text-foreground font-bold">Specialty</label>
               <select
+                id="level-specialty"
                 className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                 value={specialty}
                 onChange={(e) => {

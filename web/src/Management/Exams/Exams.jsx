@@ -23,7 +23,7 @@ export function Exams() {
     <SafeBoundary title="Unable to load exams" onReset={reload}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-row justify-between items-center">
-          <h4 className="font-bold">Exams</h4>
+          <h4 className="font-bold text-foreground">Exams</h4>
           {role !== "student" && role !== "supervisor" && (
             <button
               type="button"
@@ -31,7 +31,7 @@ export function Exams() {
                 e.stopPropagation();
                 navigate("/exams/create");
               }}
-              className="text-foreground bg-primary rounded-lg h-fit px-4 py-2"
+              className="text-on-primary bg-primary hover:bg-primary-hover rounded-lg h-fit px-4 py-2 font-medium"
             >
               Create Exam
             </button>
@@ -51,6 +51,10 @@ export function Exams() {
 
         {isLoading ? (
           <TableSkeleton rows={4} columns={3} />
+        ) : exams.length === 0 && !error ? (
+          <p className="rounded-lg border border-dashed border-border bg-canvas/40 py-8 text-center text-sm text-muted">
+            No exams found.
+          </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {exams.map((exam, id) => {
@@ -59,7 +63,7 @@ export function Exams() {
               return (
                 <div
                   key={exam.id ?? id}
-                  className="rounded-lg bg-canvas shadow-lg flex flex-col gap-4 p-4 hover:shadow-sm hover:border-surface hover:border"
+                  className="rounded-lg border border-border bg-surface text-foreground shadow-sm flex flex-col gap-4 p-4 hover:shadow-md"
                 >
                   <div className="flex flex-row justify-between">
                     <h4 className="font-medium flex flex-col">
@@ -87,59 +91,61 @@ export function Exams() {
                       >
                         <i className="fa-solid fa-info text-foreground hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
                       </button>
-                      <>
-                        {exam.status === "opened" ? (
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              closeExam(exam.id);
-                            }}
-                            aria-label="Close exam"
-                            className="disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {isToggling ? (
-                              <InlineSpinner className="h-4 w-4 text-warning" />
-                            ) : (
-                              <i className="fa-solid fa-lock text-warning hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
-                            )}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openExam(exam.id);
-                            }}
-                            aria-label="Open exam"
-                            className="disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {isToggling ? (
-                              <InlineSpinner className="h-4 w-4 text-success" />
-                            ) : (
-                              <i className="fa-solid fa-lock-open text-success hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
-                            )}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deleteExam(exam.id);
-                          }}
-                          aria-label="Delete exam"
-                          className="disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          {isDeleting ? (
-                            <InlineSpinner className="h-4 w-4 text-danger" />
+                      {role !== "student" && role !== "supervisor" && (
+                        <>
+                          {exam.status === "opened" ? (
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                closeExam(exam.id);
+                              }}
+                              aria-label="Close exam"
+                              className="disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {isToggling ? (
+                                <InlineSpinner className="h-4 w-4 text-warning" />
+                              ) : (
+                                <i className="fa-solid fa-lock text-warning hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
+                              )}
+                            </button>
                           ) : (
-                            <i className="fa-solid fa-trash text-danger hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openExam(exam.id);
+                              }}
+                              aria-label="Open exam"
+                              className="disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {isToggling ? (
+                                <InlineSpinner className="h-4 w-4 text-success" />
+                              ) : (
+                                <i className="fa-solid fa-lock-open text-success hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
+                              )}
+                            </button>
                           )}
-                        </button>
-                      </>
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteExam(exam.id);
+                            }}
+                            aria-label="Delete exam"
+                            className="disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {isDeleting ? (
+                              <InlineSpinner className="h-4 w-4 text-danger" />
+                            ) : (
+                              <i className="fa-solid fa-trash text-danger hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
+                            )}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
@@ -164,7 +170,7 @@ export function Exams() {
                           e.stopPropagation();
                           navigate("/exams/" + exam.id + "/take");
                         }}
-                        className="text-foreground w-full bg-primary hover:bg-primary-hover rounded-lg px-4 py-2"
+                        className="text-on-primary w-full bg-primary hover:bg-primary-hover rounded-lg px-4 py-2 font-medium"
                       >
                         Take Exam
                       </button>

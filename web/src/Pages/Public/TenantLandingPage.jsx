@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { LayoutDashboard, LogIn, Menu, Paintbrush, TriangleAlert, X } from "lucide-react";
 import { fetchPublicPage } from "@/services/landingPages.js";
 import { getFileUrl } from "@/services/files.js";
 import { extractApiErrors } from "@/config/axios.js";
@@ -40,6 +42,7 @@ function resolveLogoUrl(url) {
 }
 
 export function TenantLandingPage() {
+  const { t } = useTranslation();
   const { schoolSlug, departmentSlug, pageSlug } = useParams();
   const navigate = useNavigate();
 
@@ -113,7 +116,8 @@ export function TenantLandingPage() {
     const fallbackTitle = `${school.name}${department ? ` — ${department.name}` : ""}`;
     document.title = seoTitle || fallbackTitle;
 
-    const seoDesc = page?.seo?.description || department?.description || school.description || school.tagline;
+    const seoDesc =
+      page?.seo?.description || department?.description || school.description || school.tagline;
     if (seoDesc) {
       let meta = document.querySelector('meta[name="description"]');
       if (!meta) {
@@ -136,32 +140,36 @@ export function TenantLandingPage() {
     );
   }
 
-  if (notFound || !school) {
+  if (notFound) {
     return <Error404 />;
   }
 
   if (errorMessage) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 py-16 text-foreground">
-        <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-danger/10 text-danger">
-            <i className="fa-solid fa-triangle-exclamation text-lg" />
+        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 text-center">
+          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-danger/10 text-danger">
+            <TriangleAlert className="h-5 w-5" />
           </div>
-          <h1 className="font-display text-xl font-bold text-foreground">
+          <h1 className="font-display text-lg font-bold text-foreground">
             Unable to Load Campus Page
           </h1>
-          <p className="mt-2 text-sm text-muted">{errorMessage}</p>
+          <p className="mt-2 text-xs text-muted">{errorMessage}</p>
           <div className="mt-6 flex items-center justify-center gap-3">
             <ActionButton onClick={loadPage} variant="primary">
-              Try Again
+              {t("tryAgain")}
             </ActionButton>
             <ActionButton onClick={() => navigate("/")} variant="secondary">
-              Go Home
+              {t("goHome")}
             </ActionButton>
           </div>
         </div>
       </div>
     );
+  }
+
+  if (!school) {
+    return <Error404 />;
   }
 
   const brandColor =
@@ -178,82 +186,57 @@ export function TenantLandingPage() {
   const globalStyles = page?.global_styles || {};
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
-      {/* Tenant Header */}
-      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+      {/* Strict 3-Zone Top Bar Contract */}
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:gap-6 sm:px-6">
           <Link
             to={`/s/${school.slug}`}
-            className="flex min-w-0 items-center gap-3 group"
+            className="flex min-w-0 items-center gap-2.5"
           >
             {logoSrc ? (
               <img
                 src={logoSrc}
                 alt={school.name}
-                className="h-10 w-10 shrink-0 rounded-xl border border-border object-cover shadow-2xs"
+                className="h-8 w-8 shrink-0 rounded-md border border-border object-cover"
               />
             ) : (
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white shadow-xs"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
                 style={{ backgroundColor: brandColor }}
               >
                 {schoolInitials || "N"}
               </span>
             )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="truncate font-display text-base font-bold tracking-tight text-foreground sm:text-lg">
-                  {school.name}
-                </span>
-                {department ? (
-                  <span
-                    className="hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white sm:inline-block"
-                    style={{ backgroundColor: department.accent_color || brandColor }}
-                  >
-                    {department.name}
-                  </span>
-                ) : null}
-              </div>
-              {school.tagline ? (
-                <p className="hidden truncate text-xs text-muted sm:block">
-                  {school.tagline}
-                </p>
-              ) : null}
-            </div>
+            <span className="truncate font-display text-base font-bold tracking-tight text-foreground">
+              {school.name}
+            </span>
           </Link>
 
           {/* Desktop Department Nav */}
           <nav
             aria-label="Campus Departments"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-5 lg:flex"
           >
             <Link
               to={`/s/${school.slug}`}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                !department
-                  ? "bg-primary/10 font-semibold text-primary"
-                  : "text-muted hover:bg-surface-elevated hover:text-foreground"
+              className={`text-xs font-medium whitespace-nowrap transition-colors ${
+                !department ? "font-semibold text-primary" : "text-muted hover:text-foreground"
               }`}
               style={!department ? { color: brandColor } : undefined}
             >
-              Overview
+              {t("tenantCampusHome")}
             </Link>
-            {departments.map((dept) => {
+            {departments.slice(0, 5).map((dept) => {
               const active = department?.slug === dept.slug;
               return (
                 <Link
                   key={dept.id || dept.slug}
                   to={`/s/${school.slug}/${dept.slug}`}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-primary/10 font-semibold"
-                      : "text-muted hover:bg-surface-elevated hover:text-foreground"
+                  className={`text-xs font-medium whitespace-nowrap transition-colors ${
+                    active ? "font-semibold" : "text-muted hover:text-foreground"
                   }`}
-                  style={
-                    active
-                      ? { color: dept.accent_color || brandColor }
-                      : undefined
-                  }
+                  style={active ? { color: dept.accent_color || brandColor } : undefined}
                 >
                   {dept.name}
                 </Link>
@@ -261,8 +244,8 @@ export function TenantLandingPage() {
             })}
           </nav>
 
-          {/* Actions */}
-          <div className="flex items-center gap-2">
+          {/* Right Actions */}
+          <div className="flex shrink-0 items-center gap-2">
             <div className="hidden items-center gap-2 sm:flex">
               <Translate />
               <ThemeSwitcher />
@@ -270,15 +253,15 @@ export function TenantLandingPage() {
 
             <Link
               to={isAuthenticated ? "/dashboard" : "/login"}
-              className="inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-white shadow-2xs transition-opacity hover:opacity-90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-white whitespace-nowrap transition-opacity hover:opacity-90"
               style={{ backgroundColor: brandColor }}
             >
-              <i
-                className={`fa-solid ${
-                  isAuthenticated ? "fa-gauge-high" : "fa-right-to-bracket"
-                } text-xs`}
-              />
-              <span>{isAuthenticated ? "Dashboard" : "Sign in"}</span>
+              {isAuthenticated ? (
+                <LayoutDashboard className="h-3.5 w-3.5" />
+              ) : (
+                <LogIn className="h-3.5 w-3.5" />
+              )}
+              <span>{isAuthenticated ? t("dashboard") : t("login")}</span>
             </Link>
 
             <button
@@ -286,27 +269,27 @@ export function TenantLandingPage() {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-surface-elevated lg:hidden"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-surface-elevated lg:hidden"
             >
-              <i className={`fa-solid ${mobileMenuOpen ? "fa-xmark" : "fa-bars"} text-sm`} />
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
 
         {/* Mobile Drawer */}
-        {mobileMenuOpen && (
+        {mobileMenuOpen ? (
           <div className="border-t border-border bg-surface px-4 py-3 lg:hidden">
             <div className="flex flex-col gap-1">
               <Link
                 to={`/s/${school.slug}`}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                className={`rounded-md px-3 py-2 text-xs font-medium ${
                   !department
                     ? "bg-primary/10 font-semibold text-primary"
                     : "text-foreground hover:bg-surface-elevated"
                 }`}
               >
-                Overview
+                {t("tenantCampusHome")}
               </Link>
               {departments.map((dept) => {
                 const active = department?.slug === dept.slug;
@@ -315,7 +298,7 @@ export function TenantLandingPage() {
                     key={dept.id || dept.slug}
                     to={`/s/${school.slug}/${dept.slug}`}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                    className={`rounded-md px-3 py-2 text-xs font-medium ${
                       active
                         ? "bg-primary/10 font-semibold text-primary"
                         : "text-foreground hover:bg-surface-elevated"
@@ -331,8 +314,45 @@ export function TenantLandingPage() {
               </div>
             </div>
           </div>
-        )}
+        ) : null}
       </header>
+
+      {/* Tenant Sub-Route Bar (/s/:slug & /s/:slug/:deptSlug) */}
+      <div className="border-b border-border bg-canvas/70">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs sm:px-6">
+          <div className="font-mono-num min-w-0 max-w-full truncate text-muted">
+            {school.domain ? `https://${school.domain}` : ""}/s/{school.slug}
+            {department ? `/${department.slug}` : ""}
+          </div>
+          {departments.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1">
+              <Link
+                to={`/s/${school.slug}`}
+                className={`rounded-sm px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+                  !department
+                    ? "bg-surface text-foreground shadow-2xs"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {t("tenantOverview")}
+              </Link>
+              {departments.map((dept) => (
+                <Link
+                  key={dept.id || dept.slug}
+                  to={`/s/${school.slug}/${dept.slug}`}
+                  className={`rounded-sm px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+                    department?.slug === dept.slug
+                      ? "bg-surface text-foreground shadow-2xs"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {dept.name}
+                </Link>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
 
       {/* Main Builder Content */}
       <main className="flex-1">
@@ -350,7 +370,7 @@ export function TenantLandingPage() {
 
       {/* Tenant Footer */}
       <footer className="border-t border-border bg-surface text-foreground">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <div className="flex flex-col justify-between gap-8 md:flex-row md:items-start">
             <div className="max-w-sm space-y-2">
               <div className="flex items-center gap-2.5">
@@ -358,17 +378,17 @@ export function TenantLandingPage() {
                   <img
                     src={logoSrc}
                     alt={school.name}
-                    className="h-8 w-8 rounded-lg object-cover"
+                    className="h-7 w-7 rounded-md object-cover"
                   />
                 ) : (
                   <span
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white"
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold text-white"
                     style={{ backgroundColor: brandColor }}
                   >
                     {schoolInitials || "N"}
                   </span>
                 )}
-                <span className="font-display text-base font-bold text-foreground">
+                <span className="font-display text-sm font-bold text-foreground">
                   {school.name}
                 </span>
               </div>
@@ -379,17 +399,17 @@ export function TenantLandingPage() {
               ) : null}
             </div>
 
-            {departments.length > 0 && (
+            {departments.length > 0 ? (
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Departments
                 </h3>
-                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2 text-xs">
                   {departments.map((dept) => (
                     <li key={dept.id || dept.slug}>
                       <Link
                         to={`/s/${school.slug}/${dept.slug}`}
-                        className="text-foreground/85 transition-colors hover:text-primary"
+                        className="text-muted transition-colors hover:text-foreground"
                       >
                         {dept.name}
                       </Link>
@@ -397,7 +417,7 @@ export function TenantLandingPage() {
                   ))}
                 </ul>
               </div>
-            )}
+            ) : null}
           </div>
 
           <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted sm:flex-row">
@@ -408,7 +428,7 @@ export function TenantLandingPage() {
               to="/"
               className="inline-flex items-center gap-2 text-muted transition-colors hover:text-foreground"
             >
-              <span>Powered by</span>
+              <span>{t("tenantPoweredBy")}</span>
               <NiroLogo size="sm" />
             </Link>
           </div>
@@ -416,16 +436,16 @@ export function TenantLandingPage() {
       </footer>
 
       {/* Floating Builder Shortcut for Authenticated Staff */}
-      {isAuthenticated && page?.id && (
+      {isAuthenticated && page?.id ? (
         <Link
           to={`/builder/${page.id}`}
-          className="fixed bottom-5 start-5 z-40 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-xs font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5 sm:text-sm"
+          className="fixed bottom-5 start-5 z-40 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium text-white shadow-xl transition-opacity hover:opacity-95"
           style={{ backgroundColor: brandColor }}
         >
-          <i className="fa-solid fa-wand-magic-sparkles" />
-          <span>Edit in Elementor Builder</span>
+          <Paintbrush className="h-3.5 w-3.5" />
+          <span>{t("tenantEditBuilder")}</span>
         </Link>
-      )}
+      ) : null}
 
       {/* Per-School AI Assistant Chat Widget */}
       <SafeBoundary variant="inline" fallback={null}>

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { Fees } from "@/Management/Users/Users/Fees";
@@ -9,13 +10,13 @@ import { MinimalTickets } from "./Tickets/MinimalTickets";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { UserPrint } from "@/Management/Users/Users/UserPrint";
 import { TicketForm } from "./Tickets/TicketForm";
-import { usersAtom, useUsers, useUser } from "@/hooks/useUsers.js";
-import { useAtom } from "jotai";
+import { useUsersQuery, useUser } from "@/hooks/useUsers.js";
 import { getFileUrl } from "@/services/files.js";
 import { notifySuccess } from "@/utils/feedback.js";
-import { DetailSkeleton, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { ActionButton, DetailSkeleton, FormErrorBanner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
 
 export function Dashboard() {
+	const { t } = useTranslation();
 	const UserRef = useRef();
 
 	const [selectedUserId, setSelectedUserId] = useState(null);
@@ -26,9 +27,14 @@ export function Dashboard() {
 	const [step, setStep] = useState(false);
 	const [showTicketForm, setShowTicketForm] = useState(false);
 	const [showStudentForm, setShowStudentForm] = useState(false);
+	const [avatarFailed, setAvatarFailed] = useState(false);
 
-	const [users] = useAtom(usersAtom);
-	const totalPages = useUsers({
+	const {
+		users,
+		totalPages,
+		error: usersError,
+		reload: reloadUsers,
+	} = useUsersQuery({
 		page: currentPage,
 		sortBy: "created_at",
 		sortDirection: "desc",
@@ -39,6 +45,7 @@ export function Dashboard() {
 	const {
 		user,
 		isLoading: isLoadingUser,
+		error: userError,
 		reload: reloadUser,
 	} = useUser(selectedUserId, { include: "full" });
 
@@ -68,7 +75,7 @@ export function Dashboard() {
 					}}
 				>
 					<Fees
-						student={user.student}
+						student={user?.student}
 						hide={() => {
 							reloadUser();
 							setInfo("none");
@@ -120,16 +127,20 @@ export function Dashboard() {
 				</FormModal>
 			)}
 
-			<div className="grid grid-flow-row md:grid-flow-col grid-cols-1 md:grid-cols-3 gap-4 w-full">
-				<div className="rounded-lg bg-canvas shadow-lg p-2 md:col-span-2">
-					<div className="flex flex-row justify-between items-center">
-						<h4 className="font-bold">Tickets</h4>
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+				<div className="rounded-lg border border-border bg-surface p-5 lg:col-span-8">
+					<div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+						<div>
+							<h4 className="font-display text-base font-semibold text-foreground">Dawarat Tickets</h4>
+							<p className="text-xs text-muted">Issue seats and manage student workshop passes</p>
+						</div>
 						<button
 							type="button"
-							className="ease-linear bg-primary rounded-lg hover:bg-primary-hover text-foreground px-4 py-2"
+							className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3.5 py-2 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
 							onClick={() => setShowTicketForm(true)}
 						>
-							<i className="fa-solid fa-plus" />
+							<i className="fa-solid fa-plus text-xs" />
+							<span>New Ticket</span>
 						</button>
 					</div>
 					<SafeBoundary variant="section" title="Tickets error">
@@ -140,63 +151,87 @@ export function Dashboard() {
 						) : user?.id ? (
 							<MinimalTickets user={user} onRefresh={reloadUser} />
 						) : (
-							<p className="py-6 text-center text-sm text-muted">
-								Select a student to view their tickets.
+							<p className="rounded-md border border-dashed border-border bg-canvas/40 py-10 text-center text-xs text-muted">
+								Select a student on the right to view their Dawarat tickets.
 							</p>
 						)}
 					</SafeBoundary>
 				</div>
 
-				<div className="rounded-lg bg-canvas shadow-lg p-2">
-					<div className="flex flex-row gap-2 justify-between items-center">
-						<SelectOption
-							onChange={(opt) => setSelectedUserId(opt?.id || null)}
-							data={usersWithLabel}
-							page={currentPage}
-							setPage={setCurrentPage}
-							withPagination={true}
-							setSearch={setUserSearch}
-							lastPage={totalPages}
-						/>
+				<div className="rounded-lg border border-border bg-surface p-5 lg:col-span-4">
+					<div className="mb-4 flex flex-row items-center justify-between gap-2">
+						<div className="min-w-0 flex-1">
+							<SelectOption
+								onChange={(opt) => {
+									setAvatarFailed(false);
+									setSelectedUserId(opt?.id || null);
+								}}
+								data={usersWithLabel}
+								page={currentPage}
+								setPage={setCurrentPage}
+								withPagination={true}
+								setSearch={setUserSearch}
+								lastPage={totalPages}
+							/>
+						</div>
 						<button
 							type="button"
-							className="ease-linear bg-primary rounded-lg hover:bg-primary-hover text-foreground px-4 py-2"
+							aria-label="Add student"
+							className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary transition-colors hover:bg-primary-hover"
 							onClick={() => setShowStudentForm(true)}
 						>
-							<i className="fa-solid fa-plus" />
+							<i className="fa-solid fa-plus text-xs" />
 						</button>
 					</div>
+
+					{usersError ? (
+						<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+							<FormErrorBanner message={usersError} className="flex-1" />
+							<ActionButton type="button" variant="secondary" onClick={reloadUsers}>
+								Retry
+							</ActionButton>
+						</div>
+					) : null}
 
 					<div className="rounded-lg p-2 sticky top-0 md:col-span-2">
 						{selectedUserId && isLoadingUser && !user?.id ? (
 							<DetailSkeleton />
+						) : selectedUserId && userError ? (
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<FormErrorBanner message={userError} className="flex-1" />
+								<ActionButton type="button" variant="secondary" onClick={reloadUser}>
+									Retry
+								</ActionButton>
+							</div>
 						) : user?.id ? (
 							<>
 								<div className="flex flex-col w-full gap-4">
 									<div className="flex flex-row w-full gap-4 justify-between">
 										<div className="flex flex-col w-full gap-4 justify-center items-center">
 											<div className="relative w-28 aspect-square">
-												{avatarUrl ? (
+												{avatarUrl && !avatarFailed ? (
 													<img
 														className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer"
 														src={avatarUrl}
 														alt={user.firstname || "User avatar"}
+														onError={() => setAvatarFailed(true)}
 													/>
 												) : (
-													<div className="w-full aspect-square rounded-lg shadow bg-surface flex items-center justify-center text-muted">
+													<div className="w-full aspect-square rounded-lg shadow bg-surface-elevated flex items-center justify-center text-muted">
 														<i className="fa-solid fa-user text-3xl" />
 													</div>
 												)}
 											</div>
 
 											<div className="flex w-full flex-col font-light text-foreground">
-												<div className="flex flex-row items-center gap-4 text-foreground font-medium font-mono capitalize">
+												<div className="flex flex-wrap items-center gap-2 text-foreground font-medium font-mono capitalize">
 													<h6 className="flex-1">{user.firstname}</h6>
 													<ReactToPrint
 														trigger={() => (
 															<button
 																type="button"
-																className="ml-4 px-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface h-8 w-fit ease-linear transition-all duration-150"
+																aria-label="Print student summary"
+																className="ms-4 px-2 text-foreground bg-canvas border border-border rounded-lg shadow h-8 w-fit ease-linear transition-all duration-150"
 															>
 																<i className="fa-solid fa-print" />
 															</button>
@@ -209,6 +244,7 @@ export function Dashboard() {
 													{!user.student?.fee_inscription?.paid ? (
 														<button
 															type="button"
+															aria-label="Pay the inscription fee"
 															data-title="Pay the inscription fee"
 															onClick={(event) => {
 																event.stopPropagation();
@@ -227,12 +263,12 @@ export function Dashboard() {
 														</div>
 													)}
 												</div>
-												<p>
-													<i className="fa-solid fa-envelope mr-2" />
+												<p className="break-all">
+													<i className="fa-solid fa-envelope me-2" />
 													{user.email}
 												</p>
 												<p>
-													<i className="fa-solid fa-phone mr-2" />
+													<i className="fa-solid fa-phone me-2" />
 													{Array.isArray(user.phone_numbers)
 														? user.phone_numbers
 																.map((p) => (typeof p === "string" ? p : p?.value))
@@ -242,7 +278,7 @@ export function Dashboard() {
 												</p>
 												{user.role === "student" && (
 													<p>
-														<i className="fa-solid fa-layer-group mr-2" />
+														<i className="fa-solid fa-layer-group me-2" />
 														{user.student?.level?.year} {user.student?.level?.education}{" "}
 														{user.student?.level?.specialty}
 													</p>
@@ -251,32 +287,33 @@ export function Dashboard() {
 										</div>
 									</div>
 
-									<div className="flex flex-row flex-auto w-full justify-between items-center">
+									<div className="flex flex-row flex-auto w-full items-center justify-between rounded-md border border-border bg-canvas/60 p-3">
 										<div>
-											<h6>To Be Paid Price:</h6>
+											<h6 className="text-[11px] font-medium text-muted">{t("kpiFinancialBalance")}</h6>
 											<h6
-												className={
+												className={`font-mono-num text-base font-bold ${
 													user.wallet?.balance > 0
-														? "font-play font-bold text-success-hover"
+														? "text-emerald-600 dark:text-emerald-400"
 														: user.wallet?.balance === 0
-															? "font-play font-bold text-warning"
-															: "font-play font-bold text-danger-hover"
-												}
+															? "text-amber-600 dark:text-amber-400"
+															: "text-red-600 dark:text-red-400"
+												}`}
 											>
 												{user.wallet?.balance ?? 0}.00 DA
 											</h6>
 										</div>
 										{(user.wallet?.balance ?? 0) >= 0 && (
-											<div className="flex flex-col w-fit gap-2">
+											<div className="flex gap-1.5">
 												<button
 													type="button"
 													onClick={(event) => {
 														event.preventDefault();
 														setOption("deposit");
 													}}
-													className="bg-canvas p-2 shadow-lg rounded-lg bg-surface capitalize"
+													className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-foreground transition-colors hover:bg-surface-elevated"
+													aria-label="Deposit"
 												>
-													<i className="fa-solid fa-plus" />
+													<i className="fa-solid fa-plus text-xs" />
 												</button>
 												<button
 													type="button"
@@ -284,9 +321,10 @@ export function Dashboard() {
 														event.preventDefault();
 														setOption("withdraw");
 													}}
-													className="bg-canvas p-2 shadow-lg rounded-lg bg-surface capitalize"
+													className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-foreground transition-colors hover:bg-surface-elevated"
+													aria-label="Withdraw"
 												>
-													<i className="fa-solid fa-minus" />
+													<i className="fa-solid fa-minus text-xs" />
 												</button>
 											</div>
 										)}

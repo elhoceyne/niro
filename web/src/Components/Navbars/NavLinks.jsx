@@ -9,25 +9,27 @@ export const NavLinks = ({ items = [] }) => {
   return (
     <nav
       aria-label="Section navigation"
-      className="scrollbar-hide mb-6 flex w-full items-center gap-2 overflow-x-auto pb-1"
+      className="scrollbar-hide mb-6 flex w-full overflow-x-auto pb-1"
     >
-      {items.map((item) => {
-        const isActive = pathname === item.link;
-        return (
-          <Link
-            key={item.link}
-            to={item.link}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-              isActive
-                ? "bg-primary text-on-primary shadow-sm"
-                : "border border-border bg-surface text-muted hover:bg-surface-elevated hover:text-foreground"
-            }`}
-          >
-            {item.icon ? <i className={`fa-solid ${item.icon} text-xs`} /> : null}
-            <span className="capitalize">{item.title}</span>
-          </Link>
-        );
-      })}
+      <div className="inline-flex items-center gap-1 rounded-md bg-surface-elevated p-1">
+        {items.map((item) => {
+          const isActive = pathname === item.link;
+          return (
+            <Link
+              key={item.link}
+              to={item.link}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                isActive
+                  ? "bg-surface text-foreground shadow-2xs"
+                  : "text-muted hover:text-foreground"
+              }`}
+            >
+              {item.icon ? <i className={`fa-solid ${item.icon} text-[11px]`} /> : null}
+              <span className="capitalize">{item.title}</span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 };

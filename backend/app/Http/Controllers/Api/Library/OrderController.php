@@ -175,6 +175,7 @@ class OrderController extends Controller
             }
 
             $client = Client::create([]);
+            $password = Str::upper(Str::random(6));
             $user = User::create([
                 'email' => $validated['email'],
                 'firstname' => $validated['firstname'],
@@ -183,6 +184,7 @@ class OrderController extends Controller
                 'birthdate' => $validated['birthdate'],
                 'role' => $validated['role'] ?? 'client',
                 'gender' => $validated['gender'] ?? 'male',
+                'password' => Hash::make($password),
             ]);
             $user->client()->save($client);
 
@@ -219,8 +221,6 @@ class OrderController extends Controller
                 $user->supervisor()->save(new Supervisor());
             }
             $client->save();
-            $password = Str::upper(Str::random(6));
-            $user->update(['password' => Hash::make($password)]);
 
             $content = Storage::get('default-profile-picture.jpeg');
             if ($content !== null) {

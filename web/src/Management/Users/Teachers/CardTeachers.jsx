@@ -33,7 +33,7 @@ export function CardTeachers() {
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 
-	const { totalPages, isLoading, error } = useTeachers({
+	const { totalPages, isLoading, error, reload } = useTeachers({
 		page: currentPage,
 		sortBy,
 		sortDirection,
@@ -63,16 +63,16 @@ export function CardTeachers() {
 				<h4 className="font-bold text-foreground">Teachers</h4>
 			</div>
 
-			<div className="mb-4 flex w-full items-center justify-between gap-2">
+			<div className="mb-4 flex w-full flex-wrap items-center justify-between gap-2">
 				<div />
-				<div className="flex flex-col">
+				<div className="flex w-full flex-col sm:w-auto">
 					<label className="text-xs font-medium text-muted" htmlFor="teachers-search">
 						Search
 					</label>
 					<div className="mt-1 flex flex-row items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
 						<input
 							id="teachers-search"
-							className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
+							className="w-full bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
 							placeholder="Search teachers..."
 							type="text"
 							value={search}
@@ -86,7 +86,14 @@ export function CardTeachers() {
 				</div>
 			</div>
 
-			<FormErrorBanner message={error} className="mb-4" />
+			{error ? (
+				<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+					<FormErrorBanner message={error} className="flex-1" />
+					<ActionButton type="button" variant="secondary" onClick={reload}>
+						Retry
+					</ActionButton>
+				</div>
+			) : null}
 
 			{isLoading ? (
 				<TableSkeleton rows={5} columns={5} />
@@ -95,10 +102,10 @@ export function CardTeachers() {
 					<table className="w-full border-collapse">
 						<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
 							<tr>
-								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									<button
 										type="button"
-										className="mr-1.5 text-muted hover:text-foreground"
+										className="me-1.5 text-muted hover:text-foreground"
 										onClick={() => {
 											setSortBy("name");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -108,10 +115,10 @@ export function CardTeachers() {
 									</button>
 									Name
 								</th>
-								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									<button
 										type="button"
-										className="mr-1.5 text-muted hover:text-foreground"
+										className="me-1.5 text-muted hover:text-foreground"
 										onClick={() => {
 											setSortBy("email");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -121,10 +128,10 @@ export function CardTeachers() {
 									</button>
 									Email
 								</th>
-								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									<button
 										type="button"
-										className="mr-1.5 text-muted hover:text-foreground"
+										className="me-1.5 text-muted hover:text-foreground"
 										onClick={() => {
 											setSortBy("phone_numbers");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -134,7 +141,7 @@ export function CardTeachers() {
 									</button>
 									Phone Number
 								</th>
-								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									Modules
 								</th>
 								<th className="bg-primary px-3 py-2 text-center text-xs font-semibold uppercase text-on-primary">
@@ -162,22 +169,23 @@ export function CardTeachers() {
 									const isDeleting = deletingId === targetId;
 									return (
 										<tr key={item.id ?? idx} className="bg-surface hover:bg-surface-elevated">
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
+											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle font-bold text-foreground">
 												{item.user?.firstname}
 											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-foreground">
 												{item.user?.email}
 											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
+											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-muted">
 												{formatPhones(item.user?.phone_numbers)}
 											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm capitalize text-foreground">
+											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm capitalize text-foreground">
 												{String(item.modules ?? "").replaceAll("|", ", ")}
 											</td>
-											<td className="flex items-center justify-evenly gap-2 whitespace-nowrap px-3 py-2.5 text-left">
+											<td className="flex items-center justify-evenly gap-2 whitespace-nowrap px-3 py-2.5 text-start">
 												<button
 													type="button"
 													title="View teacher"
+													aria-label="View teacher"
 													onClick={() => navigate(`/users/${item.user_id}`)}
 													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:bg-accent"
 												>
@@ -186,6 +194,7 @@ export function CardTeachers() {
 												<button
 													type="button"
 													title="Edit teacher"
+													aria-label="Edit teacher"
 													onClick={() => showForm("edit", item)}
 													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:text-warning"
 												>
@@ -194,6 +203,7 @@ export function CardTeachers() {
 												<button
 													type="button"
 													title="Delete teacher"
+													aria-label="Delete teacher"
 													disabled={isDeleting}
 													onClick={() => deleteTeacher(targetId)}
 													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-danger shadow-sm transition-colors hover:bg-danger/10 disabled:opacity-50"
@@ -221,7 +231,7 @@ export function CardTeachers() {
 					disabled={currentPage <= 1 || isLoading}
 					onClick={() => setCurrentPage((p) => p - 1)}
 				>
-					<i className="fa-solid fa-backward" />
+					<i className="fa-solid fa-backward rtl:rotate-180" />
 					<span>Previous</span>
 				</ActionButton>
 				<ActionButton
@@ -231,7 +241,7 @@ export function CardTeachers() {
 					onClick={() => setCurrentPage((p) => p + 1)}
 				>
 					<span>Next</span>
-					<i className="fa-solid fa-forward" />
+					<i className="fa-solid fa-forward rtl:rotate-180" />
 				</ActionButton>
 			</div>
 		</SafeBoundary>

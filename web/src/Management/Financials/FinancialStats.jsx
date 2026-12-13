@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
 	LineChart,
 	Line,
@@ -43,26 +44,37 @@ const GROUPING_OPTIONS = [
 	["month", "by month"],
 ];
 
+const CHART_TOOLTIP_STYLE = {
+	backgroundColor: "var(--surface)",
+	borderColor: "var(--border)",
+	borderRadius: "0.5rem",
+	color: "var(--foreground)",
+	fontSize: "12px",
+};
+
+const AXIS_TICK = { fill: "var(--muted)", fontSize: 11 };
+
 function ChartPanel({ title, headerAction, isLoading, height = "h-72", resetKeys = [], children }) {
-	return (
-		<div className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h6 className="text-sm font-semibold text-foreground">{title}</h6>
-				{headerAction}
-			</div>
-			<SafeBoundary
-				variant="section"
-				title={`Unable to render ${title}`}
-				fallback={<ChartSkeleton height={height} />}
-				resetKeys={resetKeys}
-			>
-				{isLoading ? <ChartSkeleton height={height} /> : children}
-			</SafeBoundary>
-		</div>
-	);
+  return (
+    <div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h6 className="text-sm font-semibold text-foreground">{title}</h6>
+        {headerAction}
+      </div>
+      <SafeBoundary
+        variant="section"
+        title={`Unable to render ${title}`}
+        fallback={<ChartSkeleton height={height} />}
+        resetKeys={resetKeys}
+      >
+        {isLoading ? <ChartSkeleton height={height} /> : children}
+      </SafeBoundary>
+    </div>
+  );
 }
 
 export function FinancialStats() {
+	const { t } = useTranslation();
 	const [chart, setChart] = useState("bar");
 	const [period, setPeriod] = useState("all");
 	const [grouping, setGrouping] = useState("all");
@@ -85,17 +97,17 @@ export function FinancialStats() {
 	return (
 		<div className="flex w-full flex-col gap-8 capitalize">
 			{error && !isLoading ? (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4">
 					<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
 					<ActionButton variant="secondary" onClick={reload}>
-						Retry
+						{t("retry")}
 					</ActionButton>
 				</div>
 			) : null}
 
-			<div className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
+			<div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
 				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h6 className="text-base font-semibold text-foreground">User transactions</h6>
+					<h6 className="text-base font-semibold text-foreground">{t("navFinancialStats")}</h6>
 					<ActionButton
 						type="button"
 						variant="secondary"
@@ -165,11 +177,11 @@ export function FinancialStats() {
 							{chart === "bar" ? (
 								<ResponsiveContainer>
 									<BarChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-										<CartesianGrid strokeDasharray="3 3" />
-										<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
-										<YAxis domain={domain} />
-										<Tooltip />
-										<ReferenceLine y={0} stroke="#000" />
+										<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+										<XAxis dataKey="date" tick={AXIS_TICK} padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
+										<YAxis domain={domain} tick={AXIS_TICK} />
+										<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+										<ReferenceLine y={0} stroke="var(--muted)" />
 										<Brush dataKey="name" height={30} stroke="#3483eb" />
 										<Bar dataKey="total">
 											{transactions.map((t, i) => (
@@ -181,11 +193,11 @@ export function FinancialStats() {
 							) : (
 								<ResponsiveContainer>
 									<LineChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-										<CartesianGrid strokeDasharray="3 3" />
-										<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
-										<YAxis domain={domain} />
-										<Tooltip />
-										<ReferenceLine y={0} stroke="#000" />
+										<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+										<XAxis dataKey="date" tick={AXIS_TICK} padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
+										<YAxis domain={domain} tick={AXIS_TICK} />
+										<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+										<ReferenceLine y={0} stroke="var(--muted)" />
 										<Brush dataKey="name" height={30} stroke="#3483eb" />
 										<Line
 											type="monotone"
@@ -211,7 +223,7 @@ export function FinancialStats() {
 					<div className="aspect-square h-auto w-full">
 						<ResponsiveContainer>
 							<PieChart>
-								<Tooltip />
+								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
 								<Pie dataKey="value" data={studentsCheckouts} label />
 							</PieChart>
@@ -227,7 +239,7 @@ export function FinancialStats() {
 					<div className="aspect-square h-auto w-full">
 						<ResponsiveContainer>
 							<PieChart>
-								<Tooltip />
+								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
 								<Pie dataKey="value" data={studentsFees} label />
 							</PieChart>
@@ -243,7 +255,7 @@ export function FinancialStats() {
 					<div className="aspect-square h-auto w-full">
 						<ResponsiveContainer>
 							<PieChart>
-								<Tooltip />
+								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
 								<Pie dataKey="value" data={employeesRegister} label />
 							</PieChart>
@@ -261,12 +273,12 @@ export function FinancialStats() {
 					<div className="aspect-2/1 h-auto w-full">
 						<ResponsiveContainer>
 							<BarChart data={employee} stackOffset="sign">
-								<CartesianGrid strokeDasharray="3 3" />
-								<XAxis dataKey="name" padding={{ right: 50, left: 50 }} />
-								<YAxis padding={{ top: 50, bottom: 50 }} />
-								<Tooltip />
+								<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+								<XAxis dataKey="name" tick={AXIS_TICK} padding={{ right: 50, left: 50 }} />
+								<YAxis tick={AXIS_TICK} padding={{ top: 50, bottom: 50 }} />
+								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<ReferenceLine y={0} stroke="#000" />
+								<ReferenceLine y={0} stroke="var(--muted)" />
 								<Bar dataKey="expenses" fill="#f71111" />
 								<Bar dataKey="checkouts_paid" name="paid checkouts" stackId="a" fill="#71da00" />
 								<Bar dataKey="fees_paid" stackId="b" name="paid inscription fees" fill="#0077ff" />
@@ -283,14 +295,14 @@ export function FinancialStats() {
 					<div className="aspect-2/1 h-auto w-full">
 						<ResponsiveContainer>
 							<LineChart data={checkouts}>
-								<XAxis dataKey="date" padding={{ left: 50, right: 50 }} />
-								<YAxis />
-								<CartesianGrid strokeDasharray="3 3" />
-								<Tooltip />
+								<XAxis dataKey="date" tick={AXIS_TICK} padding={{ left: 50, right: 50 }} />
+								<YAxis tick={AXIS_TICK} />
+								<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<Line type="monotone" dataKey="total_price" name="Total" stroke="black" />
-								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="green" />
-								<Line type="monotone" dataKey="total_price_not_paid" name="Not Paid" stroke="red" />
+								<Line type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" />
+								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="#10b981" />
+								<Line type="monotone" dataKey="total_price_not_paid" name="Not Paid" stroke="#ef4444" />
 							</LineChart>
 						</ResponsiveContainer>
 					</div>
@@ -304,14 +316,14 @@ export function FinancialStats() {
 					<div className="aspect-2/1 h-auto w-full">
 						<ResponsiveContainer>
 							<LineChart data={fees}>
-								<XAxis dataKey="date" padding={{ left: 50, right: 50 }} />
-								<YAxis />
-								<CartesianGrid strokeDasharray="3 3" />
-								<Tooltip />
+								<XAxis dataKey="date" tick={AXIS_TICK} padding={{ left: 50, right: 50 }} />
+								<YAxis tick={AXIS_TICK} />
+								<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<Line type="monotone" dataKey="total_price" name="Total" stroke="black" />
-								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="green" />
-								<Line type="monotone" dataKey="total_price_not_paid" name="Not Paid" stroke="red" />
+								<Line type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" />
+								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="#10b981" />
+								<Line type="monotone" dataKey="total_price_not_paid" name="Not Paid" stroke="#ef4444" />
 							</LineChart>
 						</ResponsiveContainer>
 					</div>
@@ -325,12 +337,12 @@ export function FinancialStats() {
 					<div className="aspect-2/1 h-auto w-full">
 						<ResponsiveContainer>
 							<AreaChart data={expenses}>
-								<XAxis dataKey="date" padding={{ left: 50, right: 50 }} />
-								<YAxis />
-								<CartesianGrid strokeDasharray="3 3" />
-								<Tooltip />
+								<XAxis dataKey="date" tick={AXIS_TICK} padding={{ left: 50, right: 50 }} />
+								<YAxis tick={AXIS_TICK} />
+								<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<Area type="monotone" dataKey="total_price" name="Total" stroke="black" />
+								<Area type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" fill="var(--primary)" fillOpacity={0.12} />
 							</AreaChart>
 						</ResponsiveContainer>
 					</div>

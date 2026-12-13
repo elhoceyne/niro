@@ -1,4 +1,6 @@
 import { lazy } from "react";
+import { useAtomValue } from "jotai";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import {
 	CalendarSkeleton,
 	DetailSkeleton,
@@ -18,23 +20,26 @@ const User = lazy(() =>
 );
 
 export function Dashboard() {
-	const role = localStorage.getItem("role");
-	const id = localStorage.getItem("user_id");
+	const user = useAtomValue(userAtom);
+	const role = user?.role || localStorage.getItem("role");
+	const id = user?.id || localStorage.getItem("user_id");
 
 	if (role === "admin") {
 		return null;
 	}
 
-	if (role === "student" || role === "parent" || role === "teacher") {
+	if (role === "student" || role === "parent" || role === "supervisor" || role === "teacher") {
 		return (
-			<div className="space-y-6">
+			<div className="min-w-0 space-y-6">
 				<SafeBoundary
 					variant="section"
 					title="Schedule unavailable"
 					description="Unable to load your program calendar right now."
 					fallback={<CalendarSkeleton />}
 				>
-					<ProgramCalendar />
+					<div className="w-full min-w-0 overflow-x-auto">
+						<ProgramCalendar />
+					</div>
 				</SafeBoundary>
 
 				<SafeBoundary

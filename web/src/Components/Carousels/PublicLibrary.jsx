@@ -1,68 +1,50 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { NiroLogo } from "@/Components/Brand/NiroLogo";
-
-const SLIDES = [
-  { icon: "fa-solid fa-book-open", alt: "Niro Library shelves and academic resources" },
-  { icon: "fa-solid fa-book", alt: "Textbooks and study guides for every grade" },
-  { icon: "fa-solid fa-layer-group", alt: "Language and exam preparation kits" },
-];
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { libraryBooks } from "@/assets/images";
+import { SafeImage } from "@/Components/UI/Primitives";
 
 export function PublicLibrary() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const { t } = useTranslation();
 
-  useEffect(() => {
-    if (paused) return undefined;
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % SLIDES.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [paused]);
-
-  const active = SLIDES[currentIndex];
-
   return (
-    <section
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      className="relative w-full overflow-hidden bg-[#0b1f3a] px-4 py-10 text-white sm:px-8 lg:px-12 lg:py-14"
-    >
-      <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-6">
-          <NiroLogo variant="white" size="sm" subBrand="Library" />
-          <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
+    <section className="w-full border-b border-border bg-surface py-12 sm:py-14">
+      <div className="mx-auto grid max-w-6xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12">
+        <div className="flex flex-col justify-center space-y-5 lg:col-span-6">
+          <div className="text-xs font-medium text-muted">
+            Institutional Bookstore · Textbooks, Annals &amp; Study Kits
+          </div>
+          <h1 className="font-display text-3xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
             {t("libraryTitle")}
           </h1>
-          <p className="max-w-xl text-base leading-relaxed text-slate-200">
+          <p className="max-w-xl text-base leading-relaxed text-muted">
             {t("libraryDetail")}
           </p>
-          <div className="flex items-center gap-2 pt-2">
-            {SLIDES.map((slide, index) => (
-              <button
-                key={slide.alt}
-                type="button"
-                aria-label={`Show library slide ${index + 1}`}
-                onClick={() => setCurrentIndex(index)}
-                className={`h-2.5 rounded-full transition-all duration-200 ${
-                  index === currentIndex
-                    ? "w-8 bg-white"
-                    : "w-2.5 bg-white/35 hover:bg-white/60"
-                }`}
-              />
-            ))}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link
+              to="/library/cart"
+              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
+            >
+              <span>View Cart &amp; Checkout</span>
+              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+            </Link>
+            <Link
+              to="/program"
+              className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-elevated"
+            >
+              Browse Programs
+            </Link>
           </div>
         </div>
 
         <div className="lg:col-span-6">
-          <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/5 p-2 shadow-xl">
-            <div className="flex aspect-16/10 w-full flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-gradient-to-br from-white/10 via-violet-500/15 to-sky-400/10 p-6 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-violet-200">
-                <i className={`${active.icon} text-xl`} />
-              </span>
-              <span className="text-sm font-medium text-slate-200">{active.alt}</span>
-            </div>
+          <div className="overflow-hidden rounded-lg border border-border bg-canvas">
+            <SafeImage
+              src={libraryBooks}
+              alt="Niro Academic Library & Bookstore"
+              className="h-full max-h-[340px] w-full object-cover"
+            />
           </div>
         </div>
       </div>

@@ -1,11 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Niro } from "./Niro";
 import { NiroAcademy } from "./NiroAcademy";
 import { NiroProfession } from "./NiroProfession";
 import { NiroSchool } from "./NiroSchool";
 
-const SLIDE_KEYS = ["niro", "academy", "profession", "school"];
+const SLIDE_KEYS = [
+  { id: "niro", label: "Platform Overview" },
+  { id: "school", label: "Niro School" },
+  { id: "academy", label: "Niro Academy" },
+  { id: "profession", label: "Niro Profession" },
+];
 
 export function Index() {
   const { t } = useTranslation();
@@ -24,66 +30,59 @@ export function Index() {
     if (paused) return undefined;
     const timer = setInterval(() => {
       setActiveIndex((idx) => (idx + 1) % SLIDE_KEYS.length);
-    }, 6000);
+    }, 6500);
     return () => clearInterval(timer);
   }, [paused]);
 
-  const currentKey = SLIDE_KEYS[activeIndex];
+  const currentKey = SLIDE_KEYS[activeIndex].id;
 
   return (
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative w-full overflow-hidden border-b border-border bg-[#0b1f3a] text-white"
+      className="w-full border-b border-border bg-surface py-12 sm:py-16"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-15"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 20% 20%, rgba(59,130,246,0.45), transparent 50%), radial-gradient(circle at 85% 75%, rgba(245,158,11,0.2), transparent 45%)",
-        }}
-      />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {currentKey === "niro" ? <Niro t={t} /> : null}
+        {currentKey === "academy" ? <NiroAcademy t={t} /> : null}
+        {currentKey === "profession" ? <NiroProfession t={t} /> : null}
+        {currentKey === "school" ? <NiroSchool t={t} /> : null}
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-8 lg:px-12">
-        {currentKey === "niro" && <Niro t={t} />}
-        {currentKey === "academy" && <NiroAcademy t={t} />}
-        {currentKey === "profession" && <NiroProfession t={t} />}
-        {currentKey === "school" && <NiroSchool t={t} />}
-
-        <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-5">
-          <div className="flex items-center gap-2">
-            {SLIDE_KEYS.map((key, idx) => (
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-md bg-surface-elevated p-1">
+            {SLIDE_KEYS.map((slide, idx) => (
               <button
-                key={key}
+                key={slide.id}
                 type="button"
-                aria-label={`View ${key} showcase`}
+                aria-label={`View ${slide.label} showcase`}
                 onClick={() => setActiveIndex(idx)}
-                className={`h-2.5 rounded-full transition-all duration-200 ${
+                className={`rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                   idx === activeIndex
-                    ? "w-10 bg-white"
-                    : "w-2.5 bg-white/35 hover:bg-white/60"
+                    ? "bg-surface text-foreground shadow-2xs"
+                    : "text-muted hover:text-foreground"
                 }`}
-              />
+              >
+                {slide.label}
+              </button>
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={prev}
               aria-label="Previous slide"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
             >
-              <i className="fa-solid fa-chevron-left text-xs rtl:rotate-180" />
+              <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
             </button>
             <button
               type="button"
               onClick={next}
               aria-label="Next slide"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
             >
-              <i className="fa-solid fa-chevron-right text-xs rtl:rotate-180" />
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
         </div>

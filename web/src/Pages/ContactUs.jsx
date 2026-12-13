@@ -1,8 +1,9 @@
 import { startTransition, useActionState, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { Check } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
-import { NiroLogo } from "@/Components/Brand/NiroLogo";
 import { NiroLocation } from "@/Components/Maps/NiroLocation";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { extractApiErrors } from "@/config/axios.js";
@@ -14,9 +15,6 @@ import {
   requiredString,
   validateSchema,
 } from "@/utils/validation.js";
-
-const NAVBAR_CLASS =
-  "z-50 w-full flex flex-wrap items-center justify-between bg-[#0b1f3a] text-white px-4 sm:px-8 lg:px-12 py-3 border-b border-white/10";
 
 const contactSchema = z.object({
   firstname: requiredString("First name"),
@@ -35,13 +33,14 @@ const INITIAL_FORM = {
 };
 
 const inputClass = (hasError) =>
-  `w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `w-full rounded-md border bg-canvas px-3 py-2 text-xs text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
       : "border-border focus:border-primary focus:ring-primary/20"
   }`;
 
 export function ContactUs() {
+  const { t } = useTranslation();
   const [form, setForm] = useState(INITIAL_FORM);
   const [clientErrors, setClientErrors] = useState({});
   const [clientBanner, setClientBanner] = useState("");
@@ -104,54 +103,59 @@ export function ContactUs() {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
-      <IndexNavbar className={NAVBAR_CLASS} />
+    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+      <IndexNavbar />
 
-      <section className="bg-[#0b1f3a] px-4 py-12 text-white sm:px-8 lg:px-12">
-        <div className="mx-auto max-w-7xl space-y-4">
-          <NiroLogo variant="white" size="sm" subBrand="Contact" />
-          <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Contact Niro Admissions
+      <section className="border-b border-border bg-canvas/70 py-10 sm:py-12">
+        <div className="mx-auto max-w-6xl space-y-2 px-4 sm:px-6">
+          <div className="text-xs font-medium text-muted">
+            {t("contact")}
+          </div>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            {t("contactHeadline")}
           </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-slate-200">
-            Have a question about enrollment, schedules, Dawarat workshops, or Library orders? Send us a message and our campus coordinator will respond.
+          <p className="max-w-2xl text-sm leading-relaxed text-muted">
+            {t("contactSub")}
           </p>
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-12 sm:px-8 lg:px-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <NiroLocation />
           </div>
 
           <div className="lg:col-span-7">
-            <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+            <div className="rounded-lg border border-border bg-surface p-6 sm:p-8">
               <div className="mb-6 space-y-1">
-                <h2 className="font-display text-xl font-bold text-foreground">
-                  Send a message
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  {t("sendInquiry")}
                 </h2>
-                <p className="text-sm text-muted">
+                <p className="text-xs text-muted">
                   All fields are required so our team can reach you back accurately.
                 </p>
               </div>
 
-              {sentNotice && (
+              {sentNotice ? (
                 <div
                   role="status"
-                  className="mb-5 flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-success"
+                  className="mb-5 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300"
                 >
-                  <i className="fa-solid fa-circle-check mt-0.5 shrink-0" />
+                  <Check className="h-4 w-4 shrink-0" />
                   <span>Your message has been delivered. We will get back to you shortly.</span>
                 </div>
-              )}
+              ) : null}
 
               <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 <FormErrorBanner message={bannerError} />
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="contact-firstname">
+                    <label
+                      className="mb-1.5 block text-xs font-medium text-foreground"
+                      htmlFor="contact-firstname"
+                    >
                       First name
                     </label>
                     <input
@@ -166,7 +170,10 @@ export function ContactUs() {
                     <FieldError error={fieldErrors.firstname} />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="contact-lastname">
+                    <label
+                      className="mb-1.5 block text-xs font-medium text-foreground"
+                      htmlFor="contact-lastname"
+                    >
                       Family name
                     </label>
                     <input
@@ -184,7 +191,10 @@ export function ContactUs() {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="contact-phone">
+                    <label
+                      className="mb-1.5 block text-xs font-medium text-foreground"
+                      htmlFor="contact-phone"
+                    >
                       Phone number
                     </label>
                     <input
@@ -200,7 +210,10 @@ export function ContactUs() {
                     <FieldError error={fieldErrors.phone_number} />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="contact-email">
+                    <label
+                      className="mb-1.5 block text-xs font-medium text-foreground"
+                      htmlFor="contact-email"
+                    >
                       Email address
                     </label>
                     <input
@@ -217,7 +230,10 @@ export function ContactUs() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="contact-message">
+                  <label
+                    className="mb-1.5 block text-xs font-medium text-foreground"
+                    htmlFor="contact-message"
+                  >
                     Message
                   </label>
                   <textarea
@@ -235,10 +251,10 @@ export function ContactUs() {
                 <ActionButton
                   type="submit"
                   loading={isPending}
-                  loadingText="Sending message..."
-                  className="w-full py-2.5 text-sm font-semibold sm:w-auto sm:px-8"
+                  loadingText={t("sendingMessage")}
+                  className="w-full py-2.5 sm:w-auto sm:px-6"
                 >
-                  Send message
+                  {t("sendMessage")}
                 </ActionButton>
               </form>
             </div>

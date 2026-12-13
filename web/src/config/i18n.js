@@ -4,10 +4,11 @@ import { initReactI18next } from "react-i18next";
 import enTranslation from "../assets/json/en.json";
 import arTranslation from "../assets/json/ar.json";
 
-const savedLang =
-  typeof window !== "undefined" && window.localStorage.getItem("lang") === "ar"
-    ? "ar"
-    : "en";
+const storedLang =
+  typeof window !== "undefined"
+    ? window.localStorage.getItem("lang") || window.localStorage.getItem("i18nextLng")
+    : null;
+const savedLang = storedLang === "ar" ? "ar" : "en";
 
 export function applyDocumentLocale(lng) {
   if (typeof document === "undefined") return;

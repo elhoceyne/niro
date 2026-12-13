@@ -3,15 +3,13 @@ import { Link } from "react-router-dom";
 import moment from "moment";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import { Building2, Calendar as CalendarIcon, Search, Users, X } from "lucide-react";
 import api, { extractApiErrors } from "@/config/axios.js";
 import { getFileUrl } from "@/services/files.js";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { NiroProgram } from "@/Components/Carousels/NiroProgram";
 import { ActionButton, CardGridSkeleton, SafeBoundary } from "@/Components/Resilience";
-
-const NAVBAR_CLASS =
-  "z-50 w-full flex flex-wrap items-center justify-between bg-[#0b1f3a] text-white px-4 sm:px-8 lg:px-12 py-3 border-b border-white/10";
 
 function formatLevel(level) {
   if (!level) return "General";
@@ -133,25 +131,25 @@ export function Program() {
   }, [groups, selectedLevel, teacherSearch, selectedDate, selectedIso, selectedWeekday]);
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
-      <IndexNavbar className={NAVBAR_CLASS} />
+    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+      <IndexNavbar />
 
       <SafeBoundary title="Schedule showcase unavailable">
         <NiroProgram />
       </SafeBoundary>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-8 lg:px-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
         {/* Filter bar */}
-        <div className="mb-8 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-5">
+        <div className="mb-8 rounded-lg border border-border bg-canvas/60 p-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
             <div className="relative md:col-span-5">
-              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-xs text-muted" />
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
               <input
                 type="text"
                 placeholder="Search by teacher, subject, or group..."
                 value={teacherSearch}
                 onChange={(e) => setTeacherSearch(e.target.value)}
-                className="w-full rounded-xl border border-border bg-canvas py-2.5 pe-3.5 ps-9 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-md border border-border bg-surface py-2 pe-3 ps-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -160,7 +158,7 @@ export function Program() {
                 aria-label="Filter by academic level"
                 value={selectedLevel}
                 onChange={(e) => setSelectedLevel(e.target.value)}
-                className="w-full rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
               >
                 <option value="all">All academic levels</option>
                 {uniqueLevels.map((lvl) => (
@@ -175,23 +173,23 @@ export function Program() {
               <button
                 type="button"
                 onClick={() => setIsDatePickerVisible(true)}
-                className="flex flex-1 items-center justify-between gap-2 rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm text-foreground transition-colors hover:bg-surface-elevated"
+                className="flex flex-1 items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground transition-colors hover:bg-surface-elevated"
               >
                 <span className="truncate">
                   {selectedDate ? moment(selectedDate).format("ddd, MMM D") : "Filter by date"}
                 </span>
-                <i className="fa-regular fa-calendar text-xs text-primary" />
+                <CalendarIcon className="h-3.5 w-3.5 text-primary" />
               </button>
-              {selectedDate && (
+              {selectedDate ? (
                 <button
                   type="button"
                   onClick={() => setSelectedDate(null)}
                   aria-label="Clear date filter"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-canvas text-muted hover:bg-surface-elevated hover:text-foreground"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:bg-surface-elevated hover:text-foreground"
                 >
-                  <i className="fa-solid fa-xmark text-xs" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
@@ -200,32 +198,29 @@ export function Program() {
           {isLoading ? (
             <CardGridSkeleton count={6} />
           ) : error ? (
-            <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-danger/30 bg-danger/5 p-10 text-center">
-              <i className="fa-solid fa-triangle-exclamation text-2xl text-danger" />
+            <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center">
               <div className="space-y-1">
-                <h2 className="font-display text-lg font-bold text-foreground">
+                <h2 className="font-display text-base font-semibold text-foreground">
                   Could not load schedules
                 </h2>
-                <p className="text-sm text-muted">{error}</p>
+                <p className="text-xs text-muted">{error}</p>
               </div>
               <ActionButton onClick={loadGroups} variant="secondary">
                 Retry
               </ActionButton>
             </div>
           ) : filteredGroups.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-surface p-12 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <i className="fa-regular fa-calendar-xmark text-xl" />
-              </span>
+            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-canvas/40 p-12 text-center">
+              <CalendarIcon className="h-7 w-7 text-muted" />
               <div className="space-y-1">
-                <h2 className="font-display text-lg font-bold text-foreground">
+                <h2 className="font-display text-sm font-semibold text-foreground">
                   No matching study groups found
                 </h2>
-                <p className="text-sm text-muted">
+                <p className="text-xs text-muted">
                   Try clearing your search or level filter to view all open groups.
                 </p>
               </div>
-              {(teacherSearch || selectedLevel !== "all" || selectedDate) && (
+              {teacherSearch || selectedLevel !== "all" || selectedDate ? (
                 <ActionButton
                   variant="secondary"
                   onClick={() => {
@@ -236,7 +231,7 @@ export function Program() {
                 >
                   Reset filters
                 </ActionButton>
-              )}
+              ) : null}
             </div>
           ) : (
             <div className="grid gap-6 lg:grid-cols-2">
@@ -250,55 +245,55 @@ export function Program() {
                 return (
                   <article
                     key={group.id}
-                    className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 shadow-xs"
+                    className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5"
                   >
                     <div>
                       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
-                        <div className="flex items-center gap-3.5">
+                        <div className="flex items-center gap-3">
                           {avatarUrl ? (
                             <img
                               src={avatarUrl}
                               alt={teacherName}
-                              className="h-12 w-12 rounded-full border border-border object-cover"
+                              className="h-11 w-11 rounded-md border border-border object-cover"
                             />
                           ) : (
-                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 font-display text-sm font-bold text-primary">
+                            <span className="font-mono-num flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-canvas text-xs font-bold text-primary">
                               {teacherName.slice(0, 2).toUpperCase()}
                             </span>
                           )}
                           <div>
-                            <h2 className="font-display text-lg font-bold text-foreground">
+                            <h2 className="font-display text-base font-semibold text-foreground">
                               {group.module || group.name || "Study Group"}
                             </h2>
-                            <p className="text-sm text-muted">{teacherName}</p>
+                            <p className="text-xs text-muted">{teacherName}</p>
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-lg bg-surface-elevated px-2.5 py-1 text-xs font-medium text-foreground">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-sm border border-border bg-canvas px-2 py-0.5 text-[11px] font-medium text-foreground">
                             {formatLevel(group.level)}
                           </span>
-                          {group.type && (
-                            <span className="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold capitalize text-primary">
+                          {group.type ? (
+                            <span className="rounded-sm bg-primary/10 px-2 py-0.5 text-[11px] font-semibold capitalize text-primary">
                               {group.type}
                             </span>
-                          )}
+                          ) : null}
                         </div>
                       </div>
 
                       <div className="mt-4">
-                        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
                           Sessions ({sessions.length})
                         </h3>
                         {sessions.length > 0 ? (
-                          <div className="overflow-x-auto rounded-xl border border-border">
+                          <div className="overflow-x-auto rounded-md border border-border">
                             <table className="w-full text-start text-xs">
-                              <thead className="bg-surface-elevated text-muted">
+                              <thead className="border-b border-border bg-canvas/60 text-muted">
                                 <tr>
-                                  <th className="px-3 py-2 text-start font-semibold">Day</th>
-                                  <th className="px-3 py-2 text-start font-semibold">Schedule</th>
-                                  <th className="px-3 py-2 text-start font-semibold">Start</th>
-                                  <th className="px-3 py-2 text-start font-semibold">End</th>
+                                  <th className="px-3 py-2 text-start font-medium">Day</th>
+                                  <th className="px-3 py-2 text-start font-medium">Schedule</th>
+                                  <th className="px-3 py-2 text-start font-medium">Start</th>
+                                  <th className="px-3 py-2 text-start font-medium">End</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-border">
@@ -315,8 +310,8 @@ export function Program() {
                                     >
                                       <td className="px-3 py-2 text-foreground">{row.day}</td>
                                       <td className="px-3 py-2 text-muted">{row.date}</td>
-                                      <td className="px-3 py-2 text-foreground">{row.startTime}</td>
-                                      <td className="px-3 py-2 text-foreground">{row.endTime}</td>
+                                      <td className="font-mono-num px-3 py-2 text-foreground">{row.startTime}</td>
+                                      <td className="font-mono-num px-3 py-2 text-foreground">{row.endTime}</td>
                                     </tr>
                                   );
                                 })}
@@ -324,34 +319,34 @@ export function Program() {
                             </table>
                           </div>
                         ) : (
-                          <p className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-xs text-muted">
+                          <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted">
                             Session times will be published soon.
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                       <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                        {group.annex && (
-                          <span>
-                            <i className="fa-solid fa-building me-1 text-primary" />
-                            {group.annex}
+                        {group.annex ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Building2 className="h-3.5 w-3.5 text-primary" />
+                            <span>{group.annex}</span>
                           </span>
-                        )}
+                        ) : null}
                         {group.capacity ? (
-                          <span>
-                            <i className="fa-solid fa-users me-1 text-primary" />
-                            Capacity {group.capacity}
+                          <span className="font-mono-num inline-flex items-center gap-1">
+                            <Users className="h-3.5 w-3.5 text-primary" />
+                            <span>{group.capacity} seats</span>
                           </span>
                         ) : null}
                       </div>
                       <Link
                         to={`/group/${group.id}`}
                         state={{ group, teacher: group.teacher }}
-                        className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+                        className="inline-flex items-center justify-center rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
                       >
-                        View group details
+                        View details
                       </Link>
                     </div>
                   </article>
@@ -362,13 +357,13 @@ export function Program() {
         </SafeBoundary>
       </main>
 
-      {isDatePickerVisible && (
+      {isDatePickerVisible ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
           onClick={() => setIsDatePickerVisible(false)}
         >
           <div
-            className="rounded-2xl border border-border bg-surface p-4 shadow-xl"
+            className="rounded-lg border border-border bg-surface p-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <DatePicker
@@ -381,7 +376,7 @@ export function Program() {
             />
           </div>
         </div>
-      )}
+      ) : null}
 
       <Footer />
     </div>

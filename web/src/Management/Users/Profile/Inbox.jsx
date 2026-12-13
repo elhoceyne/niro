@@ -1,122 +1,153 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Bell, Check, Trash2 } from "lucide-react";
 import {
-	ActionButton,
-	FormErrorBanner,
-	SafeBoundary,
-	TableSkeleton,
+  ActionButton,
+  FormErrorBanner,
+  SafeBoundary,
+  TableSkeleton,
 } from "@/Components/Resilience";
+import { EmptyState, SectionHeader, StatusBadge } from "@/Components/UI/Primitives";
 import { useNotifications } from "@/hooks/useProfile.js";
 
+const TYPE_TONE = {
+  warning: "warning",
+  danger: "danger",
+  success: "success",
+  info: "info",
+};
+
 export function Inbox() {
-	const {
-		notifications,
-		isLoading,
-		error,
-		isPending,
-		deletingId,
-		markAllSeen,
-		clearAll,
-		markSeen,
-		deleteNotification,
-	} = useNotifications();
+  const { t } = useTranslation();
+  const [pendingAction, setPendingAction] = useState(null);
+  const {
+    notifications,
+    isLoading,
+    error,
+    isPending,
+    deletingId,
+    reload,
+    markAllSeen,
+    clearAll,
+    markSeen,
+    deleteNotification,
+  } = useNotifications();
 
-	const busy = isPending || deletingId !== null;
+  const busy = isPending || deletingId !== null || pendingAction !== null;
 
-	return (
-		<SafeBoundary>
-			<div className="flex flex-col gap-4">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h4 className="font-bold text-foreground">Notifications</h4>
-					<div className="flex w-fit gap-3">
-						<ActionButton
-							type="button"
-							variant="secondary"
-							loading={isPending}
-							disabled={busy || notifications.length === 0}
-							onClick={markAllSeen}
-						>
-							Mark all seen
-						</ActionButton>
-						<ActionButton
-							type="button"
-							variant="danger"
-							loading={isPending}
-							disabled={busy || notifications.length === 0}
-							onClick={clearAll}
-						>
-							Clear all
-						</ActionButton>
-					</div>
-				</div>
+  const runAction = async (key, fn) => {
+    setPendingAction(key);
+    try {
+      await fn();
+    } finally {
+      setPendingAction(null);
+    }
+  };
 
-				<FormErrorBanner message={error} />
+  return (
+    <SafeBoundary>
+      <div className="space-y-6">
+        <SectionHeader
+          title={t("liveAlerts")}
+          subtitle={t("liveAlertsSub")}
+          action={
+            <>
+              <ActionButton
+                type="button"
+                variant="secondary"
+                loading={pendingAction === "markAll"}
+                disabled={busy || notifications.length === 0}
+                onClick={() => runAction("markAll", markAllSeen)}
+              >
+                {t("markAllSeen")}
+              </ActionButton>
+              <ActionButton
+                type="button"
+                variant="danger"
+                loading={pendingAction === "clearAll"}
+                disabled={busy || notifications.length === 0}
+                onClick={() => runAction("clearAll", clearAll)}
+              >
+                {t("clearAll")}
+              </ActionButton>
+            </>
+          }
+        />
 
-				{isLoading ? (
-					<TableSkeleton rows={4} columns={2} />
-				) : notifications.length === 0 ? (
-					<p className="rounded-xl border border-dashed border-border bg-surface p-6 text-center text-sm text-muted">
-						No notifications.
-					</p>
-				) : (
-					<div className="flex w-full flex-col gap-3">
-						{notifications.map((notification, idx) => {
-							const bgClass =
-								notification.type === "warning" || notification.type === "danger"
-									? "bg-surface-elevated"
-									: "bg-surface";
-							const iconClass =
-								notification.type === "warning"
-									? "fa-solid fa-exclamation text-warning"
-									: notification.type === "success"
-										? "fa-solid fa-check text-success"
-										: notification.type === "danger"
-											? "fa-solid fa-xmark text-danger"
-											: "fa-solid fa-info text-info";
+        {error ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <ActionButton type="button" variant="secondary" onClick={reload} className="shrink-0">
+              Retry
+            </ActionButton>
+          </div>
+        ) : null}
 
-							return (
-								<div
-									key={notification.id ?? idx}
-									className={`flex w-full flex-row items-center justify-between gap-4 rounded-xl border border-border p-4 shadow-sm ${bgClass}`}
-								>
-									<Link
-										to={notification.url || "#"}
-										className="flex flex-1 flex-col bg-transparent text-foreground"
-									>
-										<h6 className="flex items-center gap-2 font-medium text-foreground">
-											<span>{notification.title}</span>
-											<i className={iconClass} />
-										</h6>
-										<p className="text-sm text-muted">{notification.content}</p>
-									</Link>
-									<div className="flex shrink-0 items-center gap-2">
-										{!notification.displayed ? (
-											<ActionButton
-												type="button"
-												variant="secondary"
-												disabled={busy}
-												onClick={() => markSeen(notification.id)}
-											>
-												Mark as seen
-											</ActionButton>
-										) : null}
-										<ActionButton
-											type="button"
-											variant="ghost"
-											loading={deletingId === notification.id}
-											disabled={busy}
-											aria-label="Delete notification"
-											onClick={() => deleteNotification(notification.id)}
-											className="text-danger hover:bg-danger/10"
-										>
-											<i className="fa-solid fa-trash" />
-										</ActionButton>
-									</div>
-								</div>
-							);
-						})}
-					</div>
-				)}
-			</div>
-		</SafeBoundary>
-	);
+        {isLoading ? (
+          <TableSkeleton rows={4} columns={2} />
+        ) : notifications.length === 0 ? (
+          <EmptyState
+            title={t("allCaughtUp")}
+            description={t("noNotificationsHint")}
+          />
+        ) : (
+          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+            {notifications.map((notification, idx) => (
+              <div
+                key={notification.id ?? idx}
+                className="flex flex-wrap items-center justify-between gap-4 p-4 transition-colors hover:bg-surface-elevated/40"
+              >
+                <Link
+                  to={notification.url || "#"}
+                  className="min-w-0 flex-1 space-y-1 text-start"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Bell className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span className="text-xs font-semibold text-foreground">
+                      {notification.title}
+                    </span>
+                    {notification.type ? (
+                      <StatusBadge tone={TYPE_TONE[notification.type] || "neutral"}>
+                        {notification.type}
+                      </StatusBadge>
+                    ) : null}
+                  </div>
+                  {notification.content ? (
+                    <p className="text-xs text-muted">{notification.content}</p>
+                  ) : null}
+                </Link>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  {!notification.displayed ? (
+                    <ActionButton
+                      type="button"
+                      variant="secondary"
+                      loading={pendingAction === `seen-${notification.id}`}
+                      disabled={busy}
+                      onClick={() => runAction(`seen-${notification.id}`, () => markSeen(notification.id))}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Mark seen</span>
+                    </ActionButton>
+                  ) : null}
+                  <ActionButton
+                    type="button"
+                    variant="ghost"
+                    loading={deletingId === notification.id}
+                    disabled={busy}
+                    aria-label="Delete notification"
+                    onClick={() => deleteNotification(notification.id)}
+                    className="text-danger hover:bg-danger/10"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </ActionButton>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </SafeBoundary>
+  );
 }

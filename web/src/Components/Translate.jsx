@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Check, ChevronDown, Globe } from "lucide-react";
 import { applyDocumentLocale } from "@/config/i18n.js";
 
 export const Translate = ({ className = "" }) => {
@@ -25,7 +26,7 @@ export const Translate = ({ className = "" }) => {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
-  const currentLang = i18n.language === "ar" ? "AR" : "EN";
+  const isArabic = i18n.language === "ar";
 
   return (
     <div ref={containerRef} className={`relative inline-flex ${className}`}>
@@ -34,37 +35,39 @@ export const Translate = ({ className = "" }) => {
         onClick={() => setOpenOptions((prev) => !prev)}
         aria-expanded={openOptions}
         aria-label={t("language")}
-        className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-foreground transition-colors hover:bg-surface-elevated"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground whitespace-nowrap transition-colors hover:bg-surface-elevated"
       >
-        <i className="fa-solid fa-globe text-xs text-primary" />
-        <span>{currentLang}</span>
-        <i className={`fa-solid fa-chevron-down text-[10px] text-muted transition-transform ${openOptions ? "rotate-180" : ""}`} />
+        <Globe className="h-3.5 w-3.5 text-muted" />
+        <span>{isArabic ? "العربية (RTL)" : "EN"}</span>
+        <ChevronDown
+          className={`h-3 w-3 text-muted transition-transform ${openOptions ? "rotate-180" : ""}`}
+        />
       </button>
 
-      {openOptions && (
-        <div className="absolute end-0 top-full z-50 mt-1.5 flex w-40 flex-col gap-1 rounded-xl border border-border bg-surface p-1.5 text-sm text-foreground shadow-lg">
+      {openOptions ? (
+        <div className="absolute end-0 top-full z-50 mt-1.5 flex w-44 flex-col gap-1 rounded-lg border border-border bg-surface p-1.5 text-xs text-foreground shadow-xl">
           <button
             type="button"
             onClick={() => selectLanguage("en")}
-            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-start transition-colors hover:bg-surface-elevated ${
-              i18n.language !== "ar" ? "bg-primary/10 font-semibold text-primary" : ""
+            className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-start transition-colors hover:bg-surface-elevated ${
+              !isArabic ? "bg-primary/10 font-semibold text-primary" : ""
             }`}
           >
-            <span>English</span>
-            {i18n.language !== "ar" && <i className="fa-solid fa-check text-xs" />}
+            <span>English (LTR)</span>
+            {!isArabic ? <Check className="h-3.5 w-3.5" /> : null}
           </button>
           <button
             type="button"
             onClick={() => selectLanguage("ar")}
-            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-start transition-colors hover:bg-surface-elevated ${
-              i18n.language === "ar" ? "bg-primary/10 font-semibold text-primary" : ""
+            className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-start transition-colors hover:bg-surface-elevated ${
+              isArabic ? "bg-primary/10 font-semibold text-primary" : ""
             }`}
           >
-            <span>العربية</span>
-            {i18n.language === "ar" && <i className="fa-solid fa-check text-xs" />}
+            <span>العربية (RTL)</span>
+            {isArabic ? <Check className="h-3.5 w-3.5" /> : null}
           </button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 };

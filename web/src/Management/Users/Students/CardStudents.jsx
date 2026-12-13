@@ -145,7 +145,21 @@ export function CardStudents() {
 				</ActionButton>
 			</div>
 
-			<FormErrorBanner message={usersError || userError} className="mb-4" />
+			{(usersError || userError) ? (
+				<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+					<FormErrorBanner message={usersError || userError} className="flex-1" />
+					<ActionButton
+						type="button"
+						variant="secondary"
+						onClick={() => {
+							if (usersError) reloadUsers();
+							if (userError && selectedUserId) reloadUser();
+						}}
+					>
+						Retry
+					</ActionButton>
+				</div>
+			) : null}
 
 			<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
 				<div className="rounded-xl border border-border bg-surface p-4 shadow-sm md:col-span-2">
@@ -247,24 +261,25 @@ export function CardStudents() {
 													disabled={deletingId === user.id}
 													onClick={handleDeleteSelected}
 													title="Delete student"
+													aria-label="Delete student"
 													className="h-8 w-8 rounded-full p-0 text-danger hover:bg-danger/10"
 												>
 													<i className="fa-solid fa-trash" />
 												</ActionButton>
 											</div>
 											<p className="text-muted">
-												<i className="fa-solid fa-envelope mr-2" />
+												<i className="fa-solid fa-envelope me-2" />
 												{user.email}
 											</p>
 											{phoneDisplay ? (
 												<p className="text-muted">
-													<i className="fa-solid fa-phone mr-2" />
+													<i className="fa-solid fa-phone me-2" />
 													{phoneDisplay}
 												</p>
 											) : null}
 											{user.role === "student" ? (
 												<p className="text-muted">
-													<i className="fa-solid fa-layer-group mr-2" />
+													<i className="fa-solid fa-layer-group me-2" />
 													{user.student?.level?.year} {user.student?.level?.education}{" "}
 													{user.student?.level?.specialty}
 												</p>
@@ -291,6 +306,7 @@ export function CardStudents() {
 											<div className="flex w-fit flex-col gap-2">
 												<button
 													type="button"
+													aria-label="Deposit"
 													onClick={() => setOption("deposit")}
 													className="rounded-lg border border-border bg-surface p-2 text-foreground shadow-sm hover:bg-accent"
 												>
@@ -298,6 +314,7 @@ export function CardStudents() {
 												</button>
 												<button
 													type="button"
+													aria-label="Withdraw"
 													onClick={() => setOption("withdraw")}
 													className="rounded-lg border border-border bg-surface p-2 text-foreground shadow-sm hover:bg-accent"
 												>

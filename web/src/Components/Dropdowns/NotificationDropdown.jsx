@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAtom } from "jotai";
+import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { Bell, Check, CheckCheck, ChevronRight, X } from "lucide-react";
 import notificationSound from "@/assets/audio/notification-1.wav";
 import useEcho from "@/config/echo";
 import { bootstrapAtom } from "@/config/atoms.js";
@@ -13,20 +15,13 @@ import {
   markNotificationSeen,
 } from "@/services/notifications.js";
 import { InlineSpinner } from "@/Components/Resilience";
-import { NiroLogo } from "@/Components/Brand/NiroLogo";
+import { PortalWrapper } from "@/Layouts/PortalWrapper";
 
-const ICON_MAP = {
-  warning: "fa-solid fa-triangle-exclamation text-warning",
-  info: "fa-solid fa-circle-info text-info",
-  success: "fa-solid fa-circle-check text-success",
-  danger: "fa-solid fa-circle-xmark text-danger",
-};
-
-const BG_MAP = {
-  warning: "border-warning/25 bg-warning/5",
-  danger: "border-danger/25 bg-danger/5",
-  success: "border-success/25 bg-success/5",
-  info: "border-info/25 bg-info/5",
+const TYPE_STYLES = {
+  warning: "border-amber-500/30 bg-amber-500/5",
+  danger: "border-red-500/30 bg-red-500/5",
+  success: "border-emerald-500/30 bg-emerald-500/5",
+  info: "border-sky-500/30 bg-sky-500/5",
 };
 
 const notifyIncoming = async () => {
@@ -62,6 +57,7 @@ const notifyIncoming = async () => {
 };
 
 export function NotificationDropdown() {
+  const { t } = useTranslation();
   const echo = useEcho();
   const [open, setOpen] = useState(false);
   const [bootstrap, setBootstrap] = useAtom(bootstrapAtom);
@@ -70,7 +66,6 @@ export function NotificationDropdown() {
   const [markingId, setMarkingId] = useState(null);
   const [isMarkingAll, setIsMarkingAll] = useState(false);
   const [error, setError] = useState(null);
-  const dropdownRef = useRef(null);
   const actionLockRef = useRef(false);
 
   const items =
@@ -116,22 +111,11 @@ export function NotificationDropdown() {
 
   useEffect(() => {
     if (!open) return undefined;
-
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setOpen(false);
-      }
-    };
     const handleKeyDown = (event) => {
       if (event.key === "Escape") setOpen(false);
     };
-
-    document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [open]);
 
   const activeUserId =
@@ -202,139 +186,158 @@ export function NotificationDropdown() {
   const unreadCount = items.length;
 
   return (
-    <div ref={dropdownRef} className="relative inline-flex">
+    <>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        aria-haspopup="true"
-        aria-label="Notifications"
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        aria-haspopup="dialog"
+        aria-label="Live Alerts"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground whitespace-nowrap transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        <i className="fa-solid fa-bell text-sm text-foreground" />
-        {unreadCount > 0 && (
-          <span className="absolute -top-1 -end-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
-        )}
+        <Bell className="h-3.5 w-3.5 text-muted" />
+        <span className="font-mono-num text-xs font-semibold">
+          {unreadCount > 99 ? "99+" : unreadCount}
+        </span>
       </button>
 
-      {open && (
-        <div className="absolute end-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-xl border border-border bg-surface text-foreground shadow-xl sm:w-96">
-          <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-3">
-            <div className="flex items-center gap-2">
-              <NiroLogo size="sm" showText={false} />
-              <span className="text-sm font-bold text-foreground">
-                Notifications
-              </span>
-              {unreadCount > 0 && (
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                  {unreadCount}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              {unreadCount > 0 && (
+      {open ? (
+        <PortalWrapper>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("liveAlerts")}
+            className="no-print fixed inset-0 z-50 flex justify-end"
+          >
+            <div
+              className="flex-1 bg-slate-950/40 backdrop-blur-[1px]"
+              onClick={() => setOpen(false)}
+              aria-hidden="true"
+            />
+            <aside className="flex h-full w-full max-w-sm flex-col border-s border-border bg-surface text-foreground shadow-2xl">
+              <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-display text-sm font-semibold text-foreground">
+                      {t("liveAlerts")}
+                    </h2>
+                    {unreadCount > 0 ? (
+                      <span className="font-mono-num rounded-sm bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+                        {unreadCount}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    {t("liveAlertsSub")}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  disabled={isMarkingAll || Boolean(markingId)}
+                  onClick={() => setOpen(false)}
+                  aria-label={t("close")}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surface-elevated hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+                <button
+                  type="button"
+                  disabled={isMarkingAll || Boolean(markingId) || unreadCount === 0}
                   onClick={handleMarkAllSeen}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isMarkingAll ? (
                     <InlineSpinner className="h-3 w-3" />
                   ) : (
-                    <i className="fa-solid fa-check-double text-[11px]" />
+                    <CheckCheck className="h-3.5 w-3.5 text-primary" />
                   )}
-                  <span>Mark all</span>
+                  <span>{t("markAllRead")}</span>
                 </button>
-              )}
-              <Link
-                to="/inbox"
-                onClick={() => setOpen(false)}
-                className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
-              >
-                <span>See all</span>
-                <i className="fa-solid fa-chevron-right text-[10px] rtl:rotate-180" />
-              </Link>
-            </div>
-          </div>
 
-          <div className="max-h-80 overflow-y-auto p-3">
-            {isLoading && items.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted">
-                <InlineSpinner className="h-4 w-4 text-primary" />
-                <span>Loading notifications...</span>
-              </div>
-            ) : error ? (
-              <div className="rounded-lg border border-danger/25 bg-danger/10 p-3 text-center text-xs text-danger">
-                <p>{error}</p>
-                <button
-                  type="button"
-                  onClick={() => reload()}
-                  className="mt-2 font-semibold underline"
+                <Link
+                  to="/inbox"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
                 >
-                  Retry
-                </button>
+                  <span>{t("openInbox")}</span>
+                  <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                </Link>
               </div>
-            ) : items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-center text-muted">
-                <i className="fa-regular fa-bell-slash mb-2 text-xl" />
-                <p className="text-xs font-medium">You&apos;re all caught up</p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {items.map((notification, idx) => {
-                  const isItemBusy = markingId === notification.id || isMarkingAll;
-                  return (
-                    <div
-                      key={notification.id ?? idx}
-                      className={`flex items-start justify-between gap-2 rounded-lg border p-3 transition-colors ${
-                        BG_MAP[notification.type] ?? "border-border bg-surface-elevated/60"
-                      }`}
+
+              <div className="flex-1 divide-y divide-border overflow-y-auto">
+                {isLoading && items.length === 0 ? (
+                  <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted">
+                    <InlineSpinner className="h-4 w-4 text-primary" />
+                    <span>{t("loadingNotifications")}</span>
+                  </div>
+                ) : error ? (
+                  <div className="m-4 rounded-lg border border-danger/25 bg-danger/10 p-4 text-center text-xs text-danger">
+                    <p>{error}</p>
+                    <button
+                      type="button"
+                      onClick={() => reload()}
+                      className="mt-2 font-semibold underline"
                     >
-                      <Link
-                        to="/inbox"
-                        onClick={() => setOpen(false)}
-                        className="flex min-w-0 flex-1 flex-col gap-1 text-start"
+                      {t("retry")}
+                    </button>
+                  </div>
+                ) : items.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center px-6 py-16 text-center text-muted">
+                    <Bell className="mb-2 h-6 w-6 opacity-40" />
+                    <p className="text-xs font-medium text-foreground">{t("allCaughtUp")}</p>
+                    <p className="mt-1 text-[11px] text-muted">
+                      {t("noNotificationsHint")}
+                    </p>
+                  </div>
+                ) : (
+                  items.map((notification, idx) => {
+                    const isItemBusy = markingId === notification.id || isMarkingAll;
+                    const typeStyle = TYPE_STYLES[notification.type] || "";
+                    return (
+                      <div
+                        key={notification.id ?? idx}
+                        className={`flex items-start justify-between gap-3 p-4 text-xs transition-colors hover:bg-surface-elevated/50 ${typeStyle}`}
                       >
-                        <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                          {ICON_MAP[notification.type] && (
-                            <i className={ICON_MAP[notification.type]} />
-                          )}
-                          <span className="truncate">{notification.title}</span>
-                        </p>
-                        {notification.content ? (
-                          <p className="line-clamp-2 text-xs text-muted">
-                            {notification.content}
-                          </p>
-                        ) : null}
-                      </Link>
-                      {notification.id ? (
-                        <button
-                          type="button"
-                          disabled={isItemBusy}
-                          onClick={() => handleMarkSeen(notification.id)}
-                          title="Mark as read"
-                          aria-label="Mark notification as read"
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        <Link
+                          to="/inbox"
+                          onClick={() => setOpen(false)}
+                          className="min-w-0 flex-1 space-y-1 text-start"
                         >
-                          {markingId === notification.id ? (
-                            <InlineSpinner className="h-3 w-3" />
-                          ) : (
-                            <i className="fa-solid fa-check text-[11px]" />
-                          )}
-                        </button>
-                      ) : null}
-                    </div>
-                  );
-                })}
+                          <div className="font-semibold text-foreground">
+                            {notification.title}
+                          </div>
+                          {notification.content ? (
+                            <p className="line-clamp-2 text-muted">{notification.content}</p>
+                          ) : null}
+                        </Link>
+                        {notification.id ? (
+                          <button
+                            type="button"
+                            disabled={isItemBusy}
+                            onClick={() => handleMarkSeen(notification.id)}
+                            title="Mark as read"
+                            aria-label="Mark notification as read"
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {markingId === notification.id ? (
+                              <InlineSpinner className="h-3 w-3" />
+                            ) : (
+                              <Check className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        ) : null}
+                      </div>
+                    );
+                  })
+                )}
               </div>
-            )}
+            </aside>
           </div>
-        </div>
-      )}
-    </div>
+        </PortalWrapper>
+      ) : null}
+    </>
   );
 }
 

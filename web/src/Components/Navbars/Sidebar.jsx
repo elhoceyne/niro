@@ -1,235 +1,205 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
+import {
+  Bell,
+  BookOpen,
+  Bot,
+  Building2,
+  CalendarCheck,
+  CalendarDays,
+  FilePen,
+  GraduationCap,
+  Layers,
+  LayoutDashboard,
+  Megaphone,
+  Paintbrush,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PieChart,
+  Settings,
+  ShieldCheck,
+  Ticket,
+  UserCircle,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
+import { BrandKitModal } from "@/Components/Brand/NiroBrand";
+import { TenantSwitcher } from "@/Components/Saas/TenantSwitcher";
+import { SafeBoundary } from "@/Components/Resilience";
 
-const NAV_GROUPS = [
+const NAV_SECTIONS = [
   {
-    id: "main",
-    title: "Main Pages",
-    icon: "fa-solid fa-house",
-    links: [
-      { to: "/dashboard", label: "Dashboard", icon: "fa-solid fa-gauge-high" },
+    id: "platform",
+    titleKey: "secPlatform",
+    items: [
+      { to: "/dashboard", labelKey: "navExecutiveOverview", icon: LayoutDashboard },
+      {
+        to: "/saas/schools",
+        labelKey: "navSchools",
+        icon: Building2,
+        roles: ["admin", "employee"],
+      },
+      {
+        to: "/saas/departments",
+        labelKey: "navDepartments",
+        icon: Layers,
+        roles: ["admin", "employee"],
+      },
+      {
+        to: "/saas/pages",
+        labelKey: "navBuilder",
+        icon: Paintbrush,
+        roles: ["admin", "employee"],
+      },
+      {
+        to: "/saas/ai-agent",
+        labelKey: "navAiStudio",
+        icon: Bot,
+        roles: ["admin", "employee"],
+      },
+    ],
+  },
+  {
+    id: "operations",
+    titleKey: "secOperations",
+    items: [
+      {
+        to: "/students",
+        labelKey: "navStudents",
+        icon: GraduationCap,
+        roles: ["admin", "employee"],
+        sectionPermission: "user-management",
+        permission: "students",
+      },
+      {
+        to: "/teachers",
+        labelKey: "navTeachers",
+        icon: Users,
+        roles: ["admin", "employee"],
+        sectionPermission: "user-management",
+        permission: "teachers",
+      },
+      {
+        to: "/parents",
+        labelKey: "navParents",
+        icon: Users,
+        roles: ["admin", "employee"],
+        sectionPermission: "user-management",
+        permission: "parents",
+      },
+      {
+        to: "/groups",
+        labelKey: "navGroups",
+        icon: Layers,
+        roles: ["admin", "employee"],
+        sectionPermission: "department-management",
+        permission: "groups",
+      },
+      {
+        to: "/levels",
+        labelKey: "navLevels",
+        icon: Layers,
+        roles: ["admin", "employee"],
+        sectionPermission: "department-management",
+        permission: "levels",
+      },
+      {
+        to: "/sessions",
+        labelKey: "navSessions",
+        icon: CalendarDays,
+        roles: ["admin", "employee"],
+        sectionPermission: "department-management",
+        permission: "sessions",
+      },
+      {
+        to: "/attendance",
+        labelKey: "navAttendance",
+        icon: CalendarCheck,
+        roles: ["admin", "employee"],
+        sectionPermission: "department-management",
+        permission: "attendance",
+      },
+      {
+        to: "/exams",
+        labelKey: "navExams",
+        icon: FilePen,
+        roles: ["admin", "employee"],
+        sectionPermission: "department-management",
+        permission: "exams",
+      },
+      {
+        to: "/dawarat/dashboard",
+        labelKey: "navDawaratSeating",
+        icon: Ticket,
+        roles: ["admin", "employee"],
+        sectionPermission: "dawarat-management",
+        permission: "dawarat",
+        matchPrefixes: ["/dawarat"],
+      },
+      {
+        to: "/library/dashboard",
+        labelKey: "navLibraryStore",
+        icon: BookOpen,
+        roles: ["admin", "employee"],
+        sectionPermission: "library-management",
+        permission: "library",
+        matchPrefixes: ["/library/dashboard", "/library/clients", "/library/orders", "/library/products"],
+      },
+    ],
+  },
+  {
+    id: "governance",
+    titleKey: "secGovernance",
+    items: [
       {
         to: "/financials",
-        label: "Financials",
-        icon: "fa-solid fa-hand-holding-dollar",
+        labelKey: "navFinancials",
+        icon: Wallet,
         roles: ["admin", "employee"],
         permission: "financials",
       },
       {
         to: "/stats",
-        label: "Statistics",
-        icon: "fa-solid fa-chart-pie",
+        labelKey: "navFinancialStats",
+        icon: PieChart,
         roles: ["admin", "employee"],
         permission: "statistics",
       },
-      { to: "/inbox", label: "Notifications", icon: "fa-solid fa-bell" },
-      { to: "/profile", label: "Profile", icon: "fa-solid fa-circle-user" },
-      { to: "/settings", label: "Settings", icon: "fa-solid fa-gear" },
-      {
-        to: "/news",
-        label: "News",
-        icon: "fa-solid fa-newspaper",
-        permission: "news",
-      },
-    ],
-  },
-  {
-    id: "users",
-    title: "User Management",
-    icon: "fa-solid fa-user-gear",
-    roles: ["admin", "employee"],
-    sectionPermission: "user-management",
-    links: [
       {
         to: "/users",
-        label: "Users",
-        icon: "fa-solid fa-users-gear",
+        labelKey: "navIdentity",
+        icon: ShieldCheck,
+        roles: ["admin", "employee"],
+        sectionPermission: "user-management",
         permission: "users",
       },
       {
-        to: "/teachers",
-        label: "Teachers",
-        icon: "fa-solid fa-chalkboard-user",
-        permission: "teachers",
+        to: "/news",
+        labelKey: "navNews",
+        icon: Megaphone,
+        permission: "news",
+        matchPrefixes: ["/news", "/posts"],
       },
       {
-        to: "/students",
-        label: "Students",
-        icon: "fa-solid fa-users",
-        permission: "students",
+        to: "/inbox",
+        labelKey: "navLiveAlerts",
+        icon: Bell,
       },
       {
-        to: "/parents",
-        label: "Parents",
-        icon: "fa-solid fa-person",
-        permission: "parents",
-      },
-    ],
-  },
-  {
-    id: "department",
-    title: "Department Management",
-    icon: "fa-solid fa-folder-tree",
-    roles: ["admin", "employee"],
-    sectionPermission: "department-management",
-    links: [
-      {
-        to: "/groups",
-        label: "Groups",
-        icon: "fa-solid fa-users-rectangle",
-        permission: "groups",
+        to: "/profile",
+        labelKey: "navProfile",
+        icon: UserCircle,
       },
       {
-        to: "/levels",
-        label: "Levels",
-        icon: "fa-solid fa-layer-group",
-        permission: "levels",
-      },
-      {
-        to: "/sessions",
-        label: "Sessions",
-        icon: "fa-solid fa-calendar-days",
-        permission: "sessions",
-      },
-      {
-        to: "/attendance",
-        label: "Attendance",
-        icon: "fa-solid fa-calendar",
-        permission: "attendance",
-      },
-      {
-        to: "/exams",
-        label: "Exams",
-        icon: "fa-solid fa-file-pen",
-        permission: "exams",
-      },
-    ],
-  },
-  {
-    id: "library",
-    title: "Library Management",
-    icon: "fa-solid fa-book",
-    roles: ["admin", "employee"],
-    sectionPermission: "library-management",
-    links: [
-      {
-        to: "/library/dashboard",
-        label: "Library",
-        icon: "fa-solid fa-book-open",
-        permission: "library",
-      },
-      {
-        to: "/library/clients",
-        label: "Clients",
-        icon: "fa-solid fa-users",
-        permission: "clients",
-      },
-      {
-        to: "/library/orders",
-        label: "Orders",
-        icon: "fa-solid fa-file-lines",
-        permission: "orders",
-      },
-      {
-        to: "/library/products",
-        label: "Products",
-        icon: "fa-solid fa-book",
-        permission: "products",
-      },
-    ],
-  },
-  {
-    id: "dawarat",
-    title: "Dawarat Management",
-    icon: "fa-solid fa-building-columns",
-    roles: ["admin", "employee"],
-    sectionPermission: "dawarat-management",
-    links: [
-      {
-        to: "/dawarat/dashboard",
-        label: "Dawarat",
-        icon: "fa-solid fa-building-columns",
-        permission: "dawarat",
-      },
-      {
-        to: "/dawarat/amphitheaters",
-        label: "Amphitheatre",
-        icon: "fa-solid fa-people-roof",
-        permission: "amphis",
-      },
-      {
-        to: "/dawarat/students",
-        label: "Students",
-        icon: "fa-solid fa-users",
-        roles: ["employee"],
-        permission: "students",
-      },
-      {
-        to: "/dawarat/teachers",
-        label: "Teachers",
-        icon: "fa-solid fa-chalkboard-user",
-        permission: "teachers",
-      },
-      {
-        to: "/dawarat/groups",
-        label: "Dawarat Groups",
-        icon: "fa-solid fa-users-rectangle",
-        permission: "groups",
-      },
-      {
-        to: "/dawarat/sessions",
-        label: "Sessions",
-        icon: "fa-solid fa-calendar",
-        permission: "dawarat-sessions",
-      },
-      {
-        to: "/dawarat/tickets",
-        label: "Tickets",
-        icon: "fa-solid fa-ticket",
-        permission: "tickets",
-      },
-      {
-        to: "/dawarat/presences",
-        label: "Presence",
-        icon: "fa-solid fa-calendar-check",
-        permission: "dawarat-attendance",
-      },
-      {
-        to: "/dawarat/waiting-list",
-        label: "Waiting List",
-        icon: "fa-solid fa-clipboard-list",
-        permission: "waiting-list",
-      },
-    ],
-  },
-  {
-    id: "saas",
-    title: "SaaS & Page Builder",
-    icon: "fa-solid fa-wand-magic-sparkles",
-    roles: ["admin", "employee"],
-    links: [
-      {
-        to: "/saas/schools",
-        label: "Schools & Complexes",
-        icon: "fa-solid fa-school",
-      },
-      {
-        to: "/saas/departments",
-        label: "Departments",
-        icon: "fa-solid fa-diagram-project",
-      },
-      {
-        to: "/saas/pages",
-        label: "Page Builder",
-        icon: "fa-solid fa-layer-group",
-      },
-      {
-        to: "/saas/ai-agent",
-        label: "AI Support Agent",
-        icon: "fa-solid fa-robot",
+        to: "/settings",
+        labelKey: "navSettings",
+        icon: Settings,
       },
     ],
   },
@@ -243,9 +213,11 @@ export function Sidebar({
   collapsed = false,
   onToggleCollapse,
 }) {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const user = useAtomValue(userAtom);
   const role = user?.role || window.localStorage.getItem("role") || "";
+  const [brandKitOpen, setBrandKitOpen] = useState(false);
 
   const permissions = useMemo(
     () =>
@@ -255,56 +227,26 @@ export function Sidebar({
     [user]
   );
 
-  const visibleGroups = useMemo(() => {
+  const visibleSections = useMemo(() => {
     if (!KNOWN_ROLES.has(role)) return [];
 
-    return NAV_GROUPS.filter((group) => {
-      if (group.roles && !group.roles.includes(role)) return false;
-      if (
-        role === "employee" &&
-        group.sectionPermission &&
-        !permissions.includes(group.sectionPermission)
-      ) {
-        return false;
-      }
-      return true;
-    })
-      .map((group) => {
-        const links = group.links.filter((item) => {
-          if (item.roles && !item.roles.includes(role)) return false;
-          if (
-            role === "employee" &&
-            item.permission &&
-            !permissions.includes(item.permission)
-          ) {
+    return NAV_SECTIONS.map((section) => {
+      const items = section.items.filter((item) => {
+        if (item.roles && !item.roles.includes(role)) return false;
+        if (role === "employee") {
+          if (item.sectionPermission && !permissions.includes(item.sectionPermission)) {
             return false;
           }
-          return true;
-        });
-        return { ...group, links };
-      })
-      .filter((group) => group.links.length > 0);
+          if (item.permission && !permissions.includes(item.permission)) {
+            return false;
+          }
+        }
+        return true;
+      });
+      return { ...section, items };
+    }).filter((section) => section.items.length > 0);
   }, [permissions, role]);
 
-  const [expandedMap, setExpandedMap] = useState({ main: true });
-
-  // Automatically expand the group matching the active pathname
-  useEffect(() => {
-    const activeGroup = visibleGroups.find((group) =>
-      group.links.some(
-        (item) =>
-          pathname === item.to ||
-          (item.to !== "/dashboard" && pathname.startsWith(`${item.to}/`))
-      )
-    );
-    if (activeGroup) {
-      setExpandedMap((prev) =>
-        prev[activeGroup.id] ? prev : { ...prev, [activeGroup.id]: true }
-      );
-    }
-  }, [pathname, visibleGroups]);
-
-  // Close mobile drawer on route navigation
   useEffect(() => {
     if (sidebar === "flex" && typeof setSidebar === "function") {
       setSidebar("hidden");
@@ -324,137 +266,161 @@ export function Sidebar({
     }
   };
 
-  const toggleGroup = (id) => {
-    setExpandedMap((prev) => ({ ...prev, [id]: !prev[id] }));
+  const isItemActive = (item) => {
+    if (pathname === item.to) return true;
+    if (item.to !== "/dashboard" && pathname.startsWith(`${item.to}/`)) return true;
+    if (Array.isArray(item.matchPrefixes)) {
+      return item.matchPrefixes.some(
+        (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+      );
+    }
+    return false;
   };
 
   return (
     <>
-      {isMobileOpen && (
+      {isMobileOpen ? (
         <div
           onClick={closeMobile}
           aria-hidden="true"
-          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-[1px] lg:hidden"
         />
-      )}
+      ) : null}
 
       <aside
         aria-label="Sidebar navigation"
-        className={`fixed inset-y-0 start-0 z-40 flex h-screen flex-col border-e border-border bg-surface text-foreground transition-all duration-200 lg:sticky lg:top-0 lg:flex ${
+        className={`no-print fixed inset-y-0 start-0 z-40 flex h-screen shrink-0 flex-col border-e border-border bg-surface text-foreground transition-all duration-200 lg:sticky lg:top-0 lg:flex ${
           isMobileOpen ? "flex" : "hidden lg:flex"
-        } ${collapsed ? "lg:w-20" : "w-72"}`}
+        } ${collapsed ? "lg:w-16" : "w-64"}`}
       >
         {/* Brand Header */}
         <div
-          className={`flex h-16 shrink-0 items-center border-b border-border px-4 ${
+          className={`flex h-14 shrink-0 items-center border-b border-border px-4 ${
             collapsed ? "justify-center" : "justify-between"
           }`}
         >
-          <Link to="/" onClick={closeMobile} className="inline-flex items-center">
-            <NiroLogo size="md" showText={!collapsed} />
+          <Link
+            to="/"
+            onClick={closeMobile}
+            className="flex items-center"
+            aria-label="Niro Home"
+          >
+            <NiroLogo size="sm" showText={!collapsed} showIcon={collapsed} />
           </Link>
+
+          {!collapsed ? (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={closeMobile}
+                aria-label={t("close")}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:hidden"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Multi-Tenant School Complex Switcher */}
+        {!collapsed && (role === "admin" || role === "employee") ? (
+          <SafeBoundary variant="inline" fallback={null}>
+            <TenantSwitcher variant="sidebar" />
+          </SafeBoundary>
+        ) : null}
+
+        {/* Navigation Sections */}
+        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+          {visibleSections.map((section) => (
+            <div key={section.id} className="space-y-1">
+              {!collapsed ? (
+                <div className="mb-1.5 px-2.5 text-[11px] font-medium text-muted">
+                  {t(section.titleKey)}
+                </div>
+              ) : (
+                <div className="mx-auto my-2 h-px w-6 bg-border" />
+              )}
+
+              <ul className="space-y-0.5">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = isItemActive(item);
+                  const itemLabel = t(item.labelKey);
+
+                  return (
+                    <li key={item.to}>
+                      <Link
+                        to={item.to}
+                        onClick={closeMobile}
+                        title={collapsed ? itemLabel : undefined}
+                        className={`flex items-center rounded-md px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                          collapsed ? "justify-center" : "gap-2.5"
+                        } ${
+                          active
+                            ? "bg-surface-elevated font-semibold text-foreground"
+                            : "text-muted hover:bg-surface-elevated/60 hover:text-foreground"
+                        }`}
+                      >
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            active ? "text-primary" : "text-muted"
+                          }`}
+                        />
+                        {!collapsed ? (
+                          <span className="truncate">{itemLabel}</span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {/* Footer Brand Kit, Role & Collapse Control */}
+        <div className="space-y-2 border-t border-border p-3">
+          {!collapsed ? (
+            <div className="flex items-center justify-between rounded-md bg-canvas px-2.5 py-1.5 text-[11px]">
+              <span className="text-muted">{t("roleLabel")}</span>
+              <span className="font-semibold capitalize text-foreground">{role}</span>
+            </div>
+          ) : null}
 
           <button
             type="button"
-            onClick={closeMobile}
-            aria-label="Close sidebar"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-elevated text-muted hover:text-foreground lg:hidden"
+            onClick={() => setBrandKitOpen(true)}
+            title={t("brandKitShort")}
+            className={`flex w-full items-center rounded-md border border-border bg-surface px-2.5 py-1.5 text-[11px] font-medium text-muted transition-colors hover:border-primary/40 hover:bg-surface-elevated hover:text-foreground ${
+              collapsed ? "justify-center" : "justify-center gap-1.5"
+            }`}
           >
-            <i className="fa-solid fa-xmark text-sm" />
+            <Palette className="h-3.5 w-3.5 text-primary" />
+            {!collapsed ? <span>{t("brandKitShort")}</span> : null}
           </button>
-        </div>
 
-        {/* Navigation Groups */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
-          {visibleGroups.map((group) => {
-            const isOpen = collapsed || Boolean(expandedMap[group.id]);
-
-            return (
-              <div key={group.id} className="space-y-1">
-                {!collapsed ? (
-                  <button
-                    type="button"
-                    onClick={() => toggleGroup(group.id)}
-                    aria-expanded={isOpen}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-start text-xs font-bold tracking-wider text-muted uppercase transition-colors hover:bg-surface-elevated hover:text-foreground"
-                  >
-                    <span className="flex items-center gap-2">
-                      <i className={`${group.icon} text-[11px] text-primary`} />
-                      <span>{group.title}</span>
-                    </span>
-                    <i
-                      className={`fa-solid fa-chevron-down text-[10px] transition-transform duration-200 ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                ) : (
-                  <div className="mx-auto my-2 h-px w-8 bg-border" />
-                )}
-
-                {isOpen && (
-                  <ul className="space-y-1">
-                    {group.links.map((item) => {
-                      const active =
-                        pathname === item.to ||
-                        (item.to !== "/dashboard" &&
-                          pathname.startsWith(`${item.to}/`));
-
-                      return (
-                        <li key={item.to}>
-                          <Link
-                            to={item.to}
-                            onClick={closeMobile}
-                            title={collapsed ? item.label : undefined}
-                            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                              collapsed ? "justify-center" : "gap-3"
-                            } ${
-                              active
-                                ? "bg-primary text-on-primary shadow-sm"
-                                : "text-foreground hover:bg-surface-elevated"
-                            }`}
-                          >
-                            <i
-                              className={`${item.icon} w-4 shrink-0 text-center text-sm ${
-                                active ? "text-on-primary" : "text-primary"
-                              }`}
-                            />
-                            {!collapsed && (
-                              <span className="truncate capitalize">
-                                {item.label}
-                              </span>
-                            )}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Footer Collapse Control (Desktop) */}
-        {typeof onToggleCollapse === "function" && (
-          <div className="hidden border-t border-border p-3 lg:block">
+          {typeof onToggleCollapse === "function" ? (
             <button
               type="button"
               onClick={onToggleCollapse}
-              className={`flex w-full items-center rounded-lg px-3 py-2 text-xs font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-foreground ${
-                collapsed ? "justify-center" : "gap-2.5"
+              title={t("collapseSidebar")}
+              className={`hidden w-full items-center rounded-md border border-border bg-surface px-2.5 py-1.5 text-[11px] font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-foreground lg:flex ${
+                collapsed ? "justify-center" : "justify-center gap-1.5"
               }`}
             >
-              <i
-                className={`fa-solid ${
-                  collapsed ? "fa-angles-right" : "fa-angles-left"
-                } rtl:rotate-180`}
-              />
-              {!collapsed && <span>Collapse sidebar</span>}
+              {collapsed ? (
+                <PanelLeftOpen className="h-3.5 w-3.5 rtl:rotate-180" />
+              ) : (
+                <>
+                  <PanelLeftClose className="h-3.5 w-3.5 rtl:rotate-180" />
+                  <span>{t("collapseSidebar")}</span>
+                </>
+              )}
             </button>
-          </div>
-        )}
+          ) : null}
+        </div>
       </aside>
+      <BrandKitModal open={brandKitOpen} onClose={() => setBrandKitOpen(false)} />
     </>
   );
 }

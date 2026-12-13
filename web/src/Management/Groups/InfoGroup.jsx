@@ -153,7 +153,7 @@ export function InfoGroup({ id }) {
       ) : (
         <div className="flex gap-4 w-full flex-col p-4">
           <div className="flex flex-row items-center justify-between flex-wrap gap-2">
-            <div className="flex flex-row gap-4">
+            <div className="flex flex-wrap flex-row gap-4">
               {["members", "sessions", "editing_sessions"].map((opt) => (
                 <button
                   key={opt}
@@ -221,13 +221,13 @@ export function InfoGroup({ id }) {
                 <table className="items-center w-full border-collapse">
                   <thead>
                     <tr>
-                      <th className=" align-middle uppercase whitespace-nowrap font-semibold text-left text-foreground bg-surface border-acccent">
+                      <th className=" align-middle uppercase whitespace-nowrap font-semibold text-start text-foreground bg-surface border-acccent">
                         Name
                       </th>
-                      <th className=" align-middle uppercase whitespace-nowrap font-semibold text-left text-foreground bg-surface border-acccent">
+                      <th className=" align-middle uppercase whitespace-nowrap font-semibold text-start text-foreground bg-surface border-acccent">
                         Email
                       </th>
-                      <th className=" align-middle uppercase whitespace-nowrap font-semibold text-left text-foreground bg-surface border-acccent">
+                      <th className=" align-middle uppercase whitespace-nowrap font-semibold text-start text-foreground bg-surface border-acccent">
                         Phone Number
                       </th>
                     </tr>
@@ -235,7 +235,7 @@ export function InfoGroup({ id }) {
                   <tbody>
                     {(group?.students ?? []).map((s, i) => (
                       <tr key={s.id ?? i}>
-                        <th className=" align-middle whitespace-nowrap text-left bg-canvas">
+                        <th className=" align-middle whitespace-nowrap text-start bg-canvas">
                           <input
                             checked={Boolean(members[s.id])}
                             type="checkbox"
@@ -250,7 +250,7 @@ export function InfoGroup({ id }) {
                               });
                             }}
                           />
-                          <span className="ml-3 font-bold text-foreground">
+                          <span className="ms-3 font-bold text-foreground">
                             {s.user?.firstname}
                           </span>
                         </th>
@@ -258,13 +258,15 @@ export function InfoGroup({ id }) {
                           {s.user?.email}
                         </td>
                         <td className=" align-middle whitespace-nowrap bg-canvas">
-                          {s.user?.phone_numbers}
+                          {Array.isArray(s.user?.phone_numbers)
+                            ? s.user.phone_numbers.map((p) => (typeof p === "string" ? p : p?.value)).filter(Boolean).join(", ")
+                            : s.user?.phone_numbers}
                         </td>
                       </tr>
                     ))}
                     {unenrolledStudents.map((s, i) => (
                       <tr key={`u-${s.id ?? i}`}>
-                        <th className=" align-middle whitespace-nowrap text-left bg-canvas">
+                        <th className=" align-middle whitespace-nowrap text-start bg-canvas">
                           <input
                             checked={Boolean(members[s.id])}
                             type="checkbox"
@@ -279,7 +281,7 @@ export function InfoGroup({ id }) {
                               });
                             }}
                           />
-                          <span className="ml-3 font-bold text-foreground">
+                          <span className="ms-3 font-bold text-foreground">
                             {s.user?.firstname}
                           </span>
                         </th>
@@ -287,7 +289,9 @@ export function InfoGroup({ id }) {
                           {s.user?.email}
                         </td>
                         <td className=" align-middle whitespace-nowrap bg-canvas">
-                          {s.user?.phone_numbers}
+                          {Array.isArray(s.user?.phone_numbers)
+                            ? s.user.phone_numbers.map((p) => (typeof p === "string" ? p : p?.value)).filter(Boolean).join(", ")
+                            : s.user?.phone_numbers}
                         </td>
                       </tr>
                     ))}
@@ -301,7 +305,7 @@ export function InfoGroup({ id }) {
                     {["Name", "Email", "Phone Number", "Balance", "Status", "Actions"].map((h) => (
                       <th
                         key={h}
-                        className="align-middle uppercase whitespace-nowrap font-semibold text-left bg-surface text-foreground border-acccent"
+                        className="align-middle uppercase whitespace-nowrap font-semibold text-start bg-surface text-foreground border-acccent"
                       >
                         {h}
                       </th>
@@ -316,21 +320,23 @@ export function InfoGroup({ id }) {
                       : 0;
                     const rowClass =
                       balance > 0
-                        ? "bg-canvas hover:bg-canvas"
+                        ? "bg-canvas hover:bg-surface-elevated"
                         : balance === 0
-                          ? "bg-accent hover:bg-accent-hover"
-                          : "bg-rose-100 hover:bg-rose-200";
+                          ? "bg-surface-elevated/60 hover:bg-surface-elevated"
+                          : "bg-danger/10 hover:bg-danger/20";
                     const isRemoving = removingId === s.id;
                     return (
                       <tr key={s.id ?? i} className={rowClass}>
-                        <th className=" align-middle whitespace-nowrap text-left flex items-center">
-                          <span className="ml-3 font-bold text-foreground">
+                        <th className=" align-middle whitespace-nowrap text-start flex items-center">
+                          <span className="ms-3 font-bold text-foreground">
                             {s.user?.firstname}
                           </span>
                         </th>
                         <td className=" align-middle whitespace-nowrap">{s.user?.email}</td>
                         <td className=" align-middle whitespace-nowrap">
-                          {s.user?.phone_numbers}
+                          {Array.isArray(s.user?.phone_numbers)
+                            ? s.user.phone_numbers.map((p) => (typeof p === "string" ? p : p?.value)).filter(Boolean).join(", ")
+                            : s.user?.phone_numbers}
                         </td>
                         <td className=" align-middle whitespace-nowrap">{balance}</td>
                         <td className=" align-middle whitespace-nowrap">{s.pivot?.status}</td>

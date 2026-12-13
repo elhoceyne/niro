@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import {
   Bar,
@@ -593,7 +594,7 @@ function ConfigStudioTab({
     : "#1d4ed8";
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
       {configError && (
         <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={configError} className="flex-1 border-0 bg-transparent p-0" />
@@ -2087,15 +2088,15 @@ function AnalyticsStudioTab({ schoolId }) {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-start text-xs">
                 <thead className="border-b border-border bg-surface-elevated/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
                   <tr>
                     <th className="px-4 py-3">Timestamp</th>
                     <th className="px-4 py-3">Decision</th>
                     <th className="px-4 py-3">Routed Domains</th>
-                    <th className="px-4 py-3 text-right">Total Tokens</th>
-                    <th className="px-4 py-3 text-right">Tokens Saved</th>
-                    <th className="px-4 py-3 text-right">Latency</th>
+                    <th className="px-4 py-3 text-end">Total Tokens</th>
+                    <th className="px-4 py-3 text-end">Tokens Saved</th>
+                    <th className="px-4 py-3 text-end">Latency</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -2136,13 +2137,13 @@ function AnalyticsStudioTab({ schoolId }) {
                             <span className="text-muted">—</span>
                           )}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-semibold text-foreground">
+                        <td className="whitespace-nowrap px-4 py-3 text-end font-mono font-semibold text-foreground">
                           {formatNumber(totalTokens)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-semibold text-success">
+                        <td className="whitespace-nowrap px-4 py-3 text-end font-mono font-semibold text-success">
                           +{formatNumber(tokensSaved)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-muted">
+                        <td className="whitespace-nowrap px-4 py-3 text-end font-mono text-muted">
                           {formatNumber(latencyMs)} ms
                         </td>
                       </tr>
@@ -2159,6 +2160,7 @@ function AnalyticsStudioTab({ schoolId }) {
 }
 
 export function AiAgentManager() {
+  const { t } = useTranslation();
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
   const atomSchools = useAtomValue(schoolsAtom);
   const { schools, isLoading: isLoadingSchools, error: schoolsError, reload: reloadSchools } =
@@ -2210,24 +2212,24 @@ export function AiAgentManager() {
     <SafeBoundary variant="section" title="AI Agent Studio error">
       <div className="space-y-6">
         {/* Top Header & School Selector */}
-        <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
+        <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 lg:flex-row lg:items-end">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <Link to="/saas/schools" className="font-medium hover:text-primary">
-                School Complexes
+                {t("schoolComplexes")}
               </Link>
               <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" />
               <span className="font-semibold text-foreground">
-                {currentSchool?.name || "AI Agent Studio"}
+                {currentSchool?.name || t("navAiStudio")}
               </span>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-2.5">
-              <h1 className="font-display text-2xl font-bold text-foreground">
-                Campus AI Agent Studio
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                {t("navAiStudio")}
               </h1>
               {config && (
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-[11px] font-semibold ${
                     config.enabled
                       ? "bg-success/15 text-success"
                       : "bg-surface-elevated text-muted"
@@ -2238,11 +2240,11 @@ export function AiAgentManager() {
                       config.enabled ? "bg-success" : "bg-muted"
                     }`}
                   />
-                  {config.enabled ? "Active" : "Paused"}
+                  {config.enabled ? t("active") : t("paused")}
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-sm text-muted">
+            <p className="text-sm text-muted">
               Configure your 4-stage Gemini assistant, zero-token FAQ rules, live routing trace, and token savings analytics.
             </p>
           </div>
@@ -2251,7 +2253,7 @@ export function AiAgentManager() {
             <div className="min-w-[220px]">
               <label
                 htmlFor="ai-school-selector"
-                className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted"
+                className="mb-1 block text-[11px] font-medium text-muted"
               >
                 School Complex
               </label>
@@ -2260,7 +2262,7 @@ export function AiAgentManager() {
                 value={effectiveSchoolId}
                 onChange={(e) => setSelectedSchoolId(e.target.value)}
                 disabled={isLoadingSchools && schoolList.length === 0}
-                className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
               >
                 {schoolList.length === 0 ? (
                   <option value="">
@@ -2281,10 +2283,10 @@ export function AiAgentManager() {
                 to={`/s/${currentSchool.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
               >
                 <span>Open Public Portal</span>
-                <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" />
+                <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" />
               </Link>
             )}
           </div>

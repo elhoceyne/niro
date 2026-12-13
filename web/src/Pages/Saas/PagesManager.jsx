@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
 import moment from "moment";
 import { z } from "zod";
 import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
@@ -148,7 +149,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
     "mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none";
 
   return (
-    <form onSubmit={handleSubmit} className="w-full min-w-[300px] max-w-3xl space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 max-w-3xl space-y-4 sm:min-w-[420px]">
       <FormErrorBanner message={bannerMessage} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -314,6 +315,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
 }
 
 export function PagesManager() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
 
@@ -382,7 +384,9 @@ export function PagesManager() {
     remove,
     actioningId,
     isPending: isActioning,
+    error: actionError,
   } = useLandingPageActions();
+  const pageError = error || actionError;
 
   const runPageAction = async (pageId, type, actionFn) => {
     if (isActioning) return;
@@ -458,21 +462,21 @@ export function PagesManager() {
           </FormModal>
         )}
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
+          <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <Link to="/saas/schools" className="font-medium hover:text-primary">
-                School Complexes
+                {t("schoolComplexes")}
               </Link>
               <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" />
               <span className="font-semibold text-foreground">
-                {currentSchool?.name || "Landing Pages"}
+                {currentSchool?.name || t("pagesShort")}
               </span>
             </div>
-            <h1 className="mt-1 font-display text-2xl font-bold text-foreground">
-              Landing Pages
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+              {t("navBuilder")}
             </h1>
-            <p className="mt-0.5 text-sm text-muted">
+            <p className="text-sm text-muted">
               Build, publish, and organize Elementor landing pages across your school and departments.
             </p>
           </div>
@@ -483,16 +487,16 @@ export function PagesManager() {
                 to={`/s/${currentSchool.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
               >
                 <span>View Live Site</span>
-                <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" />
+                <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" />
               </Link>
             )}
             <ActionButton
               onClick={() => setCreateOpen(true)}
               disabled={!effectiveSchoolId}
-              className="h-10"
+              className="h-9"
             >
               <i className="fa-solid fa-plus text-xs" />
               <span>Create New Page</span>
@@ -500,7 +504,7 @@ export function PagesManager() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-surface p-4 shadow-xs md:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-4 md:grid-cols-12">
           <div className="md:col-span-3">
             <label htmlFor="pages-school-filter" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
               School Complex
@@ -616,9 +620,9 @@ export function PagesManager() {
           </div>
         </div>
 
-        {error && (
+        {pageError && (
           <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
-            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" onClick={reload} className="shrink-0">
               <i className="fa-solid fa-rotate-right text-xs" />
               <span>Retry</span>
@@ -813,7 +817,7 @@ export function PagesManager() {
               return (
                 <article
                   key={page.id}
-                  className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-xs transition-shadow hover:shadow-md"
+                  className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5 transition-colors hover:border-primary/40"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">

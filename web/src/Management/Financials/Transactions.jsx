@@ -38,6 +38,16 @@ const GROUPING_OPTIONS = [
 	["month", "by month"],
 ];
 
+const CHART_TOOLTIP_STYLE = {
+	backgroundColor: "var(--surface)",
+	borderColor: "var(--border)",
+	borderRadius: "0.5rem",
+	color: "var(--foreground)",
+	fontSize: "12px",
+};
+
+const AXIS_TICK = { fill: "var(--muted)", fontSize: 11 };
+
 export function Transactions() {
 	const [chart, setChart] = useState("bar");
 	const [period, setPeriod] = useState("all");
@@ -127,11 +137,11 @@ export function Transactions() {
 						{chart === "bar" ? (
 							<ResponsiveContainer>
 								<BarChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-									<CartesianGrid strokeDasharray="3 3" />
-									<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
-									<YAxis domain={domain} />
-									<Tooltip />
-									<ReferenceLine y={0} stroke="#000" />
+									<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+									<XAxis dataKey="date" tick={AXIS_TICK} padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
+									<YAxis domain={domain} tick={AXIS_TICK} />
+									<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+									<ReferenceLine y={0} stroke="var(--muted)" />
 									<Brush dataKey="name" height={30} stroke="#3483eb" />
 									<Bar dataKey="total">
 										{transactions.map((t, i) => (
@@ -143,11 +153,11 @@ export function Transactions() {
 						) : (
 							<ResponsiveContainer>
 								<LineChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-									<CartesianGrid strokeDasharray="3 3" />
-									<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
-									<YAxis domain={domain} />
-									<Tooltip />
-									<ReferenceLine y={0} stroke="#000" />
+									<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+									<XAxis dataKey="date" tick={AXIS_TICK} padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
+									<YAxis domain={domain} tick={AXIS_TICK} />
+									<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+									<ReferenceLine y={0} stroke="var(--muted)" />
 									<Brush dataKey="name" height={30} stroke="#3483eb" />
 									<Line
 										type="monotone"

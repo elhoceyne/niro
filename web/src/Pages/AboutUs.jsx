@@ -1,28 +1,27 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ArrowRight, Compass, Layers, UserCheck } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
-import { NiroLogo } from "@/Components/Brand/NiroLogo";
-
-const NAVBAR_CLASS =
-  "z-50 w-full flex flex-wrap items-center justify-between bg-[#0b1f3a] text-white px-4 sm:px-8 lg:px-12 py-3 border-b border-white/10";
+import { SafeImage } from "@/Components/UI/Primitives";
+import { campusHero } from "@/assets/images";
 
 const PILLARS = [
   {
-    icon: "fa-solid fa-compass",
+    icon: Compass,
     title: "Structured progression",
     description:
       "Every grade level and skill track follows a clear syllabus with measurable checkpoints instead of ad-hoc tutoring.",
   },
   {
-    icon: "fa-solid fa-user-check",
+    icon: UserCheck,
     title: "Small-group mentorship",
     description:
       "Educators track individual attendance, exam performance, and comprehension gaps in focused cohorts.",
   },
   {
-    icon: "fa-solid fa-diagram-project",
+    icon: Layers,
     title: "Connected campus portal",
     description:
       "Students, parents, teachers, and administrators work from one shared schedule, assessment, and receipt record.",
@@ -61,82 +60,92 @@ export function AboutUs() {
   const { t } = useTranslation();
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
-      <IndexNavbar className={NAVBAR_CLASS} />
+    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+      <IndexNavbar />
 
-      <section className="bg-[#0b1f3a] px-4 py-14 text-white sm:px-8 lg:px-12 lg:py-20">
-        <div className="mx-auto max-w-7xl space-y-6">
-          <NiroLogo variant="white" size="md" subBrand="About Niro" />
-          <h1 className="max-w-3xl font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
-            One campus built for clarity, discipline, and measurable student progress.
-          </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
-            {t("educationGroupText")}
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link
-              to="/register"
-              className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#0b1f3a] transition-colors hover:bg-slate-100"
-            >
-              Create account
-            </Link>
-            <Link
-              to="/contact"
-              className="rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/20"
-            >
-              Contact admissions
-            </Link>
+      <section className="border-b border-border bg-surface py-12 sm:py-16">
+        <div className="mx-auto grid max-w-6xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12">
+          <div className="flex flex-col justify-center space-y-5 lg:col-span-6">
+            <div className="text-xs font-medium text-muted">
+              {t("aboutEyebrow")}
+            </div>
+            <h1 className="font-display text-3xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
+              {t("aboutHeadline")}
+            </h1>
+            <p className="max-w-xl text-base leading-relaxed text-muted">
+              {t("educationGroupText")}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
+              >
+                <span>{t("register")}</span>
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+              <Link
+                to="/contact"
+                className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-elevated"
+              >
+                {t("contactAdmissions")}
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <div className="overflow-hidden rounded-lg border border-border bg-canvas">
+              <SafeImage
+                src={campusHero}
+                alt="Niro Campus Complex"
+                className="h-full min-h-[280px] w-full object-cover sm:min-h-[340px]"
+              />
+            </div>
           </div>
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-16 px-4 py-14 sm:px-8 lg:px-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-14 px-4 py-14 sm:px-6">
         <section className="space-y-6">
-          <div className="max-w-2xl space-y-2">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Pedagogical pillars
+          <div className="max-w-2xl space-y-1.5">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+              {t("aboutPillarsTitle")}
             </h2>
-            <p className="text-sm leading-relaxed text-muted sm:text-base">
-              How Niro organizes instruction, mentorship, and accountability across every branch.
+            <p className="text-sm text-muted">
+              {t("aboutPillarsSub")}
             </p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-3">
-            {PILLARS.map((pillar) => (
-              <div
-                key={pillar.title}
-                className="rounded-2xl border border-border bg-surface p-6 shadow-xs"
-              >
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <i className={`${pillar.icon} text-lg`} />
-                </span>
-                <h3 className="mt-4 font-display text-lg font-semibold text-foreground">
-                  {pillar.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  {pillar.description}
-                </p>
-              </div>
-            ))}
+            {PILLARS.map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <div
+                  key={pillar.title}
+                  className="rounded-lg border border-border bg-surface p-6"
+                >
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-canvas text-primary">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-4 font-display text-base font-semibold text-foreground">
+                    {pillar.title}
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                    {pillar.description}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </section>
 
         <section className="space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Five specialized learning branches
-              </h2>
-              <p className="text-sm leading-relaxed text-muted sm:text-base">
-                Each branch serves a distinct stage of learning while sharing one unified Niro account.
-              </p>
-            </div>
-            <Link
-              to="/program"
-              className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-elevated"
-            >
-              Explore weekly schedule
-            </Link>
+          <div className="max-w-2xl space-y-1.5">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+              {t("aboutBranchesTitle")}
+            </h2>
+            <p className="text-sm text-muted">
+              {t("aboutBranchesSub")}
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -144,47 +153,20 @@ export function AboutUs() {
               <Link
                 key={branch.name}
                 to={branch.to}
-                className="group flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-primary/50"
+                className="group flex flex-col justify-between rounded-lg border border-border bg-surface p-5 transition-colors hover:border-primary/50"
               >
-                <div className="space-y-2">
-                  <h3 className="font-display text-lg font-bold text-foreground group-hover:text-primary">
+                <div className="space-y-1.5">
+                  <h3 className="font-display text-base font-semibold text-foreground">
                     {branch.name}
                   </h3>
-                  <p className="text-sm leading-relaxed text-muted">{branch.focus}</p>
+                  <p className="text-xs leading-relaxed text-muted">{branch.focus}</p>
                 </div>
-                <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-primary">
-                  Open branch
-                  <i className="fa-solid fa-arrow-right text-[10px] rtl:rotate-180" />
-                </span>
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                  <span>{t("exploreBranch")}</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+                </div>
               </Link>
             ))}
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-border bg-surface p-6 shadow-xs sm:p-10">
-          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-            <div className="max-w-xl space-y-2">
-              <h2 className="font-display text-2xl font-bold text-foreground">
-                Ready to place a student or book a campus visit?
-              </h2>
-              <p className="text-sm leading-relaxed text-muted">
-                Speak directly with our coordinators or create your student or parent account online.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to="/contact"
-                className="rounded-xl border border-border bg-surface-elevated px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
-              >
-                Contact us
-              </Link>
-              <Link
-                to="/register"
-                className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
-              >
-                Get started
-              </Link>
-            </div>
           </div>
         </section>
       </main>

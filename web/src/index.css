@@ -3,8 +3,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Inter', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -73,8 +74,8 @@
 }
 
 [data-theme="dark"] {
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
   --on-primary: #ffffff;
 
   --secondary: #94a3b8;
@@ -83,12 +84,12 @@
   --accent: #1e293b;
   --accent-hover: #334155;
 
-  --canvas: #0b1120;
-  --surface: #111827;
+  --canvas: #020617;
+  --surface: #0f172a;
   --surface-elevated: #1e293b;
-  --border: #1f2937;
+  --border: #1e293b;
 
-  --foreground: #f8fafc;
+  --foreground: #f1f5f9;
   --muted: #94a3b8;
   --placeholder: #64748b;
 
@@ -105,31 +106,61 @@
   --danger-hover: #dc2626;
 }
 
-html {
-  font-family: var(--font-sans);
-  scroll-behavior: smooth;
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  html[dir='rtl'] {
+    font-family: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--color-canvas);
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    min-width: 0;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  html[dir='rtl'] h1,
+  html[dir='rtl'] h2,
+  html[dir='rtl'] h3,
+  html[dir='rtl'] h4,
+  html[dir='rtl'] .font-display {
+    font-family: 'IBM Plex Sans Arabic', var(--font-display);
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    color: inherit;
+  }
+
+  select option {
+    background-color: var(--surface);
+    color: var(--foreground);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
-body {
-  overflow-x: hidden;
-  background-color: var(--color-canvas);
-  color: var(--color-foreground);
-  -webkit-font-smoothing: antialiased;
-}
-
-* {
-  min-width: 0;
-}
-
-h1, h2, h3, h4, .font-display {
-  font-family: var(--font-display);
-}
-
-input,
-textarea,
-select,
-button {
-  color: inherit;
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 ::placeholder {
@@ -159,8 +190,64 @@ button {
   background: var(--muted);
 }
 
+.fc {
+  max-width: 100%;
+}
+
+.fc .fc-header-toolbar {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .fc * {
   padding: 0;
+}
+
+.fc,
+.fc-theme-standard .fc-scrollgrid,
+.fc-theme-standard td,
+.fc-theme-standard th {
+  border-color: var(--border) !important;
+}
+
+.fc .fc-col-header-cell-cushion,
+.fc .fc-daygrid-day-number,
+.fc .fc-toolbar-title {
+  color: var(--foreground);
+}
+
+.fc .fc-day-today {
+  background-color: color-mix(in srgb, var(--primary) 10%, transparent) !important;
+}
+
+.react-datepicker {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--foreground) !important;
+  font-family: var(--font-sans) !important;
+  border-radius: 0.5rem !important;
+}
+
+.react-datepicker__header {
+  background-color: var(--surface-elevated) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.react-datepicker__current-month,
+.react-datepicker-time__header,
+.react-datepicker__day-name,
+.react-datepicker__day {
+  color: var(--foreground) !important;
+}
+
+.react-datepicker__day:hover {
+  background-color: var(--surface-elevated) !important;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background-color: var(--primary) !important;
+  color: var(--on-primary) !important;
 }
 
 .niro-calendar .react-calendar {
@@ -168,14 +255,14 @@ button {
   background: var(--surface);
   color: var(--foreground);
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
   padding: 0.75rem;
   font-family: var(--font-sans);
 }
 
 .niro-calendar .react-calendar__navigation button {
   color: var(--foreground);
-  border-radius: 0.5rem;
+  border-radius: 0.375rem;
   font-weight: 600;
 }
 
@@ -185,7 +272,7 @@ button {
 }
 
 .niro-calendar .react-calendar__tile {
-  border-radius: 0.5rem;
+  border-radius: 0.375rem;
   padding: 0.65rem 0.25rem;
   color: var(--foreground);
 }
@@ -219,17 +306,21 @@ input[type='number'] {
 @media print {
   body {
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #0f172a !important;
   }
 
   .no-print {
     display: none !important;
   }
 
+  .print-only {
+    display: block !important;
+  }
+
   .print-surface {
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #0f172a !important;
     box-shadow: none !important;
-    border-color: #d1d5db !important;
+    border-color: #cbd5e1 !important;
   }
 }

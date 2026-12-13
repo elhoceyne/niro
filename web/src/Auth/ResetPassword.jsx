@@ -1,9 +1,10 @@
 import { startTransition, useState } from "react";
 import { Link } from "react-router-dom";
-import ReactCodeInput from "react-code-input";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { OtpCodeInput } from "@/Components/UI/OtpCodeInput";
 import { useResetPassword } from "@/hooks/useAuth.js";
 import {
   emailSchema,
@@ -25,13 +26,14 @@ const resetSchema = z
   });
 
 const inputClass = (hasError) =>
-  `w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `w-full rounded-md border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
       : "border-border focus:border-primary focus:ring-primary/20"
   }`;
 
 export function ResetPassword() {
+  const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -80,8 +82,8 @@ export function ResetPassword() {
 
   return (
     <AuthLayout
-      title="Set a new password"
-      subtitle="Enter the 6-digit code sent to your inbox along with your new password."
+      title={t("authResetTitle")}
+      subtitle={t("authResetSub")}
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormErrorBanner message={bannerError} />
@@ -90,36 +92,21 @@ export function ResetPassword() {
           <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reset-code">
             Verification code
           </label>
-          <div dir="ltr" className="flex justify-center">
-            <ReactCodeInput
-              id="reset-code"
-              type="text"
-              value={code}
-              fields={6}
-              onChange={(val) => {
-                setCode(val);
-                clearFieldError("code");
-              }}
-              className="flex! w-full justify-between gap-2"
-              inputStyle={{
-                width: "44px",
-                height: "46px",
-                fontSize: "20px",
-                fontWeight: 600,
-                textAlign: "center",
-                borderRadius: "12px",
-                border: fieldErrors.code ? "1px solid var(--danger)" : "1px solid var(--border)",
-                backgroundColor: "var(--canvas)",
-                color: "var(--foreground)",
-              }}
-            />
-          </div>
+          <OtpCodeInput
+            id="reset-code"
+            value={code}
+            hasError={Boolean(fieldErrors.code)}
+            onChange={(val) => {
+              setCode(val);
+              clearFieldError("code");
+            }}
+          />
           <FieldError error={fieldErrors.code} />
         </div>
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reset-email">
-            Email address
+            {t("authEmailLabel")}
           </label>
           <input
             id="reset-email"
@@ -190,14 +177,14 @@ export function ResetPassword() {
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs">
         <Link to="/login" className="font-medium text-muted hover:text-foreground hover:underline">
-          Back to sign in
+          {t("login")}
         </Link>
         <div className="flex items-center gap-3">
           <Link to="/forgot.password" className="font-medium text-primary hover:underline">
-            Resend code
+            {t("authResendTitle")}
           </Link>
           <Link to="/contact" className="text-muted hover:text-foreground hover:underline">
-            Contact support
+            {t("contact")}
           </Link>
         </div>
       </div>

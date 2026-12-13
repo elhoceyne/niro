@@ -9,11 +9,11 @@ import { requiredString, validateSchema } from "@/utils/validation.js";
 
 const requiredInt = (label, min, max) =>
   z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : v),
-    z.coerce
+    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+    z
       .number({
-        required_error: `${label} is required`,
-        invalid_type_error: `${label} must be a number`,
+        error: (issue) =>
+          issue.input === undefined ? `${label} is required` : `${label} must be a number`,
       })
       .refine((n) => Number.isFinite(n), `${label} must be a number`)
       .refine((n) => Number.isInteger(n), `${label} must be a whole number`)
@@ -139,11 +139,7 @@ export function GroupForm({
 
   useEffect(() => {
     if (action === "edit" && data) {
-      const matchedTeacher = teachers.find(
-        (t) => String(t.id) === String(data.teacher_id),
-      );
-      const rawModules =
-        matchedTeacher?.modules ?? data.teacher?.modules ?? "";
+      const rawModules = data.teacher?.modules ?? "";
       const parsedModules = rawModules
         ? rawModules
             .split("|")
@@ -175,7 +171,24 @@ export function GroupForm({
     setClientErrors({});
     setFormError("");
     reset();
-  }, [action, data, teachers, reset]);
+  }, [action, data, reset]);
+
+  useEffect(() => {
+    if (action !== "edit" || !data?.teacher_id || teachers.length === 0) return;
+    const matchedTeacher = teachers.find(
+      (t) => String(t.id) === String(data.teacher_id),
+    );
+    if (!matchedTeacher?.modules) return;
+    const parsedModules = matchedTeacher.modules
+      .split("|")
+      .filter(Boolean)
+      .map((m) => ({ id: m, label: m }));
+    if (parsedModules.length > 0) {
+      setFormData((prev) =>
+        prev.modules.length <= 1 ? { ...prev, modules: parsedModules } : prev,
+      );
+    }
+  }, [action, data?.teacher_id, teachers]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -215,8 +228,9 @@ export function GroupForm({
           <div className="flex w-full flex-wrap gap-4">
             <div className="flex flex-col md:flex-row gap-4 w-full">
               <div className="w-full md:w-1/3">
-                <label className="block uppercase text-foreground font-bold mb-2">Name</label>
+                <label htmlFor="group-name" className="block uppercase text-foreground font-bold mb-2">Name</label>
                 <input
+                  id="group-name"
                   type="text"
                   className="w-full p-2 text-foreground placeholder-placeholder bg-canvas rounded-lg shadow focus:outline-none focus:ring"
                   onChange={(e) => handleInputChange("name", e.target.value)}
@@ -226,8 +240,9 @@ export function GroupForm({
                 <FieldError error={fieldErrors.name} />
               </div>
               <div className="w-full md:w-1/3">
-                <label className="block uppercase text-foreground font-bold mb-2">Annex</label>
+                <label htmlFor="group-annex" className="block uppercase text-foreground font-bold mb-2">Annex</label>
                 <input
+                  id="group-annex"
                   list="annexOptions"
                   className="w-full p-2 text-foreground placeholder-placeholder bg-canvas rounded-lg shadow focus:outline-none focus:ring"
                   onChange={(e) => handleInputChange("annex", e.target.value)}
@@ -292,8 +307,9 @@ export function GroupForm({
 
             <div className="flex flex-col md:flex-row gap-4 w-full">
               <div className="w-full md:w-1/2">
-                <label className="block uppercase text-foreground font-bold mb-2">Type</label>
+                <label htmlFor="group-type" className="block uppercase text-foreground font-bold mb-2">Type</label>
                 <select
+                  id="group-type"
                   className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"
                   onChange={(e) => handleInputChange("type", e.target.value)}
                   value={formData.type}
@@ -307,8 +323,9 @@ export function GroupForm({
                 <FieldError error={fieldErrors.type} />
               </div>
               <div className="w-full md:w-1/2">
-                <label className="block uppercase text-foreground font-bold mb-2">Percentage</label>
+                <label htmlFor="group-percentage" className="block uppercase text-foreground font-bold mb-2">Percentage</label>
                 <input
+                  id="group-percentage"
                   type="number"
                   onWheel={(e) => e.target.blur()}
                   className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"
@@ -322,8 +339,9 @@ export function GroupForm({
 
             <div className="flex flex-col md:flex-row gap-4 w-full">
               <div className="w-full md:w-1/3">
-                <label className="block uppercase text-foreground font-bold mb-2">Number of Sessions</label>
+                <label htmlFor="group-nb-session" className="block uppercase text-foreground font-bold mb-2">Number of Sessions</label>
                 <input
+                  id="group-nb-session"
                   type="number"
                   onWheel={(e) => e.target.blur()}
                   className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"
@@ -334,8 +352,9 @@ export function GroupForm({
                 <FieldError error={fieldErrors.nb_session} />
               </div>
               <div className="w-full md:w-1/3">
-                <label className="block uppercase text-foreground font-bold mb-2">Capacity</label>
+                <label htmlFor="group-capacity" className="block uppercase text-foreground font-bold mb-2">Capacity</label>
                 <input
+                  id="group-capacity"
                   type="number"
                   onWheel={(e) => e.target.blur()}
                   className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"
@@ -346,8 +365,9 @@ export function GroupForm({
                 <FieldError error={fieldErrors.capacity} />
               </div>
               <div className="w-full md:w-1/3">
-                <label className="block uppercase text-foreground font-bold mb-2">Price Per Month</label>
+                <label htmlFor="group-price" className="block uppercase text-foreground font-bold mb-2">Price Per Month</label>
                 <input
+                  id="group-price"
                   type="number"
                   onWheel={(e) => e.target.blur()}
                   className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"

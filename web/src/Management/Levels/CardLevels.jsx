@@ -58,21 +58,24 @@ export function CardLevels() {
         </FormModal>
       )}
 
-      <h4 className="font-bold">Levels</h4>
+      <h4 className="font-bold text-foreground">Levels</h4>
 
-      <div className="flex w-full justify-between align-middle items-center gap-2">
-        <div className="flex flex-row flex-nowrap overflow-auto py-4 w-3/4 gap-2 whitespace-nowrap scrollbar-hide">
+      <div className="flex w-full flex-wrap justify-between items-center gap-3">
+        <div className="flex flex-row flex-wrap py-2 gap-2 whitespace-nowrap">
           <div className="flex flex-col">
-            <label>Levels Per Page:</label>
+            <label htmlFor="levels-per-page" className="text-xs font-medium text-muted">
+              Levels Per Page:
+            </label>
             <select
-              className="bg-canvas rounded-lg p-2 shadow ease-linear transition-all duration-150"
+              id="levels-per-page"
+              className="mt-1 bg-canvas text-foreground border border-border rounded-lg p-2 shadow-sm ease-linear transition-all duration-150"
               value={perPage}
               onChange={(e) => {
                 setPerPage(e.target.value);
                 setCurrentPage(1);
               }}
             >
-              <option value={totalPages * Number(perPage || 5)}>All</option>
+              <option value={Math.max(1, (totalPages || 1) * Number(perPage || 5))}>All</option>
               <option value="5">5</option>
               <option value="10">10</option>
               <option value="20">20</option>
@@ -80,11 +83,14 @@ export function CardLevels() {
             </select>
           </div>
         </div>
-        <div className="flex flex-col py-4">
-          <label>Search</label>
-          <div className="flex flex-row flex-nowrap p-2 items-center bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
+        <div className="flex flex-col py-2 w-full sm:w-auto">
+          <label htmlFor="levels-search" className="text-xs font-medium text-muted">
+            Search
+          </label>
+          <div className="mt-1 flex flex-row flex-nowrap p-2 items-center bg-canvas text-foreground border border-border rounded-lg shadow-sm w-full ease-linear transition-all duration-150">
             <input
-              className="focus:outline-none"
+              id="levels-search"
+              className="w-full bg-transparent text-foreground focus:outline-none"
               type="text"
               value={search}
               onChange={(e) => {
@@ -92,7 +98,7 @@ export function CardLevels() {
                 setCurrentPage(1);
               }}
             />
-            <i className="fa-solid fa-search" />
+            <i className="fa-solid fa-search text-muted" />
           </div>
         </div>
       </div>
@@ -121,14 +127,14 @@ export function CardLevels() {
                     { label: "Year", field: "year" },
                     { label: "Specialty", field: "specialty" },
                   ].map(({ label, field }) => (
-                    <th key={field} className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-                      <button type="button" onClick={() => toggleSort(field)}>
+                    <th key={field} className="align-middle uppercase font-semibold text-start bg-surface text-foreground px-3 py-2">
+                      <button type="button" onClick={() => toggleSort(field)} aria-label={`Sort by ${label}`} className="me-1.5 text-muted hover:text-foreground">
                         <i className="fa-solid fa-filter" />
                       </button>
                       {label}
                     </th>
                   ))}
-                  <th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary">
+                  <th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-on-primary px-3 py-2">
                     <button
                       type="button"
                       className="w-full ease-linear"
@@ -140,20 +146,27 @@ export function CardLevels() {
                 </tr>
               </thead>
               <tbody>
-                {displayLevels.map((lvl, i) => {
-                  const isDeletingRow = deletingId === lvl.id;
-                  return (
-                    <tr
-                      key={lvl.id ?? i}
-                      onClick={() => lvl.id && navigate(`/levels/${lvl.id}`)}
-                      className="bg-canvas bg-surface cursor-pointer"
-                    >
-                      <th className="whitespace-nowrap  border-accent text-left align-middle">
-                        <span className="font-bold">{lvl.education}</span>
-                      </th>
-                      <td className="whitespace-nowrap  border-accent text-left align-middle">{lvl.year}</td>
-                      <td className="whitespace-nowrap  border-accent text-left align-middle">{lvl.specialty}</td>
-                      <td className="whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2">
+                {displayLevels.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted">
+                      No levels found.
+                    </td>
+                  </tr>
+                ) : (
+                  displayLevels.map((lvl, i) => {
+                    const isDeletingRow = deletingId === lvl.id;
+                    return (
+                      <tr
+                        key={lvl.id ?? i}
+                        onClick={() => lvl.id && navigate(`/levels/${lvl.id}`)}
+                        className="bg-surface hover:bg-surface-elevated cursor-pointer border-t border-border"
+                      >
+                        <th className="whitespace-nowrap border-accent px-3 py-2 text-start align-middle text-foreground">
+                          <span className="font-bold">{lvl.education}</span>
+                        </th>
+                        <td className="whitespace-nowrap border-accent px-3 py-2 text-start align-middle text-foreground">{lvl.year}</td>
+                        <td className="whitespace-nowrap border-accent px-3 py-2 text-start align-middle text-foreground">{lvl.specialty}</td>
+                        <td className="whitespace-nowrap border-accent px-3 py-2 text-start items-center flex justify-evenly gap-2">
                         <button
                           type="button"
                           disabled={isDeletingRow}
@@ -185,7 +198,8 @@ export function CardLevels() {
                       </td>
                     </tr>
                   );
-                })}
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -193,22 +207,24 @@ export function CardLevels() {
       )}
 
       <div className="flex flex-row justify-center gap-2 my-4">
-        <button
+        <ActionButton
           type="button"
-          className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-          disabled={currentPage <= 1}
+          variant="secondary"
+          disabled={currentPage <= 1 || isLoading}
           onClick={() => setCurrentPage((p) => p - 1)}
         >
-          <i className="fa-solid fa-backward" /> Previous
-        </button>
-        <button
+          <i className="fa-solid fa-backward rtl:rotate-180" />
+          <span>Previous</span>
+        </ActionButton>
+        <ActionButton
           type="button"
-          className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-          disabled={currentPage >= totalPages}
+          variant="secondary"
+          disabled={currentPage >= (totalPages || 1) || isLoading}
           onClick={() => setCurrentPage((p) => p + 1)}
         >
-          Next <i className="fa-solid fa-forward" />
-        </button>
+          <span>Next</span>
+          <i className="fa-solid fa-forward rtl:rotate-180" />
+        </ActionButton>
       </div>
     </SafeBoundary>
   );

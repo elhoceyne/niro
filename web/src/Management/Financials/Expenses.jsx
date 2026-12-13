@@ -86,11 +86,11 @@ export function Expenses() {
 					<table className="w-full border-collapse text-sm">
 						<thead>
 							<tr className="border-b border-slate-300">
-								<th className="py-2 text-left font-semibold uppercase text-slate-700">Date</th>
-								<th className="py-2 text-left font-semibold uppercase text-slate-700">Type</th>
-								<th className="py-2 text-left font-semibold uppercase text-slate-700">Description</th>
-								<th className="py-2 text-left font-semibold uppercase text-slate-700">Amount</th>
-								<th className="py-2 text-left font-semibold uppercase text-slate-700">User</th>
+								<th className="py-2 text-start font-semibold uppercase text-slate-700">Date</th>
+								<th className="py-2 text-start font-semibold uppercase text-slate-700">Type</th>
+								<th className="py-2 text-start font-semibold uppercase text-slate-700">Description</th>
+								<th className="py-2 text-start font-semibold uppercase text-slate-700">Amount</th>
+								<th className="py-2 text-start font-semibold uppercase text-slate-700">User</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-slate-200">
@@ -131,27 +131,27 @@ export function Expenses() {
 						<table className="w-full border-collapse text-sm">
 							<thead className="sticky top-0 bg-surface-elevated whitespace-nowrap">
 								<tr>
-									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
 										<button
 											type="button"
 											onClick={toggleSort}
 											aria-label="Sort by date"
-											className="mr-1.5 inline-flex items-center text-muted hover:text-foreground"
+											className="me-1.5 inline-flex items-center text-muted hover:text-foreground"
 										>
 											<i className="fa-solid fa-filter" />
 										</button>
 										Date
 									</th>
-									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
 										Type
 									</th>
-									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
 										Description
 									</th>
-									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
 										Amount
 									</th>
-									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
 										User
 									</th>
 									<th className="px-4 py-3 text-center text-xs font-semibold uppercase text-muted">
@@ -165,17 +165,17 @@ export function Expenses() {
 										const isRowDeleting = deletingId === exp.id;
 										return (
 											<tr key={exp.id ?? idx} className="bg-surface hover:bg-surface-elevated">
-												<th className="whitespace-nowrap px-4 py-3 text-left font-semibold text-foreground">
+												<th className="whitespace-nowrap px-4 py-3 text-start font-semibold text-foreground">
 													{exp.date ? moment(exp.date).format("DD-MMMM hh:mm") : "—"}
 												</th>
-												<td className="whitespace-nowrap px-4 py-3 text-left text-foreground">
+												<td className="whitespace-nowrap px-4 py-3 text-start text-foreground">
 													{exp.type}
 												</td>
-												<td className="px-4 py-3 text-left text-muted">{exp.description}</td>
-												<td className="whitespace-nowrap px-4 py-3 text-left font-medium text-foreground">
+												<td className="px-4 py-3 text-start text-muted">{exp.description}</td>
+												<td className="whitespace-nowrap px-4 py-3 text-start font-medium text-foreground">
 													{exp.total}.00 DA
 												</td>
-												<td className="whitespace-nowrap px-4 py-3 text-left text-foreground">
+												<td className="whitespace-nowrap px-4 py-3 text-start text-foreground">
 													{exp.user?.firstname || "—"}
 												</td>
 												<td className="whitespace-nowrap px-4 py-3">

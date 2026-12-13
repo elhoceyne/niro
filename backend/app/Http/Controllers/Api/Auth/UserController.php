@@ -94,7 +94,7 @@ class UserController extends Controller
                 'student.fee_inscription',
                 'student.supervisor.user',
                 'student.user',
-                'student.presences' => fn ($query) => $query->where('status', 'ended'),
+                'student.presences' => fn ($query) => $query->where('presences.status', 'ended'),
             ]);
             if ($isFull) {
                 $relations = array_merge($relations, [
@@ -124,14 +124,14 @@ class UserController extends Controller
                 ]);
             }
             $user->load($relations);
-        } elseif ($user->role === 'supervisor') {
+        } elseif (in_array($user->role, ['supervisor', 'parent'], true)) {
             $relations = array_merge($relations, [
                 'supervisor.students.user',
                 'supervisor.students.groups.teacher.user',
                 'supervisor.students.level',
                 'supervisor.students.checkouts',
                 'supervisor.students.fee_inscription',
-                'supervisor.students.presences' => fn ($query) => $query->where('status', 'ended'),
+                'supervisor.students.presences' => fn ($query) => $query->where('presences.status', 'ended'),
             ]);
             if ($isFull) {
                 $relations = array_merge($relations, [
@@ -265,7 +265,7 @@ class UserController extends Controller
         if ($user->role === 'teacher' && $user->teacher) {
             $teacher = $user->teacher->load(['groups.students.user', 'groups.students.level']);
             $students = $teacher->groups->pluck('students')->flatten();
-        } elseif ($user->role === 'supervisor' && $user->supervisor) {
+        } elseif (in_array($user->role, ['supervisor', 'parent'], true) && $user->supervisor) {
             $students = $user->supervisor->students->load(['user', 'level']);
         }
 
@@ -408,7 +408,7 @@ class UserController extends Controller
                 $level->students()->save($student);
 
                 return Student::with(['user', 'level'])->find($student->id);
-            } elseif ($user->role === 'supervisor') {
+            } elseif (in_array($user->role, ['supervisor', 'parent'], true)) {
                 $user->supervisor()->save(new Supervisor());
             }
 

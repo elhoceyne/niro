@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import {
@@ -156,7 +157,7 @@ function SchoolForm({ action, school, onClose }) {
     "mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none";
 
   return (
-    <form onSubmit={handleSubmit} className="w-full min-w-[300px] max-w-2xl space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 max-w-2xl space-y-4 sm:min-w-[420px]">
       <FormErrorBanner message={bannerMessage} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -353,14 +354,16 @@ function SchoolForm({ action, school, onClose }) {
 }
 
 export function SchoolsManager() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [modalState, setModalState] = useState({ open: false, action: "add", school: null });
   const [switchingSchoolId, setSwitchingSchoolId] = useState(null);
 
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
   const { schools, isLoading, error, reload } = useSchools({ perPage: "all" });
-  const { deleteSchool, deletingId } = useDeleteSchool();
-  const { switchSchool, isPending: isSwitching } = useSwitchSchool();
+  const { deleteSchool, deletingId, error: deleteError } = useDeleteSchool();
+  const { switchSchool, isPending: isSwitching, error: switchError } = useSwitchSchool();
+  const pageError = error || deleteError || switchError;
 
   const schoolList = useMemo(
     () => (Array.isArray(schools) ? schools : schools?.data ?? []),
@@ -409,13 +412,13 @@ export function SchoolsManager() {
           </FormModal>
         )}
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="font-display text-2xl font-bold text-foreground">
-              School Complexes
+        <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
+          <div className="space-y-1">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+              {t("schoolComplexes")}
             </h1>
-            <p className="mt-1 text-sm text-muted">
-              Manage your multi-tenant schools, branding, departments, and public portals.
+            <p className="text-sm text-muted">
+              {t("noSchoolsDesc")}
             </p>
           </div>
           <ActionButton onClick={openCreateModal} className="shrink-0">
@@ -424,15 +427,15 @@ export function SchoolsManager() {
           </ActionButton>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
-            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-xs text-muted" />
+            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs text-muted" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by school name, slug, domain, or plan..."
-              className="w-full rounded-lg border border-border bg-canvas py-2 ps-9 pe-9 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
+              className="w-full rounded-md border border-border bg-canvas py-2 ps-9 pe-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
             />
             {search ? (
               <button
@@ -452,9 +455,9 @@ export function SchoolsManager() {
           </div>
         </div>
 
-        {error && (
+        {pageError && (
           <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
-            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" onClick={reload} className="shrink-0">
               <i className="fa-solid fa-rotate-right text-xs" />
               <span>Retry</span>
@@ -499,7 +502,7 @@ export function SchoolsManager() {
               return (
                 <article
                   key={school.id}
-                  className={`flex flex-col overflow-hidden rounded-2xl border bg-surface shadow-xs transition-shadow hover:shadow-md ${
+                  className={`flex flex-col overflow-hidden rounded-lg border bg-surface transition-colors ${
                     isActive ? "border-primary ring-1 ring-primary/30" : "border-border"
                   }`}
                 >
@@ -527,7 +530,7 @@ export function SchoolsManager() {
                           )}
                         </div>
                         <p className="mt-0.5 truncate font-mono text-xs text-muted">
-                          /{school.slug}
+                          <span dir="ltr" className="inline-block">/{school.slug}</span>
                           {school.domain ? ` · ${school.domain}` : ""}
                         </p>
                       </div>

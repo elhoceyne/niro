@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 
 function getTheme() {
   if (typeof window === "undefined") return "light";
@@ -13,7 +14,10 @@ function applyTheme(nextTheme) {
   document.documentElement.setAttribute("data-theme", nextTheme);
 }
 
-export function ThemeSwitcher({ className = "" }) {
+import { useTranslation } from "react-i18next";
+
+export function ThemeSwitcher({ className = "", showLabel = false }) {
+  const { t } = useTranslation();
   const [theme, setTheme] = useState(getTheme);
 
   useEffect(() => {
@@ -27,19 +31,24 @@ export function ThemeSwitcher({ className = "" }) {
     setTheme(next);
   };
 
+  const label = theme === "dark" ? t("themeLight") : t("themeDark");
+
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:bg-surface-elevated active:scale-95 ${className}`}
+      aria-label={label}
+      title={label}
+      className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground whitespace-nowrap transition-colors hover:bg-surface-elevated active:scale-[0.98] ${className}`}
     >
       {theme === "dark" ? (
-        <i className="fa-solid fa-sun text-sm text-amber-400" />
+        <Sun className="h-3.5 w-3.5 text-amber-400" />
       ) : (
-        <i className="fa-solid fa-moon text-sm text-primary" />
+        <Moon className="h-3.5 w-3.5 text-muted" />
       )}
+      {showLabel ? (
+        <span className="hidden sm:inline">{label}</span>
+      ) : null}
     </button>
   );
 }

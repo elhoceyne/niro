@@ -1,5 +1,6 @@
 import { startTransition, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
@@ -11,13 +12,14 @@ const forgotSchema = z.object({
 });
 
 const inputClass = (hasError) =>
-  `w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `w-full rounded-md border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
       : "border-border focus:border-primary focus:ring-primary/20"
   }`;
 
 export function ForgotPassword() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [clientErrors, setClientErrors] = useState({});
   const [clientErrorMessage, setClientErrorMessage] = useState("");
@@ -46,15 +48,15 @@ export function ForgotPassword() {
 
   return (
     <AuthLayout
-      title="Reset your password"
-      subtitle="Enter the email linked to your Niro account and we will send a 6-digit recovery code."
+      title={t("authForgotTitle")}
+      subtitle={t("authForgotSub")}
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormErrorBanner message={bannerError} />
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="forgot-email">
-            Email address
+            {t("authEmailLabel")}
           </label>
           <input
             id="forgot-email"
@@ -87,14 +89,14 @@ export function ForgotPassword() {
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs">
         <Link to="/login" className="font-medium text-muted hover:text-foreground hover:underline">
-          Back to sign in
+          {t("login")}
         </Link>
         <div className="flex items-center gap-3">
           <Link to="/reset.password" className="font-medium text-primary hover:underline">
-            Already have a code?
+            {t("authResetTitle")}
           </Link>
           <Link to="/contact" className="text-muted hover:text-foreground hover:underline">
-            Need help?
+            {t("contact")}
           </Link>
         </div>
       </div>

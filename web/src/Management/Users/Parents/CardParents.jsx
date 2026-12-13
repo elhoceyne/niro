@@ -33,7 +33,7 @@ export function CardParents() {
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 
-	const { totalPages, isLoading, error } = useParents({
+	const { totalPages, isLoading, error, reload } = useParents({
 		page: currentPage,
 		sortBy,
 		sortDirection,
@@ -62,7 +62,7 @@ export function CardParents() {
 			<h4 className="mb-3 font-bold text-foreground">Parents</h4>
 
 			<div className="mb-4 flex w-full flex-wrap items-center justify-between gap-3">
-				<div className="flex flex-row gap-3">
+				<div className="flex flex-row flex-wrap gap-3">
 					<div className="flex flex-col">
 						<label className="text-xs font-medium text-muted" htmlFor="parents-per-page">
 							Per Page:
@@ -104,14 +104,14 @@ export function CardParents() {
 					</div>
 				</div>
 
-				<div className="flex flex-col">
+				<div className="flex w-full flex-col sm:w-auto">
 					<label className="text-xs font-medium text-muted" htmlFor="parents-search">
 						Search
 					</label>
 					<div className="mt-1 flex flex-row items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
 						<input
 							id="parents-search"
-							className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
+							className="w-full bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
 							placeholder="Search parents..."
 							type="text"
 							value={search}
@@ -125,7 +125,14 @@ export function CardParents() {
 				</div>
 			</div>
 
-			<FormErrorBanner message={error} className="mb-4" />
+			{error ? (
+				<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+					<FormErrorBanner message={error} className="flex-1" />
+					<ActionButton type="button" variant="secondary" onClick={reload}>
+						Retry
+					</ActionButton>
+				</div>
+			) : null}
 
 			{isLoading ? (
 				<TableSkeleton rows={5} columns={5} />
@@ -134,10 +141,10 @@ export function CardParents() {
 					<table className="w-full border-collapse">
 						<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
 							<tr>
-								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									<button
 										type="button"
-										className="mr-1.5 text-muted hover:text-foreground"
+										className="me-1.5 text-muted hover:text-foreground"
 										onClick={() => {
 											setSortBy("name");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -147,10 +154,10 @@ export function CardParents() {
 									</button>
 									Name
 								</th>
-								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									<button
 										type="button"
-										className="mr-1.5 text-muted hover:text-foreground"
+										className="me-1.5 text-muted hover:text-foreground"
 										onClick={() => {
 											setSortBy("email");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -160,10 +167,10 @@ export function CardParents() {
 									</button>
 									Email
 								</th>
-								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									<button
 										type="button"
-										className="mr-1.5 text-muted hover:text-foreground"
+										className="me-1.5 text-muted hover:text-foreground"
 										onClick={() => {
 											setSortBy("gender");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -173,7 +180,7 @@ export function CardParents() {
 									</button>
 									Gender
 								</th>
-								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									Phone Number
 								</th>
 								<th className="bg-primary px-3 py-2 text-center text-xs font-semibold uppercase text-on-primary">
@@ -201,22 +208,23 @@ export function CardParents() {
 									const isDeleting = deletingId === targetId;
 									return (
 										<tr key={item.id ?? idx} className="bg-surface hover:bg-surface-elevated">
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
+											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle font-bold text-foreground">
 												{item.user?.firstname}
 											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-foreground">
 												{item.user?.email}
 											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm capitalize text-foreground">
+											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm capitalize text-foreground">
 												{item.user?.gender}
 											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
+											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-muted">
 												{formatPhones(item.user?.phone_numbers)}
 											</td>
-											<td className="flex items-center justify-evenly gap-2 whitespace-nowrap px-3 py-2.5 text-left">
+											<td className="flex items-center justify-evenly gap-2 whitespace-nowrap px-3 py-2.5 text-start">
 												<button
 													type="button"
 													title="View parent"
+													aria-label="View parent"
 													onClick={() => navigate(`/users/${item.user_id}`)}
 													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:bg-accent"
 												>
@@ -225,6 +233,7 @@ export function CardParents() {
 												<button
 													type="button"
 													title="Edit parent"
+													aria-label="Edit parent"
 													onClick={() => showForm("edit", item)}
 													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:text-warning"
 												>
@@ -233,6 +242,7 @@ export function CardParents() {
 												<button
 													type="button"
 													title="Delete parent"
+													aria-label="Delete parent"
 													disabled={isDeleting}
 													onClick={() => deleteParent(targetId)}
 													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-danger shadow-sm transition-colors hover:bg-danger/10 disabled:opacity-50"
@@ -260,7 +270,7 @@ export function CardParents() {
 					disabled={currentPage <= 1 || isLoading}
 					onClick={() => setCurrentPage((p) => p - 1)}
 				>
-					<i className="fa-solid fa-backward" />
+					<i className="fa-solid fa-backward rtl:rotate-180" />
 					<span>Previous</span>
 				</ActionButton>
 				<ActionButton
@@ -270,7 +280,7 @@ export function CardParents() {
 					onClick={() => setCurrentPage((p) => p + 1)}
 				>
 					<span>Next</span>
-					<i className="fa-solid fa-forward" />
+					<i className="fa-solid fa-forward rtl:rotate-180" />
 				</ActionButton>
 			</div>
 		</SafeBoundary>

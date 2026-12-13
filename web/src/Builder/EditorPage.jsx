@@ -469,7 +469,7 @@ export function EditorPage() {
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left Studio Drawer */}
-        <aside className="flex h-full w-[310px] shrink-0 flex-col border-r border-[#2d313d] bg-[#1e2128]">
+        <aside className="flex h-full w-[310px] shrink-0 flex-col border-e border-[#2d313d] bg-[#1e2128]">
           {/* Quick Mode Switcher */}
           <div className="grid grid-cols-3 border-b border-[#2d313d] bg-[#16181e] p-1">
             {[

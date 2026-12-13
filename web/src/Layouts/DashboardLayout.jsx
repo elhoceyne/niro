@@ -1,5 +1,5 @@
 import React, { lazy, useEffect, useMemo, useState } from "react";
-import { Outlet, useLocation, useMatches } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useMatches } from "react-router-dom";
 import { useAtomValue, useSetAtom } from "jotai";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { Sidebar } from "@/Components/Navbars/Sidebar";
@@ -80,6 +80,18 @@ function inferSectionFromPath(pathname) {
 }
 
 export const DashboardLayout = ({ children, header, links }) => {
+  const token = window.localStorage.getItem("token");
+  if (!token || token === "null" || token === "undefined") {
+    return <Navigate to="/login" replace />;
+  }
+  return (
+    <DashboardLayoutInner header={header} links={links}>
+      {children}
+    </DashboardLayoutInner>
+  );
+};
+
+function DashboardLayoutInner({ children, header, links }) {
   const [sidebar, setSidebar] = useState("hidden");
   const [collapsed, setCollapsed] = useState(false);
   const { pathname } = useLocation();
@@ -132,11 +144,11 @@ export const DashboardLayout = ({ children, header, links }) => {
   const toggleCollapse = () => setCollapsed((prev) => !prev);
 
   return (
-    <div className="relative flex min-h-screen w-full bg-canvas text-foreground">
+    <div className="relative flex min-h-screen w-full overflow-x-hidden bg-canvas text-foreground">
       <SafeBoundary
         variant="inline"
         title="Sidebar failed to load"
-        fallback={<div className="hidden w-72 shrink-0 border-e border-border bg-surface lg:block" />}
+        fallback={<div className="hidden w-64 shrink-0 border-e border-border bg-surface lg:block" />}
       >
         <Sidebar
           sidebar={sidebar}
@@ -150,7 +162,7 @@ export const DashboardLayout = ({ children, header, links }) => {
         <SafeBoundary
           variant="inline"
           title="Navigation bar failed to load"
-          fallback={<div className="h-16 border-b border-border bg-surface" />}
+          fallback={<div className="h-14 border-b border-border bg-surface" />}
         >
           <Navbar
             sidebar={sidebar}
@@ -160,7 +172,7 @@ export const DashboardLayout = ({ children, header, links }) => {
           />
         </SafeBoundary>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-10">
+        <main className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-1 flex-col p-4 sm:p-6 lg:p-8">
           {role === "admin" && headerNode ? (
             <div className="mb-6">
               <SafeBoundary
@@ -174,22 +186,24 @@ export const DashboardLayout = ({ children, header, links }) => {
             </div>
           ) : null}
 
-          {resolvedLinks.length > 0 && <NavLinks items={resolvedLinks} />}
+          {resolvedLinks.length > 0 ? <NavLinks items={resolvedLinks} /> : null}
 
-          <SafeBoundary
-            variant="section"
-            title="Unable to render this page"
-            fallback={<PageLoader />}
-            resetKeys={[pathname]}
-          >
-            {children ?? <Outlet />}
-          </SafeBoundary>
+          <div className="min-w-0 flex-1">
+            <SafeBoundary
+              variant="section"
+              title="Unable to render this page"
+              fallback={<PageLoader />}
+              resetKeys={[pathname]}
+            >
+              {children ?? <Outlet />}
+            </SafeBoundary>
+          </div>
 
           <FooterSmall />
         </main>
       </div>
     </div>
   );
-};
+}
 
 export default DashboardLayout;

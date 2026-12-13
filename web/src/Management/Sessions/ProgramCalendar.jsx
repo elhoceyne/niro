@@ -109,7 +109,8 @@ export function ProgramCalendar() {
         {isLoading ? (
           <CalendarSkeleton />
         ) : (
-          <FullCalendar
+          <div className="w-full max-w-full overflow-x-auto">
+            <FullCalendar
             eventMaxStack={1}
             viewClassNames="bg-canvas"
             schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
@@ -160,6 +161,7 @@ export function ProgramCalendar() {
               timeLineWeek: "Week Time Line",
             }}
           />
+          </div>
         )}
       </div>
     </SafeBoundary>

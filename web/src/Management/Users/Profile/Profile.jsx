@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useAtomValue } from "jotai";
 import QRCode from "react-qr-code";
 import moment from "moment";
 import {
@@ -16,6 +18,7 @@ import {
 	YAxis,
 } from "recharts";
 import { UAParser } from "ua-parser-js";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import {
 	ActionButton,
 	DetailSkeleton,
@@ -71,6 +74,14 @@ function aggregateTransactions(rawTransactions, period, grouping) {
 }
 
 export function Profile() {
+	const token = window.localStorage.getItem("token");
+	if (!token || token === "null" || token === "undefined") {
+		return <Navigate to="/login" replace />;
+	}
+	return <ProfileContent />;
+}
+
+function ProfileContent() {
 	const token_id = window.localStorage.getItem("access_token_id");
 	const [chart, setChart] = useState("bar");
 	const [period, setPeriod] = useState("all");
@@ -78,7 +89,9 @@ export function Profile() {
 	const [avatarError, setAvatarError] = useState(false);
 	const [showNotifications, setShowNotifications] = useState(false);
 
-	const { user, isLoading, error, reload } = useProfile({ include: "full" });
+	const authUser = useAtomValue(userAtom);
+	const { user: remoteUser, isLoading, error, reload } = useProfile({ include: "full" });
+	const user = remoteUser?.id ? remoteUser : authUser?.id ? authUser : remoteUser;
 	const { clearActivities, revokeSession, isClearing, revokingId } = useActivities(reload);
 
 	const { transactions, domain } = useMemo(
@@ -98,11 +111,18 @@ export function Profile() {
 
 	return (
 		<div className="flex w-full flex-col gap-4">
-			<FormErrorBanner message={error} />
+			{error ? (
+				<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+					<ActionButton type="button" variant="secondary" onClick={reload} className="shrink-0">
+						Retry
+					</ActionButton>
+				</div>
+			) : null}
 
 			<div className="flex w-full flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm md:flex-row">
-				<div className="flex flex-row gap-4">
-					<div className="aspect-square w-32 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
+				<div className="flex min-w-0 flex-col gap-4 sm:flex-row">
+					<div className="aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-32">
 						{avatarUrl && !avatarError ? (
 							<img
 								className="h-full w-full object-cover"
@@ -117,14 +137,14 @@ export function Profile() {
 						)}
 					</div>
 
-					<div className="flex flex-col gap-1 text-foreground">
+					<div className="flex min-w-0 flex-1 flex-col gap-1 text-foreground">
 						<h5 className="font-mono text-lg font-medium capitalize text-foreground">
 							{user?.firstname} {user?.lastname}{" "}
 							{user?.role ? (
 								<span className="text-base font-light text-muted">/ {user.role}</span>
 							) : null}
 						</h5>
-						<p className="text-sm text-muted">
+						<p className="break-all text-sm text-muted">
 							{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
 						</p>
 						<h5 className="font-mono text-sm capitalize text-foreground">
@@ -138,7 +158,7 @@ export function Profile() {
 
 				{user?.id ? (
 					<SafeBoundary variant="inline" fallback={null}>
-						<div className="aspect-square w-full shrink-0 rounded-lg border border-border bg-white p-1.5 md:w-32">
+						<div className="aspect-square w-32 shrink-0 rounded-lg border border-border bg-white p-1.5">
 							<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 						</div>
 					</SafeBoundary>
@@ -171,7 +191,7 @@ export function Profile() {
 								key={value}
 								type="button"
 								onClick={() => setPeriod(value)}
-								className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-l-lg last:rounded-r-lg transition-colors ${
+								className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-s-lg last:rounded-e-lg transition-colors ${
 									period === value
 										? "bg-primary text-on-primary"
 										: "text-foreground hover:bg-surface-elevated"
@@ -196,7 +216,7 @@ export function Profile() {
 								key={value}
 								type="button"
 								onClick={() => setGrouping(value)}
-								className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-l-lg last:rounded-r-lg transition-colors ${
+								className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-s-lg last:rounded-e-lg transition-colors ${
 									grouping === value
 										? "bg-primary text-on-primary"
 										: "text-foreground hover:bg-surface-elevated"
@@ -217,7 +237,7 @@ export function Profile() {
 									<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
 									<YAxis domain={domain} />
 									<Tooltip />
-									<ReferenceLine y={0} stroke="#000" />
+									<ReferenceLine y={0} stroke="var(--border)" />
 									<Brush dataKey="date" height={30} stroke="#3483eb" />
 									<Bar dataKey="total">
 										{transactions.map((transaction, index) => (
@@ -236,7 +256,7 @@ export function Profile() {
 									<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
 									<YAxis domain={domain} />
 									<Tooltip />
-									<ReferenceLine y={0} stroke="#000" />
+									<ReferenceLine y={0} stroke="var(--border)" />
 									<Brush dataKey="date" height={30} stroke="#3483eb" />
 									<Line
 										type="monotone"

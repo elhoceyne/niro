@@ -7,12 +7,12 @@ export function FooterSmall() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-10 w-full border-t border-border pt-6 pb-4 text-sm text-muted">
-      <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-        <p className="text-center text-xs font-medium text-muted sm:text-start">
-          © {year} Niro Education
+    <footer className="no-print mt-10 w-full border-t border-border pt-5 pb-2 text-xs text-muted">
+      <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+        <p className="text-center sm:text-start">
+          © {year} Niro — {t("niroSlogan")}
         </p>
-        <ul className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium">
+        <ul className="flex flex-wrap items-center justify-center gap-4 font-medium">
           <li>
             <Link to="/about" className="transition-colors hover:text-foreground">
               {t("about")}

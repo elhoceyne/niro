@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useAtomValue } from "jotai";
 import QRCode from "react-qr-code";
 import moment from "moment";
 import { z } from "zod";
@@ -17,6 +18,7 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { NiroReceiptShell } from "@/Components/Receipts/NiroReceiptShell";
@@ -130,8 +132,14 @@ export function User({ userId }) {
 
 	const { id } = useParams();
 	const user_id = id || userId;
+	const authUser = useAtomValue(userAtom);
 
-	const { user, isLoading, error, reload } = useUserDetail(user_id);
+	const { user: remoteUser, isLoading, error, reload } = useUserDetail(user_id);
+	const user = remoteUser?.id
+		? remoteUser
+		: !id && authUser?.id && (!user_id || String(authUser.id) === String(user_id))
+			? authUser
+			: remoteUser;
 
 	const { transactions, domain } = useMemo(
 		() => aggregateTransactions(user?.transactions, period, grouping),
@@ -188,6 +196,16 @@ export function User({ userId }) {
 
 	const componentRef = useRef(null);
 	const userRef = useRef(null);
+
+	const clearProfileFieldError = (field) => {
+		if (profileFieldErrors?.[field]) {
+			setProfileFieldErrors((prev) => {
+				const next = { ...prev };
+				delete next[field];
+				return next;
+			});
+		}
+	};
 
 	const avatarUrl = getFileUrl(user?.profile_picture?.url);
 	const phoneDisplay = formatPhones(user?.phone_numbers);
@@ -281,13 +299,20 @@ export function User({ userId }) {
 			</div>
 
 			<div className="flex w-full flex-col gap-4">
-				<FormErrorBanner message={error} />
+				{error ? (
+					<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+						<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+						<ActionButton type="button" variant="secondary" onClick={reload} className="shrink-0">
+							Retry
+						</ActionButton>
+					</div>
+				) : null}
 
 				<div className="flex flex-col gap-4 md:flex-row">
-					<div className="flex w-full flex-col gap-4 md:w-1/2">
+					<div className="flex min-w-0 w-full flex-col gap-4 md:w-1/2">
 						<div className="flex w-full flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm md:flex-row">
-							<div className="flex flex-row gap-4">
-								<div className="relative aspect-square w-32 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
+							<div className="flex min-w-0 flex-col gap-4 sm:flex-row">
+								<div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-32">
 									{avatarUrl && !avatarError ? (
 										<img
 											className="h-full w-full cursor-pointer object-cover"
@@ -315,6 +340,7 @@ export function User({ userId }) {
 									<input
 										type="file"
 										accept="image/*"
+										aria-label="Upload profile picture"
 										onChange={(event) => {
 											const file = event.target.files?.[0];
 											if (file) uploadPhoto(file);
@@ -324,8 +350,8 @@ export function User({ userId }) {
 									/>
 								</div>
 
-								<div className="flex flex-col gap-1 text-sm text-foreground">
-									<h6 className="flex items-center gap-2 font-mono text-base font-semibold capitalize text-foreground">
+								<div className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-foreground">
+									<h6 className="flex flex-wrap items-center gap-2 font-mono text-base font-semibold capitalize text-foreground">
 										<span>
 											{user?.firstname} {user?.lastname}
 										</span>
@@ -334,6 +360,7 @@ export function User({ userId }) {
 												trigger={() => (
 													<button
 														type="button"
+														aria-label="Print user profile"
 														className="rounded-lg border border-border bg-canvas px-2 py-1 text-xs text-foreground shadow-sm transition-colors hover:bg-accent"
 													>
 														<i className="fa-solid fa-print" />
@@ -346,7 +373,7 @@ export function User({ userId }) {
 											/>
 										)}
 									</h6>
-									<p className="text-muted">
+									<p className="break-all text-muted">
 										{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
 									</p>
 									<p className="capitalize text-foreground">{user?.role}</p>
@@ -358,7 +385,7 @@ export function User({ userId }) {
 
 							{user?.id ? (
 								<SafeBoundary variant="inline" fallback={null}>
-									<div className="aspect-square w-full shrink-0 rounded-lg border border-border bg-white p-1.5 md:w-32">
+									<div className="aspect-square w-32 shrink-0 rounded-lg border border-border bg-white p-1.5">
 										<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 									</div>
 								</SafeBoundary>
@@ -391,7 +418,7 @@ export function User({ userId }) {
 											key={value}
 											type="button"
 											onClick={() => setPeriod(value)}
-											className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-l-lg last:rounded-r-lg transition-colors ${
+											className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-s-lg last:rounded-e-lg transition-colors ${
 												period === value
 													? "bg-primary text-on-primary"
 													: "text-foreground hover:bg-surface-elevated"
@@ -416,7 +443,7 @@ export function User({ userId }) {
 											key={value}
 											type="button"
 											onClick={() => setGrouping(value)}
-											className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-l-lg last:rounded-r-lg transition-colors ${
+											className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-s-lg last:rounded-e-lg transition-colors ${
 												grouping === value
 													? "bg-primary text-on-primary"
 													: "text-foreground hover:bg-surface-elevated"
@@ -437,7 +464,7 @@ export function User({ userId }) {
 												<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
 												<YAxis domain={domain} />
 												<Tooltip />
-												<ReferenceLine y={0} stroke="#000" />
+												<ReferenceLine y={0} stroke="var(--border)" />
 												<Brush dataKey="date" height={30} stroke="#3483eb" />
 												<Bar dataKey="total">
 													{transactions.map((transaction, index) => (
@@ -456,7 +483,7 @@ export function User({ userId }) {
 												<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
 												<YAxis domain={domain} />
 												<Tooltip />
-												<ReferenceLine y={0} stroke="#000" />
+												<ReferenceLine y={0} stroke="var(--border)" />
 												<Brush dataKey="date" height={30} stroke="#3483eb" />
 												<Line
 													type="monotone"
@@ -580,8 +607,7 @@ export function User({ userId }) {
 											value={firstname}
 											onChange={(event) => {
 												setFirstname(event.target.value);
-												if (profileFieldErrors.firstname)
-													setProfileFieldErrors((prev) => ({ ...prev, firstname: undefined }));
+												clearProfileFieldError("firstname");
 											}}
 										/>
 										<FieldError error={profileFieldErrors.firstname} />
@@ -599,8 +625,7 @@ export function User({ userId }) {
 											value={lastname}
 											onChange={(event) => {
 												setLastname(event.target.value);
-												if (profileFieldErrors.lastname)
-													setProfileFieldErrors((prev) => ({ ...prev, lastname: undefined }));
+												clearProfileFieldError("lastname");
 											}}
 										/>
 										<FieldError error={profileFieldErrors.lastname} />
@@ -617,8 +642,7 @@ export function User({ userId }) {
 											value={birthdate}
 											onChange={(event) => {
 												setBirthdate(event.target.value);
-												if (profileFieldErrors.birthdate)
-													setProfileFieldErrors((prev) => ({ ...prev, birthdate: undefined }));
+												clearProfileFieldError("birthdate");
 											}}
 										/>
 										<FieldError error={profileFieldErrors.birthdate} />
@@ -636,8 +660,7 @@ export function User({ userId }) {
 											value={birthplace}
 											onChange={(event) => {
 												setBirthplace(event.target.value);
-												if (profileFieldErrors.birthplace)
-													setProfileFieldErrors((prev) => ({ ...prev, birthplace: undefined }));
+												clearProfileFieldError("birthplace");
 											}}
 										/>
 										<FieldError error={profileFieldErrors.birthplace} />
@@ -655,8 +678,7 @@ export function User({ userId }) {
 											value={address}
 											onChange={(event) => {
 												setAddress(event.target.value);
-												if (profileFieldErrors.address)
-													setProfileFieldErrors((prev) => ({ ...prev, address: undefined }));
+												clearProfileFieldError("address");
 											}}
 										/>
 										<FieldError error={profileFieldErrors.address} />
@@ -690,8 +712,7 @@ export function User({ userId }) {
 											value={phone_numbers}
 											onChange={(event) => {
 												setPhoneNumbers(event.target.value);
-												if (profileFieldErrors.phone_numbers)
-													setProfileFieldErrors((prev) => ({ ...prev, phone_numbers: undefined }));
+												clearProfileFieldError("phone_numbers");
 											}}
 										/>
 										<FieldError error={profileFieldErrors.phone_numbers} />
@@ -713,7 +734,7 @@ export function User({ userId }) {
 						<Student student={user.student} getUser={reload} />
 					) : user?.role === "teacher" ? (
 						<Teacher user={user} />
-					) : user?.role === "supervisor" ? (
+					) : user?.role === "supervisor" || user?.role === "parent" ? (
 						<Parent user={user} getUser={reload} />
 					) : null}
 				</SafeBoundary>
@@ -725,13 +746,13 @@ export function User({ userId }) {
 							<table className="w-full border-collapse">
 								<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
 									<tr>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+										<th className="px-3 py-2.5 text-start text-xs font-semibold uppercase text-foreground">
 											Amount
 										</th>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+										<th className="px-3 py-2.5 text-start text-xs font-semibold uppercase text-foreground">
 											Date
 										</th>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+										<th className="px-3 py-2.5 text-start text-xs font-semibold uppercase text-foreground">
 											Type
 										</th>
 									</tr>
@@ -747,7 +768,7 @@ export function User({ userId }) {
 										user.receipts.map((item, idx) => (
 											<tr key={item.id ?? idx} className="bg-surface hover:bg-surface-elevated">
 												<td
-													className="flex items-center gap-3 whitespace-nowrap px-3 py-2.5 text-left align-middle"
+													className="flex items-center gap-3 whitespace-nowrap px-3 py-2.5 text-start align-middle"
 													onMouseEnter={() => setReceipt(item)}
 												>
 													{!userId && (
@@ -755,6 +776,7 @@ export function User({ userId }) {
 															trigger={() => (
 																<button
 																	type="button"
+																	aria-label="Print receipt"
 																	onMouseEnter={() => setReceipt(item)}
 																	className="rounded-lg border border-border bg-canvas px-2 py-1 text-xs text-foreground shadow-sm hover:bg-accent"
 																>
@@ -769,10 +791,10 @@ export function User({ userId }) {
 													)}
 													<span className="font-bold text-foreground">{item.total}.00 DA</span>
 												</td>
-												<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+												<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-foreground">
 													{moment(item.date).format("DD MMMM, YYYY h:mm")}
 												</td>
-												<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm capitalize text-muted">
+												<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm capitalize text-muted">
 													{item.type}
 												</td>
 											</tr>

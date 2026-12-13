@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import { useSchools } from "@/hooks/useSchools.js";
@@ -160,7 +161,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
     "mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none";
 
   return (
-    <form onSubmit={handleSubmit} className="w-full min-w-[300px] max-w-xl space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 max-w-xl space-y-4 sm:min-w-[360px]">
       <FormErrorBanner message={bannerMessage} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -347,6 +348,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
 }
 
 export function DepartmentsManager() {
+  const { t } = useTranslation();
   const { schoolId: routeSchoolId } = useParams();
   const navigate = useNavigate();
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
@@ -379,8 +381,9 @@ export function DepartmentsManager() {
   );
 
   const { departments, isLoading, error, reload } = useDepartments(effectiveSchoolId);
-  const { deleteDepartment, deletingId } = useDeleteDepartment(effectiveSchoolId);
-  const { reorder, isPending: isReordering } = useReorderDepartments(effectiveSchoolId);
+  const { deleteDepartment, deletingId, error: deleteError } = useDeleteDepartment(effectiveSchoolId);
+  const { reorder, isPending: isReordering, error: reorderError } = useReorderDepartments(effectiveSchoolId);
+  const pageError = error || deleteError || reorderError;
 
   const [modalState, setModalState] = useState({ open: false, action: "add", department: null });
 
@@ -440,21 +443,21 @@ export function DepartmentsManager() {
           </FormModal>
         )}
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
-          <div>
+        <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 lg:flex-row lg:items-end">
+          <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <Link to="/saas/schools" className="font-medium hover:text-primary">
-                School Complexes
+                {t("schoolComplexes")}
               </Link>
               <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" />
               <span className="font-semibold text-foreground">
-                {currentSchool?.name || "Departments"}
+                {currentSchool?.name || t("navDepartments")}
               </span>
             </div>
-            <h1 className="mt-1 font-display text-2xl font-bold text-foreground">
-              Departments Manager
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+              {t("navDepartments")}
             </h1>
-            <p className="mt-0.5 text-sm text-muted">
+            <p className="text-sm text-muted">
               Organize school divisions, reorder navigation sequence, and customize landing pages.
             </p>
           </div>
@@ -465,7 +468,7 @@ export function DepartmentsManager() {
                 aria-label="Select school complex"
                 value={effectiveSchoolId}
                 onChange={(e) => handleSchoolChange(e.target.value)}
-                className="h-10 rounded-lg border border-border bg-canvas px-3 text-sm font-medium text-foreground focus:border-primary focus:outline-none"
+                className="h-9 rounded-md border border-border bg-surface px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
               >
                 {schoolList.map((school) => (
                   <option key={school.id} value={school.id}>
@@ -478,7 +481,7 @@ export function DepartmentsManager() {
             {effectiveSchoolId && (
               <Link
                 to={`/saas/pages?school_id=${effectiveSchoolId}`}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
               >
                 <i className="fa-solid fa-file-lines text-xs text-primary" />
                 <span>All Pages</span>
@@ -488,7 +491,7 @@ export function DepartmentsManager() {
             <ActionButton
               onClick={openCreateModal}
               disabled={!effectiveSchoolId}
-              className="h-10"
+              className="h-9"
             >
               <i className="fa-solid fa-plus text-xs" />
               <span>New Department</span>
@@ -496,9 +499,9 @@ export function DepartmentsManager() {
           </div>
         </div>
 
-        {error && (
+        {pageError && (
           <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
-            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" onClick={reload} className="shrink-0">
               <i className="fa-solid fa-rotate-right text-xs" />
               <span>Retry</span>
@@ -565,7 +568,7 @@ export function DepartmentsManager() {
               return (
                 <div
                   key={dept.id}
-                  className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 shadow-xs transition-shadow hover:shadow-sm lg:flex-row lg:items-center lg:justify-between"
+                  className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 transition-colors hover:border-primary/40 lg:flex-row lg:items-center lg:justify-between"
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-3.5">
                     <div className="flex flex-col items-center gap-1 pt-0.5">

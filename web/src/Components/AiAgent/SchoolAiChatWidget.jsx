@@ -1,6 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { z } from "zod";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Bot,
+  Link2,
+  MessageSquare,
+  RotateCcw,
+  Send,
+  X,
+} from "lucide-react";
 import { validateSchema } from "@/utils/validation.js";
 import {
   ActionButton,
@@ -91,13 +101,13 @@ function formatRoutingBadge(routing) {
   if (!routing || typeof routing !== "object") return null;
   const totalTokens = Number(routing.total_tokens ?? 0);
   if (totalTokens === 0) {
-    return "0-token instant";
+    return "0-token pre-filter";
   }
   const domains =
     Array.isArray(routing.domains) && routing.domains.length > 0
       ? routing.domains
       : [routing.decision || "general"];
-  return `Routed: ${domains.join(", ")} • ${totalTokens} tok`;
+  return `Grounded · ${domains.join(", ")} · ${totalTokens} tok`;
 }
 
 function ChatDrawerContent({
@@ -154,41 +164,29 @@ function ChatDrawerContent({
     await sendMessage(textToSend);
   };
 
-  const agentName = config?.name || "Campus AI Assistant";
+  const agentName = config?.name || `${school.name} Concierge`;
   const scopeLabel = department?.name
-    ? `${school.name} • ${department.name}`
-    : school.name;
+    ? `${school.name} · ${department.name}`
+    : `${school.name} · Zero-token FAQ + Gemini`;
 
   return (
     <section
       aria-label={agentName}
-      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-surface text-foreground shadow-2xl sm:w-96"
+      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-2xl sm:w-96"
     >
       {/* Header */}
       <header
-        className="flex items-start justify-between gap-3 px-4 py-3.5"
+        className="flex items-start justify-between gap-3 px-4 py-3"
         style={{ backgroundColor: accentColor, color: accentTextColor }}
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15">
-              <i className="fa-solid fa-robot text-xs" aria-hidden="true" />
-            </span>
-            <h2 className="truncate text-sm font-semibold">{agentName}</h2>
+            <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <h2 className="truncate text-xs font-semibold">{agentName}</h2>
           </div>
-          {scopeLabel && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium">
-                <i className="fa-solid fa-graduation-cap text-[10px]" aria-hidden="true" />
-                <span className="truncate">{school.name}</span>
-              </span>
-              {department?.name && (
-                <span className="inline-flex max-w-full items-center truncate rounded-full bg-black/15 px-2 py-0.5 text-[11px] font-medium">
-                  {department.name}
-                </span>
-              )}
-            </div>
-          )}
+          {scopeLabel ? (
+            <p className="mt-0.5 truncate text-[11px] opacity-80">{scopeLabel}</p>
+          ) : null}
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
@@ -197,36 +195,36 @@ function ChatDrawerContent({
             onClick={handleReset}
             disabled={isSending}
             title="Start a new chat"
-            className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2 py-1 text-[11px] font-medium transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-1 text-[11px] font-medium transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <i className="fa-solid fa-rotate-right text-[10px]" aria-hidden="true" />
-            <span>New chat</span>
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            <span>New</span>
           </button>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close AI chat"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 transition hover:bg-white/25"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/15 transition hover:bg-white/25"
           >
-            <i className="fa-solid fa-xmark text-sm" aria-hidden="true" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </header>
 
       {/* Messages */}
-      <div className="flex-1 space-y-3 overflow-y-auto bg-canvas/50 px-3.5 py-3.5">
-        {isConfigLoading && messages.length === 0 && (
-          <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 text-xs text-muted">
+      <div className="flex-1 space-y-2.5 overflow-y-auto bg-canvas/60 p-3.5 text-xs">
+        {isConfigLoading && messages.length === 0 ? (
+          <div className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted">
             <InlineSpinner className="h-3.5 w-3.5 text-primary" />
             <span>Loading campus assistant...</span>
           </div>
-        )}
+        ) : null}
 
-        {!isConfigLoading && messages.length === 0 && (
-          <div className="rounded-xl border border-border bg-surface px-3.5 py-3 text-xs text-muted">
-            Ask a question about {department?.name || school.name} below, or pick a topic to begin.
+        {!isConfigLoading && messages.length === 0 ? (
+          <div className="rounded-md border border-border bg-surface px-3 py-2.5 text-xs text-muted">
+            Ask a question about {department?.name || school.name} below, or pick a topic.
           </div>
-        )}
+        ) : null}
 
         {messages.map((msg) => {
           const isUser = msg.role === "user";
@@ -239,10 +237,10 @@ function ChatDrawerContent({
               className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
             >
               <div
-                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs ${
+                className={`max-w-[85%] rounded-lg px-3 py-2 text-xs leading-relaxed ${
                   isUser
-                    ? "rounded-br-sm"
-                    : "rounded-bl-sm border border-border bg-surface text-foreground"
+                    ? ""
+                    : "border border-border bg-surface text-foreground"
                 }`}
                 style={
                   isUser
@@ -253,8 +251,8 @@ function ChatDrawerContent({
                 <p className="whitespace-pre-wrap break-words">{msg.content}</p>
               </div>
 
-              {sources.length > 0 && (
-                <div className="mt-1.5 flex max-w-[90%] flex-wrap gap-1.5">
+              {sources.length > 0 ? (
+                <div className="mt-1.5 flex max-w-[90%] flex-wrap gap-1">
                   {sources.map((src, idx) => {
                     const label = src?.title || src?.type || `Source ${idx + 1}`;
                     const url = typeof src?.url === "string" ? src.url.trim() : "";
@@ -263,9 +261,9 @@ function ChatDrawerContent({
                       return (
                         <span
                           key={`${msg.id}-src-${idx}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-medium text-muted"
+                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-elevated px-2 py-0.5 text-[10px] font-medium text-muted"
                         >
-                          <i className="fa-solid fa-book-open text-[9px]" aria-hidden="true" />
+                          <BookOpen className="h-2.5 w-2.5" aria-hidden="true" />
                           <span>{label}</span>
                         </span>
                       );
@@ -278,9 +276,9 @@ function ChatDrawerContent({
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-primary transition hover:border-primary/40 hover:bg-primary/5"
+                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-primary transition hover:border-primary/40"
                         >
-                          <i className="fa-solid fa-arrow-up-right-from-square text-[9px]" aria-hidden="true" />
+                          <ArrowUpRight className="h-2.5 w-2.5" aria-hidden="true" />
                           <span>{label}</span>
                         </a>
                       );
@@ -290,85 +288,74 @@ function ChatDrawerContent({
                       <Link
                         key={`${msg.id}-src-${idx}`}
                         to={url}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-primary transition hover:border-primary/40 hover:bg-primary/5"
+                        className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-primary transition hover:border-primary/40"
                       >
-                        <i className="fa-solid fa-link text-[9px]" aria-hidden="true" />
+                        <Link2 className="h-2.5 w-2.5" aria-hidden="true" />
                         <span>{label}</span>
                       </Link>
                     );
                   })}
                 </div>
-              )}
+              ) : null}
 
-              {telemetryLabel && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-surface-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted">
-                  <i
-                    className={`fa-solid ${
-                      msg.routing?.total_tokens === 0 ? "fa-bolt text-success" : "fa-route text-info"
-                    } text-[9px]`}
-                    aria-hidden="true"
-                  />
-                  <span>{telemetryLabel}</span>
+              {telemetryLabel ? (
+                <span className="font-mono-num mt-1 text-[10px] text-muted">
+                  {telemetryLabel}
                 </span>
-              )}
+              ) : null}
             </div>
           );
         })}
 
-        {isSending && (
+        {isSending ? (
           <div className="flex items-start">
             <div
               role="status"
               aria-label="Assistant is typing"
-              className="inline-flex items-center gap-2 rounded-2xl rounded-bl-sm border border-border bg-surface px-3.5 py-2.5 text-xs text-muted shadow-xs"
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted"
             >
-              <span className="flex items-center gap-1" aria-hidden="true">
-                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted [animation-delay:-0.2s]" />
-                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted [animation-delay:-0.1s]" />
-                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted" />
-              </span>
+              <InlineSpinner className="h-3 w-3 text-primary" />
               <span>Thinking...</span>
             </div>
           </div>
-        )}
+        ) : null}
 
-        {error && (
+        {error ? (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
+            className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
           >
-            <i className="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
+            {error}
           </div>
-        )}
+        ) : null}
 
         <div ref={messagesEndRef} />
       </div>
 
       {/* Quick Prompt Chips */}
-      {quickChips.length > 0 && (
-        <div className="border-t border-border bg-surface px-3.5 py-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      {quickChips.length > 0 ? (
+        <div className="border-t border-border bg-surface px-3 py-2">
+          <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto pb-0.5">
             {quickChips.map((chip) => (
               <button
                 key={chip.prompt}
                 type="button"
                 disabled={isSending}
                 onClick={() => handleChipClick(chip.prompt)}
-                className="shrink-0 rounded-full border border-border bg-surface-elevated px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:border-primary/40 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:border-primary/40 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {chip.label}
               </button>
             ))}
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* Message Input */}
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="border-t border-border bg-surface px-3.5 py-2.5"
+        className="border-t border-border bg-surface p-2.5"
       >
         <div className="flex items-center gap-2">
           <input
@@ -379,28 +366,28 @@ function ChatDrawerContent({
               if (inputError) setInputError("");
             }}
             maxLength={1500}
-            placeholder="Ask a question..."
+            placeholder="Ask about fees, schedules, or library..."
             aria-label="Ask a question"
             aria-invalid={inputError ? "true" : undefined}
-            className="w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
+            className="w-full rounded-md border border-border bg-canvas px-3 py-1.5 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
           />
           <ActionButton
             type="submit"
             loading={isSending}
             aria-label="Send message"
-            className="shrink-0 rounded-xl px-3 py-2"
+            className="shrink-0 rounded-md px-3 py-1.5"
             style={{ backgroundColor: accentColor, color: accentTextColor }}
           >
-            <i className="fa-solid fa-paper-plane text-xs" aria-hidden="true" />
+            <Send className="h-3.5 w-3.5" aria-hidden="true" />
           </ActionButton>
         </div>
         <div className="flex items-center justify-between gap-2">
           <FieldError error={inputError} />
-          {inputValue.length > 1200 && (
-            <span className="ms-auto mt-1 text-[10px] text-muted">
+          {inputValue.length > 1200 ? (
+            <span className="font-mono-num ms-auto mt-1 text-[10px] text-muted">
               {inputValue.length}/1500
             </span>
-          )}
+          ) : null}
         </div>
       </form>
     </section>
@@ -433,7 +420,7 @@ export function SchoolAiChatWidget({ school, department = null }) {
     <div
       className={`pointer-events-none fixed z-40 flex flex-col gap-3 ${positionClass}`}
     >
-      {isOpen && (
+      {isOpen ? (
         <SafeBoundary variant="inline" title="AI assistant unavailable">
           <ChatDrawerContent
             school={school}
@@ -450,20 +437,22 @@ export function SchoolAiChatWidget({ school, department = null }) {
             onClose={() => setIsOpen(false)}
           />
         </SafeBoundary>
-      )}
+      ) : null}
 
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        aria-label={isOpen ? "Close AI assistant" : `Open ${config?.name || "AI assistant"}`}
-        className="pointer-events-auto inline-flex h-13 w-13 items-center justify-center rounded-full shadow-lg transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        aria-label={isOpen ? "Close AI assistant" : `Ask ${config?.name || "AI Concierge"}`}
+        className="pointer-events-auto inline-flex items-center gap-2 rounded-full px-4 py-3 text-xs font-medium shadow-xl transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         style={{ backgroundColor: accentColor, color: accentTextColor }}
       >
-        <i
-          className={`fa-solid ${isOpen ? "fa-xmark text-lg" : "fa-comments text-lg"}`}
-          aria-hidden="true"
-        />
+        {isOpen ? (
+          <X className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+        )}
+        <span>{isOpen ? "Close" : `Ask ${config?.name || "AI Concierge"}`}</span>
       </button>
     </div>
   );

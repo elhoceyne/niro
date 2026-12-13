@@ -70,6 +70,7 @@ class ParentController extends Controller
         $validated = $request->validated();
 
         return DB::transaction(function () use ($validated) {
+            $password = Str::upper(Str::random(6));
             $user = User::create([
                 'email' => $validated['email'],
                 'firstname' => $validated['firstname'],
@@ -79,6 +80,7 @@ class ParentController extends Controller
                 'birthdate' => $validated['birthdate'],
                 'role' => "student",
                 'gender' => $validated['gender'],
+                'password' => Hash::make($password),
             ]);
             $user->student()->save(new Student());
 
@@ -88,9 +90,6 @@ class ParentController extends Controller
                     ->map(fn ($phone) => ['value' => $phone])
                     ->toArray()
             );
-
-            $password = Str::upper(Str::random(6));
-            $user->update(['password' => Hash::make($password)]);
 
             $content = Storage::get('default-profile-picture.jpeg');
             if ($content !== null) {

@@ -124,13 +124,13 @@ export function CardGroups({ minimal }) {
         </FormModal>
       )}
 
-      {minimal ? <h6 className="font-bold">Groups</h6> : <h4 className="font-bold">Groups</h4>}
+      {minimal ? <h6 className="font-bold text-foreground">Groups</h6> : <h4 className="font-bold text-foreground">Groups</h4>}
 
-      <div className="flex w-full justify-between align-middle items-center gap-2">
+      <div className="flex w-full flex-wrap justify-between items-center gap-3">
         {!minimal && (
-          <div className="flex flex-row py-4 flex-nowrap w-3/4 gap-2 whitespace-nowrap scrollbar-hide">
-            <div className="flex flex-col">
-              <label>Level Filter:</label>
+          <div className="flex flex-row flex-wrap py-2 gap-2 whitespace-nowrap">
+            <div className="flex flex-col min-w-[160px]">
+              <label className="text-xs font-medium text-muted">Level Filter:</label>
               <SelectOption
                 value={level}
                 onChange={(option) => {
@@ -140,8 +140,8 @@ export function CardGroups({ minimal }) {
                 data={levels}
               />
             </div>
-            <div className="flex flex-col">
-              <label>Teacher Filter:</label>
+            <div className="flex flex-col min-w-[160px]">
+              <label className="text-xs font-medium text-muted">Teacher Filter:</label>
               <SelectOption
                 value={teacherId}
                 onChange={(option) => {
@@ -153,11 +153,14 @@ export function CardGroups({ minimal }) {
             </div>
           </div>
         )}
-        <div className="flex flex-col">
-          <label>Search</label>
-          <div className="flex flex-row flex-nowrap p-2 items-center bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
+        <div className="flex flex-col w-full sm:w-auto">
+          <label htmlFor={minimal ? "groups-search-minimal" : "groups-search"} className="text-xs font-medium text-muted">
+            Search
+          </label>
+          <div className="mt-1 flex flex-row flex-nowrap p-2 items-center bg-canvas text-foreground border border-border rounded-lg shadow-sm w-full ease-linear transition-all duration-150">
             <input
-              className="focus:outline-none"
+              id={minimal ? "groups-search-minimal" : "groups-search"}
+              className="w-full bg-transparent text-foreground focus:outline-none"
               type="text"
               value={search}
               onChange={(e) => {
@@ -165,7 +168,7 @@ export function CardGroups({ minimal }) {
                 setCurrentPage(1);
               }}
             />
-            <i className="fa-solid fa-search" />
+            <i className="fa-solid fa-search text-muted" />
           </div>
         </div>
       </div>
@@ -190,9 +193,11 @@ export function CardGroups({ minimal }) {
               <table className="w-full border-collapse">
                 <thead className="sticky top-0 whitespace-nowrap">
                   <tr>
-                    <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
+                    <th className="align-middle uppercase font-semibold text-start bg-surface text-foreground px-3 py-2">
                       <button
                         type="button"
+                        aria-label="Sort by group"
+                        className="me-1.5 text-muted hover:text-foreground"
                         onClick={() => {
                           setSortBy("module");
                           setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -203,9 +208,11 @@ export function CardGroups({ minimal }) {
                       Group
                     </th>
                     {!minimal && (
-                      <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
+                      <th className="align-middle uppercase font-semibold text-start bg-surface text-foreground px-3 py-2">
                         <button
                           type="button"
+                          aria-label="Sort by capacity"
+                          className="me-1.5 text-muted hover:text-foreground"
                           onClick={() => {
                             setSortBy("capacity");
                             setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -217,9 +224,11 @@ export function CardGroups({ minimal }) {
                       </th>
                     )}
                     {!minimal && (
-                      <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
+                      <th className="align-middle uppercase font-semibold text-start bg-surface text-foreground px-3 py-2">
                         <button
                           type="button"
+                          aria-label="Sort by type"
+                          className="me-1.5 text-muted hover:text-foreground"
                           onClick={() => {
                             setSortBy("type");
                             setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -230,16 +239,16 @@ export function CardGroups({ minimal }) {
                         Type
                       </th>
                     )}
-                    <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
+                    <th className="align-middle uppercase font-semibold text-start bg-surface text-foreground px-3 py-2">
                       Level
                     </th>
-                    <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
+                    <th className="align-middle uppercase font-semibold text-start bg-surface text-foreground px-3 py-2">
                       Price
                     </th>
                     {minimal ? (
-                      <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground" />
+                      <th className="align-middle uppercase font-semibold text-start bg-surface text-foreground px-3 py-2" />
                     ) : (
-                      <th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary">
+                      <th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-on-primary px-3 py-2">
                         <button
                           type="button"
                           className="w-full ease-linear"
@@ -256,50 +265,57 @@ export function CardGroups({ minimal }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {displayGroups.map((teacher, i) =>
-                    teacher.groups?.length > 0 ? (
-                      <Fragment key={teacher.id ?? teacher.user_id ?? i}>
-                        <tr
-                          className="bg-accent-hover hover:bg-placeholder hover:cursor-grab"
-                          onClick={() => navigate("/users/" + teacher.user_id)}
-                        >
-                          <th
-                            className="whitespace-nowrap  border-accent text-left align-middle"
-                            colSpan={6}
+                  {!displayGroups.some((t) => t.groups?.length > 0) ? (
+                    <tr>
+                      <td colSpan={minimal ? 4 : 6} className="px-4 py-8 text-center text-sm text-muted">
+                        No groups found.
+                      </td>
+                    </tr>
+                  ) : (
+                    displayGroups.map((teacher, i) =>
+                      teacher.groups?.length > 0 ? (
+                        <Fragment key={teacher.id ?? teacher.user_id ?? i}>
+                          <tr
+                            className="bg-surface-elevated hover:bg-accent-hover cursor-pointer"
+                            onClick={() => navigate("/users/" + teacher.user_id)}
                           >
-                            {teacher.user?.firstname} / {teacher.user?.phone_numbers}
-                          </th>
-                        </tr>
-                        {teacher.groups.map((grp) => {
-                          const isEditingRow = editingId === grp.id;
-                          const isDeletingRow = deletingId === grp.id;
-                          const rowBusy = editingId !== null || deletingId !== null;
-                          return (
-                            <tr key={grp.id} className="bg-canvas bg-surface">
-                              <th className="whitespace-nowrap  border-accent text-left align-middle">
-                                <span className="font-bold">
-                                  {grp.module} {grp.name}
-                                </span>
-                              </th>
-                              {!minimal && (
-                                <th className="whitespace-nowrap  border-accent text-left align-middle">
+                            <th
+                              className="whitespace-nowrap border-accent px-3 py-2 text-start align-middle text-foreground"
+                              colSpan={minimal ? 4 : 6}
+                            >
+                              {teacher.user?.firstname} / {teacher.user?.phone_numbers}
+                            </th>
+                          </tr>
+                          {teacher.groups.map((grp) => {
+                            const isEditingRow = editingId === grp.id;
+                            const isDeletingRow = deletingId === grp.id;
+                            const rowBusy = editingId !== null || deletingId !== null;
+                            return (
+                              <tr key={grp.id} className="bg-surface hover:bg-surface-elevated border-t border-border">
+                                <th className="whitespace-nowrap border-accent px-3 py-2 text-start align-middle text-foreground">
                                   <span className="font-bold">
-                                    {grp.students_count} / {grp.capacity}
+                                    {grp.module} {grp.name}
                                   </span>
                                 </th>
-                              )}
-                              {!minimal && (
-                                <td className="whitespace-nowrap  border-accent text-left align-middle">
-                                  {grp.type}
+                                {!minimal && (
+                                  <th className="whitespace-nowrap border-accent px-3 py-2 text-start align-middle text-foreground">
+                                    <span className="font-bold">
+                                      {grp.students_count} / {grp.capacity}
+                                    </span>
+                                  </th>
+                                )}
+                                {!minimal && (
+                                  <td className="whitespace-nowrap border-accent px-3 py-2 text-start align-middle text-foreground">
+                                    {grp.type}
+                                  </td>
+                                )}
+                                <td className="whitespace-nowrap border-accent px-3 py-2 text-start align-middle text-foreground">
+                                  {grp.level?.year} {grp.level?.education} {grp.level?.specialty}
                                 </td>
-                              )}
-                              <td className="whitespace-nowrap  border-accent text-left align-middle">
-                                {grp.level?.year} {grp.level?.education} {grp.level?.specialty}
-                              </td>
-                              <td className="whitespace-nowrap  border-accent text-left align-middle">
-                                {grp.price_per_month}
-                              </td>
-                              <td className="whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2">
+                                <td className="whitespace-nowrap border-accent px-3 py-2 text-start align-middle text-foreground">
+                                  {grp.price_per_month}
+                                </td>
+                                <td className="whitespace-nowrap border-accent px-3 py-2 text-start items-center flex justify-evenly gap-2">
                                 <button
                                   type="button"
                                   disabled={rowBusy}
@@ -351,7 +367,8 @@ export function CardGroups({ minimal }) {
                         })}
                       </Fragment>
                     ) : null,
-                  )}
+                  )
+                )}
                 </tbody>
               </table>
             </div>
@@ -360,22 +377,24 @@ export function CardGroups({ minimal }) {
       </div>
 
       <div className="flex flex-row justify-center gap-2 py-4">
-        <button
+        <ActionButton
           type="button"
-          className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-          disabled={currentPage <= 1}
+          variant="secondary"
+          disabled={currentPage <= 1 || isLoading}
           onClick={() => setCurrentPage((p) => p - 1)}
         >
-          <i className="fa-solid fa-backward" /> Previous
-        </button>
-        <button
+          <i className="fa-solid fa-backward rtl:rotate-180" />
+          <span>Previous</span>
+        </ActionButton>
+        <ActionButton
           type="button"
-          className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-          disabled={currentPage >= totalPages}
+          variant="secondary"
+          disabled={currentPage >= (totalPages || 1) || isLoading}
           onClick={() => setCurrentPage((p) => p + 1)}
         >
-          Next <i className="fa-solid fa-forward" />
-        </button>
+          <span>Next</span>
+          <i className="fa-solid fa-forward rtl:rotate-180" />
+        </ActionButton>
       </div>
     </SafeBoundary>
   );

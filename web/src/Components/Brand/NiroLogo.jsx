@@ -1,61 +1,62 @@
 import React from "react";
+import { NiroBrandLogo, NiroIcon } from "@/Components/Brand/NiroBrand";
 
 const SIZE_MAP = {
-  sm: { box: "h-8 w-8", text: "text-lg", sub: "text-[10px]" },
-  md: { box: "h-10 w-10", text: "text-xl", sub: "text-[11px]" },
-  lg: { box: "h-12 w-12", text: "text-2xl", sub: "text-xs" },
+  sm: { icon: 22, sub: "text-[10px]" },
+  md: { icon: 26, sub: "text-[11px]" },
+  lg: { icon: 34, sub: "text-xs" },
 };
+
+function mapVariant(variant) {
+  if (variant === "white") return "mono-light";
+  if (variant === "mono") return "mono-dark";
+  return variant || "primary";
+}
 
 export function NiroLogo({
   variant = "primary",
   size = "md",
   showText = true,
+  showIcon = false,
   subBrand = "",
   className = "",
 }) {
+  const mappedVariant = mapVariant(variant);
   const s = SIZE_MAP[size] || SIZE_MAP.md;
 
-  const markBg =
-    variant === "white"
-      ? "bg-white/15 text-white ring-1 ring-white/25"
-      : variant === "mono"
-        ? "bg-slate-900 text-white"
-        : "bg-primary text-on-primary shadow-sm";
-
-  const textColor =
-    variant === "white"
+  const textWrapColor =
+    mappedVariant === "mono-light"
       ? "text-white"
-      : variant === "mono"
+      : mappedVariant === "mono-dark"
         ? "text-slate-900"
         : "text-foreground";
 
   const subColor =
-    variant === "white"
+    mappedVariant === "mono-light"
       ? "text-white/75"
-      : variant === "mono"
-        ? "text-slate-600"
+      : mappedVariant === "mono-dark"
+        ? "text-slate-500"
         : "text-muted";
 
-  return (
-    <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+  if (!showText) {
+    return (
       <span
-        className={`inline-flex shrink-0 items-center justify-center rounded-xl ${s.box} ${markBg} font-display font-bold tracking-tight`}
-        aria-hidden="true"
+        dir="ltr"
+        className={`inline-flex shrink-0 items-center select-none ${textWrapColor} ${className}`}
       >
-        N
+        <NiroIcon size={s.icon} variant={mappedVariant} />
       </span>
-      {showText && (
-        <span className="flex flex-col leading-none">
-          <span className={`font-display font-bold tracking-tight ${s.text} ${textColor}`}>
-            Niro
-          </span>
-          {subBrand ? (
-            <span className={`mt-0.5 font-medium tracking-wide ${s.sub} ${subColor}`}>
-              {subBrand}
-            </span>
-          ) : null}
+    );
+  }
+
+  return (
+    <span className={`inline-flex flex-col leading-none select-none ${textWrapColor} ${className}`}>
+      <NiroBrandLogo size={size} variant={mappedVariant} showIcon={showIcon} />
+      {subBrand ? (
+        <span className={`font-mono-num mt-1 font-medium ${s.sub} ${subColor}`}>
+          {subBrand}
         </span>
-      )}
+      ) : null}
     </span>
   );
 }

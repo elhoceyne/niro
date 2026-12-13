@@ -31,7 +31,7 @@ export function TakeExam() {
   const navigate = useNavigate();
 
   const rawExam = useExamRaw(exam_id);
-  const { dispatch, isPending } = useSubmitExam(exam_id, () => {
+  const { dispatch, isPending, error: submitError } = useSubmitExam(exam_id, () => {
     allowLeaveRef.current = true;
     setBlocked(false);
     document.title = "Niro";
@@ -129,7 +129,6 @@ export function TakeExam() {
           document.title = "Niro";
           Swal.close();
           await submitAnswersNow();
-          navigate("/exams");
           return;
         }
         setMaxTabSwitch((prev) => prev - 1);
@@ -205,45 +204,38 @@ export function TakeExam() {
   return (
     <SafeBoundary title="Unable to load exam" onReset={rawExam.reload}>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-row justify-between items-center">
+        <div className="flex flex-wrap flex-row justify-between items-center gap-3">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               navigate("/exams");
             }}
-            className="text-foreground bg-primary hover:bg-primary-hover rounded-lg px-4 py-2 flex items-center gap-2"
+            className="text-on-primary bg-primary hover:bg-primary-hover rounded-lg px-4 py-2 flex items-center gap-2 text-sm font-medium transition-colors"
           >
-            <i className="fa-solid fa-arrow-left" />Return to Exams
+            <i className="fa-solid fa-arrow-left rtl:rotate-180" />
+            <span>Return to Exams</span>
           </button>
           {remainingTime > 0 && (
-            <h4 className="font-light">
+            <h4 className="font-light text-foreground">
               {moment.duration(remainingTime, "seconds").format("h:mm:ss")}
             </h4>
           )}
-          <h4 className="font-bold">
-            {rawExam.title}{" "}
-            {viewAll ? (
-              <i
-                onClick={(e) => {
-                  e.preventDefault();
-                  setView(false);
-                }}
-                data-title="click to see one question at time"
-                className="fa-solid fa-file text-xl hover:bg-primary-hover hover:text-foreground cursor-pointer p-2 rounded-lg transition-all duration-150 ease-linear"
-              />
-            ) : (
-              <i
-                onClick={(e) => {
-                  e.preventDefault();
-                  setView(true);
-                }}
-                data-title="click to see all questions"
-                className="fa-solid fa-layer-group text-xl hover:bg-primary-hover hover:text-foreground cursor-pointer p-2 rounded-lg transition-all duration-150 ease-linear"
-              />
-            )}
-          </h4>
+          <div className="flex items-center gap-2 font-bold text-foreground">
+            <span>{rawExam.title}</span>
+            <button
+              type="button"
+              onClick={() => setView((prev) => !prev)}
+              aria-label={viewAll ? "Switch to single question view" : "Switch to all questions view"}
+              title={viewAll ? "Click to see one question at a time" : "Click to see all questions"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:bg-surface-elevated"
+            >
+              <i className={`fa-solid ${viewAll ? "fa-file" : "fa-layer-group"} text-base`} />
+            </button>
+          </div>
         </div>
+
+        {submitError && <FormErrorBanner message={submitError} />}
 
         {rawExam.error && (
           <div className="flex flex-col gap-2">
@@ -258,6 +250,10 @@ export function TakeExam() {
 
         {rawExam.isLoading ? (
           <DetailSkeleton />
+        ) : !rawExam.error && (!rawExam.questions || rawExam.questions.length === 0) ? (
+          <div className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-muted">
+            No questions available for this exam.
+          </div>
         ) : (
           <div className="flex-auto">
             <form onSubmit={(e) => e.preventDefault()}>
@@ -267,7 +263,7 @@ export function TakeExam() {
                     key={question.id ?? index}
                     className={
                       viewAll || current_question === index
-                        ? "w-full flex flex-col gap-4 bg-canvas shadow-lg rounded-lg p-4"
+                        ? "w-full flex flex-col gap-4 rounded-xl border border-border bg-surface text-foreground shadow-sm p-4"
                         : "hidden"
                     }
                   >

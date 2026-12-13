@@ -1,5 +1,6 @@
 import { startTransition, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { GoogleSignInButton } from "@/Auth/GoogleSignInButton";
@@ -48,7 +49,7 @@ const step2Schema = z
   });
 
 const INPUT_BASE =
-  "w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+  "w-full rounded-md border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
 
 const inputClass = (hasError) =>
   `${INPUT_BASE} ${
@@ -58,6 +59,7 @@ const inputClass = (hasError) =>
   }`;
 
 export function Register() {
+  const { t } = useTranslation();
   const { annex } = useParams();
   const [step, setStep] = useState(1);
   const [page, setPage] = useState(1);
@@ -202,27 +204,27 @@ export function Register() {
 
   return (
     <AuthLayout
-      title="Create your Niro account"
-      subtitle="Join classes, reserve workshop seats, and track academic progress."
+      title={t("authCreateTitle")}
+      subtitle={t("authCreateSub")}
       branchLabel={branchLabel}
     >
-      <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface-elevated p-1">
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-elevated p-1">
         <Link
           to={annex ? `/login/${annex}` : "/login"}
-          className="rounded-lg py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
+          className="rounded-md py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
         >
-          Sign in
+          {t("login")}
         </Link>
         <Link
           to={annex ? `/register/${annex}` : "/register"}
-          className="rounded-lg bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-xs"
+          className="rounded-md bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-xs"
         >
-          Create account
+          {t("register")}
         </Link>
       </div>
 
       {/* Step progress indicator */}
-      <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-xs">
+      <div className="mb-5 flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-xs">
         <button
           type="button"
           onClick={() => setStep(1)}
@@ -523,19 +525,20 @@ export function Register() {
               <ActionButton
                 type="button"
                 variant="secondary"
+                disabled={isPending || isGooglePending}
                 onClick={() => setStep(1)}
                 className="w-full py-2.5"
               >
-                Back
+                {t("back")}
               </ActionButton>
               <ActionButton
                 type="submit"
                 loading={isPending}
                 disabled={isPending || isGooglePending}
-                loadingText="Creating..."
+                loadingText={t("walkthroughSending")}
                 className="w-full py-2.5 font-semibold"
               >
-                Create account
+                {t("register")}
               </ActionButton>
             </div>
           </div>

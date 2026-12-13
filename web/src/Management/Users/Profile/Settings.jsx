@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useAtomValue } from "jotai";
 import QRCode from "react-qr-code";
 import { z } from "zod";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import {
 	ActionButton,
 	DetailSkeleton,
@@ -63,7 +65,9 @@ const inputCls =
 	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
 
 export function Settings() {
-	const { user, isLoading, error, reload } = useProfile({ include: "full" });
+	const authUser = useAtomValue(userAtom);
+	const { user: remoteUser, isLoading, error, reload } = useProfile({ include: "full" });
+	const user = remoteUser?.id ? remoteUser : authUser?.id ? authUser : remoteUser;
 	const {
 		dispatch: updateDispatch,
 		isPending: updatingProfile,
@@ -97,8 +101,38 @@ export function Settings() {
 
 	const [localProfileErrors, setLocalProfileErrors] = useState({});
 	const [localProfileBanner, setLocalProfileBanner] = useState("");
+	const [clearedProfileHookFields, setClearedProfileHookFields] = useState({});
 	const [localPasswordErrors, setLocalPasswordErrors] = useState({});
 	const [localPasswordBanner, setLocalPasswordBanner] = useState("");
+	const [clearedPasswordHookFields, setClearedPasswordHookFields] = useState({});
+
+	const clearProfileFieldError = (field) => {
+		if (localProfileErrors[field]) {
+			setLocalProfileErrors((prev) => {
+				const next = { ...prev };
+				delete next[field];
+				return next;
+			});
+		}
+		if (profileHookErrors?.[field]) {
+			setClearedProfileHookFields((prev) => ({ ...prev, [field]: true }));
+		}
+		if (localProfileBanner) setLocalProfileBanner("");
+	};
+
+	const clearPasswordFieldError = (field) => {
+		if (localPasswordErrors[field]) {
+			setLocalPasswordErrors((prev) => {
+				const next = { ...prev };
+				delete next[field];
+				return next;
+			});
+		}
+		if (passwordHookErrors?.[field]) {
+			setClearedPasswordHookFields((prev) => ({ ...prev, [field]: true }));
+		}
+		if (localPasswordBanner) setLocalPasswordBanner("");
+	};
 
 	useEffect(() => {
 		if (!user?.id) return;
@@ -122,11 +156,17 @@ export function Settings() {
 		"";
 	const phoneDisplay = formatPhones(user?.phone_numbers);
 
-	const mergedProfileErrors = { ...localProfileErrors, ...profileHookErrors };
+	const activeProfileHookErrors = Object.fromEntries(
+		Object.entries(profileHookErrors ?? {}).filter(([k]) => !clearedProfileHookFields[k])
+	);
+	const mergedProfileErrors = { ...activeProfileHookErrors, ...localProfileErrors };
 	const profileBanner =
 		!Object.keys(mergedProfileErrors).length ? localProfileBanner || profileError : "";
 
-	const mergedPasswordErrors = { ...localPasswordErrors, ...passwordHookErrors };
+	const activePasswordHookErrors = Object.fromEntries(
+		Object.entries(passwordHookErrors ?? {}).filter(([k]) => !clearedPasswordHookFields[k])
+	);
+	const mergedPasswordErrors = { ...activePasswordHookErrors, ...localPasswordErrors };
 	const passwordBanner =
 		!Object.keys(mergedPasswordErrors).length ? localPasswordBanner || passwordError : "";
 
@@ -134,6 +174,7 @@ export function Settings() {
 		event.preventDefault();
 		setLocalProfileErrors({});
 		setLocalProfileBanner("");
+		setClearedProfileHookFields({});
 
 		const validation = validateSchema(generalInfoSchema, {
 			firstname,
@@ -166,6 +207,7 @@ export function Settings() {
 		event.preventDefault();
 		setLocalPasswordErrors({});
 		setLocalPasswordBanner("");
+		setClearedPasswordHookFields({});
 
 		const validation = validateSchema(passwordFormSchema, {
 			old_password,
@@ -184,11 +226,18 @@ export function Settings() {
 
 	return (
 		<div className="flex w-full flex-col gap-4">
-			<FormErrorBanner message={error} />
+			{error ? (
+				<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+					<ActionButton type="button" variant="secondary" onClick={reload} className="shrink-0">
+						Retry
+					</ActionButton>
+				</div>
+			) : null}
 
 			<div className="flex w-full flex-col-reverse items-center justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm md:flex-row">
-				<div className="flex flex-row gap-4">
-					<div className="relative aspect-square w-32 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
+				<div className="flex min-w-0 w-full flex-col gap-4 sm:flex-row md:w-auto">
+					<div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-32">
 						{avatarUrl && !avatarError ? (
 							<img
 								className="h-full w-full cursor-pointer object-cover"
@@ -216,6 +265,7 @@ export function Settings() {
 						<input
 							type="file"
 							accept="image/*"
+							aria-label="Upload profile picture"
 							onChange={(event) => {
 								const file = event.target.files?.[0];
 								if (file) photoDispatch(file);
@@ -225,11 +275,11 @@ export function Settings() {
 						/>
 					</div>
 
-					<div className="flex flex-col justify-center gap-1 text-foreground">
+					<div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-foreground">
 						<h5 className="font-mono text-lg font-medium capitalize text-foreground">
 							{user?.firstname} {user?.lastname}
 						</h5>
-						<p className="text-sm text-muted">
+						<p className="break-all text-sm text-muted">
 							{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
 						</p>
 						<p className="text-sm capitalize text-foreground">{user?.role}</p>
@@ -238,7 +288,7 @@ export function Settings() {
 
 				{user?.id ? (
 					<SafeBoundary variant="inline" fallback={null}>
-						<div className="aspect-square w-full shrink-0 rounded-lg border border-border bg-white p-1.5 md:w-32">
+						<div className="aspect-square w-32 shrink-0 rounded-lg border border-border bg-white p-1.5">
 							<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 						</div>
 					</SafeBoundary>
@@ -262,8 +312,7 @@ export function Settings() {
 								value={firstname}
 								onChange={(event) => {
 									setFirstname(event.target.value);
-									if (mergedProfileErrors.firstname)
-										setLocalProfileErrors((prev) => ({ ...prev, firstname: undefined }));
+									clearProfileFieldError("firstname");
 								}}
 							/>
 							<FieldError error={mergedProfileErrors.firstname} />
@@ -281,8 +330,7 @@ export function Settings() {
 								value={lastname}
 								onChange={(event) => {
 									setLastname(event.target.value);
-									if (mergedProfileErrors.lastname)
-										setLocalProfileErrors((prev) => ({ ...prev, lastname: undefined }));
+									clearProfileFieldError("lastname");
 								}}
 							/>
 							<FieldError error={mergedProfileErrors.lastname} />
@@ -299,8 +347,7 @@ export function Settings() {
 								value={birthdate}
 								onChange={(event) => {
 									setBirthdate(event.target.value);
-									if (mergedProfileErrors.birthdate)
-										setLocalProfileErrors((prev) => ({ ...prev, birthdate: undefined }));
+									clearProfileFieldError("birthdate");
 								}}
 							/>
 							<FieldError error={mergedProfileErrors.birthdate} />
@@ -318,8 +365,7 @@ export function Settings() {
 								value={birthplace}
 								onChange={(event) => {
 									setBirthplace(event.target.value);
-									if (mergedProfileErrors.birthplace)
-										setLocalProfileErrors((prev) => ({ ...prev, birthplace: undefined }));
+									clearProfileFieldError("birthplace");
 								}}
 							/>
 							<FieldError error={mergedProfileErrors.birthplace} />
@@ -337,8 +383,7 @@ export function Settings() {
 								value={address}
 								onChange={(event) => {
 									setAddress(event.target.value);
-									if (mergedProfileErrors.address)
-										setLocalProfileErrors((prev) => ({ ...prev, address: undefined }));
+									clearProfileFieldError("address");
 								}}
 							/>
 							<FieldError error={mergedProfileErrors.address} />
@@ -372,8 +417,7 @@ export function Settings() {
 								value={phone_numbers}
 								onChange={(event) => {
 									setPhoneNumbers(event.target.value);
-									if (mergedProfileErrors.phone_numbers)
-										setLocalProfileErrors((prev) => ({ ...prev, phone_numbers: undefined }));
+									clearProfileFieldError("phone_numbers");
 								}}
 							/>
 							<FieldError error={mergedProfileErrors.phone_numbers} />
@@ -406,8 +450,7 @@ export function Settings() {
 								value={old_password}
 								onChange={(event) => {
 									setOldPassword(event.target.value);
-									if (mergedPasswordErrors.old_password)
-										setLocalPasswordErrors((prev) => ({ ...prev, old_password: undefined }));
+									clearPasswordFieldError("old_password");
 								}}
 							/>
 							<FieldError error={mergedPasswordErrors.old_password} />
@@ -425,8 +468,7 @@ export function Settings() {
 								value={password}
 								onChange={(event) => {
 									setPassword(event.target.value);
-									if (mergedPasswordErrors.password)
-										setLocalPasswordErrors((prev) => ({ ...prev, password: undefined }));
+									clearPasswordFieldError("password");
 								}}
 							/>
 							<FieldError error={mergedPasswordErrors.password} />
@@ -445,11 +487,7 @@ export function Settings() {
 								value={password_confirmation}
 								onChange={(event) => {
 									setPasswordConfirmation(event.target.value);
-									if (mergedPasswordErrors.password_confirmation)
-										setLocalPasswordErrors((prev) => ({
-											...prev,
-											password_confirmation: undefined,
-										}));
+									clearPasswordFieldError("password_confirmation");
 								}}
 							/>
 							<FieldError error={mergedPasswordErrors.password_confirmation} />

@@ -1,5 +1,6 @@
 import { startTransition, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
@@ -11,13 +12,14 @@ const resendSchema = z.object({
 });
 
 const inputClass = (hasError) =>
-  `w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `w-full rounded-md border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
       : "border-border focus:border-primary focus:ring-primary/20"
   }`;
 
 export function ResentEmailVerification() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [clientErrors, setClientErrors] = useState({});
   const [clientErrorMessage, setClientErrorMessage] = useState("");
@@ -49,11 +51,11 @@ export function ResentEmailVerification() {
 
   return (
     <AuthLayout
-      title="Resend verification code"
+      title={t("authResendTitle")}
       subtitle={
         senderHint
-          ? `Enter your email address to receive a new verification code from ${senderHint}.`
-          : "Enter your email address to receive a new 6-digit verification code."
+          ? `${t("authVerifySub")} (${senderHint})`
+          : t("authVerifySub")
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -61,7 +63,7 @@ export function ResentEmailVerification() {
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="resend-email">
-            Email address
+            {t("authEmailLabel")}
           </label>
           <input
             id="resend-email"
@@ -94,10 +96,10 @@ export function ResentEmailVerification() {
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs">
         <Link to="/login" className="font-medium text-muted hover:text-foreground hover:underline">
-          Back to sign in
+          {t("login")}
         </Link>
         <Link to="/email.verify" className="font-medium text-primary hover:underline">
-          Already have a code? Verify now
+          {t("authVerifyTitle")}
         </Link>
       </div>
     </AuthLayout>

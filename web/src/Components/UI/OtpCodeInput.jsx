@@ -1,0 +1,98 @@
+import { useRef } from "react";
+
+export function OtpCodeInput({
+  id = "otp-code",
+  value = "",
+  onChange,
+  length = 6,
+  hasError = false,
+}) {
+  const inputRefs = useRef([]);
+  const normalized = String(value || "").slice(0, length);
+
+  const emit = (chars) => {
+    const next = chars.join("").slice(0, length);
+    onChange?.(next);
+  };
+
+  const getChars = () =>
+    Array.from({ length }, (_, idx) => normalized[idx] || "");
+
+  const handleChange = (index, raw) => {
+    const cleaned = raw.replace(/\s+/g, "");
+    if (!cleaned) {
+      const next = getChars();
+      next[index] = "";
+      emit(next);
+      return;
+    }
+
+    if (cleaned.length > 1) {
+      const next = Array.from({ length }, (_, idx) => cleaned[idx] || normalized[idx] || "");
+      emit(next);
+      const focusIdx = Math.min(cleaned.length, length - 1);
+      inputRefs.current[focusIdx]?.focus();
+      return;
+    }
+
+    const next = getChars();
+    next[index] = cleaned;
+    emit(next);
+    if (index < length - 1) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (index, event) => {
+    if (event.key === "Backspace" && !normalized[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault();
+      inputRefs.current[index - 1]?.focus();
+    } else if (event.key === "ArrowRight" && index < length - 1) {
+      event.preventDefault();
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (event) => {
+    const pasted = event.clipboardData?.getData("text")?.replace(/\s+/g, "") || "";
+    if (!pasted) return;
+    event.preventDefault();
+    const next = Array.from({ length }, (_, idx) => pasted[idx] || "");
+    emit(next);
+    const focusIdx = Math.min(pasted.length, length - 1);
+    inputRefs.current[focusIdx]?.focus();
+  };
+
+  return (
+    <div dir="ltr" className="flex w-full justify-between gap-1.5 sm:gap-2">
+      {Array.from({ length }, (_, idx) => (
+        <input
+          key={idx}
+          ref={(el) => {
+            inputRefs.current[idx] = el;
+          }}
+          id={idx === 0 ? id : `${id}-${idx}`}
+          data-slot="otp-digit"
+          type="text"
+          inputMode="numeric"
+          autoComplete={idx === 0 ? "one-time-code" : "off"}
+          maxLength={length}
+          aria-label={`Verification digit ${idx + 1}`}
+          value={normalized[idx] || ""}
+          onChange={(e) => handleChange(idx, e.target.value)}
+          onKeyDown={(e) => handleKeyDown(idx, e)}
+          onPaste={handlePaste}
+          className={`h-11 w-10 rounded-md border bg-canvas text-center font-mono-num text-lg font-semibold text-foreground transition-colors focus:outline-none focus:ring-2 sm:w-11 ${
+            hasError
+              ? "border-danger focus:border-danger focus:ring-danger/20"
+              : "border-border focus:border-primary focus:ring-primary/20"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+export default OtpCodeInput;

@@ -8,40 +8,38 @@ export function FooterSmallDark() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative z-20 w-full border-t border-white/10 bg-slate-950/80 text-slate-200 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-5 sm:flex-row lg:px-12">
+    <footer className="relative z-20 w-full border-t border-border bg-surface text-muted">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-4 sm:flex-row sm:px-6">
         <div className="flex items-center gap-3">
           <Link to="/" className="inline-flex items-center">
-            <NiroLogo variant="white" size="sm" />
+            <NiroLogo size="sm" />
           </Link>
-          <span className="text-xs text-slate-400">
-            © {year} Niro Education
-          </span>
+          <span className="font-mono-num text-xs text-muted">© {year}</span>
         </div>
 
-        <ul className="flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-slate-300">
+        <ul className="flex flex-wrap items-center justify-center gap-5 text-xs font-medium">
           <li>
-            <Link to="/" className="transition-colors hover:text-white">
+            <Link to="/" className="transition-colors hover:text-foreground">
               {t("home")}
             </Link>
           </li>
           <li>
-            <Link to="/about" className="transition-colors hover:text-white">
+            <Link to="/about" className="transition-colors hover:text-foreground">
               {t("about")}
             </Link>
           </li>
           <li>
-            <Link to="/library" className="transition-colors hover:text-white">
+            <Link to="/library" className="transition-colors hover:text-foreground">
               {t("library")}
             </Link>
           </li>
           <li>
-            <Link to="/dawarat" className="transition-colors hover:text-white">
+            <Link to="/dawarat" className="transition-colors hover:text-foreground">
               {t("dawarat")}
             </Link>
           </li>
           <li>
-            <Link to="/contact" className="transition-colors hover:text-white">
+            <Link to="/contact" className="transition-colors hover:text-foreground">
               {t("contact")}
             </Link>
           </li>

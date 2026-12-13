@@ -8,7 +8,7 @@ const useEcho = () => {
 
   useEffect(() => {
     const appKey = import.meta.env.VITE_REVERB_APP_KEY;
-    if (!appKey) return undefined;
+    if (!appKey || appKey === "your-reverb-app-key") return undefined;
 
     const PusherClient = new Pusher(appKey, {
       wsHost: import.meta.env.VITE_REVERB_HOST,

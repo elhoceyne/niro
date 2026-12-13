@@ -50,6 +50,7 @@ class TicketController extends Controller
         $validated = $request->validated();
 
         return DB::transaction(function () use ($validated) {
+            $password = Str::upper(Str::random(6));
             $user = User::create([
                 'email' => $validated['email'],
                 'firstname' => $validated['firstname'],
@@ -58,6 +59,7 @@ class TicketController extends Controller
                 'birthdate' => $validated['birthdate'] ?? '',
                 'role' => 'student',
                 'gender' => $validated['gender'],
+                'password' => Hash::make($password),
             ]);
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(
@@ -69,9 +71,6 @@ class TicketController extends Controller
             $student = new Student();
             $user->student()->save($student);
             $level->students()->save($student);
-
-            $password = Str::upper(Str::random(6));
-            $user->update(['password' => Hash::make($password)]);
 
             $content = Storage::get('default-profile-picture.jpeg');
             if ($content !== null) {

@@ -7,15 +7,15 @@ export function Sessions() {
   const [editing, setEditing] = useState(false);
   return (
     <>
-      <div className="flex justify-between items-center">
-        <h4 className="font-semibold">Sessions</h4>
-        <div className="flex flex-row gap-4">
+      <div className="flex flex-wrap justify-between items-center gap-2">
+        <h4 className="font-semibold text-foreground">Sessions</h4>
+        <div className="flex flex-row flex-wrap gap-2">
           <button
             type="button"
             className={
               editing
-                ? "ease-linear transition-all duration-150 text-black font-bold uppercase"
-                : "text-foreground ease-linear transition-all duration-150 font-bold uppercase"
+                ? "rounded-md bg-primary px-3 py-1.5 text-xs font-bold uppercase text-on-primary transition-all duration-150"
+                : "rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-bold uppercase text-foreground transition-all duration-150 hover:bg-surface-elevated"
             }
             onClick={() => setEditing(true)}
           >
@@ -24,9 +24,9 @@ export function Sessions() {
           <button
             type="button"
             className={
-              editing
-                ? "text-foreground ease-linear transition-all duration-150 font-bold uppercase"
-                : "text-black ease-linear transition-all duration-150 font-bold uppercase"
+              !editing
+                ? "rounded-md bg-primary px-3 py-1.5 text-xs font-bold uppercase text-on-primary transition-all duration-150"
+                : "rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-bold uppercase text-foreground transition-all duration-150 hover:bg-surface-elevated"
             }
             onClick={() => setEditing(false)}
           >

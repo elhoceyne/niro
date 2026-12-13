@@ -62,6 +62,59 @@ class DemoDataSeeder extends Seeder
             ])->save();
 
             // -----------------------------------------------------------------
+            // Per-School Admins (2 — scoped to 1 school each with full permissions)
+            // -----------------------------------------------------------------
+            $schoolAdminSpecs = [
+                [
+                    'email' => 'admin.niro@niro.test',
+                    'firstname' => 'Nadia',
+                    'lastname' => 'Director',
+                    'birthplace' => 'Algiers',
+                    'birthdate' => '1986-03-14',
+                    'code' => 'SADM-001',
+                    'gender' => 'female',
+                    'address' => 'Hydra, Algiers',
+                    'phone' => '+213550000101',
+                    'school' => $school1,
+                    'dept' => $depts1['school'],
+                ],
+                [
+                    'email' => 'admin.atlas@niro.test',
+                    'firstname' => 'Rami',
+                    'lastname' => 'Director',
+                    'birthplace' => 'Oran',
+                    'birthdate' => '1985-08-22',
+                    'code' => 'SADM-002',
+                    'gender' => 'male',
+                    'address' => 'Bir Mourad Rais, Algiers',
+                    'phone' => '+213550000102',
+                    'school' => $school2,
+                    'dept' => $depts2['school'],
+                ],
+            ];
+
+            foreach ($schoolAdminSpecs as $spec) {
+                $schoolAdmin = $this->upsertUser([
+                    'email' => $spec['email'],
+                    'firstname' => $spec['firstname'],
+                    'lastname' => $spec['lastname'],
+                    'birthplace' => $spec['birthplace'],
+                    'birthdate' => $spec['birthdate'],
+                    'code' => $spec['code'],
+                    'gender' => $spec['gender'],
+                    'address' => $spec['address'],
+                    'role' => 'employee',
+                ], $spec['phone'], 0, $spec['school'], 'admin', $spec['dept']);
+
+                foreach (ProductionSeeder::ALL_PERMISSIONS as $perm) {
+                    Permission::query()->firstOrCreate([
+                        'user_id' => $schoolAdmin->id,
+                        'name' => $perm,
+                    ]);
+                }
+            }
+
+            // -----------------------------------------------------------------
             // Employees (2)
             // -----------------------------------------------------------------
             $emp1 = $this->upsertUser([
@@ -99,7 +152,7 @@ class DemoDataSeeder extends Seeder
             ], '+213551000102', 0, $school1, 'employee', $depts1['academy']);
 
             foreach ([
-                'news', 'teachers', 'students', 'parents',
+                'news', 'user-management', 'teachers', 'students', 'parents',
                 'department-management', 'groups', 'levels', 'sessions', 'attendance', 'exams',
             ] as $perm) {
                 Permission::query()->firstOrCreate(['user_id' => $emp2->id, 'name' => $perm]);

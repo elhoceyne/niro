@@ -1,12 +1,49 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import { NiroLogo } from "@/Components/Brand/NiroLogo";
+import React, { useMemo } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
+import { ExternalLink, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { activeSchoolIdAtom, schoolsAtom } from "@/config/tenantAtoms.js";
 import { Translate } from "@/Components/Translate";
 import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
 import { NotificationDropdown } from "@/Components/Dropdowns/NotificationDropdown";
 import { UserDropdown } from "@/Components/Dropdowns/UserDropdown";
-import { TenantSwitcher } from "@/Components/Saas/TenantSwitcher";
-import { SafeBoundary } from "@/Components/Resilience";
+
+const ROUTE_TITLES = [
+  ["/dashboard", "navExecutiveOverview"],
+  ["/saas/schools", "navSchools"],
+  ["/saas/departments", "navDepartments"],
+  ["/saas/pages", "navBuilder"],
+  ["/saas/ai-agent", "navAiStudio"],
+  ["/students", "navStudents"],
+  ["/teachers", "navTeachers"],
+  ["/parents", "navParents"],
+  ["/users", "navIdentity"],
+  ["/levels", "navLevels"],
+  ["/groups", "navGroups"],
+  ["/sessions", "navSessions"],
+  ["/attendance", "navAttendance"],
+  ["/exams", "navExams"],
+  ["/financials/fees", "navFinancials"],
+  ["/financials/checkouts", "navFinancials"],
+  ["/financials/transactions", "navFinancials"],
+  ["/financials/expenses", "navFinancials"],
+  ["/financials", "navFinancials"],
+  ["/stats", "navFinancialStats"],
+  ["/dawarat", "navDawaratSeating"],
+  ["/library", "navLibraryStore"],
+  ["/news", "navNews"],
+  ["/inbox", "navLiveAlerts"],
+  ["/profile", "navProfile"],
+  ["/settings", "navSettings"],
+];
+
+function resolvePageTitleKey(pathname) {
+  const match = ROUTE_TITLES.find(
+    ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+  return match ? match[1] : "dashboard";
+}
 
 export function Navbar({
   sidebar,
@@ -14,6 +51,20 @@ export function Navbar({
   collapsed = false,
   onToggleCollapse,
 }) {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const schools = useAtomValue(schoolsAtom);
+  const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+
+  const activeSchool = useMemo(() => {
+    if (!Array.isArray(schools) || schools.length === 0) return null;
+    return (
+      schools.find((s) => String(s.id) === String(activeSchoolId)) ||
+      schools[0] ||
+      null
+    );
+  }, [schools, activeSchoolId]);
+
   const isMobileOpen = sidebar === "flex" || sidebar === true;
 
   const handleMobileToggle = () => {
@@ -24,54 +75,64 @@ export function Navbar({
     }
   };
 
+  const pageTitle = t(resolvePageTitleKey(pathname));
+  const portalUrl = activeSchool?.slug ? `/s/${activeSchool.slug}` : "/";
+
   return (
-    <header className="sticky top-0 z-20 w-full border-b border-border bg-surface/95 text-foreground backdrop-blur-md">
-      <nav className="flex w-full items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
+    <header className="no-print sticky top-0 z-20 h-14 w-full border-b border-border bg-surface/95 text-foreground backdrop-blur-xs">
+      <nav className="flex h-full w-full items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
           {/* Mobile drawer toggle */}
           <button
             type="button"
             onClick={handleMobileToggle}
             aria-label={isMobileOpen ? "Close sidebar" : "Open sidebar"}
             aria-expanded={isMobileOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:bg-surface-elevated lg:hidden"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground lg:hidden"
           >
-            <i
-              className={`fa-solid ${
-                isMobileOpen ? "fa-xmark" : "fa-bars"
-              } text-sm`}
-            />
+            <Menu className="h-4 w-4" />
           </button>
 
           {/* Desktop sidebar collapse toggle */}
-          {typeof onToggleCollapse === "function" && (
+          {typeof onToggleCollapse === "function" ? (
             <button
               type="button"
               onClick={onToggleCollapse}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="hidden h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground lg:inline-flex"
+              aria-label={t("collapseSidebar")}
+              title={t("collapseSidebar")}
+              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground lg:inline-flex"
             >
-              <i
-                className={`fa-solid ${
-                  collapsed ? "fa-angles-right" : "fa-angles-left"
-                } text-sm rtl:rotate-180`}
-              />
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4 rtl:rotate-180" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4 rtl:rotate-180" />
+              )}
             </button>
-          )}
+          ) : null}
 
-          <Link to="/dashboard" className="inline-flex items-center">
-            <NiroLogo size="sm" />
-          </Link>
+          {/* Contextual Breadcrumb */}
+          <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
+            <span className="truncate font-semibold text-foreground">
+              {activeSchool?.name || "Niro"}
+            </span>
+            <span className="text-border">/</span>
+            <span className="truncate">{pageTitle}</span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <SafeBoundary variant="inline" fallback={null}>
-            <TenantSwitcher />
-          </SafeBoundary>
+        <div className="flex shrink-0 items-center gap-2">
           <Translate />
-          <ThemeSwitcher />
+          <ThemeSwitcher showLabel />
           <NotificationDropdown />
+          <Link
+            to={portalUrl}
+            target={activeSchool?.slug ? "_blank" : undefined}
+            rel={activeSchool?.slug ? "noopener noreferrer" : undefined}
+            className="hidden items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-on-primary whitespace-nowrap transition-colors hover:bg-primary-hover sm:inline-flex"
+          >
+            <span>{t("viewPublicPortal")}</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
           <UserDropdown />
         </div>
       </nav>
