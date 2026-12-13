@@ -212,3 +212,16 @@ test('landing page builder supports drafts, publish, revisions, restore, templat
         ->assertOk()
         ->assertJsonPath('department.slug', $deptSlug);
 });
+
+it('resolves $request->user() from the api guard in AuthApiToken and exposes api broadcasting auth', function () {
+    $admin = makeSaasAdmin('guard-fix');
+
+    // Simulate production Bearer token auth where only 'api' guard is populated while default guard stays 'web'
+    auth()->shouldUse('web');
+    auth('api')->setUser($admin);
+
+    $this->getJson('/api/schools?perPage=all')->assertOk();
+
+    expect(collect(app('router')->getRoutes()->getRoutesByMethod()['POST'] ?? [])->keys())
+        ->toContain('api/broadcasting/auth');
+});

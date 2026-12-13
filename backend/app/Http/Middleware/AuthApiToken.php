@@ -15,6 +15,8 @@ class AuthApiToken
             return response()->json(['message' => 'Unauthorized'], 401);
         }
 
+        auth()->shouldUse('api');
+        $request->setUserResolver(static fn () => $user);
         $request->merge(['user' => $user->toArray()]);
 
         return $next($request);
