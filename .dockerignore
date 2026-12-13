@@ -5,6 +5,8 @@
 # Node modules (each service installs its own)
 **/node_modules
 web/dist
+web/playwright-report
+web/test-results
 
 # PHP vendor (backend installs its own via composer)
 **/vendor

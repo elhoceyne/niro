@@ -1,6 +1,7 @@
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
 COPY web/package*.json ./
 RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
