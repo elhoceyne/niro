@@ -32,9 +32,9 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
     <div className="space-y-8">
       {!products || products.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border bg-canvas/50 p-12 text-center">
-          <p className="text-sm font-medium text-foreground">No library items found</p>
+          <p className="text-sm font-medium text-foreground">{t("libraryEmptyTitle")}</p>
           <p className="mt-1 text-xs text-muted">
-            Try clearing your search query or check back soon for new academic releases.
+            {t("libraryEmptySub")}
           </p>
         </div>
       ) : (

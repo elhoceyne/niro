@@ -150,7 +150,9 @@ export function Cards() {
       existing.expenses += Number(exp.total_price ?? 0);
       map.set(label, existing);
     }
-    return Array.from(map.values()).slice(-12);
+    return Array.from(map.values())
+      .sort((a, b) => String(a.label).localeCompare(String(b.label)))
+      .slice(-12);
   }, [checkouts, expenses]);
 
   const deptSplitData = useMemo(() => {

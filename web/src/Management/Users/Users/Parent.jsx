@@ -14,7 +14,7 @@ function formatPhones(raw) {
 }
 
 export function Parent({ user, getUser }) {
-	const [show, setShow] = useState(false);
+	const [show, setShow] = useState(true);
 	const [search, setSearch] = useState("");
 
 	const students = useMemo(() => {

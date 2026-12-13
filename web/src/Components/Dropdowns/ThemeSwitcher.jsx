@@ -24,11 +24,25 @@ export function ThemeSwitcher({ className = "", showLabel = false }) {
     applyTheme(theme);
   }, [theme]);
 
+  useEffect(() => {
+    const onThemeSync = (event) => {
+      const next = event?.detail === "dark" ? "dark" : event?.detail === "light" ? "light" : getTheme();
+      setTheme(next);
+    };
+    window.addEventListener("niro-theme-change", onThemeSync);
+    window.addEventListener("storage", onThemeSync);
+    return () => {
+      window.removeEventListener("niro-theme-change", onThemeSync);
+      window.removeEventListener("storage", onThemeSync);
+    };
+  }, []);
+
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
     localStorage.setItem("theme", next);
     applyTheme(next);
     setTheme(next);
+    window.dispatchEvent(new CustomEvent("niro-theme-change", { detail: next }));
   };
 
   const label = theme === "dark" ? t("themeLight") : t("themeDark");

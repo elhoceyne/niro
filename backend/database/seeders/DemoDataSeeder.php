@@ -593,7 +593,7 @@ class DemoDataSeeder extends Seeder
                         'student_id' => $st->id,
                         'question_id' => $question->id,
                         'answer' => $ansText,
-                        'score' => $ansText === $question->answer ? 10 : 0,
+                        'score' => $ansText === $question->answer ? 1 : 0,
                     ])->save();
                 }
 
@@ -1018,6 +1018,15 @@ class DemoDataSeeder extends Seeder
 
         $homePreset = StarterLandingTemplates::findPreset('school-complex');
         if ($homePreset !== null) {
+            $atlasSchema = $homePreset['schema'];
+            array_walk_recursive($atlasSchema, function (&$val, $key): void {
+                if ($key === 'label' && $val === 'Specialized Departments') {
+                    // matched sibling 'value' handled below
+                }
+            });
+            if (isset($atlasSchema[1]['columns'][1]['widgets'][0]['settings']['value'])) {
+                $atlasSchema[1]['columns'][1]['widgets'][0]['settings']['value'] = 3;
+            }
             LandingPage::query()->updateOrCreate(
                 ['school_id' => $school->id, 'department_id' => null, 'slug' => 'home'],
                 [
@@ -1025,8 +1034,8 @@ class DemoDataSeeder extends Seeder
                     'is_home' => true,
                     'status' => 'published',
                     'published_at' => now(),
-                    'draft_schema' => $homePreset['schema'],
-                    'published_schema' => $homePreset['schema'],
+                    'draft_schema' => $atlasSchema,
+                    'published_schema' => $atlasSchema,
                     'global_styles' => array_merge($homePreset['global_styles'], [
                         'primaryColor' => '#0f766e',
                         'secondaryColor' => '#f97316',

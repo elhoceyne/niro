@@ -4,6 +4,7 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { activeSchoolIdAtom, schoolsAtom } from "@/config/tenantAtoms.js";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { Translate } from "@/Components/Translate";
 import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
 import { NotificationDropdown } from "@/Components/Dropdowns/NotificationDropdown";
@@ -55,6 +56,8 @@ export function Navbar({
   const { pathname } = useLocation();
   const schools = useAtomValue(schoolsAtom);
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+  const user = useAtomValue(userAtom);
+  const role = user?.role || window.localStorage.getItem("role") || "";
 
   const activeSchool = useMemo(() => {
     if (!Array.isArray(schools) || schools.length === 0) return null;
@@ -75,7 +78,12 @@ export function Navbar({
     }
   };
 
-  const pageTitle = t(resolvePageTitleKey(pathname));
+  const resolvedTitleKey = resolvePageTitleKey(pathname);
+  const pageTitle = t(
+    resolvedTitleKey === "navExecutiveOverview" && role !== "admin"
+      ? "dashboard"
+      : resolvedTitleKey
+  );
   const portalUrl = activeSchool?.slug ? `/s/${activeSchool.slug}` : "/";
 
   return (

@@ -144,10 +144,19 @@ function OrdersTable({ displayOrders = [], isLoading = false, onReload }) {
 										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Total</th>
 										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Status</th>
 										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Date</th>
-										<th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary">
-											<button type="button" className="w-full ease-linear" onClick={() => setForm(true)}>
-												Add <i className="fa-solid fa-plus" />
-											</button>
+										<th className="px-3 py-2 text-start text-xs font-semibold uppercase text-on-primary bg-primary">
+											<div className="flex items-center justify-between gap-2">
+												<span>Actions</span>
+												<button
+													type="button"
+													aria-label="Add Order"
+													title="Add Order"
+													className="inline-flex h-6 w-6 items-center justify-center rounded bg-white/20 text-on-primary transition-colors hover:bg-white/30"
+													onClick={() => setForm(true)}
+												>
+													<i className="fa-solid fa-plus text-[11px]" />
+												</button>
+											</div>
 										</th>
 									</tr>
 								</thead>

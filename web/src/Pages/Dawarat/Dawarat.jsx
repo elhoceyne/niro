@@ -91,7 +91,7 @@ export function Dawarat() {
         <div className="mx-auto grid max-w-6xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="flex flex-col justify-center space-y-5 lg:col-span-6">
             <div className="text-xs font-medium text-muted">
-              {t("dawarat")} · Amphitheater Workshops &amp; QR Passes
+              {t("dawarat")} · {t("dawaratSubLabel")}
             </div>
             <h1 className="font-display text-3xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
               {t("dawaratHeadline")}
@@ -134,7 +134,7 @@ export function Dawarat() {
             <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
             <input
               type="text"
-              placeholder="Search workshop topic, educator, or amphitheater..."
+              placeholder={t("dawaratSearchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full rounded-md border border-border bg-surface py-2 pe-3 ps-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
@@ -147,7 +147,7 @@ export function Dawarat() {
               onChange={(e) => setSelectedLevel(e.target.value)}
               className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
             >
-              <option value="all">All academic levels</option>
+              <option value="all">{t("commonAllLevels")}</option>
               {levels.map((lvl) => (
                 <option key={lvl.id} value={lvl.id}>
                   {lvl.label}
@@ -164,12 +164,12 @@ export function Dawarat() {
             <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center">
               <div className="space-y-1">
                 <h2 className="font-display text-base font-semibold text-foreground">
-                  Could not load workshops
+                  {t("dawaratLoadError")}
                 </h2>
                 <p className="text-xs text-muted">{error}</p>
               </div>
               <ActionButton onClick={loadDawarats} variant="secondary">
-                Retry
+                {t("commonRetry")}
               </ActionButton>
             </div>
           ) : filtered.length === 0 ? (
@@ -177,12 +177,12 @@ export function Dawarat() {
               <Ticket className="h-7 w-7 text-muted" />
               <div className="space-y-1">
                 <h2 className="font-display text-sm font-semibold text-foreground">
-                  No Dawarat workshops available
+                  {t("dawaratEmptyTitle")}
                 </h2>
                 <p className="text-xs text-muted">
                   {search || selectedLevel !== "all"
-                    ? "Try resetting your filters to see all upcoming workshops."
-                    : "New workshop sessions will open for reservation soon."}
+                    ? t("dawaratEmptyFilteredSub")
+                    : t("dawaratEmptySub")}
                 </p>
               </div>
               {search || selectedLevel !== "all" ? (
@@ -193,7 +193,7 @@ export function Dawarat() {
                     setSelectedLevel("all");
                   }}
                 >
-                  Reset filters
+                  {t("commonResetFilters")}
                 </ActionButton>
               ) : null}
             </div>
@@ -206,7 +206,7 @@ export function Dawarat() {
                 const firstSession = item.sessions?.[0];
                 const sessionDate = firstSession?.starts_at
                   ? moment(firstSession.starts_at).format("MMM D, YYYY · HH:mm")
-                  : "Date announced soon";
+                  : t("commonDateSoon");
                 const ticketsCount = Array.isArray(item.tickets) ? item.tickets.length : 0;
                 const remaining =
                   typeof item.capacity === "number"
@@ -226,7 +226,7 @@ export function Dawarat() {
                           className="aspect-16/10 w-full object-cover"
                         />
                         <span className="absolute start-3 top-3 rounded-sm bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-medium text-white">
-                          {formatLevel(item.level)}
+                          {item.level ? formatLevel(item.level) : t("commonAllLevels")}
                         </span>
                       </div>
 
@@ -235,7 +235,7 @@ export function Dawarat() {
                           <h2 className="font-display text-base font-semibold text-foreground">
                             {item.module || item.name || "Intensive Workshop"}
                           </h2>
-                          <p className="mt-0.5 text-xs text-muted">With {teacherName}</p>
+                          <p className="mt-0.5 text-xs text-muted">{t("dawaratWithTeacher", { teacher: teacherName })}</p>
                         </div>
 
                         <div className="space-y-1.5 text-xs text-muted">
@@ -245,13 +245,13 @@ export function Dawarat() {
                           </p>
                           <p className="flex items-center gap-2">
                             <Building2 className="h-3.5 w-3.5 text-primary" />
-                            <span>{item.amphi?.name || item.annex || "Main Amphitheater"}</span>
+                            <span>{item.amphi?.name || item.annex || t("dawaratMainAmphi")}</span>
                           </p>
                           {remaining !== null ? (
                             <p className="font-mono-num flex items-center gap-2">
                               <Ticket className="h-3.5 w-3.5 text-primary" />
                               <span>
-                                {remaining > 0 ? `${remaining} seats remaining` : "Waitlist / Check availability"}
+                                {remaining > 0 ? t("dawaratSeatsRemaining", { count: remaining }) : t("dawaratWaitlist")}
                               </span>
                             </p>
                           ) : null}
@@ -263,7 +263,7 @@ export function Dawarat() {
                       <div>
                         <span className="block text-[11px] text-muted">{t("ticketFee")}</span>
                         <span className="font-mono-num text-sm font-bold text-foreground">
-                          {item.price_per_month ? `${item.price_per_month} DZD` : "Free / Inquiry"}
+                          {item.price_per_month ? `${item.price_per_month} DZD` : t("dawaratFreeInquiry")}
                         </span>
                       </div>
                       <Link

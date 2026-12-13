@@ -73,7 +73,25 @@ test('DemoDataSeeder populates full multi-tenant demo entities idempotently', fu
     expect(Department::query()->count())->toBe(8);
     expect(LandingPage::query()->where('status', 'published')->count())->toBe(10);
     expect(SchoolAiAgent::query()->count())->toBe(2);
-    expect(User::query()->count())->toBe($firstUsers)->toBe(21);
+    expect(User::query()->count())->toBe($firstUsers)->toBe(23);
+
+    $niroAdmin = User::query()->where('email', 'admin.niro@niro.test')->with('schools')->firstOrFail();
+    expect($niroAdmin->role)->toBe('employee');
+    expect(Permission::query()->where('user_id', $niroAdmin->id)->count())->toBe(81);
+    expect($niroAdmin->schools)->toHaveCount(1);
+    expect($niroAdmin->schools->first()->slug)->toBe('niro-complex');
+    expect($niroAdmin->schools->first()->pivot->role)->toBe('admin');
+
+    $atlasAdmin = User::query()->where('email', 'admin.atlas@niro.test')->with('schools')->firstOrFail();
+    expect($atlasAdmin->role)->toBe('employee');
+    expect(Permission::query()->where('user_id', $atlasAdmin->id)->count())->toBe(81);
+    expect($atlasAdmin->schools)->toHaveCount(1);
+    expect($atlasAdmin->schools->first()->slug)->toBe('atlas-stem');
+    expect($atlasAdmin->schools->first()->pivot->role)->toBe('admin');
+
+    $karim = User::query()->where('email', 'karim.coordinator@niro.test')->firstOrFail();
+    expect(Permission::query()->where('user_id', $karim->id)->pluck('name')->all())
+        ->toContain('user-management');
     expect(Teacher::query()->count())->toBe(5);
     expect(Student::query()->count())->toBe($firstStudents)->toBe(10);
     expect(Level::withoutTenantScope()->count())->toBe(6);

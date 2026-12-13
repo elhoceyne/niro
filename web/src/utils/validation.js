@@ -1,41 +1,41 @@
 import { z } from "zod";
 
 export const requiredString = (label = "This field") =>
-  z.string({ required_error: `${label} is required` }).trim().min(1, `${label} is required`);
+  z.string({ error: `${label} is required` }).trim().min(1, `${label} is required`);
 
 export const emailSchema = z
-  .string({ required_error: "Email is required" })
+  .string({ error: "Email is required" })
   .trim()
   .min(1, "Email is required")
   .email("Enter a valid email address");
 
 export const optionalEmailSchema = z
-  .string()
+  .string({ error: "Enter a valid email address" })
   .trim()
   .refine((val) => val === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Enter a valid email address");
 
 export const phoneSchema = z
-  .string({ required_error: "Phone number is required" })
+  .string({ error: "Phone number is required" })
   .trim()
   .min(8, "Enter a valid phone number")
   .max(20, "Phone number is too long");
 
 export const passwordSchema = z
-  .string({ required_error: "Password is required" })
+  .string({ error: "Password is required" })
   .min(6, "Password must be at least 6 characters");
 
 export const positiveNumberSchema = (label = "Amount") =>
   z.coerce
-    .number({ invalid_type_error: `${label} must be a number` })
+    .number({ error: `${label} must be a number` })
     .refine((n) => Number.isFinite(n) && n > 0, `${label} must be greater than 0`);
 
 export const nonNegativeNumberSchema = (label = "Value") =>
   z.coerce
-    .number({ invalid_type_error: `${label} must be a number` })
+    .number({ error: `${label} must be a number` })
     .refine((n) => Number.isFinite(n) && n >= 0, `${label} cannot be negative`);
 
 export const dateSchema = (label = "Date") =>
-  z.string({ required_error: `${label} is required` }).trim().min(1, `${label} is required`);
+  z.string({ error: `${label} is required` }).trim().min(1, `${label} is required`);
 
 export function validateSchema(schema, data) {
   const result = schema.safeParse(data);

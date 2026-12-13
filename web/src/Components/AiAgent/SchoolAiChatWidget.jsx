@@ -172,7 +172,7 @@ function ChatDrawerContent({
   return (
     <section
       aria-label={agentName}
-      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-2xl sm:w-96"
+      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-2xl sm:w-[26rem]"
     >
       {/* Header */}
       <header
@@ -323,7 +323,7 @@ function ChatDrawerContent({
         {error ? (
           <div
             role="alert"
-            className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
+            className="break-words rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
           >
             {error}
           </div>
@@ -335,14 +335,14 @@ function ChatDrawerContent({
       {/* Quick Prompt Chips */}
       {quickChips.length > 0 ? (
         <div className="border-t border-border bg-surface px-3 py-2">
-          <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {quickChips.map((chip) => (
               <button
                 key={chip.prompt}
                 type="button"
                 disabled={isSending}
                 onClick={() => handleChipClick(chip.prompt)}
-                className="shrink-0 rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:border-primary/40 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:border-primary/40 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {chip.label}
               </button>

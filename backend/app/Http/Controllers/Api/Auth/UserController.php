@@ -13,6 +13,7 @@ use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -46,8 +47,18 @@ class UserController extends Controller
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
         $currentUserId = $this->currentUserId($request);
+        $authUser = $request->user();
+        $activeSchoolId = app(TenantContext::class)->schoolId()
+            ?? ($authUser && $authUser->role !== 'admin' ? $authUser->school_id : null);
 
-        $usersQuery = User::query()->when($currentUserId, fn ($query) => $query->where('id', '<>', $currentUserId));
+        $usersQuery = User::query()
+            ->when($currentUserId, fn ($query) => $query->where('id', '<>', $currentUserId))
+            ->when($activeSchoolId, function ($query) use ($activeSchoolId) {
+                $query->where(function ($sub) use ($activeSchoolId) {
+                    $sub->where('school_id', $activeSchoolId)
+                        ->orWhereHas('schools', fn ($s) => $s->where('schools.id', $activeSchoolId));
+                });
+            });
 
         $usersQuery->when($search, function ($query) use ($search) {
             return $query->where(function ($subQuery) use ($search) {
@@ -168,6 +179,8 @@ class UserController extends Controller
 
     public function store(StoreUserRequest $request)
     {
+        $this->authorizeUserManagement($request);
+
         return $this->createAccountWithRole($request->validated(), true, 201);
     }
 
@@ -249,8 +262,9 @@ class UserController extends Controller
         });
     }
 
-    public function delete($id)
+    public function delete(Request $request, $id)
     {
+        $this->authorizeUserManagement($request);
         $user = User::findOrFail($id);
         $user->delete();
 
@@ -283,7 +297,13 @@ class UserController extends Controller
         $checkouts = collect();
 
         if ($user->role === 'student' && $user->student) {
+            $groupsById = $user->student->groups->keyBy('id');
             $checkouts = $user->student->checkouts->load(['group.level', 'group.teacher.user']);
+            foreach ($checkouts as $checkout) {
+                if ($checkout->group && $groupsById->has($checkout->group_id)) {
+                    $checkout->group->setRelation('pivot', $groupsById->get($checkout->group_id)->pivot);
+                }
+            }
         }
 
         return response()->json($checkouts, 200);
@@ -419,5 +439,40 @@ class UserController extends Controller
     private function currentUserId(Request $request): ?string
     {
         return $request->user()?->id ?? ($request->user['id'] ?? null);
+    }
+
+    private function authorizeUserManagement(Request $request): void
+    {
+        $user = auth('api')->user() ?? $request->user();
+        if (! $user instanceof User) {
+            abort(401, 'Unauthorized');
+        }
+
+        if ($user->role === 'admin') {
+            return;
+        }
+
+        if (
+            $user->role === 'employee'
+            && $user->permissions()->whereIn('name', [
+                'users',
+                'user-management',
+                'students',
+                'teachers',
+                'parents',
+                'create-users',
+                'delete-users',
+                'create-students',
+                'create-teachers',
+                'create-parents',
+                'delete-students',
+                'delete-teachers',
+                'delete-parents',
+            ])->exists()
+        ) {
+            return;
+        }
+
+        abort(403, 'You are not authorized to manage user accounts.');
     }
 }

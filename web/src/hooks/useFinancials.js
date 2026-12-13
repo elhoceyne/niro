@@ -381,11 +381,11 @@ export function useFinancialStats(period, grouping) {
         const studentStats = data?.students ?? {};
         setStudentsCheckouts([
           { fill: "rgb(10, 145, 255)", name: "paid", value: parseInt(studentStats.paid_checkouts ?? 0, 10) || 0 },
-          { fill: "rgb(239, 92, 0)", name: "not_paid", value: parseInt(studentStats.not_paid_checkouts ?? 0, 10) || 0 },
+          { fill: "rgb(239, 92, 0)", name: "Not Paid", value: parseInt(studentStats.not_paid_checkouts ?? 0, 10) || 0 },
         ]);
         setStudentsFees([
           { fill: "rgb(10, 145, 255)", name: "paid", value: parseInt(studentStats.paid_fees ?? 0, 10) || 0 },
-          { fill: "rgb(239, 92, 0)", name: "not_paid", value: parseInt(studentStats.not_paid_fees ?? 0, 10) || 0 },
+          { fill: "rgb(239, 92, 0)", name: "Not Paid", value: parseInt(studentStats.not_paid_fees ?? 0, 10) || 0 },
         ]);
 
         const color = chroma.scale(["#0091ff", "#12003d"]);

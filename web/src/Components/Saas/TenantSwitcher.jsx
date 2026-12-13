@@ -177,17 +177,19 @@ export function TenantSwitcher({ variant = "dropdown" }) {
           </select>
         ) : null}
 
-        <div className="font-mono-num flex items-center justify-between gap-2 text-[11px] text-muted">
-          <span>X-School-Id: {activeSchool?.id ?? "—"}</span>
+        <div className="font-mono-num flex min-w-0 items-center justify-between gap-2 text-[11px] text-muted">
+          <span className="min-w-0 truncate" title={activeSchool?.id ?? ""}>
+            ID: {activeSchool?.id ? `${String(activeSchool.id).slice(0, 8)}…` : "—"}
+          </span>
           {activeSchool?.slug ? (
             <Link
               to={`/s/${activeSchool.slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-sans font-medium text-primary hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 font-sans font-medium text-primary hover:underline"
             >
-              /s/{activeSchool.slug}
-              <ExternalLink className="h-3 w-3" />
+              <span dir="ltr">/s/{activeSchool.slug}</span>
+              <ExternalLink className="h-3 w-3 shrink-0" />
             </Link>
           ) : null}
         </div>

@@ -10,6 +10,7 @@ use App\Models\Amphi;
 use App\Models\Group;
 use App\Models\Level;
 use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -108,6 +109,7 @@ class LevelController extends Controller
 
     public function create(StoreLevelRequest $request)
     {
+        $this->authorizeLevelManagement($request);
         $validated = $request->validated();
 
         return DB::transaction(function () use ($validated) {
@@ -122,8 +124,10 @@ class LevelController extends Controller
         });
     }
 
-    public function delete($id)
+    public function delete(Request $request, $id)
     {
+        $this->authorizeLevelManagement($request);
+
         return DB::transaction(function () use ($id) {
             $level = Level::findOrFail($id);
 
@@ -135,6 +139,7 @@ class LevelController extends Controller
 
     public function update(UpdateLevelRequest $request, $id)
     {
+        $this->authorizeLevelManagement($request);
         $validated = $request->validated();
 
         return DB::transaction(function () use ($validated, $id) {
@@ -151,5 +156,32 @@ class LevelController extends Controller
 
             return response()->json(200);
         });
+    }
+
+    private function authorizeLevelManagement(Request $request): void
+    {
+        $user = auth('api')->user() ?? $request->user();
+        if (! $user instanceof User) {
+            abort(401, 'Unauthorized');
+        }
+
+        if ($user->role === 'admin') {
+            return;
+        }
+
+        if (
+            $user->role === 'employee'
+            && $user->permissions()->whereIn('name', [
+                'levels',
+                'department-management',
+                'create-levels',
+                'edit-levels',
+                'delete-levels',
+            ])->exists()
+        ) {
+            return;
+        }
+
+        abort(403, 'You are not authorized to manage levels.');
     }
 }

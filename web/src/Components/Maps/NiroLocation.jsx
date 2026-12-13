@@ -12,12 +12,12 @@ export function NiroLocation() {
   return (
     <div className="flex h-full flex-col justify-between gap-6 rounded-lg border border-border bg-surface p-6">
       <div className="space-y-4">
-        <NiroLogo size="md" subBrand="Campus & Admissions" />
+        <NiroLogo size="md" subBrand={t("locationSubBrand")} />
         <h2 className="font-display text-lg font-bold text-foreground">
-          Visit or reach our admissions desk
+          {t("locationHeading")}
         </h2>
         <p className="text-xs leading-relaxed text-muted">
-          Questions about course placement, Dawarat seat reservations, or parent portal access? Reach our admissions desk directly or stop by during campus hours.
+          {t("locationDesc")}
         </p>
 
         <div className="space-y-3 border-t border-border pt-4 text-xs">
@@ -27,7 +27,7 @@ export function NiroLocation() {
             </span>
             <div>
               <p className="font-semibold text-foreground">{t("address")}</p>
-              <p className="text-[11px] text-muted">Niro Main Campus — Student Services &amp; Admissions</p>
+              <p className="text-[11px] text-muted">{t("locationAddressSub")}</p>
             </div>
           </div>
 
@@ -36,8 +36,8 @@ export function NiroLocation() {
               <Phone className="h-4 w-4" />
             </span>
             <div>
-              <p className="font-mono-num font-semibold text-foreground">{t("phoneNumber")}</p>
-              <p className="text-[11px] text-muted">Saturday – Thursday, 08:30 – 18:00</p>
+              <p className="font-mono-num font-semibold text-foreground" dir="ltr">{t("phoneNumber")}</p>
+              <p className="text-[11px] text-muted">{t("locationHours")}</p>
             </div>
           </div>
 
@@ -46,10 +46,10 @@ export function NiroLocation() {
               <Mail className="h-4 w-4" />
             </span>
             <div>
-              <p className="font-semibold text-foreground">
+              <p className="font-semibold text-foreground" dir="ltr">
                 {import.meta.env.VITE_EMAIL || "contact@niro.edu"}
               </p>
-              <p className="text-[11px] text-muted">Direct response within one business day</p>
+              <p className="text-[11px] text-muted">{t("locationEmailSla")}</p>
             </div>
           </div>
         </div>
@@ -68,18 +68,18 @@ export function NiroLocation() {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-sm bg-white/15 px-2 py-0.5 text-[10px] font-medium backdrop-blur-xs">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Open for registrations
+                {t("locationOpenBadge")}
               </span>
-              <p className="font-display mt-1 text-sm font-semibold">Niro Campus Central</p>
+              <p className="font-display mt-1 text-sm font-semibold">{t("locationCampusName")}</p>
               <p className="text-[11px] text-slate-300">
-                School · Academy · Profession · Library · Dawarat
+                {t("locationBranches")}
               </p>
             </div>
             <Link
               to="/register"
               className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
             >
-              Enroll
+              {t("locationEnroll")}
             </Link>
           </div>
         </div>

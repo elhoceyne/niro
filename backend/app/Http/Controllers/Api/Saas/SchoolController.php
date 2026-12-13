@@ -186,6 +186,10 @@ class SchoolController extends Controller
     public function store(StoreSchoolRequest $request): JsonResponse
     {
         $user = $request->user();
+        if (! in_array($user->role, ['admin', 'employee'], true)) {
+            abort(403, 'You are not authorized to create schools.');
+        }
+
         $validated = $request->validated();
 
         $seedDefaults = array_key_exists('seed_defaults', $validated) && $validated['seed_defaults'] !== null

@@ -76,15 +76,20 @@ class GeminiClient
             'generationConfig' => $generationConfig,
         ];
 
-        $endpoint = "{$baseUrl}/models/{$model}:generateContent?key={$apiKey}";
+        $endpoint = "{$baseUrl}/models/{$model}:generateContent";
 
-        $response = Http::timeout((int) ($options['timeout'] ?? 20))
-            ->acceptJson()
-            ->post($endpoint, $payload);
+        try {
+            $response = Http::timeout((int) ($options['timeout'] ?? 20))
+                ->withHeaders(['x-goog-api-key' => $apiKey])
+                ->acceptJson()
+                ->post($endpoint, $payload);
+        } catch (\Throwable $e) {
+            throw new RuntimeException('Gemini upstream service connection failed.', 0, $e);
+        }
 
         if (! $response->successful()) {
-            $errorDetail = (string) ($response->json('error.message') ?? $response->body());
-            throw new RuntimeException("Gemini API request failed ({$response->status()}): " . mb_substr($errorDetail, 0, 240));
+            $status = $response->status();
+            throw new RuntimeException("Gemini API request failed (HTTP {$status}).");
         }
 
         $data = $response->json() ?? [];

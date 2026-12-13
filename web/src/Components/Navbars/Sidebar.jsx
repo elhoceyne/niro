@@ -331,11 +331,18 @@ export function Sidebar({
 
         {/* Navigation Sections */}
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
-          {visibleSections.map((section) => (
+          {visibleSections.map((section) => {
+            const isStaffRole = role === "admin" || role === "employee";
+            const sectionTitle = isStaffRole
+              ? t(section.titleKey)
+              : section.id === "platform"
+                ? t("dashboard")
+                : t("account");
+            return (
             <div key={section.id} className="space-y-1">
               {!collapsed ? (
                 <div className="mb-1.5 px-2.5 text-[11px] font-medium text-muted">
-                  {t(section.titleKey)}
+                  {sectionTitle}
                 </div>
               ) : (
                 <div className="mx-auto my-2 h-px w-6 bg-border" />
@@ -345,7 +352,11 @@ export function Sidebar({
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const active = isItemActive(item);
-                  const itemLabel = t(item.labelKey);
+                  const effectiveKey =
+                    item.to === "/dashboard" && role !== "admin"
+                      ? "dashboard"
+                      : item.labelKey;
+                  const itemLabel = t(effectiveKey);
 
                   return (
                     <li key={item.to}>
@@ -375,7 +386,8 @@ export function Sidebar({
                 })}
               </ul>
             </div>
-          ))}
+            );
+          })}
         </nav>
 
         {/* Footer Brand Kit, Role & Collapse Control */}

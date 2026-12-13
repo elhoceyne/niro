@@ -200,7 +200,7 @@ class StarterLandingTemplates
                     self::column('col-depts-full', 100, [
                         self::widget('w-depts-heading', 'heading', [
                             'eyebrow' => 'Our Campus Ecosystem',
-                            'title' => 'Five Integrated Learning Departments',
+                            'title' => 'Integrated Learning Departments',
                             'subtitle' => 'Each department operates with dedicated curricula, schedules, and student portals under one unified campus.',
                             'alignment' => 'center',
                             'level' => 'h2',

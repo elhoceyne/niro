@@ -121,7 +121,7 @@ export function StudentExams() {
                     0,
                   );
                   const percentage = exam.nb_question
-                    ? (totalScore / exam.nb_question) * 100
+                    ? Math.min(100, Math.round(((totalScore / exam.nb_question) * 100) * 10) / 10)
                     : 0;
                   return (
                     <tr key={exam.id ?? id} className="bg-canvas bg-surface">

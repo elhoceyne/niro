@@ -20,6 +20,7 @@ class ExpensesController extends Controller
 
     public function index(Request $request)
     {
+        $this->authorizeExpensesAccess();
         $request->validate([
             'sortBy' => 'nullable|string',
             'sortDirection' => 'nullable|string',
@@ -51,12 +52,15 @@ class ExpensesController extends Controller
 
     public function show($id)
     {
+        $this->authorizeExpensesAccess();
         $expense = Expense::with(['user'])->findOrFail($id);
         return response()->json($expense, 200);
     }
 
     public function create(StoreExpenseRequest $request)
     {
+        $this->authorizeExpensesAccess();
+
         return DB::transaction(function () use ($request) {
             $expense = Expense::create([
                 'total' => $request->total,
@@ -86,6 +90,7 @@ class ExpensesController extends Controller
 
     public function delete($id)
     {
+        $this->authorizeExpensesAccess();
         $expense = Expense::findOrFail($id);
 
         if ($expense) {
@@ -98,6 +103,7 @@ class ExpensesController extends Controller
 
     public function update(UpdateExpenseRequest $request, $id)
     {
+        $this->authorizeExpensesAccess();
         $expense = Expense::findOrFail($id);
 
         if ($expense) {
@@ -112,5 +118,26 @@ class ExpensesController extends Controller
         } else {
             return response()->json(['message' => 'Expense not found'], 404);
         }
+    }
+
+    private function authorizeExpensesAccess(): void
+    {
+        $user = auth('api')->user() ?? request()->user();
+        if (! $user instanceof User) {
+            abort(401, 'Unauthorized');
+        }
+
+        if ($user->role === 'admin') {
+            return;
+        }
+
+        if (
+            $user->role === 'employee'
+            && $user->permissions()->where('name', 'financials')->exists()
+        ) {
+            return;
+        }
+
+        abort(403, 'You are not authorized to manage expenses.');
     }
 }

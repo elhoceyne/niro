@@ -147,7 +147,7 @@ export function ProgramCalendar() {
             resources={resources}
             resourceAreaHeaderContent="Classrooms"
             events={sessions}
-            resourceAreaWidth="10%"
+            resourceAreaWidth="130px"
             contentHeight="auto"
             allDaySlot={false}
             height="80vh"

@@ -1,12 +1,12 @@
 import api from "@/config/axios.js";
 
-export async function fetchProducts(params = {}) {
-  const { data } = await api.get("/products", { params });
+export async function fetchProducts(params = {}, config = {}) {
+  const { data } = await api.get("/products", { silent: true, ...config, params });
   return data;
 }
 
-export async function fetchProduct(id) {
-  const { data } = await api.get(`/products/${id}`);
+export async function fetchProduct(id, config = {}) {
+  const { data } = await api.get(`/products/${id}`, { silent: true, ...config });
   return data;
 }
 

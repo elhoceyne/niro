@@ -9,12 +9,12 @@ export function GoogleSignInButton({
 }) {
   return (
     <div className="space-y-4">
-      <div className="relative flex items-center justify-center">
-        <div className="w-full border-t border-border" />
-        <span className="bg-surface px-3 text-xs font-medium text-muted whitespace-nowrap">
+      <div className="flex items-center gap-3">
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-xs font-medium text-muted whitespace-nowrap">
           or continue with email
         </span>
-        <div className="w-full border-t border-border" />
+        <div className="h-px flex-1 bg-border" />
       </div>
 
       <ActionButton

@@ -133,7 +133,7 @@ export function ContactUs() {
                   {t("sendInquiry")}
                 </h2>
                 <p className="text-xs text-muted">
-                  All fields are required so our team can reach you back accurately.
+                  {t("contactFormHelper")}
                 </p>
               </div>
 
@@ -143,7 +143,7 @@ export function ContactUs() {
                   className="mb-5 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300"
                 >
                   <Check className="h-4 w-4 shrink-0" />
-                  <span>Your message has been delivered. We will get back to you shortly.</span>
+                  <span>{t("contactDeliveredNotice")}</span>
                 </div>
               ) : null}
 
@@ -156,7 +156,7 @@ export function ContactUs() {
                       className="mb-1.5 block text-xs font-medium text-foreground"
                       htmlFor="contact-firstname"
                     >
-                      First name
+                      {t("contactFirstName")}
                     </label>
                     <input
                       id="contact-firstname"
@@ -165,7 +165,7 @@ export function ContactUs() {
                       value={form.firstname}
                       onChange={(e) => updateField("firstname", e.target.value)}
                       className={inputClass(fieldErrors.firstname)}
-                      placeholder="First name"
+                      placeholder={t("contactFirstName")}
                     />
                     <FieldError error={fieldErrors.firstname} />
                   </div>
@@ -174,7 +174,7 @@ export function ContactUs() {
                       className="mb-1.5 block text-xs font-medium text-foreground"
                       htmlFor="contact-lastname"
                     >
-                      Family name
+                      {t("contactFamilyName")}
                     </label>
                     <input
                       id="contact-lastname"
@@ -183,7 +183,7 @@ export function ContactUs() {
                       value={form.lastname}
                       onChange={(e) => updateField("lastname", e.target.value)}
                       className={inputClass(fieldErrors.lastname)}
-                      placeholder="Family name"
+                      placeholder={t("contactFamilyName")}
                     />
                     <FieldError error={fieldErrors.lastname} />
                   </div>
@@ -195,7 +195,7 @@ export function ContactUs() {
                       className="mb-1.5 block text-xs font-medium text-foreground"
                       htmlFor="contact-phone"
                     >
-                      Phone number
+                      {t("contactPhoneNumber")}
                     </label>
                     <input
                       id="contact-phone"
@@ -214,7 +214,7 @@ export function ContactUs() {
                       className="mb-1.5 block text-xs font-medium text-foreground"
                       htmlFor="contact-email"
                     >
-                      Email address
+                      {t("contactEmailAddress")}
                     </label>
                     <input
                       id="contact-email"
@@ -234,7 +234,7 @@ export function ContactUs() {
                     className="mb-1.5 block text-xs font-medium text-foreground"
                     htmlFor="contact-message"
                   >
-                    Message
+                    {t("contactMessageLabel")}
                   </label>
                   <textarea
                     id="contact-message"
@@ -243,7 +243,7 @@ export function ContactUs() {
                     value={form.message}
                     onChange={(e) => updateField("message", e.target.value)}
                     className={inputClass(fieldErrors.message)}
-                    placeholder="Tell us what program, grade level, or workshop you are asking about..."
+                    placeholder={t("contactMessagePlaceholder")}
                   />
                   <FieldError error={fieldErrors.message} />
                 </div>

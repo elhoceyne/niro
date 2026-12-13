@@ -33,13 +33,13 @@ function toPostFormData(postData, isUpdate = false) {
   return formData;
 }
 
-export async function fetchPosts(params = {}) {
-  const { data } = await api.get("/posts", { params });
+export async function fetchPosts(params = {}, config = {}) {
+  const { data } = await api.get("/posts", { silent: true, ...config, params });
   return data;
 }
 
-export async function fetchPost(id) {
-  const { data } = await api.get(`/posts/${id}`);
+export async function fetchPost(id, config = {}) {
+  const { data } = await api.get(`/posts/${id}`, { silent: true, ...config });
   return data;
 }
 

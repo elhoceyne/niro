@@ -39,26 +39,26 @@ import { requiredString, validateSchema } from "@/utils/validation.js";
 const STUDIO_TABS = [
   {
     id: "config",
-    label: "Configuration & Zero-Token FAQs",
-    shortLabel: "Config & FAQs",
+    labelKey: "aiTabConfig",
+    shortLabelKey: "aiTabConfigShort",
     icon: "fa-solid fa-sliders",
   },
   {
     id: "playground",
-    label: "Orchestrator Playground & Routing Trace",
-    shortLabel: "Playground & Trace",
+    labelKey: "aiTabPlayground",
+    shortLabelKey: "aiTabPlaygroundShort",
     icon: "fa-solid fa-terminal",
   },
   {
     id: "analytics",
-    label: "Token Savings & Routing Analytics",
-    shortLabel: "Analytics",
+    labelKey: "aiTabAnalytics",
+    shortLabelKey: "aiTabAnalyticsShort",
     icon: "fa-solid fa-chart-column",
   },
   {
     id: "kill-switches",
-    label: "Kill Switches & Cost Guards",
-    shortLabel: "Kill Switches",
+    labelKey: "aiTabKillSwitches",
+    shortLabelKey: "aiTabKillSwitchesShort",
     icon: "fa-solid fa-power-off",
   },
 ];
@@ -2245,7 +2245,7 @@ export function AiAgentManager() {
               )}
             </div>
             <p className="text-sm text-muted">
-              Configure your 4-stage Gemini assistant, zero-token FAQ rules, live routing trace, and token savings analytics.
+              {t("aiStudioSubtitle")}
             </p>
           </div>
 
@@ -2255,7 +2255,7 @@ export function AiAgentManager() {
                 htmlFor="ai-school-selector"
                 className="mb-1 block text-[11px] font-medium text-muted"
               >
-                School Complex
+                {t("aiSchoolComplex")}
               </label>
               <select
                 id="ai-school-selector"
@@ -2266,7 +2266,7 @@ export function AiAgentManager() {
               >
                 {schoolList.length === 0 ? (
                   <option value="">
-                    {isLoadingSchools ? "Loading schools..." : "No schools available"}
+                    {isLoadingSchools ? t("aiLoadingSchools") : t("aiNoSchools")}
                   </option>
                 ) : (
                   schoolList.map((school) => (
@@ -2285,7 +2285,7 @@ export function AiAgentManager() {
                 rel="noopener noreferrer"
                 className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
               >
-                <span>Open Public Portal</span>
+                <span>{t("aiOpenPublicPortal")}</span>
                 <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" />
               </Link>
             )}
@@ -2375,8 +2375,8 @@ export function AiAgentManager() {
                     }`}
                   >
                     <i className={`${tab.icon} text-xs`} />
-                    <span className="hidden sm:inline">{tab.label}</span>
-                    <span className="sm:hidden">{tab.shortLabel}</span>
+                    <span className="hidden sm:inline">{t(tab.labelKey)}</span>
+                    <span className="sm:hidden">{t(tab.shortLabelKey)}</span>
                   </button>
                 );
               })}

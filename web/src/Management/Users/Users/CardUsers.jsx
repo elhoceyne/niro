@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
 import {
 	ActionButton,
@@ -22,6 +23,7 @@ function formatPhones(raw) {
 }
 
 export function CardUsers() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 
 	const [method, setMethod] = useState("add");
@@ -58,16 +60,16 @@ export function CardUsers() {
 	return (
 		<SafeBoundary>
 			{form ? (
-				<FormModal hide={hide} title="User Form">
+				<FormModal hide={hide} title={t("usersFormModal")}>
 					<UserForm action={method} data={user} hide={hide} />
 				</FormModal>
 			) : null}
 
 			<div className="mb-3 flex items-center justify-between">
-				<h4 className="font-bold text-foreground">Users</h4>
+				<h4 className="font-bold text-foreground">{t("usersTitle")}</h4>
 				<ActionButton type="button" onClick={() => showForm("add", {})}>
 					<i className="fa-solid fa-plus" />
-					<span>Add User</span>
+					<span>{t("usersAddUser")}</span>
 				</ActionButton>
 			</div>
 
@@ -75,7 +77,7 @@ export function CardUsers() {
 				<div className="flex flex-row gap-3">
 					<div className="flex flex-col">
 						<label className="text-xs font-medium text-muted" htmlFor="users-role-filter">
-							Role Filter:
+							{t("usersRoleFilter")}
 						</label>
 						<select
 							id="users-role-filter"
@@ -86,25 +88,25 @@ export function CardUsers() {
 								setRole(event.target.value);
 							}}
 						>
-							<option value="">All</option>
-							<option value="teacher">Teacher</option>
-							<option value="student">Student</option>
-							<option value="admin">Admin</option>
-							<option value="sub-admin">Sub-Admin</option>
-							<option value="employee">Employee</option>
+							<option value="">{t("roleAll")}</option>
+							<option value="teacher">{t("roleTeacher")}</option>
+							<option value="student">{t("roleStudent")}</option>
+							<option value="admin">{t("roleAdmin")}</option>
+							<option value="sub-admin">{t("roleSubAdmin")}</option>
+							<option value="employee">{t("roleEmployee")}</option>
 						</select>
 					</div>
 				</div>
 
 				<div className="flex flex-col">
 					<label className="text-xs font-medium text-muted" htmlFor="users-search">
-						Search
+						{t("commonSearch")}
 					</label>
 					<div className="mt-1 flex flex-row items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
 						<input
 							id="users-search"
 							className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
-							placeholder="Search users..."
+							placeholder={t("usersSearchPlaceholder")}
 							type="text"
 							value={search}
 							onChange={(event) => {
@@ -121,7 +123,7 @@ export function CardUsers() {
 				<div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
 					<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
 					<ActionButton variant="secondary" onClick={reload}>
-						Retry
+						{t("commonRetry")}
 					</ActionButton>
 				</div>
 			) : null}
@@ -144,7 +146,7 @@ export function CardUsers() {
 									>
 										<i className="fa-solid fa-filter" />
 									</button>
-									Name
+									{t("colName")}
 								</th>
 								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									<button
@@ -157,7 +159,7 @@ export function CardUsers() {
 									>
 										<i className="fa-solid fa-filter" />
 									</button>
-									Email
+									{t("colEmail")}
 								</th>
 								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									<button
@@ -170,7 +172,7 @@ export function CardUsers() {
 									>
 										<i className="fa-solid fa-filter" />
 									</button>
-									Role
+									{t("colRole")}
 								</th>
 								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
 									<button
@@ -183,13 +185,13 @@ export function CardUsers() {
 									>
 										<i className="fa-solid fa-filter" />
 									</button>
-									Gender
+									{t("colGender")}
 								</th>
 								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
-									Phone Number
+									{t("colPhone")}
 								</th>
 								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
-									Actions
+									{t("commonActions")}
 								</th>
 							</tr>
 						</thead>
@@ -197,7 +199,7 @@ export function CardUsers() {
 							{optimisticUsers.length === 0 ? (
 								<tr>
 									<td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">
-										No users found.
+										{t("usersEmpty")}
 									</td>
 								</tr>
 							) : (

@@ -172,6 +172,10 @@ export function FinancialStats() {
 				>
 					{isLoading ? (
 						<ChartSkeleton height="h-80" />
+					) : transactions.length === 0 ? (
+						<div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-border bg-canvas/50 text-xs text-muted">
+							{t("noSeriesYet")}
+						</div>
 					) : (
 						<div className="aspect-square h-auto w-full md:aspect-3/1 xl:aspect-5/2">
 							{chart === "bar" ? (

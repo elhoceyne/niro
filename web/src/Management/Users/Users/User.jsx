@@ -373,7 +373,7 @@ export function User({ userId }) {
 											/>
 										)}
 									</h6>
-									<p className="break-all text-muted">
+									<p className="break-words text-muted">
 										{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
 									</p>
 									<p className="capitalize text-foreground">{user?.role}</p>
@@ -457,7 +457,11 @@ export function User({ userId }) {
 
 							<SafeBoundary>
 								<div className="aspect-square h-auto w-full md:aspect-4/3">
-									{chart === "bar" ? (
+									{transactions.length === 0 ? (
+										<div className="flex h-full min-h-[220px] items-center justify-center rounded-lg border border-dashed border-border bg-canvas/60 p-6 text-center text-xs text-muted">
+											No transactions recorded for this period yet.
+										</div>
+									) : chart === "bar" ? (
 										<ResponsiveContainer>
 											<BarChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
 												<CartesianGrid strokeDasharray="3 3" />

@@ -100,6 +100,7 @@ class TicketController extends Controller
 
             $dawarat = Group::findOrFail($validated['dawarat_id']);
             $ticket = Ticket::create([
+                'school_id' => $dawarat->school_id,
                 'row' => null,
                 'seat' => null,
                 'location' => $dawarat->amphi->location ?? null,
@@ -132,6 +133,7 @@ class TicketController extends Controller
             $student = Student::findOrFail($validated['student_id']);
             $dawarat = Group::findOrFail($validated['dawarat_id']);
             $ticket = Ticket::create([
+                'school_id' => $dawarat->school_id,
                 'row' => $validated['row'] ?? null,
                 'seat' => $validated['seat'] ?? null,
                 'location' => $validated['location'] ?? null,

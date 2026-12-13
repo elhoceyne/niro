@@ -122,9 +122,11 @@ function DashboardLayoutInner({ children, header, links }) {
 
   const resolvedLinks = useMemo(() => {
     if (Array.isArray(links)) return links;
-    const sectionKey = activeHandle?.navSection ?? inferSectionFromPath(pathname);
+    if (activeHandle?.navSection) return NAV_SECTIONS[activeHandle.navSection] ?? [];
+    if (role !== "admin" && role !== "employee") return [];
+    const sectionKey = inferSectionFromPath(pathname);
     return sectionKey ? NAV_SECTIONS[sectionKey] ?? [] : [];
-  }, [activeHandle?.navSection, links, pathname]);
+  }, [activeHandle?.navSection, links, pathname, role]);
 
   const headerType =
     activeHandle?.header ??

@@ -118,7 +118,12 @@ class AuthController extends Controller
 
         $schools = $schoolsQuery->get();
         $tenant = app(TenantContext::class);
-        $activeSchoolId = $tenant->schoolId() ?? $user->school_id ?? $schools->first()?->id;
+        $requestedSchoolId = $tenant->schoolId();
+        if ($requestedSchoolId !== null && $user->role !== 'admin' && !$schools->contains('id', $requestedSchoolId)) {
+            return response()->json(['message' => 'You do not have access to this school.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $activeSchoolId = $requestedSchoolId ?? $user->school_id ?? $schools->first()?->id;
         $activeDepartmentId = $tenant->departmentId() ?? $user->department_id;
 
         return response()->json([

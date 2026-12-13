@@ -179,6 +179,51 @@ class SchoolAgentOrchestrator
             );
         } catch (AiKillSwitchException $e) {
             return $this->blockedByKillSwitch($school, $session, $agent, $message, $e, $startedAt, $userId, $visitorKey, $includeTrace);
+        } catch (\Throwable $e) {
+            $fallbackText = trim($contextText) !== ''
+                ? "Here is the verified information from {$school->name}:\n\n" . Str::limit(trim($contextText), 700)
+                : "Our AI assistant is temporarily unavailable. Please browse the portal sections or contact {$school->name} administration for immediate help.";
+
+            $latencyMs = $this->elapsedMs($startedAt);
+            $this->persistExchange(
+                $school,
+                $session,
+                $agent,
+                $message,
+                $fallbackText,
+                'fallback_grounded',
+                $domains,
+                $sources,
+                $routerTokens,
+                0,
+                $routerTokens,
+                max(0, self::BASELINE_FULL_CATALOG_TOKENS - $routerTokens),
+                $latencyMs,
+                $userId,
+                $visitorKey
+            );
+
+            return $this->buildResponse(
+                $fallbackText,
+                $session->id,
+                'fallback_grounded',
+                $domains,
+                false,
+                $routerTokens,
+                0,
+                $routerTokens,
+                max(0, self::BASELINE_FULL_CATALOG_TOKENS - $routerTokens),
+                $latencyMs,
+                $sources,
+                $includeTrace ? [
+                    'stage' => 'stage_3_fallback',
+                    'router_method' => $route['method'] ?? 'keyword',
+                    'router_tokens' => $routerTokens,
+                    'domains' => $domains,
+                    'context_chars' => mb_strlen($contextText),
+                    'error' => 'upstream_unavailable',
+                ] : null
+            );
         }
 
         $reply = trim((string) ($generated['text'] ?? ''));

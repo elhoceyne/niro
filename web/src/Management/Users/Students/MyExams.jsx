@@ -60,7 +60,7 @@ export function MyExams() {
 										0
 									);
 									const pct = exam.nb_question
-										? (totalScore / exam.nb_question) * 100
+										? Math.min(100, Math.round(((totalScore / exam.nb_question) * 100) * 10) / 10)
 										: 0;
 
 									return (

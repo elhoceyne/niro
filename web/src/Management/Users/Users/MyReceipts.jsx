@@ -1,3 +1,4 @@
+import moment from "moment";
 import { ActionButton, FormErrorBanner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
 import { useUserReceiptsQuery } from "@/hooks/useUsers.js";
 
@@ -50,7 +51,9 @@ export function MyReceipts() {
 													{receipt.total}.00 DA
 												</td>
 												<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-foreground">
-													{receipt.created_at}
+													{receipt.created_at && moment(receipt.created_at).isValid()
+														? moment(receipt.created_at).format("DD MMMM, YYYY HH:mm")
+														: receipt.created_at || "—"}
 												</td>
 												<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm capitalize text-muted">
 													{receipt.type}

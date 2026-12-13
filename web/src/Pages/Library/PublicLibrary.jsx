@@ -95,7 +95,7 @@ export function PublicLibrary() {
       </div>
 
       {form ? (
-        <FormModal hide={() => setForm(false)} title="Shopping Cart">
+        <FormModal hide={() => setForm(false)} title={t("libraryShoppingCart")}>
           <CartForm />
         </FormModal>
       ) : null}
@@ -111,7 +111,7 @@ export function PublicLibrary() {
             </p>
           </div>
           <span className="font-mono-num text-xs text-muted">
-            {filteredProducts.length} items
+            {t("libraryItemsCount", { count: filteredProducts.length })}
           </span>
         </div>
 
@@ -122,12 +122,12 @@ export function PublicLibrary() {
             <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center">
               <div className="space-y-1">
                 <h3 className="font-display text-base font-semibold text-foreground">
-                  Could not load library items
+                  {t("libraryLoadError")}
                 </h3>
                 <p className="text-xs text-muted">{error}</p>
               </div>
               <ActionButton onClick={loadProducts} variant="secondary">
-                Retry
+                {t("commonRetry")}
               </ActionButton>
             </div>
           ) : (

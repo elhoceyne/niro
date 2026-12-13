@@ -28,13 +28,25 @@ class LandingPageController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $user = $request->user();
         $schoolId = $request->query('school_id') ?? app(TenantContext::class)->schoolId();
+
+        if ($schoolId) {
+            $school = School::findOrFail($schoolId);
+            $this->authorizeSchoolAccess($user, $school);
+        }
 
         $query = LandingPage::query()
             ->with(['school:id,name,slug', 'department:id,name,slug,type']);
 
         if ($schoolId) {
             $query->where('school_id', $schoolId);
+        } elseif ($user && $user->role !== 'admin') {
+            $accessibleIds = School::query()
+                ->where('owner_id', $user->id)
+                ->orWhereHas('members', fn ($m) => $m->where('users.id', $user->id))
+                ->pluck('id');
+            $query->whereIn('school_id', $accessibleIds);
         }
 
         $departmentId = $request->query('department_id');
@@ -68,6 +80,8 @@ class LandingPageController extends Controller
     {
         $validated = $request->validated();
         $schoolId = $validated['school_id'];
+        $school = School::findOrFail($schoolId);
+        $this->authorizeSchoolManagement($request->user(), $school);
         $departmentId = $validated['department_id'] ?? null;
 
         [$draftSchema, $globalStyles] = $this->resolveInitialSeed($validated);
@@ -130,13 +144,17 @@ class LandingPageController extends Controller
         );
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
         $page = LandingPage::with([
             'school:id,name,slug',
             'department:id,name,slug,type',
             'revisions' => fn ($q) => $q->orderByDesc('created_at')->limit(20),
         ])->findOrFail($id);
+
+        if ($page->school_id) {
+            $this->authorizeSchoolAccess($request->user(), School::findOrFail($page->school_id));
+        }
 
         return response()->json($page);
     }
@@ -145,6 +163,11 @@ class LandingPageController extends Controller
     {
         $validated = $request->validated();
         $userId = $request->user()?->id;
+
+        $existingPage = LandingPage::findOrFail($id);
+        if ($existingPage->school_id) {
+            $this->authorizeSchoolManagement($request->user(), School::findOrFail($existingPage->school_id));
+        }
 
         $page = DB::transaction(function () use ($id, $validated, $userId): LandingPage {
             $page = LandingPage::findOrFail($id);
@@ -208,6 +231,10 @@ class LandingPageController extends Controller
     public function publish(Request $request, string $id): JsonResponse
     {
         $userId = $request->user()?->id;
+        $existingPage = LandingPage::findOrFail($id);
+        if ($existingPage->school_id) {
+            $this->authorizeSchoolManagement($request->user(), School::findOrFail($existingPage->school_id));
+        }
 
         $page = DB::transaction(function () use ($id, $userId): LandingPage {
             $page = LandingPage::findOrFail($id);
@@ -236,6 +263,9 @@ class LandingPageController extends Controller
     public function unpublish(Request $request, string $id): JsonResponse
     {
         $page = LandingPage::findOrFail($id);
+        if ($page->school_id) {
+            $this->authorizeSchoolManagement($request->user(), School::findOrFail($page->school_id));
+        }
 
         $page->update([
             'status' => 'draft',
@@ -253,6 +283,9 @@ class LandingPageController extends Controller
     public function duplicate(Request $request, string $id): JsonResponse
     {
         $source = LandingPage::findOrFail($id);
+        if ($source->school_id) {
+            $this->authorizeSchoolManagement($request->user(), School::findOrFail($source->school_id));
+        }
         $userId = $request->user()?->id;
         $newSlug = $this->uniqueSlug($source->school_id, $source->department_id, $source->slug . '-copy');
 
@@ -284,17 +317,23 @@ class LandingPageController extends Controller
         );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(Request $request, string $id): JsonResponse
     {
         $page = LandingPage::findOrFail($id);
+        if ($page->school_id) {
+            $this->authorizeSchoolManagement($request->user(), School::findOrFail($page->school_id));
+        }
         $page->delete();
 
         return response()->json(['message' => 'Landing page deleted successfully']);
     }
 
-    public function revisions(string $id): JsonResponse
+    public function revisions(Request $request, string $id): JsonResponse
     {
         $page = LandingPage::findOrFail($id);
+        if ($page->school_id) {
+            $this->authorizeSchoolAccess($request->user(), School::findOrFail($page->school_id));
+        }
 
         $revisions = $page->revisions()
             ->with('creator:id,firstname,lastname,email')
@@ -307,6 +346,10 @@ class LandingPageController extends Controller
     public function restoreRevision(Request $request, string $id, string $revisionId): JsonResponse
     {
         $userId = $request->user()?->id;
+        $existingPage = LandingPage::findOrFail($id);
+        if ($existingPage->school_id) {
+            $this->authorizeSchoolManagement($request->user(), School::findOrFail($existingPage->school_id));
+        }
 
         $page = DB::transaction(function () use ($id, $revisionId, $userId): LandingPage {
             $page = LandingPage::findOrFail($id);
@@ -734,5 +777,43 @@ class LandingPageController extends Controller
         }
 
         return app(StarterLandingTemplates::class)->$method(...$args);
+    }
+
+    private function authorizeSchoolAccess(?User $user, School $school): void
+    {
+        if (! $user instanceof User) {
+            abort(401, 'Unauthorized');
+        }
+
+        if ($user->role === 'admin' || $school->owner_id === $user->id) {
+            return;
+        }
+
+        $isMember = $school->members()->where('users.id', $user->id)->exists()
+            || $user->school_id === $school->id;
+
+        if (! $isMember) {
+            abort(403, 'You do not have access to this school.');
+        }
+    }
+
+    private function authorizeSchoolManagement(?User $user, School $school): void
+    {
+        if (! $user instanceof User) {
+            abort(401, 'Unauthorized');
+        }
+
+        if ($user->role === 'admin' || $school->owner_id === $user->id) {
+            return;
+        }
+
+        $canManage = $school->members()
+            ->where('users.id', $user->id)
+            ->whereIn('school_user.role', ['owner', 'admin'])
+            ->exists();
+
+        if (! $canManage) {
+            abort(403, 'You are not authorized to manage landing pages for this school.');
+        }
     }
 }

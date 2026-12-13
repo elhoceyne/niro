@@ -189,7 +189,11 @@ export function OurTeachers() {
                           <span className="font-semibold text-foreground">Subjects: </span>
                           {Array.isArray(user.teacher.modules)
                             ? user.teacher.modules.join(", ")
-                            : String(user.teacher.modules)}
+                            : String(user.teacher.modules)
+                                .split("|")
+                                .map((item) => item.trim())
+                                .filter(Boolean)
+                                .join(", ")}
                         </p>
                       ) : null}
 

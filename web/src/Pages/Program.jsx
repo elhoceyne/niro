@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import moment from "moment";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -50,6 +51,7 @@ function formatSessionRow(session) {
 }
 
 export function Program() {
+  const { t } = useTranslation();
   const [groups, setGroups] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -146,7 +148,7 @@ export function Program() {
               <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
               <input
                 type="text"
-                placeholder="Search by teacher, subject, or group..."
+                placeholder={t("programSearchPlaceholder")}
                 value={teacherSearch}
                 onChange={(e) => setTeacherSearch(e.target.value)}
                 className="w-full rounded-md border border-border bg-surface py-2 pe-3 ps-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
@@ -160,7 +162,7 @@ export function Program() {
                 onChange={(e) => setSelectedLevel(e.target.value)}
                 className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
               >
-                <option value="all">All academic levels</option>
+                <option value="all">{t("commonAllLevels")}</option>
                 {uniqueLevels.map((lvl) => (
                   <option key={lvl.id} value={lvl.id}>
                     {lvl.label}
@@ -176,7 +178,7 @@ export function Program() {
                 className="flex flex-1 items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground transition-colors hover:bg-surface-elevated"
               >
                 <span className="truncate">
-                  {selectedDate ? moment(selectedDate).format("ddd, MMM D") : "Filter by date"}
+                  {selectedDate ? moment(selectedDate).format("ddd, MMM D") : t("programFilterByDate")}
                 </span>
                 <CalendarIcon className="h-3.5 w-3.5 text-primary" />
               </button>
@@ -184,7 +186,7 @@ export function Program() {
                 <button
                   type="button"
                   onClick={() => setSelectedDate(null)}
-                  aria-label="Clear date filter"
+                  aria-label={t("programClearDate")}
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:bg-surface-elevated hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -201,12 +203,12 @@ export function Program() {
             <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center">
               <div className="space-y-1">
                 <h2 className="font-display text-base font-semibold text-foreground">
-                  Could not load schedules
+                  {t("programLoadError")}
                 </h2>
                 <p className="text-xs text-muted">{error}</p>
               </div>
               <ActionButton onClick={loadGroups} variant="secondary">
-                Retry
+                {t("commonRetry")}
               </ActionButton>
             </div>
           ) : filteredGroups.length === 0 ? (
@@ -214,10 +216,10 @@ export function Program() {
               <CalendarIcon className="h-7 w-7 text-muted" />
               <div className="space-y-1">
                 <h2 className="font-display text-sm font-semibold text-foreground">
-                  No matching study groups found
+                  {t("programEmptyTitle")}
                 </h2>
                 <p className="text-xs text-muted">
-                  Try clearing your search or level filter to view all open groups.
+                  {t("programEmptySub")}
                 </p>
               </div>
               {teacherSearch || selectedLevel !== "all" || selectedDate ? (
@@ -229,7 +231,7 @@ export function Program() {
                     setSelectedDate(null);
                   }}
                 >
-                  Reset filters
+                  {t("commonResetFilters")}
                 </ActionButton>
               ) : null}
             </div>
@@ -283,17 +285,17 @@ export function Program() {
 
                       <div className="mt-4">
                         <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                          Sessions ({sessions.length})
+                          {t("programSessionsCount", { count: sessions.length })}
                         </h3>
                         {sessions.length > 0 ? (
                           <div className="overflow-x-auto rounded-md border border-border">
                             <table className="w-full text-start text-xs">
                               <thead className="border-b border-border bg-canvas/60 text-muted">
                                 <tr>
-                                  <th className="px-3 py-2 text-start font-medium">Day</th>
-                                  <th className="px-3 py-2 text-start font-medium">Schedule</th>
-                                  <th className="px-3 py-2 text-start font-medium">Start</th>
-                                  <th className="px-3 py-2 text-start font-medium">End</th>
+                                  <th className="px-3 py-2 text-start font-medium">{t("programDay")}</th>
+                                  <th className="px-3 py-2 text-start font-medium">{t("programSchedule")}</th>
+                                  <th className="px-3 py-2 text-start font-medium">{t("programStart")}</th>
+                                  <th className="px-3 py-2 text-start font-medium">{t("programEnd")}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-border">
@@ -320,7 +322,7 @@ export function Program() {
                           </div>
                         ) : (
                           <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted">
-                            Session times will be published soon.
+                            {t("programSessionsSoon")}
                           </p>
                         )}
                       </div>
@@ -337,7 +339,7 @@ export function Program() {
                         {group.capacity ? (
                           <span className="font-mono-num inline-flex items-center gap-1">
                             <Users className="h-3.5 w-3.5 text-primary" />
-                            <span>{group.capacity} seats</span>
+                            <span>{t("programSeatsCount", { count: group.capacity })}</span>
                           </span>
                         ) : null}
                       </div>
@@ -346,7 +348,7 @@ export function Program() {
                         state={{ group, teacher: group.teacher }}
                         className="inline-flex items-center justify-center rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
                       >
-                        View details
+                        {t("commonViewDetails")}
                       </Link>
                     </div>
                   </article>

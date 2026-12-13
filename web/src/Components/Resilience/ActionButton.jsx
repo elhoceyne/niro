@@ -42,7 +42,7 @@ export function ActionButton({
       {...rest}
     >
       {loading ? <InlineSpinner className="h-3.5 w-3.5" /> : null}
-      <span>{loading && loadingText ? loadingText : children}</span>
+      {loading && loadingText ? <span>{loadingText}</span> : children}
     </button>
   );
 }

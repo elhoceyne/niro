@@ -21,6 +21,7 @@ class FinancialController extends Controller
 {
     public function overview(Request $request)
     {
+        $this->authorizeFinancialAccess();
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
@@ -46,6 +47,7 @@ class FinancialController extends Controller
 
     public function all_per_employee(Request $request)
     {
+        $this->authorizeFinancialAccess();
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
@@ -69,6 +71,7 @@ class FinancialController extends Controller
 
     public function get_employee_receipts(Request $request)
     {
+        $this->authorizeFinancialAccess();
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
@@ -91,6 +94,7 @@ class FinancialController extends Controller
 
     public function paid_sessions(Request $request)
     {
+        $this->authorizeFinancialAccess();
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
@@ -118,6 +122,7 @@ class FinancialController extends Controller
 
     public function transactions(Request $request)
     {
+        $this->authorizeFinancialAccess();
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
@@ -133,11 +138,14 @@ class FinancialController extends Controller
 
     public function checkouts()
     {
+        $this->authorizeFinancialAccess();
+
         return response()->json($this->getCheckoutStats(), 200);
     }
 
     public function register_per_employee(Request $request)
     {
+        $this->authorizeFinancialAccess();
         $request->validate([
             'type' => 'nullable|string',
         ]);
@@ -149,6 +157,7 @@ class FinancialController extends Controller
 
     public function employee(Request $request)
     {
+        $this->authorizeFinancialAccess();
         $request->validate([
             'type' => 'nullable|string',
         ]);
@@ -158,22 +167,51 @@ class FinancialController extends Controller
 
     public function expense()
     {
+        $this->authorizeFinancialAccess();
+
         return response()->json($this->getExpenseStats(), 200);
     }
 
     public function fees()
     {
+        $this->authorizeFinancialAccess();
+
         return response()->json($this->getFeeStats(), 200);
     }
 
     public function students()
     {
+        $this->authorizeFinancialAccess();
+
         return response()->json($this->getStudentStats(), 200);
     }
 
     public function stats(Request $request)
     {
+        $this->authorizeFinancialAccess();
+
         return response()->json($this->getDashboardStats($this->resolveUserId($request)), 200);
+    }
+
+    protected function authorizeFinancialAccess(): void
+    {
+        $user = auth('api')->user() ?? request()->user();
+        if (! $user instanceof User) {
+            abort(401, 'Unauthorized');
+        }
+
+        if ($user->role === 'admin') {
+            return;
+        }
+
+        if (
+            $user->role === 'employee'
+            && $user->permissions()->whereIn('name', ['statistics', 'financials'])->exists()
+        ) {
+            return;
+        }
+
+        abort(403, 'You are not authorized to access financial statistics.');
     }
 
     protected function resolveUserId(Request $request): string|int|null

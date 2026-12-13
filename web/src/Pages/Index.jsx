@@ -58,9 +58,8 @@ export function Index() {
   const [currency, setCurrency] = useState("DZD");
 
   // Walkthrough / Deployment request form state
-  const [selectedPlanLabel, setSelectedPlanLabel] = useState(
-    () => (isAr ? "مجمع تعليمي متعدد الأقسام" : "Multi-Department Complex")
-  );
+  const [selectedPlanLabel, setSelectedPlanLabel] = useState("");
+  const effectiveSelectedPlan = selectedPlanLabel || t("tier2Name");
   const [orgName, setOrgName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -395,7 +394,7 @@ export function Index() {
           name: orgName.trim(),
           email: email.trim(),
           phone_number: phone.trim(),
-          message: `Campus Provisioning Walkthrough | Plan: ${selectedPlanLabel} | Departments: ${deptCount}`,
+          message: `Campus Provisioning Walkthrough | Plan: ${effectiveSelectedPlan} | Departments: ${deptCount}`,
         },
         { silent: true }
       );
