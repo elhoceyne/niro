@@ -5,7 +5,10 @@ umask 077
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-DOMAIN="niro.level-up-org.com"
+DOMAIN="niro.kodotiq.com"
+FRONTEND_DOMAIN_OVERRIDE=""
+BACKEND_DOMAIN_OVERRIDE=""
+REVERB_DOMAIN_OVERRIDE=""
 PROJECT_NAME="niro"
 OUTPUT_FILE="$ROOT_DIR/.env.production.local"
 LOAD_FROM=""
@@ -20,14 +23,16 @@ Securely generate and load production .env secrets for Niro (Dokploy Compose).
 Output files are always created with chmod 600 and never print raw secrets.
 
 Options:
-  --domain <domain>       Base frontend domain (default: niro.level-up-org.com)
-                          Derives api.<domain> and ws.<domain>.
-  --project <name>        Compose PROJECT_NAME (default: niro)
-  --output <path>         Target env file (default: .env.production.local)
-  --load-from <path>      Optional additional env file to pull external secrets from
-  --rotate                Force-regenerate APP_KEY, DB_PASSWORD, and REVERB_* secrets
-  --check                 Validate an existing env file without modifying it
-  -h, --help              Show this help message
+  --domain <domain>           Base frontend domain (default: niro.kodotiq.com)
+  --frontend-domain <host>    Explicit frontend hostname (default: niro.kodotiq.com)
+  --backend-domain <host>     Explicit backend API hostname (default: niro.api.kodotiq.com)
+  --reverb-domain <host>      Explicit Reverb WS hostname (default: ws.niro.level-up-org.com)
+  --project <name>            Compose PROJECT_NAME (default: niro)
+  --output <path>             Target env file (default: .env.production.local)
+  --load-from <path>          Optional additional env file to pull external secrets from
+  --rotate                    Force-regenerate APP_KEY, DB_PASSWORD, and REVERB_* secrets
+  --check                     Validate an existing env file without modifying it
+  -h, --help                  Show this help message
 EOF
 }
 
@@ -35,6 +40,18 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --domain)
       DOMAIN="${2:?Missing value for --domain}"
+      shift 2
+      ;;
+    --frontend-domain)
+      FRONTEND_DOMAIN_OVERRIDE="${2:?Missing value for --frontend-domain}"
+      shift 2
+      ;;
+    --backend-domain)
+      BACKEND_DOMAIN_OVERRIDE="${2:?Missing value for --backend-domain}"
+      shift 2
+      ;;
+    --reverb-domain)
+      REVERB_DOMAIN_OVERRIDE="${2:?Missing value for --reverb-domain}"
       shift 2
       ;;
     --project)
@@ -222,9 +239,36 @@ EXTERNAL_SOURCES+=(
   "$ROOT_DIR/web/.env"
 )
 
-FRONTEND_DOMAIN="$DOMAIN"
-BACKEND_DOMAIN="api.${DOMAIN}"
-REVERB_DOMAIN="ws.${DOMAIN}"
+FRONTEND_DOMAIN="${FRONTEND_DOMAIN_OVERRIDE:-$DOMAIN}"
+if [[ -n "$BACKEND_DOMAIN_OVERRIDE" ]]; then
+  BACKEND_DOMAIN="$BACKEND_DOMAIN_OVERRIDE"
+elif [[ "$DOMAIN" == "niro.kodotiq.com" ]]; then
+  BACKEND_DOMAIN="niro.api.kodotiq.com"
+else
+  BACKEND_DOMAIN="api.${DOMAIN}"
+fi
+
+if [[ -n "$REVERB_DOMAIN_OVERRIDE" ]]; then
+  REVERB_DOMAIN="$REVERB_DOMAIN_OVERRIDE"
+elif [[ "$DOMAIN" == "niro.kodotiq.com" ]]; then
+  REVERB_DOMAIN="ws.niro.level-up-org.com"
+else
+  REVERB_DOMAIN="ws.${DOMAIN}"
+fi
+
+EXTERNAL_SECRETS_SOURCES=()
+if [[ -n "$LOAD_FROM" ]]; then
+  EXTERNAL_SECRETS_SOURCES+=("$LOAD_FROM")
+fi
+[[ -f "$OUTPUT_FILE" ]] && EXTERNAL_SECRETS_SOURCES+=("$OUTPUT_FILE")
+[[ -f "$ROOT_DIR/.env.production.local" ]] && EXTERNAL_SECRETS_SOURCES+=("$ROOT_DIR/.env.production.local")
+
+SMTP_SOURCES=()
+if [[ -n "$LOAD_FROM" ]]; then
+  SMTP_SOURCES+=("$LOAD_FROM")
+fi
+[[ -f "$OUTPUT_FILE" ]] && SMTP_SOURCES+=("$OUTPUT_FILE")
+[[ -f "$ROOT_DIR/.env.production.local" ]] && SMTP_SOURCES+=("$ROOT_DIR/.env.production.local")
 
 APP_KEY="$(resolve_from_sources APP_KEY ${SOURCES[@]+"${SOURCES[@]}"} || true)"
 if [[ "$ROTATE" -eq 1 || -z "$APP_KEY" ]]; then
@@ -251,20 +295,17 @@ if [[ "$ROTATE" -eq 1 || -z "$REVERB_APP_SECRET" ]]; then
   REVERB_APP_SECRET="$(rand_hex 32)"
 fi
 
-MAIL_MAILER="$(resolve_from_sources MAIL_MAILER "${EXTERNAL_SOURCES[@]}" || true)"
+MAIL_MAILER="$(resolve_from_sources MAIL_MAILER ${SMTP_SOURCES[@]+"${SMTP_SOURCES[@]}"} || true)"
 [[ -z "$MAIL_MAILER" ]] && MAIL_MAILER="log"
-MAIL_HOST="$(resolve_from_sources MAIL_HOST "${EXTERNAL_SOURCES[@]}" || true)"
+MAIL_HOST="$(resolve_from_sources MAIL_HOST ${SMTP_SOURCES[@]+"${SMTP_SOURCES[@]}"} || true)"
 [[ -z "$MAIL_HOST" ]] && MAIL_HOST="127.0.0.1"
-MAIL_PORT="$(resolve_from_sources MAIL_PORT "${EXTERNAL_SOURCES[@]}" || true)"
+MAIL_PORT="$(resolve_from_sources MAIL_PORT ${SMTP_SOURCES[@]+"${SMTP_SOURCES[@]}"} || true)"
 [[ -z "$MAIL_PORT" ]] && MAIL_PORT="2525"
-MAIL_USERNAME="$(resolve_from_sources MAIL_USERNAME "${EXTERNAL_SOURCES[@]}" || true)"
+MAIL_USERNAME="$(resolve_from_sources MAIL_USERNAME ${SMTP_SOURCES[@]+"${SMTP_SOURCES[@]}"} || true)"
 [[ -z "$MAIL_USERNAME" ]] && MAIL_USERNAME="null"
-MAIL_PASSWORD="$(resolve_from_sources MAIL_PASSWORD "${EXTERNAL_SOURCES[@]}" || true)"
+MAIL_PASSWORD="$(resolve_from_sources MAIL_PASSWORD ${SMTP_SOURCES[@]+"${SMTP_SOURCES[@]}"} || true)"
 [[ -z "$MAIL_PASSWORD" ]] && MAIL_PASSWORD="null"
-MAIL_FROM_ADDRESS="$(resolve_from_sources MAIL_FROM_ADDRESS "${EXTERNAL_SOURCES[@]}" || true)"
-if [[ -z "$MAIL_FROM_ADDRESS" || "$MAIL_FROM_ADDRESS" == "hello@example.com" ]]; then
-  MAIL_FROM_ADDRESS="noreply@${DOMAIN}"
-fi
+MAIL_FROM_ADDRESS="noreply@${FRONTEND_DOMAIN}"
 
 FIREBASE_PROJECT_ID="$(resolve_from_sources FIREBASE_PROJECT_ID "${EXTERNAL_SOURCES[@]}" || true)"
 [[ -z "$FIREBASE_PROJECT_ID" ]] && FIREBASE_PROJECT_ID="niro-f374d"
