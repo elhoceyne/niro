@@ -1,9 +1,25 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAtom } from "jotai";
-import { usersAtom, useUsers, useDeleteUser } from "@/hooks/useUsers.js";
-import { UserForm } from "./UserForm";
+import { useNavigate } from "react-router-dom";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
+import {
+	ActionButton,
+	FormErrorBanner,
+	InlineSpinner,
+	SafeBoundary,
+	TableSkeleton,
+} from "@/Components/Resilience";
+import { useDeleteUser, useUsersQuery } from "@/hooks/useUsers.js";
+import { UserForm } from "./UserForm";
+
+function formatPhones(raw) {
+	if (Array.isArray(raw)) {
+		return raw
+			.map((p) => (typeof p === "string" ? p : p?.value))
+			.filter(Boolean)
+			.join(", ");
+	}
+	return raw || "";
+}
 
 export function CardUsers() {
 	const navigate = useNavigate();
@@ -11,7 +27,6 @@ export function CardUsers() {
 	const [method, setMethod] = useState("add");
 	const [form, setForm] = useState(false);
 	const [user, setUser] = useState({});
-	const [users] = useAtom(usersAtom);
 	const [currentPage, setCurrentPage] = useState(1);
 	const [perPage] = useState("5");
 	const [search, setSearch] = useState("");
@@ -20,8 +35,16 @@ export function CardUsers() {
 	const [sortDirection, setSortDirection] = useState("desc");
 	const [role, setRole] = useState("");
 
-	const totalPages = useUsers({ page: currentPage, sortBy, sortDirection, perPage, search, gender, role });
-	const { optimisticUsers, deleteUser } = useDeleteUser();
+	const { totalPages, isLoading, error } = useUsersQuery({
+		page: currentPage,
+		sortBy,
+		sortDirection,
+		perPage,
+		search,
+		gender,
+		role,
+	});
+	const { optimisticUsers, deleteUser, deletingId } = useDeleteUser();
 
 	const showForm = (action, data) => {
 		setMethod(action);
@@ -33,181 +56,225 @@ export function CardUsers() {
 	const handlePageChange = (page) => setCurrentPage(page);
 
 	return (
-		<>
+		<SafeBoundary>
 			{form ? (
-				<FormModal hide={hide} title={"Level Form"} width={"50%"}>
+				<FormModal hide={hide} title="User Form" width="50%">
 					<UserForm action={method} data={user} hide={hide} />
 				</FormModal>
-			) : (
-				""
-			)}
-			<h4 className=" font-bold">Users</h4>
-			<div className="flex w-full justify-between align-middle items-center gap-2">
-				<div className="flex flex-row flex-nowrap overflow-auto w-3/4 gap-2 whitespace-nowrap scrollbar-hide ">
-					<div className="flex flex-col my-2">
-						<label>Role Filter:</label>
+			) : null}
+
+			<div className="mb-3 flex items-center justify-between">
+				<h4 className="font-bold text-foreground">Users</h4>
+				<ActionButton type="button" onClick={() => showForm("add", {})}>
+					<i className="fa-solid fa-plus" />
+					<span>Add User</span>
+				</ActionButton>
+			</div>
+
+			<div className="mb-4 flex w-full flex-wrap items-center justify-between gap-3">
+				<div className="flex flex-row gap-3">
+					<div className="flex flex-col">
+						<label className="text-xs font-medium text-muted" htmlFor="users-role-filter">
+							Role Filter:
+						</label>
 						<select
+							id="users-role-filter"
 							value={role}
-							className="my-2 p-2 bg-canvas rounded-lg shadow ease-linear transition-all duration-150 "
+							className="mt-1 rounded-lg border border-border bg-surface p-2 text-sm text-foreground shadow-sm"
 							onChange={(event) => {
+								setCurrentPage(1);
 								setRole(event.target.value);
 							}}
 						>
 							<option value="">All</option>
 							<option value="teacher">Teacher</option>
 							<option value="student">Student</option>
-							<option value="admin">Amin</option>
+							<option value="admin">Admin</option>
 							<option value="sub-admin">Sub-Admin</option>
 							<option value="employee">Employee</option>
 						</select>
 					</div>
 				</div>
-				<div className="flex flex-col my-2">
-					<label>Search</label>
-					<div className="flex p-2 my-2 items-center flex-row flex-nowrap bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150 ">
+
+				<div className="flex flex-col">
+					<label className="text-xs font-medium text-muted" htmlFor="users-search">
+						Search
+					</label>
+					<div className="mt-1 flex flex-row items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
 						<input
-							className="focus:outline-none"
+							id="users-search"
+							className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
+							placeholder="Search users..."
 							type="text"
 							value={search}
 							onChange={(event) => {
+								setCurrentPage(1);
 								setSearch(event.target.value);
 							}}
-						></input>
-						<i className="fa-solid fa-search"></i>
+						/>
+						<i className="fa-solid fa-search text-muted" />
 					</div>
 				</div>
 			</div>
-			<div className="break-words w-full shadow-lg overflow-auto border-0">
-				<div className="w-full">
-					<table className=" w-full border-collapse ">
-						<thead className="sticky top-0 whitespace-nowrap">
+
+			<FormErrorBanner message={error} className="mb-4" />
+
+			{isLoading ? (
+				<TableSkeleton rows={5} columns={6} />
+			) : (
+				<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
+					<table className="w-full border-collapse">
+						<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
 							<tr>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
 									<button
-										className=""
-										onClick={(event) => {
-											event.preventDefault();
-											setSortBy("name");
+										type="button"
+										className="mr-1.5 text-muted hover:text-foreground"
+										onClick={() => {
+											setSortBy("firstname");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
-										<i className="fa-solid fa-filter"></i>
+										<i className="fa-solid fa-filter" />
 									</button>
 									Name
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
 									<button
-										className=""
-										onClick={(event) => {
-											event.preventDefault();
+										type="button"
+										className="mr-1.5 text-muted hover:text-foreground"
+										onClick={() => {
 											setSortBy("email");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
-										<i className="fa-solid fa-filter"></i>
+										<i className="fa-solid fa-filter" />
 									</button>
 									Email
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
 									<button
-										className=""
-										onClick={(event) => {
-											event.preventDefault();
+										type="button"
+										className="mr-1.5 text-muted hover:text-foreground"
+										onClick={() => {
 											setSortBy("role");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
-										<i className="fa-solid fa-filter"></i>
+										<i className="fa-solid fa-filter" />
 									</button>
 									Role
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
 									<button
-										className=""
-										onClick={(event) => {
-											event.preventDefault();
+										type="button"
+										className="mr-1.5 text-muted hover:text-foreground"
+										onClick={() => {
 											setSortBy("gender");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
-										<i className="fa-solid fa-filter"></i>
+										<i className="fa-solid fa-filter" />
 									</button>
 									Gender
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Phone Number</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Actions</th>
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+									Phone Number
+								</th>
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+									Actions
+								</th>
 							</tr>
 						</thead>
-						<tbody>
-							{optimisticUsers.map((u, id) => (
-								<tr key={id} className="bg-canvas bg-surface">
-									<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
-										<span className={"font-bold "}>{u.firstname}</span>
-									</th>
-									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.email}</td>
-									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.role}</td>
-									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.gender}</td>
-									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{u.phone_numbers}</td>
-									<td className={" whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2"}>
-										<Link
-											role={"button"}
-											onClick={(event) => {
-												event.preventDefault();
-												navigate("/users/" + u.id);
-											}}
-											className="hover:text-foreground transition duration-150 ease-in-out  bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-										>
-											<i className="fa-solid fa-info"></i>
-										</Link>
-										<Link
-											role={"button"}
-											onClick={(event) => {
-												event.stopPropagation();
-												showForm("edit", u);
-											}}
-											className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-										>
-											<i className="fa-solid fa-pen-to-square"></i>
-										</Link>
-										{u.role === "employee" ? (
-											<Link
-												role={"button"}
-												onClick={(event) => {
-													event.stopPropagation();
-													deleteUser(u.id);
-												}}
-												className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-											>
-												<i className="fa-solid fa-trash"></i>
-											</Link>
-										) : (
-											""
-										)}
+						<tbody className="divide-y divide-border">
+							{optimisticUsers.length === 0 ? (
+								<tr>
+									<td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">
+										No users found.
 									</td>
 								</tr>
-							))}
+							) : (
+								optimisticUsers.map((u, idx) => {
+									const isDeleting = deletingId === u.id;
+									return (
+										<tr key={u.id ?? idx} className="bg-surface hover:bg-surface-elevated">
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
+												{u.firstname}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+												{u.email}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm capitalize text-foreground">
+												{u.role}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm capitalize text-foreground">
+												{u.gender}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
+												{formatPhones(u.phone_numbers)}
+											</td>
+											<td className="flex items-center justify-evenly gap-2 whitespace-nowrap px-3 py-2.5 text-left">
+												<button
+													type="button"
+													title="View user"
+													onClick={() => navigate(`/users/${u.id}`)}
+													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:bg-accent"
+												>
+													<i className="fa-solid fa-info" />
+												</button>
+												<button
+													type="button"
+													title="Edit user"
+													onClick={() => showForm("edit", u)}
+													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:text-warning"
+												>
+													<i className="fa-solid fa-pen-to-square" />
+												</button>
+												{u.role === "employee" ? (
+													<button
+														type="button"
+														title="Delete user"
+														disabled={isDeleting}
+														onClick={() => deleteUser(u.id)}
+														className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-danger shadow-sm transition-colors hover:bg-danger/10 disabled:opacity-50"
+													>
+														{isDeleting ? (
+															<InlineSpinner className="h-3.5 w-3.5" />
+														) : (
+															<i className="fa-solid fa-trash" />
+														)}
+													</button>
+												) : null}
+											</td>
+										</tr>
+									);
+								})
+							)}
 						</tbody>
 					</table>
 				</div>
-			</div>
-			<div className="flex flex-row justify-center gap-4 my-4 ">
-				<button
-					className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-					disabled={currentPage === 1}
+			)}
+
+			<div className="my-4 flex flex-row justify-center gap-4">
+				<ActionButton
+					type="button"
+					variant="secondary"
+					disabled={currentPage <= 1 || isLoading}
 					onClick={() => handlePageChange(currentPage - 1)}
 				>
-					<i className="fa-solid fa-backward "></i>
-					Previous
-				</button>
-				<button
-					className=" shadow hover:shadow-lg px-4 py-2 gap-4 flex items-center bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-					disabled={currentPage === totalPages}
+					<i className="fa-solid fa-backward" />
+					<span>Previous</span>
+				</ActionButton>
+				<ActionButton
+					type="button"
+					variant="secondary"
+					disabled={currentPage >= totalPages || isLoading}
 					onClick={() => handlePageChange(currentPage + 1)}
 				>
-					Next
-					<i className="fa-solid fa-forward "></i>
-				</button>
+					<span>Next</span>
+					<i className="fa-solid fa-forward" />
+				</ActionButton>
 			</div>
-		</>
+		</SafeBoundary>
 	);
 }

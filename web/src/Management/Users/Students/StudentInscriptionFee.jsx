@@ -1,131 +1,174 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import Barcode from "react-barcode";
 import moment from "moment";
-import { ReactToPrint } from "@/Components/ReactToPrint";
-import { toast } from "react-toastify";
-import { Loading } from "@/Components/Loaders/Loading";
-import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
-import school from "@/assets/img/Numidia School Logo/png/black.png";
+import { z } from "zod";
+import { useReactToPrint } from "react-to-print";
+import { FeeInscriptionReceipt } from "@/Components/Receipts/FeeInscriptionReceipt";
+import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { usePayInscriptionFee } from "@/hooks/useUsers.js";
+import { dateSchema, positiveNumberSchema, requiredString, validateSchema } from "@/utils/validation.js";
+
+const feeSchema = z.object({
+	total: positiveNumberSchema("Amount"),
+	date: dateSchema("Date").refine(
+		(val) => moment(val, "YYYY-MM-DD", true).isValid(),
+		"Enter a valid date"
+	),
+	type: requiredString("Type"),
+});
+
+const inputCls =
+	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
 
 export function StudentInscriptionFee({ student, next, hide }) {
 	const [amount, setAmount] = useState(500);
-	var ReceiptRef = useRef();
+	const [date, setDate] = useState(() => moment().format("YYYY-MM-DD"));
+	const [type, setType] = useState("inscription fee");
+	const [localErrors, setLocalErrors] = useState({});
+	const [localErrorBanner, setLocalErrorBanner] = useState("");
+	const receiptRef = useRef(null);
 
-	const { dispatch, isPending } = usePayInscriptionFee(() => { });
+	const triggerPrint = useReactToPrint({
+		contentRef: receiptRef,
+		onAfterPrint: () => next?.(),
+		onPrintError: () => next?.(),
+	});
+
+	const { dispatch, isPending, error, fieldErrors } = usePayInscriptionFee();
+
+	const mergedErrors = { ...localErrors, ...fieldErrors };
+	const bannerMessage =
+		!Object.keys(mergedErrors).length ? localErrorBanner || error : "";
+
+	const handlePay = async (event) => {
+		event?.preventDefault();
+		setLocalErrors({});
+		setLocalErrorBanner("");
+
+		const validation = validateSchema(feeSchema, {
+			total: amount,
+			date,
+			type,
+		});
+
+		if (!validation.success) {
+			setLocalErrors(validation.fieldErrors);
+			setLocalErrorBanner(validation.message);
+			return;
+		}
+
+		const res = await dispatch({
+			total: validation.data.total,
+			amount: validation.data.total,
+			date: validation.data.date,
+			type: validation.data.type,
+			student_id: student?.id,
+		});
+
+		if (res?.success) {
+			triggerPrint();
+		}
+	};
+
+	const numericAmount = Number(amount);
+	const previewAmount =
+		Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : 0;
 
 	return (
-		<div className="flex-auto h-fit ">
-			<div className="block w-full overflow-x-auto">
-				<div className="flex flex-row items-center justify-between ">
-					<h6 className="text-foreground font-bold uppercase">Inscription Fee</h6>
-					<div className="flex justify-center flex-row gap-4 my-4">
-						<ReactToPrint
-							trigger={() => {
-								return (
-									<button
-										className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-										type="button"
-										disabled={isPending}
-									>
-										{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
-										Pay
-									</button>
-								);
-							}}
-							onAfterPrint={() => {
-								dispatch({
-									total: amount,
-									type: "inscription fee",
-									date: moment().format("YYYY-MM-DD"),
-									student_id: student.id,
-								});
-								next();
-								toast.success("Inscription fee paid successful", {
-									position: "top-center", autoClose: 3000, hideProgressBar: true,
-									closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-								});
-							}}
-							content={() => ReceiptRef}
-						/>
-						<button
-							className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-							type="button"
-							onClick={(event) => {
-								event.preventDefault();
-								next();
-								toast.success("Inscription fee created successful", {
-									position: "top-center", autoClose: 3000, hideProgressBar: true,
-									closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-								});
-							}}
-						>
-							Next
-						</button>
-					</div>
-					<Link
-						className=" text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
-						role={"button"}
-						onClick={(event) => {
-							event.preventDefault();
-							hide();
-						}}
+		<div className="h-fit flex-auto space-y-4 p-2">
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h6 className="font-bold uppercase text-foreground">Inscription Fee</h6>
+				<div className="flex flex-wrap items-center gap-3">
+					<ActionButton
+						type="button"
+						loading={isPending}
+						onClick={handlePay}
+						className="font-bold uppercase"
 					>
-						<>
-							<i className="fa-solid fa-close"></i> Cancel
-						</>
-					</Link>
+						Pay
+					</ActionButton>
+					<ActionButton
+						type="button"
+						variant="secondary"
+						disabled={isPending}
+						onClick={() => next?.()}
+						className="font-bold uppercase"
+					>
+						Next
+					</ActionButton>
+					<ActionButton
+						type="button"
+						variant="ghost"
+						disabled={isPending}
+						onClick={() => hide?.()}
+						className="font-bold uppercase"
+					>
+						<i className="fa-solid fa-close" />
+						<span>Cancel</span>
+					</ActionButton>
 				</div>
-				<div className="w-full ">
-					<div className=" w-full ">
-						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
-							Amount
-						</label>
-						<input
-							type="number"
-							onWheel={(event) => event.target.blur()}
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Amount"
-							onChange={(event) => {
-								setAmount(event.target.value);
-							}}
-							value={amount}
-						/>
-					</div>
-				</div>
-				<div className="flex w-full overflow-auto justify-center items-center">
-					<div className=" border-black flex flex-col bg-canvas w-full p-2" ref={ReceiptRef}>
-						<div className="flex flex-row justify-between items-center">
-							<img className="w-32 h-32" src={group}></img>
-							<div className="flex flex-col items-center">
-								<p className=" font-bold ">Inscription Fee Receipt</p>
-								<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
-							</div>
-							<img className="w-32 h-32" src={school}></img>
-						</div>
+			</div>
 
-						<div className="flex flex-row items-center gap-4">
-							<label>Student</label>
-							<span>{student.user.firstname}</span>
-						</div>
-						<div className="flex flex-row items-center gap-4">
-							<label>Level</label>
-							<span>
-								{student.level.year} {student.level.education} {student.level.specialty}
-							</span>
-						</div>
-						<hr className=" "></hr>
-						<div className="flex flex-row items-center justify-end gap-4 font-bold ">
-							<label>Total:</label>
-							<span>{amount}.00 DA</span>
-						</div>
+			<FormErrorBanner message={bannerMessage} />
 
-						<div className="flex flex-row justify-center items-center">
-							<Barcode fontSize={18} text={import.meta.env.VITE_URL} height={30} width={1} value={import.meta.env.VITE_URL} />
-						</div>
-					</div>
+			<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+				<div>
+					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-fee-amount">
+						Amount
+					</label>
+					<input
+						id="student-fee-amount"
+						type="number"
+						min={1}
+						step="any"
+						onWheel={(event) => event.target.blur()}
+						className={inputCls}
+						placeholder="Amount"
+						onChange={(event) => {
+							setAmount(event.target.value);
+							if (mergedErrors.total) setLocalErrors((prev) => ({ ...prev, total: undefined }));
+						}}
+						value={amount}
+					/>
+					<FieldError error={mergedErrors.total} />
 				</div>
+
+				<div>
+					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-fee-date">
+						Date
+					</label>
+					<input
+						id="student-fee-date"
+						type="date"
+						className={inputCls}
+						value={date}
+						onChange={(event) => {
+							setDate(event.target.value);
+							if (mergedErrors.date) setLocalErrors((prev) => ({ ...prev, date: undefined }));
+						}}
+					/>
+					<FieldError error={mergedErrors.date} />
+				</div>
+
+				<div>
+					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-fee-type">
+						Type
+					</label>
+					<input
+						id="student-fee-type"
+						type="text"
+						className={inputCls}
+						value={type}
+						onChange={(event) => {
+							setType(event.target.value);
+							if (mergedErrors.type) setLocalErrors((prev) => ({ ...prev, type: undefined }));
+						}}
+					/>
+					<FieldError error={mergedErrors.type} />
+				</div>
+			</div>
+
+			<div ref={receiptRef} className="w-full overflow-auto">
+				<FeeInscriptionReceipt receipt={{ student, amount: previewAmount }} />
 			</div>
 		</div>
 	);

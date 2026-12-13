@@ -1,30 +1,25 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchClients(params = {}) {
-  const { data } = await axios.get(`${BASE}/clients`, { params, headers: authHeader() });
+  const { data } = await api.get("/clients", { params });
   return data;
 }
 
 export async function fetchClient(id) {
-  const { data } = await axios.get(`${BASE}/clients/${id}`, { headers: authHeader() });
+  const { data } = await api.get(`/clients/${id}`);
   return data;
 }
 
 export async function createClient(payload) {
-  const { data } = await axios.post(`${BASE}/clients`, payload, { headers: authHeader() });
+  const { data } = await api.post("/clients", payload);
   return data;
 }
 
 export async function updateClient(id, payload) {
-  const { data } = await axios.put(`${BASE}/clients/${id}`, payload, { headers: authHeader() });
+  const { data } = await api.put(`/clients/${id}`, payload);
   return data;
 }
 
 export async function deleteClient(id) {
-  await axios.delete(`${BASE}/clients/${id}`, { headers: authHeader() });
+  await api.delete(`/clients/${id}`);
 }

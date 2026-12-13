@@ -1,8 +1,16 @@
-import { useActionState, useEffect, startTransition } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
 import { atom, useAtom } from "jotai";
-import { useOptimistic } from "react";
-import Swal from "sweetalert2";
-import { toast } from "react-toastify";
+import { extractApiErrors } from "@/config/axios.js";
+import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
+import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import {
   fetchAmphitheaters,
   createAmphitheater,
@@ -14,74 +22,154 @@ export const amphitheatersAtom = atom([]);
 const amphitheatersRefreshAtom = atom(0);
 
 export function useAmphitheaters(params = {}) {
-  const [, setAmphitheaters] = useAtom(amphitheatersAtom);
+  const [amphitheaters, setAmphitheaters] = useAtom(amphitheatersAtom);
   const [refresh] = useAtom(amphitheatersRefreshAtom);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const requestIdRef = useRef(0);
+
+  const paramsKey = JSON.stringify(params ?? {});
+  const stableParams = useMemo(() => JSON.parse(paramsKey), [paramsKey]);
+
+  const reload = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetchAmphitheaters(stableParams);
+      if (requestId === requestIdRef.current) {
+        setAmphitheaters(res?.data ?? res ?? []);
+      }
+      return res;
+    } catch (err) {
+      if (requestId === requestIdRef.current) {
+        const extracted = extractApiErrors(err);
+        setError(extracted.message);
+      }
+      return null;
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [stableParams, setAmphitheaters]);
 
   useEffect(() => {
-    fetchAmphitheaters(params).then((res) => {
-      setAmphitheaters(res.data ?? res ?? []);
-    }).catch(() => {});
-  }, [refresh, params.sortBy, params.sortDirection, params.search, params.group_id, params.student_id]);
+    reload();
+  }, [refresh, reload]);
+
+  return { amphitheaters, isLoading, error, reload };
 }
 
 export function useAmphitheaterMutation(action, amphiData, onSuccess) {
   const [, increment] = useAtom(amphitheatersRefreshAtom);
+  const [state, setState] = useState(null);
 
-  const [state, dispatch, isPending] = useActionState(async (prev, payload) => {
-    try {
+  const actionFn = useCallback(
+    async (payload) => {
       if (action === "add") {
-        await createAmphitheater(payload);
-        toast.success("Amphi created successfully", {
-          position: "top-center", autoClose: 3000, hideProgressBar: true,
-          closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-        });
-      } else {
-        await updateAmphitheater(amphiData.id, payload);
-        toast.success("Amphi updated successfully", {
-          position: "top-center", autoClose: 3000, hideProgressBar: true,
-          closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-        });
+        const result = await createAmphitheater(payload);
+        increment((r) => r + 1);
+        return result;
       }
+      if (!amphiData?.id) {
+        throw new Error("Missing amphitheater ID for update.");
+      }
+      const result = await updateAmphitheater(amphiData.id, payload);
       increment((r) => r + 1);
-      onSuccess?.();
-      return { success: true };
-    } catch {
-      return { error: true };
-    }
-  }, null);
+      return result;
+    },
+    [action, amphiData?.id, increment]
+  );
 
-  return { state, dispatch, isPending };
+  const { execute, isPending, error, fieldErrors, reset } = useAsyncAction(actionFn, {
+    successMessage:
+      action === "add"
+        ? "Amphi created successfully"
+        : "Amphi updated successfully",
+    onSuccess,
+    toastOnError: true,
+  });
+
+  const dispatch = useCallback(
+    async (payload) => {
+      const res = await execute(payload);
+      const nextState = {
+        success: Boolean(res.success),
+        data: res.data,
+        error: res.error ?? null,
+        fieldErrors: res.fieldErrors ?? {},
+        ...(res.blocked ? { blocked: true } : {}),
+      };
+      setState(nextState);
+      return nextState;
+    },
+    [execute]
+  );
+
+  return { state, dispatch, isPending, error, fieldErrors, reset };
 }
 
 export function useDeleteAmphitheater() {
-  const [amphitheaters] = useAtom(amphitheatersAtom);
+  const [amphitheaters, setAmphitheaters] = useAtom(amphitheatersAtom);
   const [, increment] = useAtom(amphitheatersRefreshAtom);
+  const [deletingId, setDeletingId] = useState(null);
+  const deletingIdRef = useRef(null);
+
   const [optimisticAmphitheaters, removeOptimistic] = useOptimistic(
     amphitheaters,
     (state, id) => state.filter((a) => a.id !== id)
   );
 
-  const handleDelete = async (id) => {
-    const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "Do you really want to delete this amphitheater? This action cannot be undone!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-      cancelButtonText: "Cancel",
-    });
-    if (result.isConfirmed) {
-      startTransition(() => removeOptimistic(id));
-      await deleteAmphitheater(id).catch(() => {});
-      toast.success("Amphitheater deleted successfully", {
-        position: "top-center", autoClose: 3000, hideProgressBar: true,
-        closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-      });
-      increment((r) => r + 1);
-    }
-  };
+  const handleDelete = useCallback(
+    async (id) => {
+      if (deletingIdRef.current !== null) {
+        return { blocked: true, success: false, error: null, fieldErrors: {} };
+      }
 
-  return { optimisticAmphitheaters, deleteAmphitheater: handleDelete };
+      const confirmed = await confirmAction({
+        title: "Are you sure?",
+        text: "Do you really want to delete this amphitheater? This action cannot be undone!",
+        confirmText: "Yes, delete it!",
+      });
+      if (!confirmed) {
+        return { success: false, cancelled: true, error: null, fieldErrors: {} };
+      }
+
+      deletingIdRef.current = id;
+      setDeletingId(id);
+
+      return new Promise((resolve) => {
+        startTransition(async () => {
+          removeOptimistic(id);
+          try {
+            await deleteAmphitheater(id);
+            setAmphitheaters((prev) => prev.filter((a) => a.id !== id));
+            notifySuccess("Amphitheater deleted successfully");
+            increment((r) => r + 1);
+            resolve({ success: true, error: null, fieldErrors: {} });
+          } catch (err) {
+            const extracted = extractApiErrors(err);
+            notifyError(extracted.message);
+            resolve({
+              success: false,
+              error: extracted.message,
+              fieldErrors: extracted.fieldErrors,
+            });
+          } finally {
+            deletingIdRef.current = null;
+            setDeletingId(null);
+          }
+        });
+      });
+    },
+    [increment, removeOptimistic, setAmphitheaters]
+  );
+
+  return {
+    optimisticAmphitheaters,
+    deleteAmphitheater: handleDelete,
+    isPending: deletingId !== null,
+    deletingId,
+  };
 }

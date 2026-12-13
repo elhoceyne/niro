@@ -1,13 +1,39 @@
 import { useEffect, useState } from "react";
-import { Loading } from "@/Components/Loaders/Loading";
+import { z } from "zod";
+import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { useLevelMutation } from "@/hooks/useLevels.js";
+import { requiredString, validateSchema } from "@/utils/validation.js";
+
+const levelSchema = z.object({
+  education: requiredString("Education"),
+  year: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : v),
+    z.coerce
+      .number({
+        required_error: "Year is required",
+        invalid_type_error: "Year is required",
+      })
+      .int("Year must be a whole number")
+      .min(1, "Year is required")
+      .max(5, "Year must be between 1 and 5"),
+  ),
+  specialty: z.string().optional().default(""),
+});
 
 export function LevelForm({ action, data, getLevels, hide }) {
   const [education, setEducation] = useState("");
   const [year, setYear] = useState("");
   const [specialty, setSpecialty] = useState("");
+  const [clientErrors, setClientErrors] = useState({});
+  const [formError, setFormError] = useState("");
 
-  const { dispatch, isPending } = useLevelMutation(() => {
+  const {
+    dispatch,
+    isPending,
+    error: serverError,
+    fieldErrors: serverFieldErrors,
+    reset,
+  } = useLevelMutation(() => {
     getLevels?.();
     hide();
   });
@@ -15,27 +41,76 @@ export function LevelForm({ action, data, getLevels, hide }) {
   useEffect(() => {
     if (action === "edit" && data) {
       setEducation(data.education ?? "");
-      setYear(data.year ?? "");
+      setYear(data.year != null ? String(data.year) : "");
       setSpecialty(data.specialty ?? "");
+    } else {
+      setEducation("");
+      setYear("");
+      setSpecialty("");
     }
-  }, []);
+    setClientErrors({});
+    setFormError("");
+    reset();
+  }, [action, data, reset]);
 
-  const submit = () => {
-    dispatch({
-      id: action === "edit" ? data.id : null,
-      levelData: { education, year, specialty },
+  const fieldErrors = Object.keys(clientErrors).length > 0 ? clientErrors : serverFieldErrors;
+  const bannerError = formError || (!Object.keys(fieldErrors).length ? serverError : "");
+
+  const clearFieldError = (field) => {
+    setClientErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    setFormError("");
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const payload = {
+      education,
+      year,
+      specialty: education === "high school" ? specialty : "",
+    };
+    const validation = validateSchema(levelSchema, payload);
+    if (!validation.success) {
+      setClientErrors(validation.fieldErrors);
+      setFormError(validation.message);
+      return;
+    }
+
+    setClientErrors({});
+    setFormError("");
+    await dispatch({
+      id: action === "edit" ? data?.id : null,
+      levelData: payload,
     });
   };
 
   return (
-    <div className="p-4 min-w-96">
-      <div className="flex flex-wrap">
+    <form onSubmit={submit} noValidate className="p-4 min-w-96">
+      <div className="flex flex-wrap gap-2">
+        <FormErrorBanner message={bannerError} className="w-full" />
         <div className="w-full">
           <div className="w-full my-2">
             <label className="block uppercase text-foreground font-bold">Education</label>
             <select
               className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-              onChange={(e) => setEducation(e.target.value)}
+              onChange={(e) => {
+                const nextEdu = e.target.value;
+                setEducation(nextEdu);
+                if (nextEdu !== "high school") {
+                  setSpecialty("");
+                }
+                if (
+                  (nextEdu === "high school" && Number(year) > 3) ||
+                  (nextEdu === "middle school" && Number(year) > 4)
+                ) {
+                  setYear("");
+                }
+                clearFieldError("education");
+              }}
               value={education}
             >
               <option value="">Select Education</option>
@@ -45,13 +120,17 @@ export function LevelForm({ action, data, getLevels, hide }) {
               <option value="high school">High School</option>
               <option value="higher education">Higher Education</option>
             </select>
+            <FieldError error={fieldErrors.education} />
           </div>
 
           <div className="w-full my-2">
             <label className="block uppercase text-foreground font-bold">Year</label>
             <select
               className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-              onChange={(e) => setYear(e.target.value)}
+              onChange={(e) => {
+                setYear(e.target.value);
+                clearFieldError("year");
+              }}
               value={year}
             >
               <option value="">Select Year</option>
@@ -63,6 +142,7 @@ export function LevelForm({ action, data, getLevels, hide }) {
                 <option value="5">Year 5</option>
               )}
             </select>
+            <FieldError error={fieldErrors.year} />
           </div>
 
           {education === "high school" && (
@@ -71,7 +151,10 @@ export function LevelForm({ action, data, getLevels, hide }) {
               <select
                 className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
                 value={specialty}
-                onChange={(e) => setSpecialty(e.target.value)}
+                onChange={(e) => {
+                  setSpecialty(e.target.value);
+                  clearFieldError("specialty");
+                }}
               >
                 <option value="">Select Specialty</option>
                 <option value="CCST">Common Core Science and Technology</option>
@@ -83,22 +166,22 @@ export function LevelForm({ action, data, getLevels, hide }) {
                 <option value="languages">Foreign Languages</option>
                 <option value="philosophy">Philosophy</option>
               </select>
+              <FieldError error={fieldErrors.specialty} />
             </div>
           )}
         </div>
       </div>
 
       <div className="flex justify-center w-full my-4">
-        <button
-          className="px-4 py-2 w-full text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-          type="button"
-          onClick={submit}
-          disabled={isPending}
+        <ActionButton
+          type="submit"
+          loading={isPending}
+          loadingText="Saving..."
+          className="w-full font-bold uppercase"
         >
-          {isPending && <Loading width="20px" height="20px" color="white" weight="2px" />}
           Save
-        </button>
+        </ActionButton>
       </div>
-    </div>
+    </form>
   );
 }

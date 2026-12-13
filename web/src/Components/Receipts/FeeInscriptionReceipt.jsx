@@ -1,41 +1,27 @@
-import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
-import school from "@/assets/img/Numidia School Logo/png/black.png";
-import moment from "moment/moment";
+import { NiroReceiptShell } from "./NiroReceiptShell";
 
 export function FeeInscriptionReceipt({ receipt }) {
+	const student = receipt?.student;
+	const level = [
+		student?.level?.year,
+		student?.level?.education,
+		student?.level?.specialty,
+	]
+		.filter(Boolean)
+		.join(" ");
+	const barcodeVal = import.meta.env.VITE_URL || "NIRO";
+	const amount = Number(receipt?.amount);
+
 	return (
-		<>
-			<div className="border border-black flex flex-col bg-canvas w-full p-2">
-				<div className="flex flex-row justify-between items-center">
-					<img className="w-32 h-32" src={group}></img>
-					<div className="flex flex-col items-center">
-						<p className=" font-bold ">Inscription Fee Receipt</p>
-						<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
-					</div>
-
-					<img className="w-32 h-32" src={school}></img>
-				</div>
-
-				<div className="flex flex-row items-center gap-4">
-					<label>Student</label>
-					<span>{receipt.student.user.firstname}</span>
-				</div>
-				<div className="flex flex-row items-center gap-4">
-					<label>Level</label>
-					<span>
-						{receipt.student.level.year} {receipt.student.level.education} {receipt.student.level.specialty}
-					</span>
-				</div>
-				<hr className=" "></hr>
-				<div className="flex flex-row items-center justify-end gap-4 font-bold ">
-					<label>Total:</label>
-					<span>{receipt.amount}.00 DA</span>
-				</div>
-
-				<div className="flex flex-row justify-center items-center">
-					<Barcode fontSize={18} text={import.meta.env.VITE_URL} height={30} width={1} value={import.meta.env.VITE_URL} />
-				</div>
-			</div>
-		</>
+		<NiroReceiptShell
+			title="Inscription Fee Receipt"
+			metadata={[
+				{ label: "Student", value: student?.user?.firstname || "—" },
+				{ label: "Level", value: level || "—" },
+			]}
+			total={Number.isFinite(amount) ? amount : `${receipt?.amount ?? 0}.00 DA`}
+			barcodeValue={barcodeVal}
+			barcodeText={import.meta.env.VITE_URL || undefined}
+		/>
 	);
 }

@@ -1,11 +1,11 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchDashboardStats() {
-  const { data } = await axios.get(`${BASE}/statistics/dashboard`, { headers: authHeader() });
+  const { data } = await api.get("/statistics/dashboard");
+  return data;
+}
+
+export async function fetchStatisticsOverview(params = {}) {
+  const { data } = await api.get("/statistics/overview", { params });
   return data;
 }

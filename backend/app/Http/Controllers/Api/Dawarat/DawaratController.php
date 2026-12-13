@@ -2,29 +2,47 @@
 
 namespace App\Http\Controllers\Api\Dawarat;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Dawarat\DawaratSessionRequest;
+use App\Http\Requests\Dawarat\StoreDawaratRequest;
+use App\Http\Requests\Dawarat\UpdateDawaratRequest;
 use App\Models\Checkout;
 use App\Models\Group;
 use App\Models\Level;
 use App\Models\Session;
-use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\Amphi;
-use App\Models\File;
 use App\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 
 class DawaratController extends Controller
 {
+    use ValidatesSorting;
+
+    private const ALLOWED_GROUP_SORT_COLUMNS = [
+        'id',
+        'annex',
+        'type',
+        'module',
+        'capacity',
+        'percentage',
+        'price_per_month',
+        'nb_session',
+        'name',
+        'current_month',
+        'current_nb_session',
+        'created_at',
+        'updated_at',
+    ];
 
     public function index(Request $request)
     {
         $request->validate([
-            'perPage' => ['nullable', 'integer'],
+            'perPage' => ['nullable', 'integer', 'min:1'],
             'sortBy' => ['nullable', 'string'],
             'sortDirection' => ['nullable', 'string'],
             'search' => ['nullable', 'string'],
@@ -33,8 +51,7 @@ class DawaratController extends Controller
         ]);
 
         $perPage = $request->query('perPage', 10);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_GROUP_SORT_COLUMNS);
         $search = $request->query('search', "");
         $levelId = $request->query('level_id');
         $teacherId = $request->query('teacher_id');
@@ -58,10 +75,11 @@ class DawaratController extends Controller
 
         return response()->json($teachers, 200);
     }
+
     public function all(Request $request)
     {
         $request->validate([
-            'perPage' => ['nullable', 'integer'],
+            'perPage' => ['nullable', 'integer', 'min:1'],
             'sortBy' => ['nullable', 'string'],
             'sortDirection' => ['nullable', 'string'],
             'search' => ['nullable', 'string'],
@@ -70,13 +88,12 @@ class DawaratController extends Controller
         ]);
 
         $perPage = $request->query('perPage', 10);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_GROUP_SORT_COLUMNS);
         $search = $request->query('search', "");
         $levelId = $request->query('level_id');
         $teacherId = $request->query('teacher_id');
 
-        $groupsQuery = Group::with(['level', 'teacher.user', 'sessions.exceptions', 'photos', 'amphi.sections', 'sessions.exceptions', 'tickets'])
+        $groupsQuery = Group::with(['level', 'teacher.user', 'sessions.exceptions', 'photos', 'amphi.sections', 'tickets'])
             ->when($levelId, function ($q) use ($levelId) {
                 $q->where('level_id', $levelId);
             })
@@ -93,38 +110,52 @@ class DawaratController extends Controller
 
         return response()->json($groups, 200);
     }
-    public function show($id)
+
+    public function show(Request $request, $id)
     {
-        $group = Group::with(['teacher.user', 'level', 'sessions.exceptions', 'tickets', 'photos', 'amphi.sections', 'tickets.student.user'])->findOrFail($id);
+        $relations = [
+            'teacher.user',
+            'level',
+            'sessions.exceptions',
+            'tickets',
+            'photos',
+            'amphi.sections',
+            'tickets.student.user',
+        ];
+
+        if ($request->query('include') === 'workspace') {
+            $relations = array_values(array_unique(array_merge($relations, [
+                'amphi.sections',
+                'teacher.user',
+                'level',
+                'photos',
+                'tickets.student.user',
+                'sessions',
+            ])));
+        }
+
+        $group = Group::with($relations)->findOrFail($id);
 
         return response()->json($group, 200);
     }
-    public function create(Request $request)
-    {
-        $request->validate([
-            'teacher_id' => ['required'],
-            'level_id' => ['required'],
-            'annex' => ['required'],
-            'name' => ['required'],
-            'module' => ['required', 'string'],
-            'capacity' => ['required', 'integer'],
-            'nb_session' => ['required', 'integer'],
-            'price_per_month' => ['required', 'integer'],
-        ]);
 
-        return DB::transaction(function () use ($request) {
-            $teacher = Teacher::findOrFail($request->teacher_id);
-            $level = Level::findOrFail($request->level_id);
-            $amphi = Amphi::find($request->amphi_id);
+    public function create(StoreDawaratRequest $request)
+    {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($request, $validated) {
+            $teacher = Teacher::findOrFail($validated['teacher_id']);
+            $level = Level::findOrFail($validated['level_id']);
+            $amphi = isset($validated['amphi_id']) ? Amphi::find($validated['amphi_id']) : null;
             $group = Group::create([
-                'annex' => $request->annex,
-                'module' => $request->module,
-                'capacity' => $request->capacity,
-                'price_per_month' => $request->price_per_month,
+                'annex' => $validated['annex'],
+                'module' => $validated['module'],
+                'capacity' => $validated['capacity'],
+                'price_per_month' => $validated['price_per_month'],
                 'type' => 'dawarat',
-                'nb_session' => $request->nb_session,
+                'nb_session' => $validated['nb_session'],
                 'percentage' => $teacher->percentage,
-                'name' => $request->name,
+                'name' => $validated['name'],
                 'current_month' => date('n'),
                 'current_nb_session' => 1,
             ]);
@@ -134,20 +165,18 @@ class DawaratController extends Controller
                 $amphi->dawarat()->save($group);
             }
 
-            $images =  $request->file('uploaded_images');
+            $images = $request->file('uploaded_images');
             if ($images) {
                 foreach ($images as $image) {
-                    $file = $image;
-
                     $file_extension = $image->extension();
 
                     $bytes = random_bytes(ceil(64 / 2));
                     $hex = bin2hex($bytes);
                     $file_name = substr($hex, 0, 64);
 
-                    $file_url = '/dawarat/' .  $file_name . '.' . $file_extension;
+                    $file_url = '/dawarat/' . $file_name . '.' . $file_extension;
 
-                    Storage::put($file_url, file_get_contents($file));
+                    Storage::put($file_url, file_get_contents($image));
 
                     $group->photos()->create(['url' => $file_url]);
                 }
@@ -156,6 +185,7 @@ class DawaratController extends Controller
             return response()->json($group, 200);
         });
     }
+
     public function delete($id)
     {
         $group = Group::findOrFail($id);
@@ -166,62 +196,70 @@ class DawaratController extends Controller
             return response()->json(200);
         });
     }
-    public function update(Request $request, $id)
-    {
-        // Validate the request data
-        $request->validate([
-            'annex' => ['required'],
-            'teacher_id' => ['required'],
-            'level_id' => ['required'],
-            'module' => ['required', 'string'],
-            'capacity' => ['required', 'integer'],
-            'nb_session' => ['required', 'integer'],
-            'name' => ['required', 'string'],
-            'percentage' => ['required', 'integer'],
-            'price_per_month' => ['required', 'integer'],
-        ]);
 
-        return DB::transaction(function () use ($request, $id) {
+    public function update(UpdateDawaratRequest $request, $id)
+    {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($request, $validated, $id) {
             // Find the existing group by ID or fail if not found
             $group = Group::findOrFail($id);
 
             // Update the group with the new data from the request
             $group->update([
-                'annex' => $request->annex,
-                'module' => $request->module,
-                'price_per_month' => $request->price_per_month,
-                'capacity' => $request->capacity,
-                'nb_session' => $request->nb_session,
-                'name' => $request->name,
-                'percentage' => $request->percentage,
+                'annex' => $validated['annex'],
+                'module' => $validated['module'],
+                'price_per_month' => $validated['price_per_month'],
+                'capacity' => $validated['capacity'],
+                'nb_session' => $validated['nb_session'],
+                'name' => $validated['name'],
+                'percentage' => $validated['percentage'],
             ]);
 
             // Update teacher relationship
-            $teacher = Teacher::findOrFail($request->teacher_id);
-            if ($group->teacher_id != $request->teacher_id) {
+            $teacher = Teacher::findOrFail($validated['teacher_id']);
+            if ($group->teacher_id != $validated['teacher_id']) {
                 $group->teacher()->associate($teacher);
             }
 
             // Update level relationship
-            $level = Level::findOrFail($request->level_id);
-            if ($group->level_id != $request->level_id) {
+            $level = Level::findOrFail($validated['level_id']);
+            if ($group->level_id != $validated['level_id']) {
                 $group->level()->associate($level);
             }
-            $group->photos()->delete();
-            $images =  $request->file('uploaded_images');
+
+            if (array_key_exists('amphi_id', $validated)) {
+                $amphi = $validated['amphi_id'] ? Amphi::find($validated['amphi_id']) : null;
+                if ($amphi) {
+                    $group->amphi()->associate($amphi);
+                } else {
+                    $group->amphi()->dissociate();
+                }
+            }
+
+            if ($request->has('keep_photo_ids')) {
+                $keepIds = $validated['keep_photo_ids'] ?? [];
+                if (empty($keepIds)) {
+                    $group->photos()->delete();
+                } else {
+                    $group->photos()->whereNotIn('id', $keepIds)->delete();
+                }
+            } else {
+                $group->photos()->delete();
+            }
+
+            $images = $request->file('uploaded_images');
             if ($images) {
                 foreach ($images as $image) {
-                    $file = $image;
-
                     $file_extension = $image->extension();
 
                     $bytes = random_bytes(ceil(64 / 2));
                     $hex = bin2hex($bytes);
                     $file_name = substr($hex, 0, 64);
 
-                    $file_url = '/dawarat/' .  $file_name . '.' . $file_extension;
+                    $file_url = '/dawarat/' . $file_name . '.' . $file_extension;
 
-                    Storage::put($file_url, file_get_contents($file));
+                    Storage::put($file_url, file_get_contents($image));
 
                     $group->photos()->create(['url' => $file_url]);
                 }
@@ -239,18 +277,21 @@ class DawaratController extends Controller
         $students = $group->students;
         return response()->json($students, 200);
     }
+
     public function sessions()
     {
         $sessions = Session::with(['exceptions', 'group.level', 'group.teacher.user'])->whereRelation('group', 'type', 'dawarat')->get();
 
         return response()->json($sessions, 200);
     }
+
     public function dawarat_sessions($id)
     {
         $group = Group::with(["sessions.exceptions", "sessions.group.level", "sessions.group.teacher.user"])->findOrFail($id);
         $sessions = $group->sessions;
         return response()->json($sessions, 200);
     }
+
     public function student_notin_group($id)
     {
         $group = Group::findOrFail($id);
@@ -258,28 +299,23 @@ class DawaratController extends Controller
 
         $students = $level
             ->students()
+            ->with('user')
             ->whereNotIn('id', $group->students->modelKeys())
             ->get();
-        foreach ($students as $student) {
-            # code...
-            $student['user'] = $student->user;
-        }
+
         return response()->json($students, 200);
     }
-    public function sessions_create(Request $request, $id)
-    {
-        $request->validate([
-            'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date'],
-            'repeating' => ['required', 'string'],
-        ]);
 
-        return DB::transaction(function () use ($request, $id) {
+    public function sessions_create(DawaratSessionRequest $request, $id)
+    {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated, $id) {
             $group = Group::findOrFail($id);
 
             // Parse the start and end times
-            $starts_at = Carbon::parse($request->starts_at);
-            $ends_at = Carbon::parse($request->ends_at);
+            $starts_at = Carbon::parse($validated['starts_at']);
+            $ends_at = Carbon::parse($validated['ends_at']);
 
             // Check for overlapping sessions
             $overlappingSessions = $group->sessions()
@@ -302,16 +338,16 @@ class DawaratController extends Controller
             $session = Session::create([
                 "starts_at" => $starts_at,
                 "ends_at" => $ends_at,
-                "repeating" => $request->repeating,
+                "repeating" => $validated['repeating'],
             ]);
             $group->sessions()->save($session);
 
             return response()->json($session, 200);
         });
     }
+
     public function students_delete($id, $student_id)
     {
-
         return DB::transaction(function () use ($id, $student_id) {
             $group = Group::findOrFail($id);
             $student = $group->students()->where("student_id", $student_id)->first();
@@ -325,9 +361,8 @@ class DawaratController extends Controller
                 ->where('paid_price', 0)
                 ->first();
 
-
             if ($checkoutToRemove) {
-                $amount =  $checkoutToRemove->price - $checkoutToRemove->discount;
+                $amount = $checkoutToRemove->price - $checkoutToRemove->discount;
                 $user = $student->user;
                 $user->wallet->balance += $amount;
                 $user->wallet->save();
@@ -339,13 +374,12 @@ class DawaratController extends Controller
                 $checkoutToRemove->delete();
             }
 
-            $students[$student_id] =  [
+            $students[$student_id] = [
                 'first_session' => $group->current_nb_session,
                 'first_month' => $group->current_month,
                 'debt' => $checkoutToRemove ?
                     $student->groups()->where('group_id', $id)->first()->pivot->debt + $checkoutToRemove->price - $checkoutToRemove->discount
                     : $student->groups()->where('group_id', $id)->first()->pivot->debt,
-
             ];
 
             $group->students()->syncWithoutDetaching($students);
@@ -353,6 +387,7 @@ class DawaratController extends Controller
             return response()->json(200);
         });
     }
+
     public function teachers(Request $request)
     {
         $request->validate([
@@ -362,8 +397,11 @@ class DawaratController extends Controller
             'search' => ['nullable', 'string'],
             'gender' => ['nullable', 'string'],
         ]);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['id', 'firstname', 'lastname', 'email', 'gender', 'created_at', 'updated_at']
+        );
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');

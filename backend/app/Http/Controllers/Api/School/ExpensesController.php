@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api\School;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Financials\StoreExpenseRequest;
+use App\Http\Requests\Financials\UpdateExpenseRequest;
 use App\Models\Expense;
 use App\Models\Notification;
 use App\Models\Transaction;
@@ -13,16 +16,21 @@ use Illuminate\Support\Facades\Http;
 
 class ExpensesController extends Controller
 {
+    use ValidatesSorting;
 
     public function index(Request $request)
     {
         $request->validate([
             'sortBy' => 'nullable|string',
-            'sortDirection' => 'nullable|in:asc,desc',
+            'sortDirection' => 'nullable|string',
             'search' => 'nullable|string',
         ]);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['id', 'total', 'type', 'date', 'description', 'created_at', 'updated_at'],
+            'created_at',
+            'desc'
+        );
         $search = $request->query('search', '');
 
         $expensesQuery = Expense::when($search, function ($query) use ($search) {
@@ -47,15 +55,8 @@ class ExpensesController extends Controller
         return response()->json($expense, 200);
     }
 
-    public function create(Request $request)
+    public function create(StoreExpenseRequest $request)
     {
-        $request->validate([
-            'total' => 'required|numeric',
-            'type' => 'required|string',
-            'date' => 'required|date',
-            'description' => 'required|string',
-        ]);
-
         return DB::transaction(function () use ($request) {
             $expense = Expense::create([
                 'total' => $request->total,
@@ -64,13 +65,13 @@ class ExpensesController extends Controller
                 'description' => $request->description,
 
             ]);
-            $user = User::findOrFail($request->user["id"]);
+            $user = User::findOrFail($request->input('user.id') ?? auth('api')->id());
             $user->expenses()->save($expense);
 
-            $admin = User::where("role", "admin")->first();
+            $admin = User::where("role", "admin")->firstOrFail();
 
-            $amount =  -$request->total;
-            $$user = $admin;
+            $amount = -$request->total;
+            $user = $admin;
             $user->wallet->balance += $amount;
             $user->wallet->save();
 
@@ -95,15 +96,9 @@ class ExpensesController extends Controller
         }
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateExpenseRequest $request, $id)
     {
         $expense = Expense::findOrFail($id);
-        $request->validate([
-            'total' => 'required|numeric',
-            'type' => 'required|string',
-            'date' => 'required|date',
-            'description' => 'required|string',
-        ]);
 
         if ($expense) {
             $expense->update([

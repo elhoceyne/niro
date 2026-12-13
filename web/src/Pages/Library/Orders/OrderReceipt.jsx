@@ -1,88 +1,47 @@
-import { useEffect, useRef } from "react";
-import Barcode from "react-barcode";
-import moment from "moment";
-import { ReactToPrint } from "@/Components/ReactToPrint";
-import { toast } from "react-toastify";
-import logo from "@/assets/img/Numidia Education Group Logo/png/black.png";
+import { NiroReceiptShell } from "@/Components/Receipts/NiroReceiptShell";
+import { notifySuccess } from "@/utils/feedback.js";
 
 export function OrderReceipt({ receipt, order, hide }) {
-	var ReceiptRef = useRef();
+	const totalAmount = Number(receipt?.total);
 
-	useEffect(() => { }, []);
 	return (
-		<div>
-			<div className=" p-4">
-				<div className="flex overflow-auto justify-center items-center">
-					<div className=" border-black flex flex-col bg-canvas w-full p-2" ref={ReceiptRef}>
-						<div className="flex flex-row justify-center gap-4 items-center">
-							<img className="w-32 h-32" src={logo}></img>
-							<div className="flex flex-col items-center">
-								<p className=" font-bold ">Order Receipt</p>
-								<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
-							</div>
-						</div>
-
-						<div className="flex flex-row items-center gap-4">
-							<label className="text-lg font-semibold">Client</label>
-							<span className="text-lg">{order.client.user.firstname}</span>
-						</div>
-						<div className="my-2">
-							<div className="flex my-2 flex-row items-center justify-between gap-4 font-bold ">
-								<span>Label</span>
-								<span>Quantity</span>
-								<span>Price</span>
-							</div>
-							{order.products.map((product, id) => {
-								return (
-									<div key={id} className="flex flex-row items-center justify-between gap-4 font-bold ">
-										<label>Product:</label>
-										<span>{product.qte}</span>
-										<span>{product.price}.00 DA</span>
-									</div>
-								);
-							})}
-						</div>
-
-						<hr className=" "></hr>
-						<div className="flex flex-row text-lg items-center justify-end gap-4 font-bold ">
-							<label className="text-lg">Total:</label>
-							<span className="text-lg">{receipt.total}.00 DA</span>
-						</div>
-
-						<div className="flex flex-row justify-center items-center">
-							<Barcode fontSize={18} displayValue={false} height={30} width={1} value={receipt.id} />
-						</div>
-					</div>
+		<div className="p-4">
+			<NiroReceiptShell
+				title="Order Receipt"
+				reference={receipt?.id}
+				metadata={[
+					{ label: "Client", value: order?.client?.user?.firstname || order?.client?.name || "—" },
+				]}
+				total={Number.isFinite(totalAmount) ? totalAmount : `${receipt?.total ?? 0}.00 DA`}
+				barcodeValue={receipt?.id}
+				barcodeDisplayValue={false}
+				showPrintButton
+				printLabel="Print"
+				onAfterPrint={() => {
+					hide?.();
+					notifySuccess("Order Receipt Printed");
+				}}
+			>
+				<div className="grid grid-cols-12 gap-2 border-b border-slate-200 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+					<span className="col-span-6">Label</span>
+					<span className="col-span-3 text-center">Quantity</span>
+					<span className="col-span-3 text-right">Price</span>
 				</div>
-				<div className="flex justify-center flex-row gap-4 my-4">
-					<ReactToPrint
-						trigger={() => {
-							return (
-								<button
-									className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-									type="button"
-								>
-									Print
-								</button>
-							);
-						}}
-						onAfterPrint={() => {
-							hide();
-							toast.success("Order Receipt Printed", {
-								position: "top-center",
-								autoClose: 3000,
-								hideProgressBar: true,
-								closeOnClick: true,
-								pauseOnHover: true,
-								draggable: true,
-								progress: undefined,
-								theme: "light",
-							});
-						}}
-						content={() => ReceiptRef}
-					/>
+				<div className="divide-y divide-slate-100">
+					{order?.products?.map((product, index) => (
+						<div
+							key={product?.id ?? index}
+							className="grid grid-cols-12 items-center gap-2 py-1.5 text-sm font-medium text-slate-800"
+						>
+							<span className="col-span-6 truncate">
+								{product?.name || product?.product?.name || product?.title || "Product"}
+							</span>
+							<span className="col-span-3 text-center">{product?.qte ?? product?.pivot?.qte ?? 1}</span>
+							<span className="col-span-3 text-right font-semibold">{product?.price ?? 0}.00 DA</span>
+						</div>
+					))}
 				</div>
-			</div>
+			</NiroReceiptShell>
 		</div>
 	);
 }

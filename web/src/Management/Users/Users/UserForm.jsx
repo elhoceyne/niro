@@ -1,11 +1,118 @@
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import { Loading } from "@/Components/Loaders/Loading";
 import Select from "react-select";
 import makeAnimated from "react-select/animated";
+import { z } from "zod";
+import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { useUserMutation } from "@/hooks/useUsers.js";
+import {
+	dateSchema,
+	emailSchema,
+	phoneSchema,
+	requiredString,
+	validateSchema,
+} from "@/utils/validation.js";
 
 const animatedComponents = makeAnimated();
+
+const PERMISSION_OPTIONS = [
+	{ value: "financials", label: "Financials" },
+	{ value: "statistics", label: "Statistics" },
+	{ value: "news", label: "News" },
+	{ value: "user-management", label: "User Management" },
+	{ value: "users", label: "Users" },
+	{ value: "delete-users", label: "Delete Users" },
+	{ value: "edit-users", label: "Edit Users" },
+	{ value: "create-users", label: "Create Users" },
+	{ value: "teachers", label: "Teachers" },
+	{ value: "delete-teachers", label: "Delete Teachers" },
+	{ value: "edit-teachers", label: "Edit Teachers" },
+	{ value: "create-teachers", label: "Create Teachers" },
+	{ value: "students", label: "Students" },
+	{ value: "delete-students", label: "Delete Students" },
+	{ value: "edit-students", label: "Edit Students" },
+	{ value: "create-students", label: "Create Students" },
+	{ value: "parents", label: "Parents" },
+	{ value: "delete-parents", label: "Delete Parents" },
+	{ value: "edit-parents", label: "Edit Parents" },
+	{ value: "create-parents", label: "Create Parents" },
+	{ value: "department-management", label: "Department Management" },
+	{ value: "groups", label: "Groups" },
+	{ value: "delete-groups", label: "Delete Groups" },
+	{ value: "edit-groups", label: "Edit Groups" },
+	{ value: "create-groups", label: "Create Groups" },
+	{ value: "levels", label: "Levels" },
+	{ value: "delete-levels", label: "Delete Levels" },
+	{ value: "edit-levels", label: "Edit Levels" },
+	{ value: "create-levels", label: "Create Levels" },
+	{ value: "sessions", label: "Sessions" },
+	{ value: "delete-sessions", label: "Delete Sessions" },
+	{ value: "edit-sessions", label: "Edit Sessions" },
+	{ value: "create-sessions", label: "Create Sessions" },
+	{ value: "attendance", label: "Attendance" },
+	{ value: "delete-attendance", label: "Delete Attendance" },
+	{ value: "edit-attendance", label: "Edit Attendance" },
+	{ value: "create-attendance", label: "Create Attendance" },
+	{ value: "exams", label: "Exams" },
+	{ value: "delete-exams", label: "Delete Exams" },
+	{ value: "edit-exams", label: "Edit Exams" },
+	{ value: "create-exams", label: "Create Exams" },
+	{ value: "library-management", label: "Library Management" },
+	{ value: "library", label: "Library" },
+	{ value: "clients", label: "Clients" },
+	{ value: "delete-clients", label: "Delete Clients" },
+	{ value: "edit-clients", label: "Edit Clients" },
+	{ value: "create-clients", label: "Create Clients" },
+	{ value: "orders", label: "Orders" },
+	{ value: "delete-orders", label: "Delete Orders" },
+	{ value: "edit-orders", label: "Edit Orders" },
+	{ value: "create-orders", label: "Create Orders" },
+	{ value: "products", label: "Products" },
+	{ value: "delete-products", label: "Delete Products" },
+	{ value: "edit-products", label: "Edit Products" },
+	{ value: "create-products", label: "Create Products" },
+	{ value: "dawarat-management", label: "Dawarat Management" },
+	{ value: "dawarat", label: "Dawarat" },
+	{ value: "amphis", label: "Amphis" },
+	{ value: "delete-amphis", label: "Delete Amphis" },
+	{ value: "edit-amphis", label: "Edit Amphis" },
+	{ value: "create-amphis", label: "Create Amphis" },
+	{ value: "dawarat-groups", label: "Dawarat Groups" },
+	{ value: "delete-dawarat-groups", label: "Delete Dawarat Groups" },
+	{ value: "edit-dawarat-groups", label: "Edit Dawarat Groups" },
+	{ value: "create-dawarat-groups", label: "Create Dawarat Groups" },
+	{ value: "dawarat-sessions", label: "Dawarat Sessions" },
+	{ value: "delete-dawarat-sessions", label: "Delete Dawarat Sessions" },
+	{ value: "edit-dawarat-sessions", label: "Edit Dawarat Sessions" },
+	{ value: "create-dawarat-sessions", label: "Create Dawarat Sessions" },
+	{ value: "tickets", label: "Tickets" },
+	{ value: "delete-tickets", label: "Delete Tickets" },
+	{ value: "edit-Tickets", label: "Edit Tickets" },
+	{ value: "create-Tickets", label: "Create Tickets" },
+	{ value: "dawarat-attendance", label: "Dawarat Attendance" },
+	{ value: "delete-dawarat-attendance", label: "Delete Dawarat Attendance" },
+	{ value: "edit-dawarat-attendance", label: "Edit Dawarat Attendance" },
+	{ value: "create-dawarat-attendance", label: "Create Dawarat Attendance" },
+	{ value: "waiting-list", label: "Waiting List" },
+	{ value: "delete-waiting-list", label: "Delete Waiting List" },
+	{ value: "edit-waiting-list", label: "Edit Waiting List" },
+	{ value: "create-waiting-list", label: "Create Waiting List" },
+];
+
+const extractFirstPhone = (raw) => {
+	if (Array.isArray(raw)) {
+		const first = raw[0];
+		return typeof first === "string" ? first : first?.value ?? "";
+	}
+	return raw ?? "";
+};
+
+const extractPermissionNames = (raw) => {
+	if (!Array.isArray(raw)) return [];
+	return raw.map((item) => (typeof item === "string" ? item : item?.name)).filter(Boolean);
+};
+
+const inputCls =
+	"my-2 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
 
 export function UserForm({ action, data, hide }) {
 	const [email, setEmail] = useState("");
@@ -17,266 +124,307 @@ export function UserForm({ action, data, hide }) {
 	const [birthdate, setBirthdate] = useState("");
 	const [birthplace, setBirthplace] = useState("");
 	const [address, setAddress] = useState("");
+	const [localErrors, setLocalErrors] = useState({});
+	const [localErrorBanner, setLocalErrorBanner] = useState("");
 
-	const { dispatch, isPending } = useUserMutation(action, data, () => {
-		hide();
-		toast.success("User " + action + "ed", {
-			position: "top-center",
-			autoClose: 3000,
-			hideProgressBar: true,
-			closeOnClick: true,
-			pauseOnHover: true,
-			draggable: true,
-			progress: undefined,
-			theme: "light",
-		});
+	const { dispatch, isPending, error, fieldErrors } = useUserMutation(action, data, () => {
+		hide?.();
 	});
 
 	function generateEmail(event) {
 		event.preventDefault();
-		var formattedName = lastName.toLowerCase().replace(/\s/g, "") + firstName.toLowerCase().replace(/\s/g, "");
-		var randomNumber = Math.floor(Math.random() * 9000) + 1000;
-		setEmail(formattedName + randomNumber + "@numidia.com");
+		const formattedName =
+			lastName.toLowerCase().replace(/\s/g, "") +
+			firstName.toLowerCase().replace(/\s/g, "");
+		const randomNumber = Math.floor(Math.random() * 9000) + 1000;
+		setEmail(`${formattedName}${randomNumber}@niro.edu`);
+		setLocalErrors((prev) => ({ ...prev, email: undefined }));
 	}
 
 	useEffect(() => {
-		if (action === "edit") {
+		if (action === "edit" && data) {
 			setFirstName(data.firstname ?? "");
 			setLastName(data.lastname ?? "");
 			setBirthdate(data.birthdate ?? "");
 			setBirthplace(data.birthplace ?? "");
 			setAddress(data.address ?? "");
-			setGender(data.gender);
-			setPhoneNumbers(data.phone_numbers);
-			setEmail(data.email);
+			setGender(data.gender || "male");
+			setPhoneNumbers(extractFirstPhone(data.phone_numbers));
+			setEmail(data.email ?? "");
+			setPermissions(extractPermissionNames(data.permissions));
+		} else {
+			setFirstName("");
+			setLastName("");
+			setBirthdate("");
+			setBirthplace("");
+			setAddress("");
+			setGender("male");
+			setPhoneNumbers("");
+			setEmail("");
+			setPermissions([]);
 		}
-	}, []);
+		setLocalErrors({});
+		setLocalErrorBanner("");
+	}, [action, data]);
+
+	const mergedErrors = { ...localErrors, ...fieldErrors };
+	const bannerMessage =
+		!Object.keys(mergedErrors).length ? localErrorBanner || error : "";
+
+	const selectedPermissionOptions = permissions.map(
+		(perm) =>
+			PERMISSION_OPTIONS.find((opt) => opt.value === perm) ?? {
+				value: perm,
+				label: perm,
+			}
+	);
+
+	const handleSubmit = async (event) => {
+		event.preventDefault();
+		setLocalErrors({});
+		setLocalErrorBanner("");
+
+		const schema = z.object({
+			firstname: requiredString("First name"),
+			lastname: requiredString("Last name"),
+			birthdate: dateSchema("Birthdate"),
+			birthplace: requiredString("Birthplace"),
+			address: requiredString("Address"),
+			gender: z.enum(["male", "female"], {
+				errorMap: () => ({ message: "Gender must be male or female" }),
+			}),
+			phone_numbers:
+				action === "add"
+					? phoneSchema
+					: z
+							.string()
+							.trim()
+							.refine(
+								(val) => val === "" || (val.length >= 8 && val.length <= 20),
+								"Enter a valid phone number"
+							),
+			...(action === "add" ? { email: emailSchema } : {}),
+		});
+
+		const validation = validateSchema(schema, {
+			firstname: firstName,
+			lastname: lastName,
+			birthdate,
+			birthplace,
+			address,
+			gender,
+			phone_numbers: String(phone_numbers ?? ""),
+			...(action === "add" ? { email } : {}),
+		});
+
+		if (!validation.success) {
+			setLocalErrors(validation.fieldErrors);
+			setLocalErrorBanner(validation.message);
+			return;
+		}
+
+		await dispatch({
+			role: data?.role || "employee",
+			permissions,
+			email: email.trim(),
+			firstname: firstName.trim(),
+			lastname: lastName.trim(),
+			address: address.trim(),
+			birthdate,
+			birthplace: birthplace.trim(),
+			phone_numbers: String(phone_numbers ?? "").trim(),
+			gender,
+		});
+	};
 
 	return (
-		<div className="w-full p-4 ">
-			<form>
-				<div className="flex flex-wrap gap-4">
-					<div className="my-2 w-full ">
-						<label className="block  uppercase text-foreground font-bold " htmlFor="grid-password">
+		<div className="w-full p-4">
+			<form onSubmit={handleSubmit} noValidate>
+				<FormErrorBanner message={bannerMessage} className="mb-4" />
+				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+					<div className="md:col-span-2">
+						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-permissions">
 							Permissions
 						</label>
 						<Select
-							className="my-2 p-2 placeholder-accent  border-0 bg-canvas rounded-lg shadow  w-full"
+							inputId="user-permissions"
+							className="my-2 text-sm text-foreground"
 							closeMenuOnSelect={false}
-							isSearchable={true}
+							isSearchable
 							components={animatedComponents}
 							isMulti
-							options={[
-								{ value: "financials", label: "Financials" },
-								{ value: "statistics", label: "Statistics" },
-								{ value: "news", label: "News" },
-								{ value: "user-management", label: "User Management" },
-								{ value: "users", label: "Users" },
-								{ value: "delete-users", label: "Delete Users" },
-								{ value: "edit-users", label: "Edit Users" },
-								{ value: "create-users", label: "Create Users" },
-								{ value: "teachers", label: "Teachers" },
-								{ value: "delete-teachers", label: "Delete Teachers" },
-								{ value: "edit-teachers", label: "Edit Teachers" },
-								{ value: "create-teachers", label: "Create Teachers" },
-								{ value: "students", label: "Students" },
-								{ value: "delete-students", label: "Delete Students" },
-								{ value: "edit-students", label: "Edit Students" },
-								{ value: "create-students", label: "Create Students" },
-								{ value: "parents", label: "Parents" },
-								{ value: "delete-parents", label: "Delete Parents" },
-								{ value: "edit-parents", label: "Edit Parents" },
-								{ value: "create-parents", label: "Create Parents" },
-								{ value: "department-management", label: "Department Management" },
-								{ value: "groups", label: "Groups" },
-								{ value: "delete-groups", label: "Delete Groups" },
-								{ value: "edit-groups", label: "Edit Groups" },
-								{ value: "create-groups", label: "Create Groups" },
-								{ value: "levels", label: "Levels" },
-								{ value: "delete-levels", label: "Delete Levels" },
-								{ value: "edit-levels", label: "Edit Levels" },
-								{ value: "create-levels", label: "Create Levels" },
-								{ value: "sessions", label: "Sessions" },
-								{ value: "delete-sessions", label: "Delete Sessions" },
-								{ value: "edit-sessions", label: "Edit Sessions" },
-								{ value: "create-sessions", label: "Create Sessions" },
-								{ value: "attendance", label: "Attendance" },
-								{ value: "delete-attendance", label: "Delete Attendance" },
-								{ value: "edit-attendance", label: "Edit Attendance" },
-								{ value: "create-attendance", label: "Create Attendance" },
-								{ value: "exams", label: "Exams" },
-								{ value: "delete-exams", label: "Delete Exams" },
-								{ value: "edit-exams", label: "Edit Exams" },
-								{ value: "create-exams", label: "Create Exams" },
-								{ value: "library-management", label: "Library Management" },
-								{ value: "library", label: "Library" },
-								{ value: "clients", label: "Clients" },
-								{ value: "delete-clients", label: "Delete Clients" },
-								{ value: "edit-clients", label: "Edit Clients" },
-								{ value: "create-clients", label: "Create Clients" },
-								{ value: "orders", label: "Orders" },
-								{ value: "delete-orders", label: "Delete Orders" },
-								{ value: "edit-orders", label: "Edit Orders" },
-								{ value: "create-orders", label: "Create Orders" },
-								{ value: "products", label: "Products" },
-								{ value: "delete-products", label: "Delete Products" },
-								{ value: "edit-products", label: "Edit Products" },
-								{ value: "create-products", label: "Create Products" },
-								{ value: "dawarat-management", label: "Dawarat Management" },
-								{ value: "dawarat", label: "Dawarat" },
-								{ value: "amphis", label: "Amphis" },
-								{ value: "delete-amphis", label: "Delete Amphis" },
-								{ value: "edit-amphis", label: "Edit Amphis" },
-								{ value: "create-amphis", label: "Create Amphis" },
-								{ value: "dawarat-groups", label: "Dawarat Groups" },
-								{ value: "delete-dawarat-groups", label: "Delete Dawarat Groups" },
-								{ value: "edit-dawarat-groups", label: "Edit Dawarat Groups" },
-								{ value: "create-dawarat-groups", label: "Create Dawarat Groups" },
-								{ value: "dawarat-sessions", label: "Dawarat Sessions" },
-								{ value: "delete-dawarat-sessions", label: "Delete Dawarat Sessions" },
-								{ value: "edit-dawarat-sessions", label: "Edit Dawarat Sessions" },
-								{ value: "create-dawarat-sessions", label: "Create Dawarat Sessions" },
-								{ value: "tickets", label: "Tickets" },
-								{ value: "delete-tickets", label: "Delete Tickets" },
-								{ value: "edit-Tickets", label: "Edit Tickets" },
-								{ value: "create-Tickets", label: "Create Tickets" },
-								{ value: "dawarat-attendance", label: "Dawarat Attendance" },
-								{ value: "delete-dawarat-attendance", label: "Delete Dawarat Attendance" },
-								{ value: "edit-dawarat-attendance", label: "Edit Dawarat Attendance" },
-								{ value: "create-dawarat-attendance", label: "Create Dawarat Attendance" },
-								{ value: "waiting-list", label: "Waiting List" },
-								{ value: "delete-waiting-list", label: "Delete Waiting List" },
-								{ value: "edit-waiting-list", label: "Edit Waiting List" },
-								{ value: "create-waiting-list", label: "Create Waiting List" },
-							]}
-							onChange={(event) => setPermissions(event.map((_) => _.value))}
+							value={selectedPermissionOptions}
+							options={PERMISSION_OPTIONS}
+							onChange={(selected) =>
+								setPermissions((selected ?? []).map((item) => item.value))
+							}
 						/>
+						<FieldError error={mergedErrors.permissions} />
 					</div>
-					<div className="flex-1  ">
-						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+
+					<div>
+						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-lastname">
 							Last Name
 						</label>
 						<input
+							id="user-lastname"
 							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Last Name"
-							onChange={(event) => setLastName(event.target.value)}
+							onChange={(event) => {
+								setLastName(event.target.value);
+								if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
+							}}
 							value={lastName}
 						/>
+						<FieldError error={mergedErrors.lastname} />
 					</div>
-					<div className=" flex-1 ">
-						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+
+					<div>
+						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-firstname">
 							First Name
 						</label>
 						<input
+							id="user-firstname"
 							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="First Name"
-							onChange={(event) => setFirstName(event.target.value)}
+							onChange={(event) => {
+								setFirstName(event.target.value);
+								if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
+							}}
 							value={firstName}
 						/>
+						<FieldError error={mergedErrors.firstname} />
 					</div>
-					<div className="flex-1  ">
-						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+
+					<div>
+						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-birthdate">
 							Birthdate
 						</label>
 						<input
+							id="user-birthdate"
 							type="date"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							onChange={(event) => setBirthdate(event.target.value)}
+							className={inputCls}
+							onChange={(event) => {
+								setBirthdate(event.target.value);
+								if (mergedErrors.birthdate) setLocalErrors((prev) => ({ ...prev, birthdate: undefined }));
+							}}
 							value={birthdate}
 						/>
+						<FieldError error={mergedErrors.birthdate} />
 					</div>
-					<div className="flex-1  ">
-						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+
+					<div>
+						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-birthplace">
 							Birthplace
 						</label>
 						<input
+							id="user-birthplace"
 							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Birthplace"
-							onChange={(event) => setBirthplace(event.target.value)}
+							onChange={(event) => {
+								setBirthplace(event.target.value);
+								if (mergedErrors.birthplace) setLocalErrors((prev) => ({ ...prev, birthplace: undefined }));
+							}}
 							value={birthplace}
 						/>
+						<FieldError error={mergedErrors.birthplace} />
 					</div>
-					<div className="flex-1  ">
-						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+
+					<div className="md:col-span-2">
+						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-address">
 							Address
 						</label>
 						<input
+							id="user-address"
 							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Address"
-							onChange={(event) => setAddress(event.target.value)}
+							onChange={(event) => {
+								setAddress(event.target.value);
+								if (mergedErrors.address) setLocalErrors((prev) => ({ ...prev, address: undefined }));
+							}}
 							value={address}
 						/>
+						<FieldError error={mergedErrors.address} />
 					</div>
-					<div className=" w-full">
-						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+
+					<div>
+						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-gender">
 							Gender
 						</label>
 						<select
-							className="my-2 p-2 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							defaultValue="male"
+							id="user-gender"
+							className={inputCls}
+							value={gender}
 							onChange={(event) => setGender(event.target.value)}
 						>
 							<option value="male">Male</option>
 							<option value="female">Female</option>
 						</select>
+						<FieldError error={mergedErrors.gender} />
 					</div>
-					<div className=" w-full">
-						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+
+					<div>
+						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-phone">
 							Phone Number
 						</label>
 						<input
-							type="number"
-							onWheel={(event) => event.target.blur()}
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							id="user-phone"
+							type="tel"
+							className={inputCls}
 							placeholder="Phone Number"
-							onChange={(event) => setPhoneNumber(event.target.value)}
+							value={phone_numbers}
+							onChange={(event) => {
+								setPhoneNumbers(event.target.value);
+								if (mergedErrors.phone_numbers) setLocalErrors((prev) => ({ ...prev, phone_numbers: undefined }));
+							}}
 						/>
+						<FieldError error={mergedErrors.phone_numbers} />
 					</div>
-					<div className=" w-full">
-						<label className="block uppercase text-foreground font-bold " htmlFor="grid-password">
+
+					<div className="md:col-span-2">
+						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-email">
 							Email address
 						</label>
-						<div className="flex my-2 gap-4">
+						<div className="my-2 flex gap-2">
 							<input
+								id="user-email"
 								type="email"
-								className=" p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
 								placeholder="Email"
-								onChange={(event) => setEmail(event.target.value)}
+								disabled={action === "edit"}
+								onChange={(event) => {
+									setEmail(event.target.value);
+									if (mergedErrors.email) setLocalErrors((prev) => ({ ...prev, email: undefined }));
+								}}
 								value={email}
 							/>
-							<button className="bg-canvas rounded-lg shadow p-2 flex items-center justify-center" onClick={generateEmail}>
-								<i className="fa-solid fa-gear"></i>
-							</button>
+							{action === "add" ? (
+								<button
+									type="button"
+									title="Generate email"
+									className="flex items-center justify-center rounded-lg border border-border bg-surface-elevated px-3 text-foreground transition-colors hover:bg-accent"
+									onClick={generateEmail}
+								>
+									<i className="fa-solid fa-gear" />
+								</button>
+							) : null}
 						</div>
+						<FieldError error={mergedErrors.email} />
 					</div>
 				</div>
-				<div className="flex justify-center my-4 w-full">
-					<button
-						className=" text-foreground w-full px-4 py-2 bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-						type="button"
-						onClick={() =>
-							dispatch({
-								role: "employee",
-								permissions,
-								email,
-								firstname: firstName,
-								lastname: lastName,
-								address,
-								birthdate,
-								birthplace,
-								phone_numbers,
-								gender,
-							})
-						}
-						disabled={isPending}
+
+				<div className="my-4 flex w-full justify-center">
+					<ActionButton
+						type="submit"
+						loading={isPending}
+						className="w-full font-bold uppercase"
 					>
-						{isPending ? <Loading width="20px" height={"20px"} color="white" weight={"2px"}></Loading> : ""}
 						Save
-					</button>
+					</ActionButton>
 				</div>
 			</form>
 		</div>

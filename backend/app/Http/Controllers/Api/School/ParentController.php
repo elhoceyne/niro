@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers\Api\School;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
-use App\Models\PhoneNumber;
-use App\Models\User;
-use Illuminate\Http\Request;
+use App\Http\Requests\School\AddParentStudentRequest;
+use App\Mail\WelcomeEmail;
 use App\Models\Student;
 use App\Models\Supervisor;
-use Illuminate\Support\Facades\Auth;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Mail\WelcomeEmail;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -18,6 +18,8 @@ use Illuminate\Support\Str;
 
 class ParentController extends Controller
 {
+    use ValidatesSorting;
+
     public function index(Request $request)
     {
         $request->validate([
@@ -27,8 +29,10 @@ class ParentController extends Controller
             'search' => ['nullable', 'string'],
             'gender' => ['nullable', 'in:male,female'],
         ]);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['firstname', 'lastname', 'email', 'gender', 'address', 'birthplace', 'birthdate', 'created_at', 'updated_at']
+        );
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
@@ -53,44 +57,35 @@ class ParentController extends Controller
 
         return $parents;
     }
+
     public function show($id)
     {
-        $parent = Supervisor::with(['students.user'])->findOrFail($id);
+        $parent = Supervisor::with(['user', 'students.user'])->findOrFail($id);
 
         return $parent;
     }
 
-    public function add_student(Request $request)
+    public function add_student(AddParentStudentRequest $request)
     {
-        $request->validate([
-            'firstname' => ['required', 'string', 'max:255'],
-            'lastname' => ['required', 'string', 'max:255'],
-            'address' => ['required', 'string', 'max:255'],
-            'birthdate' => ['required', 'string', 'max:255'],
-            'birthplace' => ['required', 'string', 'max:255'],
-            'phone_numbers' => ['array'],
-            'phone_numbers.*' => ['string'],
-            'gender' => ['required', 'in:male,female'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-        ]);
+        $validated = $request->validated();
 
-        return DB::transaction(function () use ($request) {
+        return DB::transaction(function () use ($validated) {
             $user = User::create([
-                'email' => $request->email,
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'address' => $request->address,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
+                'email' => $validated['email'],
+                'firstname' => $validated['firstname'],
+                'lastname' => $validated['lastname'],
+                'address' => $validated['address'],
+                'birthplace' => $validated['birthplace'],
+                'birthdate' => $validated['birthdate'],
                 'role' => "student",
-                'gender' => $request->gender,
+                'gender' => $validated['gender'],
             ]);
             $user->student()->save(new Student());
 
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(
-                collect($request->phone_numbers ?? [])
-                    ->map(fn($phone) => ['value' => $phone])
+                collect($validated['phone_numbers'] ?? [])
+                    ->map(fn ($phone) => ['value' => $phone])
                     ->toArray()
             );
 
@@ -110,34 +105,34 @@ class ParentController extends Controller
             try {
                 $mailData = [
                     'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'birthplace' => $request->birthplace,
-                    'birthdate' => $request->birthdate,
+                    'firstname' => $validated['firstname'],
+                    'lastname' => $validated['lastname'],
+                    'birthplace' => $validated['birthplace'],
+                    'birthdate' => $validated['birthdate'],
                     'email' => $user->email,
                     'code' => $password,
-                    'gender' => $request->gender,
+                    'gender' => $validated['gender'],
                 ];
                 $user->save();
                 Mail::to($user)->queue(new WelcomeEmail($mailData));
             } catch (\Throwable $th) {
             }
 
-
             return response()->json(200);
         });
     }
 
-    public function students()
+    public function students($id = null)
     {
-        $user = User::find(Auth::user()->id);
-        $supervisor = $user->supervisor;
-        $students = $supervisor->students;
-        foreach ($students as $key => $value) {
-            # code...
-            $students[$key] = $value->user;
+        $supervisor = $id
+            ? (Supervisor::with('students.user')->find($id)
+                ?? Supervisor::with('students.user')->where('user_id', $id)->first())
+            : auth('api')->user()?->supervisor()->with('students.user')->first();
+
+        if (!$supervisor) {
+            abort(404, 'Parent not found.');
         }
 
-        return $students;
+        return response()->json($supervisor->students->pluck('user')->filter()->values(), 200);
     }
 }

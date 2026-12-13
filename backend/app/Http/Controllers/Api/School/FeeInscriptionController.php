@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\Api\School;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Financials\PayFeeRequest;
+use App\Http\Requests\Financials\StoreFeeRequest;
+use App\Http\Requests\Financials\UpdateFeeRequest;
 use App\Models\FeeInscription;
 use App\Models\Receipt;
 use App\Models\Student;
@@ -14,15 +18,21 @@ use Illuminate\Support\Facades\DB;
 
 class FeeInscriptionController extends Controller
 {
+    use ValidatesSorting;
+
     public function index(Request $request)
     {
         $request->validate([
             'sortBy' => 'nullable|string',
-            'sortDirection' => 'nullable|in:asc,desc',
+            'sortDirection' => 'nullable|string',
             'search' => 'nullable|string',
         ]);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['id', 'total', 'date', 'pay_date', 'paid', 'created_at', 'updated_at'],
+            'created_at',
+            'desc'
+        );
         $search = $request->query('search', '');
 
         $feeInscriptionsQuery = FeeInscription::when($search, function ($query) use ($search) {
@@ -45,14 +55,8 @@ class FeeInscriptionController extends Controller
         return response()->json($feeInscription, 200);
     }
 
-    public function create(Request $request)
+    public function create(StoreFeeRequest $request)
     {
-        $request->validate([
-            'student_id' => 'required|exists:students,id',
-            'total' => 'required|numeric',
-            'date' => 'required|date',
-        ]);
-
         return DB::transaction(function () use ($request) {
             $student = Student::findOrFail($request->student_id);
 
@@ -92,15 +96,8 @@ class FeeInscriptionController extends Controller
         });
     }
 
-    public function pay(Request $request)
+    public function pay(PayFeeRequest $request)
     {
-        $request->validate([
-            'student_id' => 'required|exists:students,id',
-            'total' => 'required|numeric',
-            'date' => 'required|date',
-            'type' => 'required|string',
-        ]);
-
         return DB::transaction(function () use ($request) {
             $employee = auth('api')->user();
             $student = Student::findOrFail($request->student_id);
@@ -185,13 +182,8 @@ class FeeInscriptionController extends Controller
         });
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateFeeRequest $request, $id)
     {
-        $request->validate([
-            'total' => 'required|numeric',
-            'date' => 'required|date',
-        ]);
-
         return DB::transaction(function () use ($request, $id) {
             $feeInscription = FeeInscription::find($id);
 

@@ -1,7 +1,9 @@
-import { useActionState, useEffect, useOptimistic, useState, startTransition } from "react";
-import { atom, useAtom } from "jotai";
-import Swal from "sweetalert2";
-import { toast } from "react-toastify";
+import { startTransition, useCallback, useEffect, useOptimistic, useRef, useState } from "react";
+import { atom, useAtom, useSetAtom } from "jotai";
+import { z } from "zod";
+import { extractApiErrors } from "@/config/axios.js";
+import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
+import { emailSchema, requiredString, validateSchema } from "@/utils/validation.js";
 import {
   fetchUsers,
   fetchUser,
@@ -20,216 +22,448 @@ import {
 } from "@/services/users.js";
 
 export const usersAtom = atom([]);
+export const usersLoadingAtom = atom(false);
+export const usersErrorAtom = atom(null);
 const usersRefreshAtom = atom(0);
 
-export function useUsers({ page, sortBy, sortDirection, perPage, search, gender, role }) {
-  const [, setUsers] = useAtom(usersAtom);
+const INITIAL_MUTATION_STATE = { success: false, error: null, fieldErrors: {} };
+
+function useAsyncMutation(executor, onSuccess) {
+  const [state, setState] = useState(INITIAL_MUTATION_STATE);
+  const [isPending, setIsPending] = useState(false);
+  const inFlightRef = useRef(false);
+
+  const dispatch = useCallback(
+    async (payload) => {
+      if (inFlightRef.current) return state;
+
+      inFlightRef.current = true;
+      setIsPending(true);
+      try {
+        const result = await executor(payload);
+        if (result && result.__validationError) {
+          const nextState = {
+            success: false,
+            error: result.message,
+            fieldErrors: result.fieldErrors,
+          };
+          setState(nextState);
+          notifyError(result.message);
+          return nextState;
+        }
+        const nextState = { success: true, error: null, fieldErrors: {} };
+        setState(nextState);
+        onSuccess?.(result);
+        return nextState;
+      } catch (err) {
+        const { message, fieldErrors } = extractApiErrors(err);
+        const nextState = { success: false, error: message, fieldErrors };
+        setState(nextState);
+        notifyError(message);
+        return nextState;
+      } finally {
+        inFlightRef.current = false;
+        setIsPending(false);
+      }
+    },
+    [executor, onSuccess, state]
+  );
+
+  return {
+    state,
+    dispatch,
+    isPending,
+    error: state?.error ?? null,
+    fieldErrors: state?.fieldErrors ?? {},
+  };
+}
+
+export function useUsers({ page, sortBy, sortDirection, perPage, search, gender, role } = {}) {
+  const setUsers = useSetAtom(usersAtom);
+  const setIsLoading = useSetAtom(usersLoadingAtom);
+  const setError = useSetAtom(usersErrorAtom);
   const [refresh] = useAtom(usersRefreshAtom);
   const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
-    fetchUsers({ page, sortBy, sortDirection, perPage, search, gender, role }).then((data) => {
-      setUsers(data?.data ?? []);
-      setTotalPages(data?.last_page ?? 1);
-    });
-  }, [refresh, page, sortBy, sortDirection, perPage, search, gender, role]);
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+
+    fetchUsers({ page, sortBy, sortDirection, perPage, search, gender, role })
+      .then((data) => {
+        if (cancelled) return;
+        setUsers(data?.data ?? []);
+        setTotalPages(data?.last_page ?? 1);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(extractApiErrors(err).message);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [refresh, page, sortBy, sortDirection, perPage, search, gender, role, setError, setIsLoading, setUsers]);
 
   return totalPages;
 }
 
+export function useUsersQuery(params = {}) {
+  const [users] = useAtom(usersAtom);
+  const [isLoading] = useAtom(usersLoadingAtom);
+  const [error] = useAtom(usersErrorAtom);
+  const increment = useSetAtom(usersRefreshAtom);
+  const totalPages = useUsers(params);
+
+  const reload = useCallback(() => {
+    increment((r) => r + 1);
+  }, [increment]);
+
+  return { users, totalPages, isLoading, error, reload, refetch: reload };
+}
+
 export function useUserMutation(action, data, onSuccess) {
-  const [, increment] = useAtom(usersRefreshAtom);
+  const increment = useSetAtom(usersRefreshAtom);
 
-  const [state, dispatch, isPending] = useActionState(async (prev, formData) => {
-    try {
-      if (action === "add") {
-        await createUser(formData);
-      } else {
-        await updateUser(data.id, formData);
+  const executor = useCallback(
+    async (formData) => {
+      const userSchema = z.object({
+        firstname: requiredString("First name"),
+        lastname: requiredString("Last name"),
+        gender: z.enum(["male", "female"]).default("male"),
+        ...(action === "add" ? { email: emailSchema } : {}),
+      });
+
+      const validation = validateSchema(userSchema, {
+        firstname: String(formData?.firstname ?? "").trim(),
+        lastname: String(formData?.lastname ?? "").trim(),
+        gender: formData?.gender || "male",
+        ...(action === "add" ? { email: String(formData?.email ?? "").trim() } : {}),
+      });
+
+      if (!validation.success) {
+        return {
+          __validationError: true,
+          message: validation.message,
+          fieldErrors: validation.fieldErrors,
+        };
       }
-      increment((r) => r + 1);
-      onSuccess?.();
-      return { success: true };
-    } catch {
-      return { error: true };
-    }
-  }, null);
 
-  return { state, dispatch, isPending };
+      const result =
+        action === "add"
+          ? await createUser(formData)
+          : await updateUser(data?.id, formData);
+
+      notifySuccess(action === "add" ? "User created successfully." : "User updated successfully.");
+      increment((r) => r + 1);
+      return result;
+    },
+    [action, data?.id, increment]
+  );
+
+  return useAsyncMutation(executor, onSuccess);
 }
 
 export function useDeleteUser() {
   const [users] = useAtom(usersAtom);
-  const [, increment] = useAtom(usersRefreshAtom);
+  const increment = useSetAtom(usersRefreshAtom);
+  const [deletingId, setDeletingId] = useState(null);
+  const deletingRef = useRef(null);
   const [optimisticUsers, removeOptimistic] = useOptimistic(users, (state, id) =>
     state.filter((u) => u.id !== id)
   );
 
-  const deleteUserById = async (id) => {
-    const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "You won't be able to revert this!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-    });
-    if (result.isConfirmed) {
-      startTransition(() => removeOptimistic(id));
-      await deleteUser(id);
-      toast.success("User deleted successful", {
-        position: "top-center",
-        autoClose: 3000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "light",
-      });
-      increment((r) => r + 1);
-    }
-  };
+  const deleteUserById = useCallback(
+    async (id) => {
+      if (!id || deletingRef.current === id) return;
 
-  return { optimisticUsers, deleteUser: deleteUserById };
+      const confirmed = await confirmAction({
+        title: "Are you sure?",
+        text: "You won't be able to revert this!",
+        confirmText: "Yes, delete it!",
+      });
+      if (!confirmed) return;
+
+      deletingRef.current = id;
+      setDeletingId(id);
+      startTransition(() => removeOptimistic(id));
+      try {
+        await deleteUser(id);
+        notifySuccess("User deleted successfully.");
+        increment((r) => r + 1);
+      } catch (err) {
+        notifyError(extractApiErrors(err).message);
+        increment((r) => r + 1);
+      } finally {
+        deletingRef.current = null;
+        setDeletingId(null);
+      }
+    },
+    [increment, removeOptimistic]
+  );
+
+  return {
+    optimisticUsers,
+    deleteUser: deleteUserById,
+    deletingId,
+    isPending: deletingId !== null,
+  };
 }
 
-export function useUser(userId) {
+export function useUser(userId, params = {}) {
   const [user, setUser] = useState({});
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const paramsKey = JSON.stringify(params ?? {});
 
-  const reload = () => {
-    if (!userId) return;
-    fetchUser(userId).then(setUser).catch(() => {});
-  };
+  const reload = useCallback(async () => {
+    if (!userId) {
+      setUser({});
+      setIsLoading(false);
+      return null;
+    }
+
+    setIsLoading(true);
+    setError(null);
+    try {
+      const parsedParams = JSON.parse(paramsKey);
+      const data = await fetchUser(userId, parsedParams);
+      setUser(data ?? {});
+      return data;
+    } catch (err) {
+      setError(extractApiErrors(err).message);
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [userId, paramsKey]);
 
   useEffect(() => {
     reload();
-  }, [userId]);
+  }, [reload]);
 
-  return { user, reload };
+  return { user, isLoading, error, reload, refetch: reload };
+}
+
+export function useUserDetail(userId, params = { include: "full" }) {
+  return useUser(userId, params);
 }
 
 export function useUserTransactions(userId, period, grouping) {
   const [transactions, setTransactions] = useState([]);
   const [domain, setDomain] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    if (!userId) return;
-    fetchUserTransactions(userId, { period, grouping }).then((data) => {
-      const totalValues = (data ?? []).map((t) => parseInt(t.total));
+  const reload = useCallback(async () => {
+    if (!userId) {
+      setTransactions([]);
+      setDomain([]);
+      setIsLoading(false);
+      return [];
+    }
+
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await fetchUserTransactions(userId, { period, grouping });
+      const list = data ?? [];
+      const totalValues = list.map((t) => parseInt(t.total, 10)).filter(Number.isFinite);
       if (totalValues.length > 0) {
         setDomain([Math.min(...totalValues) - 100, Math.max(...totalValues) + 100]);
+      } else {
+        setDomain([]);
       }
-      setTransactions(data ?? []);
-    });
+      setTransactions(list);
+      return list;
+    } catch (err) {
+      setError(extractApiErrors(err).message);
+      return [];
+    } finally {
+      setIsLoading(false);
+    }
   }, [userId, period, grouping]);
 
-  return { transactions, domain };
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  return { transactions, domain, isLoading, error, reload, refetch: reload };
 }
 
 export function useUpdateProfile(onSuccess) {
-  const [state, dispatch, isPending] = useActionState(async (prev, params) => {
-    try {
-      await updateProfile(params);
-      onSuccess?.();
-      return { success: true };
-    } catch {
-      return { error: true };
+  const executor = useCallback(async (params) => {
+    const payload = { ...(params ?? {}) };
+    if (!payload.firstname && payload.name) {
+      const parts = String(payload.name).trim().split(/\s+/);
+      payload.firstname = parts[0] || "";
+      payload.lastname = payload.lastname || parts.slice(1).join(" ") || parts[0] || "";
     }
-  }, null);
+    const res = await updateProfile(payload);
+    notifySuccess("Profile updated successfully.");
+    return res;
+  }, []);
 
-  return { state, dispatch, isPending };
+  return useAsyncMutation(executor, onSuccess);
 }
 
-export function useChangePhoto(onSuccess) {
-  const [state, dispatch, isPending] = useActionState(async (prev, photo) => {
-    try {
-      await changePhoto(photo);
-      onSuccess?.();
-      return { success: true };
-    } catch {
-      return { error: true };
-    }
-  }, null);
+export const useProfileUpdate = useUpdateProfile;
 
-  return { state, dispatch, isPending };
+export function useChangePhoto(onSuccess) {
+  const executor = useCallback(async (photo) => {
+    if (!photo) {
+      return {
+        __validationError: true,
+        message: "Please select an image file.",
+        fieldErrors: { profile_picture: "Please select an image file." },
+      };
+    }
+    const res = await changePhoto(photo);
+    notifySuccess("Profile picture updated.");
+    return res;
+  }, []);
+
+  return useAsyncMutation(executor, onSuccess);
 }
 
 export function useStudentCheckouts(studentId, groupId) {
   const [checkouts, setCheckouts] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const reload = () => {
-    if (!studentId) return;
-    fetchStudentCheckouts(studentId, { group_id: groupId }).then((data) => setCheckouts(data ?? []));
-  };
+  const reload = useCallback(async () => {
+    if (!studentId) {
+      setCheckouts([]);
+      setIsLoading(false);
+      return [];
+    }
+
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await fetchStudentCheckouts(studentId, { group_id: groupId });
+      const list = data ?? [];
+      setCheckouts(list);
+      return list;
+    } catch (err) {
+      setError(extractApiErrors(err).message);
+      return [];
+    } finally {
+      setIsLoading(false);
+    }
+  }, [studentId, groupId]);
 
   useEffect(() => {
     reload();
-  }, [studentId, groupId]);
+  }, [reload]);
 
-  return { checkouts, reload };
+  return { checkouts, isLoading, error, reload, refetch: reload };
 }
 
 export function usePayCheckouts(onSuccess) {
-  const [state, dispatch, isPending] = useActionState(async (prev, data) => {
-    try {
-      const receipt = await payCheckouts(data);
-      onSuccess?.(receipt);
-      return { success: true };
-    } catch {
-      return { error: true };
-    }
-  }, null);
+  const executor = useCallback(async (data) => {
+    const receipt = await payCheckouts(data);
+    notifySuccess("Checkouts paid successfully.");
+    return receipt;
+  }, []);
 
-  return { state, dispatch, isPending };
+  return useAsyncMutation(executor, onSuccess);
 }
 
 export function usePayBySession(studentId, onSuccess) {
-  const [state, dispatch, isPending] = useActionState(async (prev, data) => {
-    try {
+  const executor = useCallback(
+    async (data) => {
       const receipt = await payBySession(studentId, data);
-      onSuccess?.(receipt);
-      return { success: true };
-    } catch {
-      return { error: true };
-    }
-  }, null);
+      notifySuccess("Session payment recorded.");
+      return receipt;
+    },
+    [studentId]
+  );
 
-  return { state, dispatch, isPending };
+  return useAsyncMutation(executor, onSuccess);
 }
 
 export function usePayInscriptionFee(onSuccess) {
-  const [state, dispatch, isPending] = useActionState(async (prev, data) => {
-    try {
-      await payInscriptionFee(data);
-      onSuccess?.();
-      return { success: true };
-    } catch {
-      return { error: true };
-    }
-  }, null);
+  const executor = useCallback(async (data) => {
+    const res = await payInscriptionFee(data);
+    notifySuccess("Inscription fee recorded.");
+    return res;
+  }, []);
 
-  return { state, dispatch, isPending };
+  return useAsyncMutation(executor, onSuccess);
+}
+
+export function useTeacherDetail(teacherId, month) {
+  const [teacher, setTeacher] = useState({});
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const reload = useCallback(async () => {
+    if (!teacherId) {
+      setTeacher({});
+      setIsLoading(false);
+      return {};
+    }
+
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await fetchTeacher(teacherId, { month: month + 1 });
+      setTeacher(data ?? {});
+      return data ?? {};
+    } catch (err) {
+      setError(extractApiErrors(err).message);
+      return {};
+    } finally {
+      setIsLoading(false);
+    }
+  }, [teacherId, month]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  return { teacher, isLoading, error, reload, refetch: reload };
 }
 
 export function useTeacher(teacherId, month) {
-  const [teacher, setTeacher] = useState({});
-
-  useEffect(() => {
-    if (!teacherId) return;
-    fetchTeacher(teacherId, { month: month + 1 }).then(setTeacher).catch(() => {});
-  }, [teacherId, month]);
-
+  const { teacher } = useTeacherDetail(teacherId, month);
   return teacher;
 }
 
-export function useUserReceipts() {
+export function useUserReceiptsQuery() {
   const [receipts, setReceipts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    fetchUserReceipts().then((data) => setReceipts(data ?? [])).catch(() => {});
+  const reload = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await fetchUserReceipts();
+      const list = data ?? [];
+      setReceipts(list);
+      return list;
+    } catch (err) {
+      setError(extractApiErrors(err).message);
+      return [];
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  return { receipts, isLoading, error, reload, refetch: reload };
+}
+
+export function useUserReceipts() {
+  const { receipts } = useUserReceiptsQuery();
   return receipts;
 }

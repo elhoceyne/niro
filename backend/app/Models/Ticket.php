@@ -3,13 +3,14 @@
 namespace App\Models;
 
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Ticket extends Model
 {
-    use  HasFactory,   HasUuids;
+    use BelongsToTenant, HasFactory, HasUuids;
 
     /**
      * The attributes that are mass assignable.
@@ -26,6 +27,7 @@ class Ticket extends Model
         'status',
         'location',
         'discount',
+        'school_id',
     ];
 
     protected $keyType = 'string';

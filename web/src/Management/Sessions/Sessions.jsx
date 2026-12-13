@@ -1,41 +1,43 @@
 import { useState } from "react";
 import { ProgramCalendar } from "./ProgramCalendar";
 import { ProgramEditing } from "./ProgramEditing";
-import { Link } from "react-router-dom";
+import { CalendarSkeleton, SafeBoundary } from "@/Components/Resilience";
 
 export function Sessions() {
   const [editing, setEditing] = useState(false);
-  const role = localStorage.getItem("role");
   return (
     <>
       <div className="flex justify-between items-center">
         <h4 className="font-semibold">Sessions</h4>
         <div className="flex flex-row gap-4">
-          <Link
+          <button
+            type="button"
             className={
               editing
                 ? "ease-linear transition-all duration-150 text-black font-bold uppercase"
-                : "text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
+                : "text-foreground ease-linear transition-all duration-150 font-bold uppercase"
             }
-            onClick={(e) => { e.preventDefault(); setEditing(true); }}
+            onClick={() => setEditing(true)}
           >
             Edit Sessions
-          </Link>
-          <Link
+          </button>
+          <button
+            type="button"
             className={
               editing
-                ? "text-foreground ease-linear transition-all duration-150 text-foreground font-bold uppercase"
+                ? "text-foreground ease-linear transition-all duration-150 font-bold uppercase"
                 : "text-black ease-linear transition-all duration-150 font-bold uppercase"
             }
-            role="button"
-            onClick={(e) => { e.preventDefault(); setEditing(false); }}
+            onClick={() => setEditing(false)}
           >
             View Sessions
-          </Link>
+          </button>
         </div>
       </div>
 
-      {editing ? <ProgramEditing /> : <ProgramCalendar />}
+      <SafeBoundary variant="section" fallback={<CalendarSkeleton />}>
+        {editing ? <ProgramEditing /> : <ProgramCalendar />}
+      </SafeBoundary>
     </>
   );
 }

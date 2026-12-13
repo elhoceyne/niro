@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
-    use HasFactory,HasUuids;
+    use BelongsToTenant, HasFactory, HasUuids;
 
     protected $fillable = [
         'name',
@@ -19,6 +20,8 @@ class Product extends Model
         'purchase_price',
         'level',
         'tags',
+        'school_id',
+        'department_id',
     ];
 
     protected $keyType = 'string';
@@ -32,5 +35,10 @@ class Product extends Model
 
     public function pictures(){
         return $this->morphMany(File::class , 'fileable');
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Department::class);
     }
 }

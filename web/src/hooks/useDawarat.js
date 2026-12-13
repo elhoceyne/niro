@@ -1,7 +1,8 @@
-import { useEffect, useState, useActionState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { atom, useAtom } from "jotai";
-import Swal from "sweetalert2";
-import { toast } from "react-toastify";
+import { extractApiErrors } from "@/config/axios.js";
+import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
+import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import {
   fetchDawarats,
   fetchDawarat,
@@ -15,84 +16,196 @@ export const dawaratsTotalPagesAtom = atom(1);
 const dawaratsRefreshAtom = atom(0);
 
 export function useDawarats(params = {}) {
-  const [, setDawarats] = useAtom(dawaratsAtom);
-  const [, setTotalPages] = useAtom(dawaratsTotalPagesAtom);
+  const [dawarats, setDawarats] = useAtom(dawaratsAtom);
+  const [totalPages, setTotalPages] = useAtom(dawaratsTotalPagesAtom);
   const [refresh] = useAtom(dawaratsRefreshAtom);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const requestIdRef = useRef(0);
+
+  const paramsKey = JSON.stringify(params ?? {});
+  const stableParams = useMemo(() => JSON.parse(paramsKey), [paramsKey]);
+
+  const reload = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetchDawarats(stableParams);
+      if (requestId === requestIdRef.current) {
+        setDawarats(res?.data ?? []);
+        setTotalPages(res?.last_page ?? 1);
+      }
+      return res;
+    } catch (err) {
+      if (requestId === requestIdRef.current) {
+        const extracted = extractApiErrors(err);
+        setError(extracted.message);
+      }
+      return null;
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [stableParams, setDawarats, setTotalPages]);
 
   useEffect(() => {
-    fetchDawarats(params).then((res) => {
-      setDawarats(res.data ?? []);
-      setTotalPages(res.last_page ?? 1);
-    }).catch(() => {});
-  }, [refresh, params.page, params.sortBy, params.sortDirection, params.search, params.level_id, params.teacher_id]);
+    reload();
+  }, [refresh, reload]);
+
+  return { dawarats, totalPages, isLoading, error, reload };
 }
 
 export function useDawaratMutation(action, dawaratData, onSuccess) {
   const [, increment] = useAtom(dawaratsRefreshAtom);
+  const [state, setState] = useState(null);
 
-  const [state, dispatch, isPending] = useActionState(async (prev, payload) => {
-    try {
-      let result;
+  const actionFn = useCallback(
+    async (payload) => {
       if (action === "add") {
-        result = await createDawarat(payload);
-        toast.success("Dawarat created successfully", {
-          position: "top-center", autoClose: 3000, hideProgressBar: true,
-          closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-        });
-      } else {
-        result = await updateDawarat(dawaratData.id, payload);
-        toast.success("Dawarat updated successfully", {
-          position: "top-center", autoClose: 3000, hideProgressBar: true,
-          closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-        });
+        const result = await createDawarat(payload);
+        increment((r) => r + 1);
+        return result;
       }
+      if (!dawaratData?.id) {
+        throw new Error("Missing dawarat ID for update.");
+      }
+      const result = await updateDawarat(dawaratData.id, payload);
       increment((r) => r + 1);
-      onSuccess?.(result);
-      return { success: true, data: result };
-    } catch {
-      return { error: true };
-    }
-  }, null);
+      return result;
+    },
+    [action, dawaratData?.id, increment]
+  );
 
-  return { state, dispatch, isPending };
+  const { execute, isPending, error, fieldErrors, reset } = useAsyncAction(actionFn, {
+    successMessage:
+      action === "add"
+        ? "Dawarat created successfully"
+        : "Dawarat updated successfully",
+    onSuccess,
+    toastOnError: true,
+  });
+
+  const dispatch = useCallback(
+    async (payload) => {
+      const res = await execute(payload);
+      const nextState = {
+        success: Boolean(res.success),
+        data: res.data,
+        error: res.error ?? null,
+        fieldErrors: res.fieldErrors ?? {},
+        ...(res.blocked ? { blocked: true } : {}),
+      };
+      setState(nextState);
+      return nextState;
+    },
+    [execute]
+  );
+
+  return { state, dispatch, isPending, error, fieldErrors, reset };
 }
 
 export function useDeleteDawarat() {
   const [, increment] = useAtom(dawaratsRefreshAtom);
+  const [deletingId, setDeletingId] = useState(null);
+  const deletingIdRef = useRef(null);
 
-  const handleDelete = async (id) => {
-    const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "You won't be able to revert this!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-    });
-    if (result.isConfirmed) {
-      await deleteDawarat(id).catch(() => {});
-      toast.success("Dawarat deleted successfully", {
-        position: "top-center", autoClose: 3000, hideProgressBar: true,
-        closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
+  const handleDelete = useCallback(
+    async (id) => {
+      if (deletingIdRef.current !== null) {
+        return { blocked: true, success: false, error: null, fieldErrors: {} };
+      }
+
+      const confirmed = await confirmAction({
+        title: "Are you sure?",
+        text: "You won't be able to revert this!",
+        confirmText: "Yes, delete it!",
       });
-      increment((r) => r + 1);
-    }
-  };
+      if (!confirmed) {
+        return { success: false, cancelled: true, error: null, fieldErrors: {} };
+      }
 
-  return { deleteDawarat: handleDelete };
+      deletingIdRef.current = id;
+      setDeletingId(id);
+      try {
+        await deleteDawarat(id);
+        notifySuccess("Dawarat deleted successfully");
+        increment((r) => r + 1);
+        return { success: true, error: null, fieldErrors: {} };
+      } catch (err) {
+        const extracted = extractApiErrors(err);
+        notifyError(extracted.message);
+        return {
+          success: false,
+          error: extracted.message,
+          fieldErrors: extracted.fieldErrors,
+        };
+      } finally {
+        deletingIdRef.current = null;
+        setDeletingId(null);
+      }
+    },
+    [increment]
+  );
+
+  return {
+    deleteDawarat: handleDelete,
+    isPending: deletingId !== null,
+    deletingId,
+  };
 }
 
-export function useDawarat(id) {
+export function useDawarat(id, params = {}) {
   const [dawarat, setDawarat] = useState({});
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const requestIdRef = useRef(0);
 
-  const reload = () => {
-    if (id) fetchDawarat(id).then(setDawarat).catch(() => {});
-  };
+  const paramsKey = JSON.stringify(params ?? {});
+  const stableParams = useMemo(() => JSON.parse(paramsKey), [paramsKey]);
+
+  const reload = useCallback(async () => {
+    if (!id) {
+      setDawarat({});
+      setIsLoading(false);
+      setError(null);
+      return null;
+    }
+
+    const requestId = ++requestIdRef.current;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await fetchDawarat(id, stableParams);
+      if (requestId === requestIdRef.current) {
+        setDawarat(data ?? {});
+      }
+      return data;
+    } catch (err) {
+      if (requestId === requestIdRef.current) {
+        const extracted = extractApiErrors(err);
+        setError(extracted.message);
+      }
+      return null;
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [id, stableParams]);
 
   useEffect(() => {
     reload();
-  }, [id]);
+  }, [reload]);
 
-  return { dawarat, reload };
+  return { dawarat, isLoading, error, reload };
+}
+
+export function useDawaratDetail(id, params = {}) {
+  const mergedParams = useMemo(
+    () => ({ include: "workspace", ...params }),
+    [params]
+  );
+  return useDawarat(id, mergedParams);
 }

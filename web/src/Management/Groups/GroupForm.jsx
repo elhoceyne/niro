@@ -1,89 +1,219 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { z } from "zod";
 import { ProgramEditing } from "@/Management/Sessions/ProgramEditing";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
-import { Loading } from "@/Components/Loaders/Loading";
-import { useGroupMutation, useLevelOptions, useTeacherOptions } from "@/hooks/useGroups.js";
+import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { useGroupMutation } from "@/hooks/useGroups.js";
+import { useSchoolOptions } from "@/hooks/useSchoolOptions.js";
+import { requiredString, validateSchema } from "@/utils/validation.js";
 
-export function GroupForm({ action, data, getGroups, hide }) {
-  const [formData, setFormData] = useState({
-    annex: "",
-    name: "",
-    module: "",
-    modules: [],
-    type: "",
-    capacity: "",
-    nb_session: "",
-    teacher_id: "",
-    level: {},
-    price_per_month: "",
-    percentage: 0,
-  });
+const requiredInt = (label, min, max) =>
+  z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : v),
+    z.coerce
+      .number({
+        required_error: `${label} is required`,
+        invalid_type_error: `${label} must be a number`,
+      })
+      .refine((n) => Number.isFinite(n), `${label} must be a number`)
+      .refine((n) => Number.isInteger(n), `${label} must be a whole number`)
+      .refine((n) => n >= min, `${label} must be at least ${min}`)
+      .refine((n) => max === undefined || n <= max, `${label} must be at most ${max}`),
+  );
+
+const groupSchema = z.object({
+  name: requiredString("Name"),
+  annex: z.string().optional().default(""),
+  teacher_id: z.preprocess(
+    (v) => (v == null ? "" : String(v)),
+    requiredString("Teacher"),
+  ),
+  module: requiredString("Module"),
+  level_id: z.preprocess(
+    (v) => (v == null ? "" : String(v)),
+    requiredString("Level"),
+  ),
+  type: requiredString("Type"),
+  percentage: requiredInt("Percentage", 0, 100),
+  nb_session: requiredInt("Number of sessions", 1),
+  capacity: requiredInt("Capacity", 0),
+  price_per_month: requiredInt("Price per month", 0),
+});
+
+const INITIAL_FORM = {
+  annex: "",
+  name: "",
+  module: "",
+  modules: [],
+  type: "",
+  capacity: "",
+  nb_session: "",
+  teacher_id: "",
+  level: {},
+  price_per_month: "",
+  percentage: 0,
+};
+
+export function GroupForm({
+  action,
+  data,
+  getGroups,
+  hide,
+  levels: levelsProp,
+  teachers: teachersProp,
+}) {
+  const [formData, setFormData] = useState(INITIAL_FORM);
   const [steps, setSteps] = useState("1");
   const [group, setGroup] = useState({});
-  const [levelPage, setLevelPage] = useState(1);
-  const [teacherPage, setTeacherPage] = useState(1);
-  const [levelSearch, setLevelSearch] = useState("");
-  const [teacherSearch, setTeacherSearch] = useState("");
+  const [clientErrors, setClientErrors] = useState({});
+  const [formError, setFormError] = useState("");
 
-  const { levels, lastPage: lastLevelPage } = useLevelOptions({ page: levelPage, search: levelSearch });
-  const { teachers, lastPage: lastTeacherPage } = useTeacherOptions({
-    page: teacherPage,
-    search: teacherSearch,
-    level: formData.level,
-  });
+  const needsLevels = !Array.isArray(levelsProp);
+  const needsTeachers = !Array.isArray(teachersProp);
+  const neededOnly = useMemo(
+    () => [
+      ...(needsLevels ? ["levels"] : []),
+      ...(needsTeachers ? ["teachers"] : []),
+    ],
+    [needsLevels, needsTeachers],
+  );
 
-  const { dispatch, isPending } = useGroupMutation((saved) => {
+  const { levels: fetchedLevels, teachers: fetchedTeachers } = useSchoolOptions(
+    neededOnly,
+    { enabled: neededOnly.length > 0 },
+  );
+
+  const levels = useMemo(() => {
+    const source = needsLevels ? fetchedLevels : levelsProp;
+    return (source ?? []).map((item) => ({
+      ...item,
+      label:
+        item.label ||
+        [item.education, item.year, item.specialty].filter(Boolean).join(" "),
+    }));
+  }, [needsLevels, fetchedLevels, levelsProp]);
+
+  const teachers = useMemo(() => {
+    const source = needsTeachers ? fetchedTeachers : teachersProp;
+    return (source ?? []).map((item) => ({
+      ...item,
+      label:
+        item.label ||
+        [item.user?.firstname, item.user?.lastname].filter(Boolean).join(" ") ||
+        item.user?.firstname ||
+        "",
+    }));
+  }, [needsTeachers, fetchedTeachers, teachersProp]);
+
+  const {
+    dispatch,
+    isPending,
+    error: serverError,
+    fieldErrors: serverFieldErrors,
+    reset,
+  } = useGroupMutation((saved) => {
     setGroup(saved);
     setSteps("2");
+    getGroups?.();
   });
 
-  const handleInputChange = (field, value) =>
+  const fieldErrors =
+    Object.keys(clientErrors).length > 0 ? clientErrors : serverFieldErrors;
+  const bannerError =
+    formError || (!Object.keys(fieldErrors).length ? serverError : "");
+
+  const clearFieldError = (field) => {
+    setClientErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    setFormError("");
+  };
+
+  const handleInputChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    clearFieldError(field);
+  };
 
   useEffect(() => {
     if (action === "edit" && data) {
-      setFormData((prev) => ({
-        ...prev,
+      const matchedTeacher = teachers.find(
+        (t) => String(t.id) === String(data.teacher_id),
+      );
+      const rawModules =
+        matchedTeacher?.modules ?? data.teacher?.modules ?? "";
+      const parsedModules = rawModules
+        ? rawModules
+            .split("|")
+            .filter(Boolean)
+            .map((m) => ({ id: m, label: m }))
+        : data.module
+          ? [{ id: data.module, label: data.module }]
+          : [];
+
+      setFormData({
         annex: data.annex ?? "",
         level: data.level ?? {},
         teacher_id: data.teacher_id ?? "",
         module: data.module ?? "",
+        modules: parsedModules,
         type: data.type ?? "",
         nb_session: data.nb_session ?? "",
         capacity: data.capacity ?? "",
         price_per_month: data.price_per_month ?? "",
         name: data.name ?? "",
         percentage: data.percentage ?? 0,
-      }));
+      });
       setGroup(data);
+    } else {
+      setFormData(INITIAL_FORM);
+      setGroup({});
     }
-  }, []);
+    setSteps("1");
+    setClientErrors({});
+    setFormError("");
+    reset();
+  }, [action, data, teachers, reset]);
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    dispatch({
+    const payload = {
+      capacity: formData.capacity,
+      module: formData.module,
+      teacher_id: formData.teacher_id,
+      level_id: formData.level?.id ?? "",
+      price_per_month: formData.price_per_month,
+      nb_session: formData.nb_session,
+      type: formData.type,
+      annex: formData.annex,
+      name: formData.name,
+      percentage: formData.percentage,
+    };
+
+    const validation = validateSchema(groupSchema, payload);
+    if (!validation.success) {
+      setClientErrors(validation.fieldErrors);
+      setFormError(validation.message);
+      return;
+    }
+
+    setClientErrors({});
+    setFormError("");
+    await dispatch({
       id: action === "edit" ? group.id : null,
-      groupData: {
-        capacity: formData.capacity,
-        module: formData.module,
-        teacher_id: formData.teacher_id,
-        level_id: formData.level?.id,
-        price_per_month: formData.price_per_month,
-        nb_session: formData.nb_session,
-        type: formData.type,
-        annex: formData.annex,
-        name: formData.name,
-        percentage: formData.percentage,
-      },
+      groupData: validation.data,
     });
   };
 
   return (
     <>
       {steps === "1" ? (
-        <form className="px-4 w-full">
+        <form onSubmit={submit} noValidate className="px-4 w-full">
+          <FormErrorBanner message={bannerError} className="mb-4" />
           <div className="flex w-full flex-wrap gap-4">
-            <div className="flex gap-4 w-full">
+            <div className="flex flex-col md:flex-row gap-4 w-full">
               <div className="w-full md:w-1/3">
                 <label className="block uppercase text-foreground font-bold mb-2">Name</label>
                 <input
@@ -93,6 +223,7 @@ export function GroupForm({ action, data, getGroups, hide }) {
                   value={formData.name}
                   placeholder="Group name"
                 />
+                <FieldError error={fieldErrors.name} />
               </div>
               <div className="w-full md:w-1/3">
                 <label className="block uppercase text-foreground font-bold mb-2">Annex</label>
@@ -107,52 +238,59 @@ export function GroupForm({ action, data, getGroups, hide }) {
                   <option value="city center">Annex City Center</option>
                   <option value="street 500">Annex Street 500</option>
                 </datalist>
+                <FieldError error={fieldErrors.annex} />
               </div>
               <div className="w-full md:w-1/3">
                 <label className="block uppercase text-foreground font-bold mb-2">Teachers</label>
                 <SelectOption
+                  value={formData.teacher_id}
                   onChange={(option) => {
-                    handleInputChange("teacher_id", option.id);
-                    handleInputChange("percentage", option.percentage);
-                    setLevelSearch(option.levels);
-                    handleInputChange(
-                      "modules",
-                      option.modules?.split("|").map((m) => ({ id: m, label: m })),
-                    );
+                    handleInputChange("teacher_id", option.id ?? "");
+                    if (option.percentage !== undefined) {
+                      handleInputChange("percentage", option.percentage);
+                    }
+                    const nextModules = option.modules
+                      ? option.modules
+                          .split("|")
+                          .filter(Boolean)
+                          .map((m) => ({ id: m, label: m }))
+                      : [];
+                    handleInputChange("modules", nextModules);
+                    if (!nextModules.some((m) => m.id === formData.module)) {
+                      handleInputChange("module", "");
+                    }
                   }}
                   data={teachers}
-                  page={teacherPage}
-                  setPage={setTeacherPage}
-                  withPagination={true}
-                  setSearch={setTeacherSearch}
-                  lastPage={lastTeacherPage}
                 />
+                <FieldError error={fieldErrors.teacher_id} />
               </div>
             </div>
 
-            <div className="flex gap-4 w-full">
+            <div className="flex flex-col md:flex-row gap-4 w-full">
               <div className="w-full md:w-1/2">
                 <label className="block uppercase text-foreground font-bold mb-2">Module</label>
                 <SelectOption
-                  onChange={(option) => handleInputChange("module", option.id)}
+                  value={formData.module}
+                  onChange={(option) => handleInputChange("module", option.id ?? "")}
                   data={formData.modules}
                 />
+                <FieldError error={fieldErrors.module} />
               </div>
               <div className="w-full md:w-1/2">
                 <label className="block uppercase text-foreground font-bold mb-2">Level</label>
                 <SelectOption
-                  setSearch={setLevelSearch}
-                  lastPage={lastLevelPage}
-                  onChange={(option) => handleInputChange("level", option)}
+                  value={formData.level}
+                  onChange={(option) => {
+                    handleInputChange("level", option);
+                    clearFieldError("level_id");
+                  }}
                   data={levels}
-                  page={levelPage}
-                  setPage={setLevelPage}
-                  withPagination={true}
                 />
+                <FieldError error={fieldErrors.level_id} />
               </div>
             </div>
 
-            <div className="flex gap-4 w-full">
+            <div className="flex flex-col md:flex-row gap-4 w-full">
               <div className="w-full md:w-1/2">
                 <label className="block uppercase text-foreground font-bold mb-2">Type</label>
                 <select
@@ -166,6 +304,7 @@ export function GroupForm({ action, data, getGroups, hide }) {
                   <option value="individual">Individual</option>
                   <option value="revision">Revision</option>
                 </select>
+                <FieldError error={fieldErrors.type} />
               </div>
               <div className="w-full md:w-1/2">
                 <label className="block uppercase text-foreground font-bold mb-2">Percentage</label>
@@ -177,10 +316,11 @@ export function GroupForm({ action, data, getGroups, hide }) {
                   value={formData.percentage}
                   placeholder="Percentage"
                 />
+                <FieldError error={fieldErrors.percentage} />
               </div>
             </div>
 
-            <div className="flex gap-4 w-full">
+            <div className="flex flex-col md:flex-row gap-4 w-full">
               <div className="w-full md:w-1/3">
                 <label className="block uppercase text-foreground font-bold mb-2">Number of Sessions</label>
                 <input
@@ -191,6 +331,7 @@ export function GroupForm({ action, data, getGroups, hide }) {
                   value={formData.nb_session}
                   placeholder="Sessions"
                 />
+                <FieldError error={fieldErrors.nb_session} />
               </div>
               <div className="w-full md:w-1/3">
                 <label className="block uppercase text-foreground font-bold mb-2">Capacity</label>
@@ -202,6 +343,7 @@ export function GroupForm({ action, data, getGroups, hide }) {
                   value={formData.capacity}
                   placeholder="Capacity"
                 />
+                <FieldError error={fieldErrors.capacity} />
               </div>
               <div className="w-full md:w-1/3">
                 <label className="block uppercase text-foreground font-bold mb-2">Price Per Month</label>
@@ -213,31 +355,35 @@ export function GroupForm({ action, data, getGroups, hide }) {
                   value={formData.price_per_month}
                   placeholder="Price"
                 />
+                <FieldError error={fieldErrors.price_per_month} />
               </div>
             </div>
           </div>
 
           <div className="w-full flex justify-center mt-4">
-            <button
-              className="w-full bg-primary hover:bg-primary-hover text-foreground font-bold uppercase py-2 px-6 rounded-lg shadow focus:outline-none active:bg-secondary-hover transition duration-150"
-              type="button"
-              onClick={submit}
-              disabled={isPending}
+            <ActionButton
+              type="submit"
+              loading={isPending}
+              loadingText="Saving..."
+              className="w-full font-bold uppercase"
             >
-              {isPending ? <Loading width="20px" height="20px" color="white" weight="2px" /> : "Next"}
-            </button>
+              Next
+            </ActionButton>
           </div>
         </form>
       ) : (
         <div className="w-full p-4">
           <div className="flex justify-center w-full my-2">
-            <button
-              className="w-full px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+            <ActionButton
               type="button"
-              onClick={() => { getGroups(); hide(); }}
+              onClick={() => {
+                getGroups?.();
+                hide();
+              }}
+              className="w-full font-bold uppercase"
             >
               Save
-            </button>
+            </ActionButton>
           </div>
           <ProgramEditing defaultGroup={group} />
         </div>

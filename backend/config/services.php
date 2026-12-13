@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'firebase' => [
+        'project_id' => env('FIREBASE_PROJECT_ID', 'niro-f374d'),
+    ],
+
+    'gemini' => [
+        'api_key' => env('GOOGLE_GEMINI_API_KEY'),
+        'project' => env('GOOGLE_GEMINI_PROJECT', 'projects/31768522049'),
+        'base_url' => env('GOOGLE_GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+        'model' => env('GOOGLE_GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'router_model' => env('GOOGLE_GEMINI_ROUTER_MODEL', 'gemini-3.5-flash-lite'),
+        'kill_switch' => filter_var(env('GOOGLE_GEMINI_KILL_SWITCH', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
 ];

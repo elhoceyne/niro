@@ -1,49 +1,42 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 export function FooterSmall() {
-	return (
-		<footer className="relative flex w-full flex-col my-8">
-			<hr className="  border-b border-accent-hover my-4" />
-			<div className="flex flex-wrap items-center md:justify-between justify-center">
-				<div className="w-full md:w-4/12">
-					<div className=" text-foreground font-semibold  text-center md:text-left">
-						Copyright © {new Date().getFullYear()}{" "}
-						<a href="https://hoceyne.me" target="_blank" className="text-foreground hover:text-foreground  font-semibold ">
-							Souala El-Houssine
-						</a>
-					</div>
-				</div>
-				<div className="w-full md:w-8/12">
-					<ul className="flex flex-wrap list-none md:justify-end  justify-center gap-4">
-						<li>
-							<Link to="/about" className="text-foreground  font-semibold   ">
-								<i className="fa-solid fa-info"></i>
-							</Link>
-						</li>
-						<li>
-							<Link to="contact" className="text-foreground  font-semibold   ">
-								<i className="fa-solid fa-phone"></i>
-							</Link>
-						</li>
-						<li>
-							<Link to="/about" className="text-foreground  font-semibold   ">
-								<i className="fa-brands fa-facebook"></i>
-							</Link>
-						</li>
-						<li>
-							<Link to="contact" className="text-foreground  font-semibold   ">
-								<i className="fa-brands fa-instagram"></i>
-							</Link>
-						</li>
-						<li>
-							<Link to="contact" className="text-foreground  font-semibold   ">
-								<i className="fa-brands fa-youtube"></i>
-							</Link>
-						</li>
-					</ul>
-				</div>
-			</div>
-		</footer>
-	);
+  const { t } = useTranslation();
+  const year = new Date().getFullYear();
+
+  return (
+    <footer className="mt-10 w-full border-t border-border pt-6 pb-4 text-sm text-muted">
+      <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+        <p className="text-center text-xs font-medium text-muted sm:text-start">
+          © {year} Niro Education
+        </p>
+        <ul className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium">
+          <li>
+            <Link to="/about" className="transition-colors hover:text-foreground">
+              {t("about")}
+            </Link>
+          </li>
+          <li>
+            <Link to="/program" className="transition-colors hover:text-foreground">
+              {t("program")}
+            </Link>
+          </li>
+          <li>
+            <Link to="/library" className="transition-colors hover:text-foreground">
+              {t("library")}
+            </Link>
+          </li>
+          <li>
+            <Link to="/contact" className="transition-colors hover:text-foreground">
+              {t("contact")}
+            </Link>
+          </li>
+        </ul>
+      </div>
+    </footer>
+  );
 }
+
+export default FooterSmall;

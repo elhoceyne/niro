@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api\Dawarat;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
-
+use App\Http\Requests\Dawarat\StoreAmphiRequest;
+use App\Http\Requests\Dawarat\UpdateAmphiRequest;
 use App\Models\Amphi;
 use App\Models\Section;
 use Illuminate\Http\Request;
@@ -11,19 +13,21 @@ use Illuminate\Support\Facades\DB;
 
 class AmphiController extends Controller
 {
-
+    use ValidatesSorting;
 
     public function index(Request $request)
     {
         $request->validate([
             'sortBy' => ['nullable', 'string'],
             'sortDirection' => ['nullable', 'string'],
-            'perPage' => ['nullable', 'integer'],
+            'perPage' => ['nullable', 'integer', 'min:1'],
             'search' => ['nullable', 'string'],
         ]);
 
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['id', 'name', 'location', 'capacity', 'nb_columns', 'nb_rows', 'created_at', 'updated_at']
+        );
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
 
@@ -42,7 +46,7 @@ class AmphiController extends Controller
 
     public function show($id)
     {
-        $amphi = Amphi::findOrFail($id);
+        $amphi = Amphi::with(['sections'])->findOrFail($id);
 
         if (!$amphi) {
             return response()->json(['message' => 'Amphi not found'], 404);
@@ -51,40 +55,31 @@ class AmphiController extends Controller
         return response()->json(['data' => $amphi], 200);
     }
 
-    public function store(Request $request)
+    public function store(StoreAmphiRequest $request)
     {
-        $request->validate([
-            'capacity' => 'required|integer',
-            'location' => 'required|string',
-            'name' => 'required|string|unique:amphis,name',
-            'nb_columns' => 'required|integer',
-            'nb_rows' => 'required|integer',
-            'sections' => 'array',
-            'sections.*.ending_row' => 'required|integer',
-            'sections.*.ending_column' => 'required|integer',
-            'sections.*.starting_row' => 'required|integer',
-            'sections.*.starting_column' => 'required|integer',
-        ]);
+        $validated = $request->validated();
 
-        return DB::transaction(function () use ($request) {
+        return DB::transaction(function () use ($validated) {
             // Create the Amphi
-            $amphi = Amphi::create($request->except('sections'));
+            $amphi = Amphi::create(collect($validated)->except('sections')->toArray());
 
             // Create the associated Sections
-            $sectionsData = $request->input('sections');
+            $sectionsData = $validated['sections'] ?? [];
             $sections = [];
 
             foreach ($sectionsData as $sectionData) {
                 $sections[] = new Section($sectionData);
             }
 
-            $amphi->sections()->saveMany($sections);
+            if (!empty($sections)) {
+                $amphi->sections()->saveMany($sections);
+            }
 
-            return response()->json(['data' => $amphi], 201);
+            return response()->json(['data' => $amphi->load('sections')], 201);
         });
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateAmphiRequest $request, $id)
     {
         $amphi = Amphi::findOrFail($id);
 
@@ -92,38 +87,28 @@ class AmphiController extends Controller
             return response()->json(['message' => 'Amphi not found'], 404);
         }
 
-        $request->validate([
-            'capacity' => 'required|integer',
-            'location' => 'required|string',
-            'name' => ['required', 'string',],
-            'nb_columns' => 'required|integer',
-            'nb_rows' => 'required|integer',
-            'sections' => 'array', // Make sure sections is an array
-            'sections.*.id' => 'sometimes|required|exists:sections,id',
-            'sections.*.nb_rows' => 'required|integer',
-            'sections.*.nb_seats' => 'required|integer',
-            'sections.*.name' => 'required|string',
-        ]);
+        $validated = $request->validated();
 
-        return DB::transaction(function () use ($request, $amphi) {
-            $amphi->fill($request->except('sections'));
+        return DB::transaction(function () use ($validated, $amphi) {
+            $amphi->fill(collect($validated)->except('sections')->toArray());
             $amphi->save();
 
-            $sectionsData = $request->input('sections');
+            $sectionsData = $validated['sections'] ?? [];
 
             foreach ($sectionsData as $sectionData) {
-                if (isset($sectionData['id'])) {
-                    $section = Section::find($sectionData['id']);
-                    $section->update($sectionData);
+                if (!empty($sectionData['id'])) {
+                    $section = Section::where('amphi_id', $amphi->id)->find($sectionData['id']);
+                    if ($section) {
+                        $section->update(collect($sectionData)->except('id')->toArray());
+                    }
                 } else {
                     $amphi->sections()->create($sectionData);
                 }
             }
 
-            return response()->json(['data' => $amphi], 200);
+            return response()->json(['data' => $amphi->load('sections')], 200);
         });
     }
-
 
     public function destroy($id)
     {
@@ -134,6 +119,7 @@ class AmphiController extends Controller
         }
 
         return DB::transaction(function () use ($amphi) {
+            $amphi->sections()->delete();
             $deleted = $amphi->delete();
 
             if ($deleted) {
@@ -142,5 +128,10 @@ class AmphiController extends Controller
 
             return response()->json(['message' => 'Failed to delete Amphi'], 400);
         });
+    }
+
+    public function delete($id)
+    {
+        return $this->destroy($id);
     }
 }

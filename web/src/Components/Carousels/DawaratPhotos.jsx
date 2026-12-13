@@ -1,75 +1,68 @@
-import { urlAtom } from "@/config/atoms.js";
-import { useAtom } from "jotai";
 import React, { useEffect, useState } from "react";
+import { getFileUrl } from "@/services/files.js";
 
-import { Link } from "react-router-dom";
 export const DawaratPhotos = ({ product }) => {
-	const [currentImage, setCurrentImage] = useState(0);
-	const [isHoveredLeft, setIsHoveredLeft] = useState(false);
-	const [isHoveredRight, setIsHoveredRight] = useState(false);
-	const [url, setUrl] = useAtom(urlAtom);
-	useEffect(() => {
-		let timeout;
+  const [currentImage, setCurrentImage] = useState(0);
+  const [isHoveredLeft, setIsHoveredLeft] = useState(false);
+  const [isHoveredRight, setIsHoveredRight] = useState(false);
 
-		if (isHoveredRight) {
-			timeout = setTimeout(() => {
-				setCurrentImage((prevImage) => (prevImage === product?.pictures?.length - 1 ? prevImage : prevImage + 1));
-			}, 1000); // Change image every 2 seconds (adjust as needed)
-		} else if (isHoveredLeft) {
-			timeout = setTimeout(() => {
-				setCurrentImage((prevImage) => (prevImage === 0 ? prevImage : prevImage - 1));
-			}, 500); // Change image every 2 seconds (adjust as needed)
-		}
+  const pictures = product?.pictures ?? [];
 
-		return () => clearTimeout(timeout);
-	}, [isHoveredLeft, isHoveredRight, currentImage, product.pictures]);
+  useEffect(() => {
+    let timeout;
 
-	return (
-		<div className="relative transition-all duration-150 ease-linear hover:scale-105">
-			{product?.pictures?.length > 0 ? (
-				<>
-					{" "}
-					<img
-						src={`${url}/files?url=${product?.pictures[currentImage].url}`}
-						alt=""
-						className="object-cover aspect-square h-full w-full rounded-lg transition-all duration-150 ease-linear -z-10"
-					/>
-					<div
-						className="absolute right-0 top-0 w-1/2 h-full cursor-grab"
-						onMouseEnter={() => {
-							setIsHoveredRight((prevHover) => !prevHover);
-						}}
-						onMouseLeave={() => {
-							setIsHoveredRight((prevHover) => !prevHover);
-						}}
-					></div>
-					<div
-						onMouseEnter={() => {
-							setIsHoveredLeft((prevHover) => !prevHover);
-						}}
-						onMouseLeave={() => {
-							setIsHoveredLeft((prevHover) => !prevHover);
-						}}
-						className="absolute left-0 top-0 w-1/2 h-full cursor-grab"
-					></div>
-					<div className="absolute bottom-0 py-2 flex flex-row items-center justify-center w-full gap-2">
-						{product.pictures.map((_, i) => {
-							return (
-								<div
-									className={
-										i === currentImage
-											? "bg-canvas w-10 h-4 rounded-full transition-all duration-200 ease-linear"
-											: "bg-secondary-hover w-4 h-4 rounded-full transition-all duration-200 ease-linear"
-									}
-								></div>
-							);
-						})}
-					</div>
-				</>
-			) : (
-				<p className="h-full w-full content-center aspect-square  rounded-lg text-center text-foreground">Error: Image data not available</p>
-			)}
-		</div>
-	);
+    if (isHoveredRight && pictures.length > 0) {
+      timeout = setTimeout(() => {
+        setCurrentImage((prev) => (prev >= pictures.length - 1 ? prev : prev + 1));
+      }, 1000);
+    } else if (isHoveredLeft && pictures.length > 0) {
+      timeout = setTimeout(() => {
+        setCurrentImage((prev) => (prev <= 0 ? prev : prev - 1));
+      }, 500);
+    }
+
+    return () => clearTimeout(timeout);
+  }, [isHoveredLeft, isHoveredRight, currentImage, pictures.length]);
+
+  return (
+    <div className="relative transition-all duration-150 ease-linear hover:scale-105">
+      {pictures.length > 0 ? (
+        <>
+          <img
+            src={getFileUrl(pictures[currentImage]?.url)}
+            alt={product?.module || "Workshop photo"}
+            className="aspect-square h-full w-full rounded-lg object-cover transition-all duration-150 ease-linear"
+          />
+          <div
+            className="absolute right-0 top-0 h-full w-1/2 cursor-grab"
+            onMouseEnter={() => setIsHoveredRight(true)}
+            onMouseLeave={() => setIsHoveredRight(false)}
+          />
+          <div
+            onMouseEnter={() => setIsHoveredLeft(true)}
+            onMouseLeave={() => setIsHoveredLeft(false)}
+            className="absolute left-0 top-0 h-full w-1/2 cursor-grab"
+          />
+          <div className="absolute bottom-0 flex w-full flex-row items-center justify-center gap-2 py-2">
+            {pictures.map((_, i) => (
+              <div
+                key={i}
+                className={
+                  i === currentImage
+                    ? "h-2.5 w-8 rounded-full bg-surface transition-all duration-200"
+                    : "h-2.5 w-2.5 rounded-full bg-surface/50 transition-all duration-200"
+                }
+              />
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="flex aspect-square h-full w-full items-center justify-center rounded-lg border border-border bg-surface-elevated text-sm text-muted">
+          No photos available
+        </div>
+      )}
+    </div>
+  );
 };
+
 export default DawaratPhotos;

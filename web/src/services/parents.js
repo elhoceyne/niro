@@ -1,11 +1,11 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchParents(params = {}) {
-  const { data } = await axios.get(`${BASE}/parents`, { params, headers: authHeader() });
+  const { data } = await api.get("/parents", { params });
+  return data;
+}
+
+export async function fetchParent(id, params = {}) {
+  const { data } = await api.get(`/parents/${id}`, { params });
   return data;
 }

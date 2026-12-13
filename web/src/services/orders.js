@@ -1,56 +1,45 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchOrders(params = {}) {
-  const { data } = await axios.get(`${BASE}/orders`, { params, headers: authHeader() });
+  const { data } = await api.get("/orders", { params });
   return data;
 }
 
 export async function fetchOrder(id) {
-  const { data } = await axios.get(`${BASE}/orders/${id}`, { headers: authHeader() });
+  const { data } = await api.get(`/orders/${id}`);
   return data;
 }
 
 export async function fetchMyOrders() {
-  const { data } = await axios.get(`${BASE}/clients/orders`, { headers: authHeader() });
+  const { data } = await api.get("/clients/orders");
   return data;
 }
 
 export async function createOrder(clientId, payload) {
-  const { data } = await axios.post(`${BASE}/orders/clients/${clientId}`, payload, {
-    headers: authHeader(),
-  });
+  const { data } = await api.post(`/orders/clients/${clientId}`, payload);
   return data;
 }
 
 export async function updateOrder(id, payload) {
-  const { data } = await axios.put(`${BASE}/orders/${id}`, payload, {
-    headers: authHeader(),
-  });
+  const { data } = await api.put(`/orders/${id}`, payload);
   return data;
 }
 
 export async function deleteOrder(id) {
-  await axios.delete(`${BASE}/orders/${id}`, { headers: authHeader() });
+  await api.delete(`/orders/${id}`);
 }
 
 export async function payOrder(id, payload) {
-  const { data } = await axios.post(`${BASE}/orders/${id}/pay`, payload, {
-    headers: authHeader(),
-  });
+  const { data } = await api.post(`/orders/${id}/pay`, payload);
   return data;
 }
 
 export async function fetchOrderReceipt(id) {
-  const { data } = await axios.get(`${BASE}/orders/${id}/receipt`, { headers: authHeader() });
+  const { data } = await api.get(`/orders/${id}/receipt`);
   return data;
 }
 
 export async function createGuestOrder(payload) {
-  const { data } = await axios.post(`${BASE}/guest-order`, payload);
+  const { data } = await api.post("/guest-order", payload);
   return data;
 }

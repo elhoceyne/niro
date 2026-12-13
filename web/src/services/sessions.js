@@ -1,134 +1,97 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchSessions(params = {}) {
-  const { data } = await axios.get(`${BASE}/sessions`, {
-    params,
-    headers: authHeader(),
-  });
+  const { data } = await api.get("/sessions", { params });
   return data;
 }
 
 export async function createSession(groupId, sessionData) {
-  const { data } = await axios.post(`${BASE}/groups/${groupId}/sessions`, sessionData, {
-    headers: authHeader(),
-  });
+  const { data } = await api.post(`/groups/${groupId}/sessions`, sessionData);
   return data;
 }
 
-export async function updateSession(id, params) {
-  const { data } = await axios.put(`${BASE}/sessions/${id}`, null, {
-    params,
-    headers: authHeader(),
-  });
+export async function updateSession(id, params = {}) {
+  const { data } = await api.put(`/sessions/${id}`, null, { params });
   return data;
 }
 
 export async function deleteSession(id) {
-  await axios.delete(`${BASE}/sessions/${id}`, {
-    headers: authHeader(),
-  });
+  await api.delete(`/sessions/${id}`);
 }
 
-export async function createException(id, data) {
-  const { data: res } = await axios.post(`${BASE}/sessions/${id}/exception`, data, {
-    headers: authHeader(),
-  });
-  return res;
+export async function createException(id, payload) {
+  const { data } = await api.post(`/sessions/${id}/exception`, payload);
+  return data;
 }
 
-export async function fetchPresenceSheets(params) {
-  const { data } = await axios.get(`${BASE}/attendance/presence/sheets`, {
-    params,
-    headers: authHeader(),
-  });
+export async function fetchPresenceSheets(params = {}) {
+  const { data } = await api.get("/attendance/presence/sheets", { params });
   return data;
 }
 
 export async function markPresence(presenceId, studentId) {
-  const { data } = await axios.post(
-    `${BASE}/attendance/mark/presence`,
-    { presence: presenceId, student: studentId },
-    { headers: authHeader() },
-  );
+  const { data } = await api.post("/attendance/mark/presence", {
+    presence: presenceId,
+    student: studentId,
+  });
   return data;
 }
 
 export async function removePresence(presenceId, studentId) {
-  const { data } = await axios.post(
-    `${BASE}/attendance/remove/presence`,
-    { presence: presenceId, student: studentId },
-    { headers: authHeader() },
-  );
+  const { data } = await api.post("/attendance/remove/presence", {
+    presence: presenceId,
+    student: studentId,
+  });
   return data;
 }
 
 export async function cancelSession(presenceId) {
-  const { data } = await axios.delete(`${BASE}/attendance/sessions/${presenceId}/cancel`, {
-    headers: authHeader(),
-  });
+  const { data } = await api.delete(`/attendance/sessions/${presenceId}/cancel`);
   return data;
 }
 
 export async function createPresenceSheet(sheetData) {
-  const { data } = await axios.post(`${BASE}/attendance/presence`, sheetData, {
-    headers: authHeader(),
-  });
+  const { data } = await api.post("/attendance/presence", sheetData);
   return data;
 }
 
 // Dawarat-specific session & presence endpoints
 export async function fetchAllDawaratSessions() {
-  const { data } = await axios.get(`${BASE}/dawarat/sessions`, { headers: authHeader() });
+  const { data } = await api.get("/dawarat/sessions");
   return data;
 }
 
 export async function createDawaratSession(dawaratId, sessionData) {
-  const { data } = await axios.post(`${BASE}/dawarat/${dawaratId}/sessions`, sessionData, {
-    headers: authHeader(),
-  });
+  const { data } = await api.post(`/dawarat/${dawaratId}/sessions`, sessionData);
   return data;
 }
 
 export async function fetchDawaratPresenceSheets(params = {}) {
-  const { data } = await axios.get(`${BASE}/dawarat/attendance/presence/sheets`, {
-    params,
-    headers: authHeader(),
-  });
+  const { data } = await api.get("/dawarat/attendance/presence/sheets", { params });
   return data;
 }
 
 export async function createDawaratPresence(sheetData) {
-  const { data } = await axios.post(`${BASE}/dawarat/attendance/presence`, sheetData, {
-    headers: authHeader(),
-  });
+  const { data } = await api.post("/dawarat/attendance/presence", sheetData);
   return data;
 }
 
 export async function markDawaratPresence(presenceId, studentId) {
-  const { data } = await axios.post(
-    `${BASE}/dawarat/attendance/mark/presence`,
-    { presence: presenceId, student: studentId },
-    { headers: authHeader() },
-  );
+  const { data } = await api.post("/dawarat/attendance/mark/presence", {
+    presence: presenceId,
+    student: studentId,
+  });
   return data;
 }
 
 export async function removeDawaratPresence(presenceId, studentId) {
-  const { data } = await axios.post(
-    `${BASE}/dawarat/attendance/remove/presence`,
-    { presence: presenceId, student: studentId },
-    { headers: authHeader() },
-  );
+  const { data } = await api.post("/dawarat/attendance/remove/presence", {
+    presence: presenceId,
+    student: studentId,
+  });
   return data;
 }
 
 export async function cancelDawaratSession(presenceId) {
-  await axios.delete(`${BASE}/dawarat/attendance/sessions/${presenceId}/cancel`, {
-    headers: authHeader(),
-  });
+  await api.delete(`/dawarat/attendance/sessions/${presenceId}/cancel`);
 }

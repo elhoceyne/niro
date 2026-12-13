@@ -2,96 +2,122 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
 import { useTranslation } from "react-i18next";
-import { useTeacher } from "@/hooks/useUsers.js";
+import {
+	ActionButton,
+	FormErrorBanner,
+	SafeBoundary,
+	TableSkeleton,
+} from "@/Components/Resilience";
+import { useTeacherDetail } from "@/hooks/useUsers.js";
+
+function formatPhones(raw) {
+	if (Array.isArray(raw)) {
+		return raw
+			.map((p) => (typeof p === "string" ? p : p?.value))
+			.filter(Boolean)
+			.join(", ");
+	}
+	return raw || "";
+}
 
 export function Teacher({ user }) {
-	const [selected_group, setSelectedGroup] = useState({});
+	const [selected_group, setSelectedGroup] = useState(null);
 	const [month, setMonth] = useState(moment().month());
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 
-	const teacher = useTeacher(user?.teacher?.id, month);
+	const { teacher, isLoading, error } = useTeacherDetail(user?.teacher?.id, month);
 
 	const generateCSV = () => {
-		let csvContent = t("teacher_data") + ": " + teacher.user.firstname + "\n";
-		csvContent += t("salary_statement_teacher_month") + ": " + parseInt(parseInt(month) + 1) + "\n";
-		csvContent += "\n";
-		teacher.groups.forEach((group, index) => {
-			csvContent += "\n";
-			csvContent += `${t("number")}: ${index + 1} ,,` + t("subject") + ": " + teacher.modules + "\n";
-			csvContent += ",," + t("level") + ": " + teacher.levels + "\n";
-			csvContent += ",," + t("salary") + ": " + group.price_per_month + "\n";
-			csvContent += ",," + t("print_time") + ": " + moment().format("HH:MM DD-MM-YYYY") + "\n";
-			csvContent += "\n";
-			csvContent += t("number") + "," + t("student_name") + ",";
+		const groups = teacher?.groups ?? [];
+		let csvContent = `${t("teacher_data")}: ${teacher?.user?.firstname ?? ""}\n`;
+		csvContent += `${t("salary_statement_teacher_month")}: ${parseInt(month, 10) + 1}\n\n`;
 
-			group.presences.forEach((_, index) => {
-				csvContent += `${index + 1}`;
-				csvContent += ",";
+		groups.forEach((group, index) => {
+			const presences = group?.presences ?? [];
+			const students = group?.students ?? [];
+			csvContent += "\n";
+			csvContent += `${t("number")}: ${index + 1} ,,${t("subject")}: ${teacher?.modules ?? ""}\n`;
+			csvContent += `,,${t("level")}: ${teacher?.levels ?? ""}\n`;
+			csvContent += `,,${t("salary")}: ${group?.price_per_month ?? 0}\n`;
+			csvContent += `,,${t("print_time")}: ${moment().format("HH:mm DD-MM-YYYY")}\n\n`;
+			csvContent += `${t("number")},${t("student_name")},`;
+
+			presences.forEach((_, idx) => {
+				csvContent += `${idx + 1},`;
 			});
 
-			csvContent += t("amount") + "," + t("paid_price") + "," + t("discount") + "," + t("teacher_amount") + "," + t("school") + "," + t("notes") + "\n";
-			csvContent += ",,";
-			group.presences.forEach((session) => {
-				csvContent += moment(session.starts_at).format("DD-MM-YYYY HH:MM");
-				csvContent += ",";
+			csvContent += `${t("amount")},${t("paid_price")},${t("discount")},${t("teacher_amount")},${t("school")},${t("notes")}\n,,`;
+			presences.forEach((session) => {
+				csvContent += `${moment(session.starts_at).format("DD-MM-YYYY HH:mm")},`;
 			});
 			csvContent += "\n";
-			group.students.forEach((student, index) => {
-				csvContent += index + 1 + "," + student.user.firstname;
-				csvContent += ",";
 
-				group.presences.forEach((session) => {
-					const presenceStatus = session.students.find((s) => s.user_id === student.user_id)?.pivot.status || "";
-					csvContent += presenceStatus;
-					csvContent += ",";
+			students.forEach((student, idx) => {
+				csvContent += `${idx + 1},${student?.user?.firstname ?? ""},`;
+				presences.forEach((session) => {
+					const presenceStatus =
+						session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status || "";
+					csvContent += `${presenceStatus},`;
 				});
 
-				csvContent += student.checkouts[0]?.price || 0;
-				csvContent += ",";
-				csvContent += student.checkouts[0]?.paid_price || 0;
-				csvContent += ",";
-				csvContent += student.checkouts[0]?.discount || 0;
-				csvContent += ",";
-				csvContent += ((student.checkouts[0]?.price - student.checkouts[0]?.discount) * student.checkouts[0]?.teacher_percentage) / 100 || 0;
-				csvContent += ",";
-				csvContent += ((student.checkouts[0]?.price - student.checkouts[0]?.discount) * (100 - student.checkouts[0]?.teacher_percentage)) / 100 || 0;
-				csvContent += ",";
-				csvContent += student.checkouts[0]?.notes || "N/A";
-				csvContent += ",\n";
+				const checkout = student.checkouts?.[0];
+				const price = checkout?.price ?? 0;
+				const paidPrice = checkout?.paid_price ?? 0;
+				const discount = checkout?.discount ?? 0;
+				const teacherPct = checkout?.teacher_percentage ?? 0;
+
+				csvContent += `${price},${paidPrice},${discount},`;
+				csvContent += `${((price - discount) * teacherPct) / 100 || 0},`;
+				csvContent += `${((price - discount) * (100 - teacherPct)) / 100 || 0},`;
+				csvContent += `${checkout?.notes || "N/A"},\n`;
 			});
 
-			csvContent += t("total_students_count") + ",,";
-			group.presences.forEach((session) => {
-				csvContent += session.students.filter((s) => s.pivot.status === "present").length;
-				csvContent += ",";
+			csvContent += `${t("total_students_count")},`;
+			csvContent += ",";
+			presences.forEach((session) => {
+				csvContent += `${(session.students ?? []).filter((s) => s.pivot?.status === "present").length},`;
 			});
 
 			csvContent += ",,,,,,\n";
-			csvContent += t("total") + ",,";
-			group.presences.forEach((_) => {
+			csvContent += `${t("total")},,`;
+			presences.forEach(() => {
 				csvContent += ",";
 			});
 
-			csvContent += group.students.reduce((acc, student) => acc + student.checkouts[0]?.price, 0) || 0;
-			csvContent += ",";
-			csvContent += group.students.reduce((acc, student) => acc + student.checkouts[0]?.paid_price, 0) || 0;
-			csvContent += ",";
-			csvContent += group.students.reduce((acc, student) => acc + student.checkouts[0]?.discount, 0) || 0;
-			csvContent += ",";
-			csvContent += group.students.reduce((acc, student) => acc + ((student.checkouts[0]?.price - student.checkouts[0]?.discount) * teacher.percentage) / 100, 0) || 0;
-			csvContent += ",";
-			csvContent += group.students.reduce((acc, student) => acc + ((student.checkouts[0]?.price - student.checkouts[0]?.discount) * (100 - teacher.percentage)) / 100, 0) || 0;
-			csvContent += ",\n";
-			csvContent += t("debt") + ",,";
-			group.presences.forEach((_) => {
+			csvContent += `${students.reduce((acc, s) => acc + (s.checkouts?.[0]?.price ?? 0), 0)},`;
+			csvContent += `${students.reduce((acc, s) => acc + (s.checkouts?.[0]?.paid_price ?? 0), 0)},`;
+			csvContent += `${students.reduce((acc, s) => acc + (s.checkouts?.[0]?.discount ?? 0), 0)},`;
+			csvContent += `${students.reduce(
+				(acc, s) =>
+					acc +
+					(((s.checkouts?.[0]?.price ?? 0) - (s.checkouts?.[0]?.discount ?? 0)) *
+						(teacher?.percentage ?? 0)) /
+						100,
+				0
+			)},`;
+			csvContent += `${students.reduce(
+				(acc, s) =>
+					acc +
+					(((s.checkouts?.[0]?.price ?? 0) - (s.checkouts?.[0]?.discount ?? 0)) *
+						(100 - (teacher?.percentage ?? 0))) /
+						100,
+				0
+			)},\n`;
+			csvContent += `${t("debt")},,`;
+			presences.forEach(() => {
 				csvContent += ",";
 			});
-			let debt = group.students.reduce((acc, student) => acc + (student.checkouts[0]?.price - student.checkouts[0]?.discount - student.checkouts[0]?.paid_price), 0) || 0;
-			if (!debt) {
-				debt = 0;
-			}
-			csvContent += ",,,," + debt + ",\n";
+			const debt =
+				students.reduce(
+					(acc, s) =>
+						acc +
+						((s.checkouts?.[0]?.price ?? 0) -
+							(s.checkouts?.[0]?.discount ?? 0) -
+							(s.checkouts?.[0]?.paid_price ?? 0)),
+					0
+				) || 0;
+			csvContent += `,,,,${debt},\n`;
 		});
 
 		const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -106,136 +132,160 @@ export function Teacher({ user }) {
 	};
 
 	return (
-		<>
-			<div className="grid grid-cols-2 gap-4 p-4 bg-canvas shadow-lg rounded-lg ">
-				<div className="flex justify-center w-full my-4 col-span-2">
-					<button
-						className="w-full px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+		<SafeBoundary>
+			<div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm lg:grid-cols-2">
+				<div className="flex w-full justify-center lg:col-span-2">
+					<ActionButton
 						type="button"
-						onClick={(event) => {
-							event.preventDefault();
-							generateCSV();
-						}}
+						disabled={isLoading || !teacher?.groups?.length}
+						onClick={generateCSV}
+						className="w-full font-bold uppercase"
 					>
 						Generate Monthly Teacher Salary (CSV)
-					</button>
+					</ActionButton>
 				</div>
-				<div className=" flex flex-col ">
-					<div className="flex justify-between items-center">
-						<h6 className=" font-semibold text-foreground">Groups</h6>
-						<div className="flex items-center space-x-4 px-4">
+
+				<FormErrorBanner message={error} className="lg:col-span-2" />
+
+				<div className="flex flex-col gap-3">
+					<div className="flex items-center justify-between">
+						<h6 className="font-semibold text-foreground">Groups</h6>
+						<div className="flex items-center space-x-4 px-2">
 							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setMonth((prev) => (prev - 1 + 12) % 12);
-								}}
-								className="text-foreground"
+								type="button"
+								onClick={() => setMonth((prev) => (prev - 1 + 12) % 12)}
+								className="rounded p-1 text-foreground hover:bg-surface-elevated"
 							>
-								<i className="fa-solid fa-chevron-left text-lg"></i>
+								<i className="fa-solid fa-chevron-left text-base" />
 							</button>
-							<div className="text-lg font-play font-semibold">{moment().month(month).format("MMMM")}</div>
+							<div className="font-display text-base font-semibold text-foreground">
+								{moment().month(month).format("MMMM")}
+							</div>
 							<button
-								onClick={(event) => {
-									event.preventDefault();
-									setMonth((prev) => (prev + 1) % 12);
-								}}
-								className="text-foreground "
+								type="button"
+								onClick={() => setMonth((prev) => (prev + 1) % 12)}
+								className="rounded p-1 text-foreground hover:bg-surface-elevated"
 							>
-								<i className="fa-solid fa-chevron-right text-lg"></i>
+								<i className="fa-solid fa-chevron-right text-base" />
 							</button>
 						</div>
 					</div>
-					<div className="break-words w-full shadow-lg overflow-auto border-0">
-						<div className="w-full">
-							<table className=" w-full border-collapse ">
-								<thead className="sticky top-0 whitespace-nowrap">
+
+					{isLoading ? (
+						<TableSkeleton rows={4} columns={4} />
+					) : (
+						<div className="w-full overflow-auto rounded-lg border border-border">
+							<table className="w-full border-collapse">
+								<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
 									<tr>
-										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Module</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Type</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Level</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Capacity</th>
+										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+											Module
+										</th>
+										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+											Type
+										</th>
+										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+											Level
+										</th>
+										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+											Capacity
+										</th>
 									</tr>
 								</thead>
-								<tbody>
-									{teacher?.groups?.map((group, id) => (
+								<tbody className="divide-y divide-border">
+									{(teacher?.groups ?? []).map((group, idx) => (
 										<tr
-											onClick={(event) => {
-												event.preventDefault();
-												if (selected_group.id === group.id) {
-													setSelectedGroup({});
-												} else {
-													setSelectedGroup({ ...group });
-												}
-											}}
-											key={id}
-											className={selected_group.id === group.id ? " bg-accent bg-surface cursor-grab" : " bg-canvas bg-surface cursor-grab"}
+											onClick={() =>
+												setSelectedGroup((prev) => (prev?.id === group.id ? null : { ...group }))
+											}
+											key={group.id ?? idx}
+											className={`cursor-pointer transition-colors ${
+												selected_group?.id === group.id
+													? "bg-primary/10"
+													: "bg-surface hover:bg-surface-elevated"
+											}`}
 										>
-											<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
-												<span className={"font-bold "}>{group.module}</span>
-											</th>
-											<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{group.type.name}</td>
-											<td className={" whitespace-nowrap  border-accent text-left align-middle"}>
-												{group.level.year} {group.level.education} {group.level.specialty}
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
+												{group.module}
 											</td>
-											<td className={" whitespace-nowrap  border-accent text-left align-middle"}>
-												{group.students.length} / {group.capacity}
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+												{group.type?.name ?? group.type}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
+												{group.level?.year} {group.level?.education} {group.level?.specialty}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+												{group.students?.length ?? 0} / {group.capacity}
 											</td>
 										</tr>
 									))}
 								</tbody>
 							</table>
 						</div>
-					</div>
+					)}
 				</div>
-				<div className=" flex flex-col ">
-					<h6 className=" font-semibold text-foreground">Students</h6>
-					{selected_group != {} && (
-						<div className="break-words w-full shadow-lg overflow-auto border-0">
-							<div className="w-full">
-								<table className=" w-full border-collapse ">
-									<thead className="sticky top-0 whitespace-nowrap">
-										<tr>
-											<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Name</th>
-											<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Phone Number</th>
-											{selected_group?.presences?.map((_, index) => (
-												<th key={index} className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
-													<span className="font-bold">
-														{moment()
-															.month(_.month - 1)
-															.format("MMMM")}{" "}
-														/ {_.session_number}
-													</span>
-												</th>
-											))}
-										</tr>
-									</thead>
-									<tbody>
-										{selected_group?.students?.map((student, id) => (
-											<tr
-												onClick={(event) => {
-													event.preventDefault();
-													navigate("/users/" + student.user_id);
-												}}
-												key={id}
-												className="bg-canvas bg-surface cursor-grab "
+
+				<div className="flex flex-col gap-3">
+					<h6 className="font-semibold text-foreground">Students</h6>
+					{selected_group?.id ? (
+						<div className="w-full overflow-auto rounded-lg border border-border">
+							<table className="w-full border-collapse">
+								<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
+									<tr>
+										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+											Name
+										</th>
+										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+											Phone Number
+										</th>
+										{(selected_group.presences ?? []).map((p, index) => (
+											<th
+												key={p.id ?? index}
+												className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground"
 											>
-												<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
-													<span className={"font-bold "}>{student.user.firstname}</span>
-												</th>
-												<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{student.user?.phone_numbers}</td>
-												{selected_group.presences?.map((session, i) => {
-													const presenceStatus = session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status || "";
-													return <td key={i} className={" whitespace-nowrap  border-accent text-left align-middle"}>{presenceStatus}</td>;
-												})}
-											</tr>
+												{moment().month((p.month ?? 1) - 1).format("MMMM")} / {p.session_number}
+											</th>
 										))}
-									</tbody>
-								</table>
-							</div>
+									</tr>
+								</thead>
+								<tbody className="divide-y divide-border">
+									{(selected_group.students ?? []).map((student, idx) => (
+										<tr
+											onClick={() => navigate(`/users/${student.user_id}`)}
+											key={student.id ?? idx}
+											className="cursor-pointer bg-surface hover:bg-surface-elevated"
+										>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
+												{student.user?.firstname}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
+												{formatPhones(student.user?.phone_numbers)}
+											</td>
+											{(selected_group.presences ?? []).map((session, i) => {
+												const presenceStatus =
+													session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status ||
+													"";
+												return (
+													<td
+														key={session.id ?? i}
+														className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground"
+													>
+														{presenceStatus}
+													</td>
+												);
+											})}
+										</tr>
+									))}
+								</tbody>
+							</table>
 						</div>
+					) : (
+						<p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
+							Select a group to view its students.
+						</p>
 					)}
 				</div>
 			</div>
-		</>
+		</SafeBoundary>
 	);
 }

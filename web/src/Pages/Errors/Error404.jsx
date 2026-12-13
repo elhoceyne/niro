@@ -1,20 +1,58 @@
 import React from "react";
-
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate } from "react-router-dom";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
-import error404 from "@/assets/img/404.svg";
-
 
 export function Error404() {
-	return (
-		<div className=" flex justify-center items-center flex-col w-full">
-			<IndexNavbar
-				className={"z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-foreground bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins  px-12 py-4"}
-			/>
-			<main className="bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)]  w-full px-24  z-40 min-h-screen">
-				<img className="w-full" src={error404} />
-			</main>
-			<Footer />
-		</div>
-	);
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
+      <IndexNavbar />
+      <main className="flex flex-1 items-center justify-center px-6 py-16 sm:px-8">
+        <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-8 text-center shadow-sm sm:p-10">
+          <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-xs font-bold tracking-wider text-primary uppercase">
+            <i className="fa-solid fa-compass" />
+            <span>Error 404</span>
+          </div>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            {t("error404Title")}
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
+            {t("error404Text")}
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+            >
+              <i className="fa-solid fa-house text-xs" />
+              <span>Go Home</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+            >
+              <i className="fa-solid fa-arrow-left text-xs rtl:rotate-180" />
+              <span>Go Back</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-foreground"
+            >
+              <i className="fa-solid fa-rotate-right text-xs" />
+              <span>Try Again</span>
+            </button>
+          </div>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
 }
+
+export default Error404;

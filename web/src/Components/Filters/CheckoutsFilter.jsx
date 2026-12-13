@@ -1,6 +1,23 @@
+import { useState } from "react";
+import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { useStudentOptions, useGroupOptions } from "@/hooks/useFilters.js";
 import { fetchCheckouts } from "@/services/financials.js";
+
+const filterSchema = z
+	.object({
+		start_date: z.string().optional().default(""),
+		end_date: z.string().optional().default(""),
+	})
+	.refine(
+		(data) => !(data.start_date && data.end_date && data.start_date > data.end_date),
+		{
+			message: "End date must be on or after start date",
+			path: ["end_date"],
+		}
+	);
 
 export function CheckoutsFilter({
 	hide,
@@ -13,8 +30,6 @@ export function CheckoutsFilter({
 	setGroupId,
 	setStudentId,
 	setSearch,
-	setSortBy,
-	setSortDirection,
 	type,
 	end_date,
 	start_date,
@@ -23,38 +38,107 @@ export function CheckoutsFilter({
 	setEndDate,
 	setStartDate,
 }) {
-	const { students, page: studentPage, setPage: setStudentPage, lastPage: lastStudentPage, setSearch: setStudentSearch } = useStudentOptions();
-	const { groups, page: groupPage, setPage: setGroupPage, lastPage: lastGroupPage, setSearch: setGroupSearch } = useGroupOptions();
+	const [draftSearch, setDraftSearch] = useState(search ?? "");
+	const [draftType, setDraftType] = useState(type ?? "all");
+	const [draftGroupId, setDraftGroupId] = useState(group_id ?? "");
+	const [draftStudentId, setDraftStudentId] = useState(student_id ?? "");
+	const [draftStartDate, setDraftStartDate] = useState(start_date ?? "");
+	const [draftEndDate, setDraftEndDate] = useState(end_date ?? "");
 
-	const applyFilter = async () => {
-		fetchCheckouts({ sortBy, sortDirection, search, group_id, student_id, start_date, end_date, type })
-			.then((result) => {
-				setCheckouts(result?.data);
-				setTotalPages(result?.last_page);
-			})
-			.catch(() => { });
+	const {
+		students,
+		page: studentPage,
+		setPage: setStudentPage,
+		lastPage: lastStudentPage,
+		setSearch: setStudentSearch,
+	} = useStudentOptions();
+	const {
+		groups,
+		page: groupPage,
+		setPage: setGroupPage,
+		lastPage: lastGroupPage,
+		setSearch: setGroupSearch,
+	} = useGroupOptions();
+
+	const { execute, isPending, error, fieldErrors, setFieldErrors, setError } = useAsyncAction(
+		async () => {
+			const params = {
+				sortBy,
+				sortDirection,
+				search: draftSearch,
+				group_id: draftGroupId,
+				student_id: draftStudentId,
+				start_date: draftStartDate,
+				end_date: draftEndDate,
+				type: draftType,
+			};
+			const result = await fetchCheckouts(params);
+			setSearch?.(draftSearch);
+			setType?.(draftType);
+			setGroupId?.(draftGroupId);
+			setStudentId?.(draftStudentId);
+			setStartDate?.(draftStartDate);
+			setEndDate?.(draftEndDate);
+			setCheckouts?.(Array.isArray(result) ? result : (result?.data ?? []));
+			setTotalPages?.(result?.last_page);
+			return result;
+		},
+		{
+			schema: filterSchema,
+			toastOnError: true,
+			onSuccess: () => hide?.(),
+		}
+	);
+
+	const handleSubmit = async (event) => {
+		event.preventDefault();
+		await execute({
+			start_date: draftStartDate,
+			end_date: draftEndDate,
+		});
+	};
+
+	const handleReset = () => {
+		setDraftSearch("");
+		setDraftType("all");
+		setDraftGroupId("");
+		setDraftStudentId("");
+		setDraftStartDate("");
+		setDraftEndDate("");
+		setFieldErrors({});
+		setError("");
 	};
 
 	return (
-		<div className="flex w-full justify-between p-4 flex-col align-middle items-center  gap-4   ">
-			<div className="flex flex-col w-full my-2">
-				<label>Search</label>
-				<div className="flex flex-row my-2 p-2 flex-nowrap  justify-between bg-canvas rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
+		<form onSubmit={handleSubmit} noValidate className="flex w-full min-w-[280px] flex-col gap-4 p-2 sm:min-w-[460px]">
+			<FormErrorBanner message={!Object.keys(fieldErrors).length ? error : ""} />
+
+			<div>
+				<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="checkouts-filter-search">
+					Search
+				</label>
+				<div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-border bg-canvas px-3 py-2 shadow-sm">
 					<input
-						className="focus:outline-none"
+						id="checkouts-filter-search"
+						className="w-full bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
 						type="text"
-						value={search}
-						onChange={(event) => { setSearch(event.target.value); }}
-					></input>
-					<i className="fa-solid fa-search"></i>
+						placeholder="Search checkouts..."
+						value={draftSearch}
+						onChange={(event) => setDraftSearch(event.target.value)}
+					/>
+					<i className="fa-solid fa-search text-xs text-muted" />
 				</div>
 			</div>
-			<div className="flex flex-col my-2 w-full">
-				<label>Per {type}</label>
+
+			<div>
+				<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="checkouts-filter-type">
+					Period ({draftType})
+				</label>
 				<select
-					className="bg-canvas my-2 p-2 rounded-lg  shadow ease-linear transition-all duration-150  "
-					value={type}
-					onChange={(event) => { setType(event.target.value); }}
+					id="checkouts-filter-type"
+					className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none"
+					value={draftType}
+					onChange={(event) => setDraftType(event.target.value)}
 				>
 					<option value="all">all</option>
 					<option value="year">last year</option>
@@ -62,63 +146,88 @@ export function CheckoutsFilter({
 					<option value="day">last day</option>
 				</select>
 			</div>
-			<div className="grid grid-cols-2 gap-2 w-full">
-				<div className="flex flex-col my-2 w-full">
-					<label>Group Filter:</label>
+
+			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+				<div>
+					<label className="mb-1.5 block text-xs font-semibold uppercase text-foreground">
+						Group Filter
+					</label>
 					<SelectOption
-						onChange={(option) => { setGroupId(option.id); }}
+						value={draftGroupId}
+						onChange={(option) => setDraftGroupId(option?.id ?? "")}
 						data={groups}
 						page={groupPage}
 						setPage={setGroupPage}
 						withPagination={true}
 						setSearch={setGroupSearch}
 						lastPage={lastGroupPage}
-					></SelectOption>
+					/>
 				</div>
-				<div className="flex flex-col my-2 w-full">
-					<label>Student Filter:</label>
+
+				<div>
+					<label className="mb-1.5 block text-xs font-semibold uppercase text-foreground">
+						Student Filter
+					</label>
 					<SelectOption
-						onChange={(option) => { setStudentId(option.id); }}
+						value={draftStudentId}
+						onChange={(option) => setDraftStudentId(option?.id ?? "")}
 						data={students}
 						page={studentPage}
 						setPage={setStudentPage}
 						withPagination={true}
 						setSearch={setStudentSearch}
 						lastPage={lastStudentPage}
-					></SelectOption>
+					/>
 				</div>
-				<div className="flex flex-col my-2 w-full">
-					<label>Start Date</label>
-					<div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-canvas rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
-						<input
-							className="focus:outline-none w-full"
-							type="date"
-							value={start_date}
-							onChange={(event) => { setStartDate(event.target.value); }}
-						></input>
-					</div>
+
+				<div>
+					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="checkouts-filter-start">
+						Start Date
+					</label>
+					<input
+						id="checkouts-filter-start"
+						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none"
+						type="date"
+						value={draftStartDate}
+						onChange={(event) => {
+							setDraftStartDate(event.target.value);
+							if (fieldErrors.end_date) setFieldErrors((prev) => ({ ...prev, end_date: undefined }));
+						}}
+					/>
+					<FieldError error={fieldErrors.start_date} />
 				</div>
-				<div className="flex flex-col my-2 w-full">
-					<label>End Date</label>
-					<div className="flex flex-row flex-nowrap my-2 p-2 justify-between bg-canvas rounded-lg  shadow  w-full ease-linear transition-all duration-150  ">
-						<input
-							className="focus:outline-none w-full"
-							type="date"
-							value={end_date}
-							onChange={(event) => { setEndDate(event.target.value); }}
-						></input>
-					</div>
+
+				<div>
+					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="checkouts-filter-end">
+						End Date
+					</label>
+					<input
+						id="checkouts-filter-end"
+						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none"
+						type="date"
+						value={draftEndDate}
+						onChange={(event) => {
+							setDraftEndDate(event.target.value);
+							if (fieldErrors.end_date) setFieldErrors((prev) => ({ ...prev, end_date: undefined }));
+						}}
+					/>
+					<FieldError error={fieldErrors.end_date} />
 				</div>
 			</div>
-			<div className="flex justify-center my-4 w-full">
-				<button
-					className=" text-foreground bg-primary bg-primary font-bold uppercase  w-full py-2 px-4  rounded-lg shadow hover:shadow-md outline-none focus:outline-none  ease-linear transition-all duration-150"
-					type="button"
-					onClick={(event) => { event.preventDefault(); applyFilter(); hide(); }}
+
+			<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+				<ActionButton type="button" variant="secondary" disabled={isPending} onClick={handleReset}>
+					Reset
+				</ActionButton>
+				<ActionButton
+					type="submit"
+					loading={isPending}
+					loadingText="Applying..."
+					className="flex-1 uppercase sm:flex-none"
 				>
 					Save
-				</button>
+				</ActionButton>
 			</div>
-		</div>
+		</form>
 	);
 }

@@ -17,23 +17,30 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-
         DB::transaction(function () {
-            $user = User::create([
-                'email' => 'admin@admin.com',
-                'firstname' => 'numidia',
-                'lastname' => 'admin',
-                'birthplace' => 'batna',
-                'birthdate' => '11-12-2001',
-                'gender' => 'male',
-                'role' => "admin",
-                'password' => 'admin',
+            $user = User::query()->where('email', 'admin@admin.com')->first();
 
-            ]);
-            $user->wallet()->save(new Wallet());
-            $user->phone_number()->create([
-                'value' => '0555555555',
-            ]);
+            if ($user === null) {
+                $user = User::create([
+                    'email' => 'admin@admin.com',
+                    'firstname' => 'niro',
+                    'lastname' => 'admin',
+                    'birthplace' => 'batna',
+                    'birthdate' => '11-12-2001',
+                    'gender' => 'male',
+                    'role' => 'admin',
+                    'password' => 'admin',
+                    'email_verified_at' => now(),
+                ]);
+                $user->wallet()->save(new Wallet());
+                $user->phone_numbers()->create([
+                    'value' => '0555555555',
+                ]);
+            } elseif ($user->email_verified_at === null) {
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
         });
+
+        $this->call(SaasDemoSeeder::class);
     }
 }

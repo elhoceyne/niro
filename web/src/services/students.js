@@ -1,49 +1,46 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchStudents(params = {}) {
-  const { data } = await axios.get(`${BASE}/students`, { params, headers: authHeader() });
+  const { data } = await api.get("/students", { params });
+  return data;
+}
+
+export async function fetchStudent(id, params = {}) {
+  const { data } = await api.get(`/students/${id}`, { params });
+  return data;
+}
+
+export async function fetchStudentCheckouts(studentId, params = {}) {
+  const { data } = await api.get(`/students/${studentId}/checkouts`, { params });
   return data;
 }
 
 export async function fetchUnenrolledGroups(studentId) {
-  const { data } = await axios.get(`${BASE}/students/${studentId}/groups/unenrolled`, {
-    headers: authHeader(),
-  });
+  const { data } = await api.get(`/students/${studentId}/groups/unenrolled`);
   return data;
 }
 
 export async function fetchStudentGroups(studentId) {
-  const { data } = await axios.get(`${BASE}/students/${studentId}/groups`, {
-    headers: authHeader(),
-  });
+  const { data } = await api.get(`/students/${studentId}/groups`);
   return data;
 }
 
 export async function registerInGroups(studentId, groups) {
-  const { data } = await axios.post(
-    `${BASE}/students/${studentId}/groups`,
-    { groups },
-    { headers: authHeader() }
-  );
+  const { data } = await api.post(`/students/${studentId}/groups`, { groups });
   return data;
 }
 
 export async function fetchUserGroups() {
-  const { data } = await axios.get(`${BASE}/user/groups`, { headers: authHeader() });
+  const { data } = await api.get("/user/groups");
   return data;
 }
 
 export async function fetchUserExams() {
-  const { data } = await axios.get(`${BASE}/user/exams`, { headers: authHeader() });
+  const { data } = await api.get("/user/exams");
   return data;
 }
 
 export async function fetchMyCheckouts() {
-  const { data } = await axios.get(`${BASE}/user/checkouts`, { headers: authHeader() });
+  const { data } = await api.get("/user/checkouts");
   return data;
 }

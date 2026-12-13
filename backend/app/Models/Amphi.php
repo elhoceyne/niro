@@ -3,6 +3,7 @@
 namespace App\Models;
 
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Amphi extends Model
 {
-    use  HasFactory,  HasUuids;
+    use BelongsToTenant, HasFactory, HasUuids;
 
     /**
      * The attributes that are mass assignable.
@@ -24,6 +25,8 @@ class Amphi extends Model
         'name',
         'nb_columns',
         'nb_rows',
+        'school_id',
+        'department_id',
     ];
 
     protected $keyType = 'string';
@@ -52,5 +55,10 @@ class Amphi extends Model
     function sections()
     {
         return $this->hasMany(Section::class);
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Department::class);
     }
 }

@@ -1,8 +1,52 @@
-import { useActionState, useEffect, useOptimistic, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { atom, useAtom, useSetAtom } from "jotai";
-import { toast } from "react-toastify";
 import chroma from "chroma-js";
+import { extractApiErrors } from "@/config/axios.js";
+import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import * as financialsService from "@/services/financials.js";
+import { fetchStatisticsOverview } from "@/services/stats.js";
+
+function computeTransactionDomain(list) {
+  const values = (list ?? [])
+    .map((t) => parseInt(t.total, 10))
+    .filter((n) => !Number.isNaN(n));
+  return values.length ? [Math.min(...values) - 100, Math.max(...values) + 100] : [];
+}
+
+function useFinancialList(fetcher, deps) {
+  const [items, setItems] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const reload = useCallback(() => setRefreshKey((k) => k + 1), []);
+
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+
+    fetcher()
+      .then((data) => {
+        if (!active) return;
+        setItems(Array.isArray(data) ? data : (data?.data ?? []));
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(extractApiErrors(err).message);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, refreshKey]);
+
+  return { items, setItems, isLoading, error, reload };
+}
 
 // ---------------------------------------------------------------------------
 // Transactions
@@ -11,60 +55,123 @@ import * as financialsService from "@/services/financials.js";
 export function useTransactions(period, grouping) {
   const [transactions, setTransactions] = useState([]);
   const [domain, setDomain] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const reload = useCallback(() => setRefreshKey((k) => k + 1), []);
 
   useEffect(() => {
-    financialsService.fetchTransactions({ period, grouping }).then((data) => {
-      const values = data.map((t) => parseInt(t.total));
-      if (values.length) {
-        setDomain([Math.min(...values) - 100, Math.max(...values) + 100]);
-      }
-      setTransactions(data);
-    });
-  }, [period, grouping]);
+    let active = true;
+    setIsLoading(true);
+    setError(null);
 
-  return { transactions, domain };
+    financialsService
+      .fetchTransactions({ period, grouping })
+      .then((data) => {
+        if (!active) return;
+        const list = Array.isArray(data) ? data : (data?.data ?? []);
+        setDomain(computeTransactionDomain(list));
+        setTransactions(list);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(extractApiErrors(err).message);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [period, grouping, refreshKey]);
+
+  return { transactions, domain, isLoading, error, reload };
 }
 
 // ---------------------------------------------------------------------------
 // Checkouts
 // ---------------------------------------------------------------------------
 
-export function useCheckouts(params) {
-  const [checkouts, setCheckouts] = useState([]);
+export function useCheckouts(params = {}) {
+  const {
+    items: checkouts,
+    setItems: setCheckouts,
+    isLoading,
+    error,
+    reload,
+  } = useFinancialList(
+    () => financialsService.fetchCheckouts(params),
+    [
+      params.sortBy,
+      params.sortDirection,
+      params.search,
+      params.group_id,
+      params.student_id,
+      params.start_date,
+      params.end_date,
+      params.type,
+    ],
+  );
 
-  useEffect(() => {
-    financialsService.fetchCheckouts(params).then(setCheckouts);
-  }, [params.sortBy, params.sortDirection, params.search, params.student_id]);
-
-  return { checkouts, setCheckouts };
+  return { checkouts, setCheckouts, isLoading, error, reload };
 }
 
 // ---------------------------------------------------------------------------
 // Paid Sessions
 // ---------------------------------------------------------------------------
 
-export function usePaidSessions(params) {
-  const [paidSessions, setPaidSessions] = useState([]);
+export function usePaidSessions(params = {}) {
+  const {
+    items: paidSessions,
+    setItems: setPaidSessions,
+    isLoading,
+    error,
+    reload,
+  } = useFinancialList(
+    () => financialsService.fetchPaidSessions(params),
+    [
+      params.sortBy,
+      params.sortDirection,
+      params.search,
+      params.group_id,
+      params.student_id,
+      params.start_date,
+      params.end_date,
+      params.type,
+    ],
+  );
 
-  useEffect(() => {
-    financialsService.fetchPaidSessions(params).then(setPaidSessions);
-  }, [params.sortBy, params.sortDirection, params.search, params.student_id]);
-
-  return { paidSessions, setPaidSessions };
+  return { paidSessions, setPaidSessions, isLoading, error, reload };
 }
 
 // ---------------------------------------------------------------------------
 // Inscription Fees
 // ---------------------------------------------------------------------------
 
-export function useInscriptionFees(params) {
-  const [fees, setFees] = useState([]);
+export function useInscriptionFees(params = {}) {
+  const {
+    items: fees,
+    setItems: setFees,
+    isLoading,
+    error,
+    reload,
+  } = useFinancialList(
+    () => financialsService.fetchInscriptionFees(params),
+    [
+      params.sortBy,
+      params.sortDirection,
+      params.search,
+      params.group_id,
+      params.student_id,
+      params.start_date,
+      params.end_date,
+      params.type,
+    ],
+  );
 
-  useEffect(() => {
-    financialsService.fetchInscriptionFees(params).then(setFees);
-  }, [params.sortBy, params.sortDirection, params.search, params.student_id]);
-
-  return { fees, setFees };
+  return { fees, setFees, isLoading, error, reload };
 }
 
 // ---------------------------------------------------------------------------
@@ -74,59 +181,146 @@ export function useInscriptionFees(params) {
 export const expensesAtom = atom([]);
 const expensesRefreshAtom = atom(0);
 
-export function useExpenses(params) {
-  const setExpenses = useSetAtom(expensesAtom);
-  const [refreshKey] = useAtom(expensesRefreshAtom);
+export function useExpenses(params = {}) {
+  const [expenses, setExpenses] = useAtom(expensesAtom);
+  const [refreshKey, setRefreshKey] = useAtom(expensesRefreshAtom);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const reload = useCallback(() => setRefreshKey((k) => k + 1), [setRefreshKey]);
 
   useEffect(() => {
-    financialsService.fetchExpenses(params).then(setExpenses);
-  }, [params.sortBy, params.sortDirection, params.search, params.student_id, refreshKey]);
+    let active = true;
+    setIsLoading(true);
+    setError(null);
+
+    financialsService
+      .fetchExpenses(params)
+      .then((data) => {
+        if (!active) return;
+        setExpenses(Array.isArray(data) ? data : (data?.data ?? []));
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(extractApiErrors(err).message);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.sortBy, params.sortDirection, params.search, params.student_id, refreshKey, setExpenses]);
+
+  return { expenses, isLoading, error, reload };
 }
 
 export function useExpenseMutation(action, onSuccess) {
   const setRefreshKey = useSetAtom(expensesRefreshAtom);
+  const inFlightRef = useRef(false);
+  const [isPending, setIsPending] = useState(false);
+  const [state, setState] = useState({ error: null, fieldErrors: {} });
 
-  const [state, dispatch, isPending] = useActionState(
-    async (_, expenseData) => {
+  const dispatch = useCallback(
+    async (expenseData) => {
+      if (inFlightRef.current) {
+        return { error: null, fieldErrors: {}, blocked: true };
+      }
+
+      inFlightRef.current = true;
+      setIsPending(true);
+      setState({ error: null, fieldErrors: {} });
+
       try {
-        action === "add"
-          ? await financialsService.createExpense(expenseData)
-          : await financialsService.updateExpense(expenseData);
-        toast.success(`Expense ${action}ed`, {
-          position: "top-center", autoClose: 3000, hideProgressBar: true,
-          closeOnClick: true, theme: "light",
-        });
+        const result =
+          action === "add"
+            ? await financialsService.createExpense(expenseData)
+            : await financialsService.updateExpense(expenseData);
+        notifySuccess(`Expense ${action === "add" ? "added" : "updated"} successfully`);
         setRefreshKey((k) => k + 1);
-        onSuccess?.();
-        return { error: null };
+        await onSuccess?.(result);
+        return { error: null, fieldErrors: {}, data: result };
       } catch (err) {
-        return { error: err?.response?.data?.message ?? "Failed to save expense" };
+        const { message, fieldErrors } = extractApiErrors(err);
+        setState({ error: message, fieldErrors });
+        notifyError(message);
+        return { error: message, fieldErrors };
+      } finally {
+        inFlightRef.current = false;
+        setIsPending(false);
       }
     },
-    { error: null },
+    [action, onSuccess, setRefreshKey],
   );
 
-  return { state, dispatch, isPending };
+  return {
+    state,
+    dispatch,
+    isPending,
+    error: state.error,
+    fieldErrors: state.fieldErrors,
+  };
 }
 
 export function useDeleteExpense() {
   const [expenses, setExpenses] = useAtom(expensesAtom);
-  const [optimisticExpenses, removeOptimistically] = useOptimistic(
-    expenses,
-    (current, id) => current.filter((e) => e.id !== id),
+  const setRefreshKey = useSetAtom(expensesRefreshAtom);
+  const deletingIdRef = useRef(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [error, setError] = useState(null);
+
+  const optimisticExpenses = useMemo(
+    () => (deletingId == null ? expenses : expenses.filter((e) => e.id !== deletingId)),
+    [expenses, deletingId],
   );
 
-  const deleteExpense = async (id) => {
-    removeOptimistically(id);
-    await financialsService.deleteExpense(id);
-    setExpenses((prev) => prev.filter((e) => e.id !== id));
-    toast.success("Expense deleted successfully", {
-      position: "top-center", autoClose: 3000, hideProgressBar: true,
-      closeOnClick: true, theme: "light",
-    });
-  };
+  const deleteExpense = useCallback(
+    async (id) => {
+      if (id == null || deletingIdRef.current !== null) {
+        return { success: false, blocked: true };
+      }
 
-  return { optimisticExpenses, deleteExpense };
+      const confirmed = await confirmAction({
+        title: "Delete expense?",
+        text: "This action cannot be undone.",
+        confirmText: "Delete",
+      });
+      if (!confirmed) {
+        return { success: false, cancelled: true };
+      }
+
+      deletingIdRef.current = id;
+      setDeletingId(id);
+      setError(null);
+
+      try {
+        await financialsService.deleteExpense(id);
+        setExpenses((prev) => prev.filter((e) => e.id !== id));
+        setRefreshKey((k) => k + 1);
+        notifySuccess("Expense deleted successfully");
+        return { success: true };
+      } catch (err) {
+        const { message } = extractApiErrors(err);
+        setError(message);
+        notifyError(message);
+        return { success: false, error: message };
+      } finally {
+        deletingIdRef.current = null;
+        setDeletingId(null);
+      }
+    },
+    [setExpenses, setRefreshKey],
+  );
+
+  return {
+    optimisticExpenses,
+    deleteExpense,
+    deletingId,
+    isDeleting: deletingId !== null,
+    error,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -134,6 +328,7 @@ export function useDeleteExpense() {
 // ---------------------------------------------------------------------------
 
 export function useFinancialStats(period, grouping) {
+  const [dashboard, setDashboard] = useState(null);
   const [checkouts, setCheckouts] = useState([]);
   const [studentsCheckouts, setStudentsCheckouts] = useState([]);
   const [studentsFees, setStudentsFees] = useState([]);
@@ -143,77 +338,126 @@ export function useFinancialStats(period, grouping) {
   const [fees, setFees] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [domain, setDomain] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const reload = useCallback(() => setRefreshKey((k) => k + 1), []);
 
   useEffect(() => {
-    financialsService.fetchTransactions({ period, grouping }).then((data) => {
-      const values = data.map((t) => parseInt(t.total));
-      if (values.length) setDomain([Math.min(...values) - 100, Math.max(...values) + 100]);
-      setTransactions(data);
-    });
-  }, [period, grouping]);
+    let active = true;
+    setIsLoading(true);
+    setError(null);
 
-  useEffect(() => {
-    financialsService.fetchCheckoutStats().then((data) => {
-      setCheckouts(
-        data?.stats?.map((stat) => ({
-          date: stat.date,
-          total_price: parseInt(stat.total_price, 10),
-          total_price_paid: parseInt(data?.paid?.find((p) => p.date === stat.date)?.total_price ?? 0),
-          total_price_not_paid: parseInt(data?.not_paid?.find((p) => p.date === stat.date)?.total_price ?? 0),
-        })),
-      );
-    });
+    fetchStatisticsOverview({ period, grouping })
+      .then((data) => {
+        if (!active) return;
 
-    financialsService.fetchStudentStats().then((data) => {
-      setStudentsCheckouts([
-        { fill: "rgb(10, 145, 255)", name: "paid", value: parseInt(data?.paid_checkouts, 10) },
-        { fill: "rgb(239, 92, 0)", name: "not_paid", value: parseInt(data?.not_paid_checkouts, 10) },
-      ]);
-      setStudentsFees([
-        { fill: "rgb(10, 145, 255)", name: "paid", value: parseInt(data?.paid_fees, 10) },
-        { fill: "rgb(239, 92, 0)", name: "not_paid", value: parseInt(data?.not_paid_fees, 10) },
-      ]);
-    });
+        setDashboard(data?.dashboard ?? null);
 
-    financialsService.fetchEmployeeRegister().then((data) => {
-      const color = chroma.scale(["#0091ff", "#12003d"]);
-      setEmployeesRegister(
-        data?.map((emp) => ({
-          name: emp.user.firstname,
-          value: emp.total,
-          fill: color(Math.random()).hex(),
-        })),
-      );
-    });
+        const txList = Array.isArray(data?.transactions) ? data.transactions : [];
+        setDomain(computeTransactionDomain(txList));
+        setTransactions(txList);
 
-    financialsService.fetchFeeStats().then((data) => {
-      setFees(
-        data?.total?.map((stat) => ({
-          date: stat.date,
-          total_price: parseInt(stat.total_price, 10),
-          total_price_paid: parseInt(data?.paid?.find((p) => p.date === stat.date)?.total_price ?? 0),
-          total_price_not_paid: parseInt(data?.not_paid?.find((p) => p.date === stat.date)?.total_price ?? 0),
-        })),
-      );
-    });
+        const checkoutStats = data?.checkouts;
+        setCheckouts(
+          (checkoutStats?.stats ?? []).map((stat) => {
+            const statDate = stat.date ?? stat.pay_date;
+            return {
+              date: statDate,
+              total_price: parseInt(stat.total_price ?? 0, 10),
+              total_price_paid: parseInt(
+                checkoutStats?.paid?.find((p) => (p.date ?? p.pay_date) === statDate)?.total_price ?? 0,
+                10,
+              ),
+              total_price_not_paid: parseInt(
+                checkoutStats?.not_paid?.find((p) => (p.date ?? p.pay_date) === statDate)?.total_price ?? 0,
+                10,
+              ),
+            };
+          }),
+        );
 
-    financialsService.fetchExpenseStats().then((data) => {
-      setExpenses(data?.expenses?.map((s) => ({ date: s.date, total_price: parseInt(s.total_price, 10) })));
-    });
+        const studentStats = data?.students ?? {};
+        setStudentsCheckouts([
+          { fill: "rgb(10, 145, 255)", name: "paid", value: parseInt(studentStats.paid_checkouts ?? 0, 10) || 0 },
+          { fill: "rgb(239, 92, 0)", name: "not_paid", value: parseInt(studentStats.not_paid_checkouts ?? 0, 10) || 0 },
+        ]);
+        setStudentsFees([
+          { fill: "rgb(10, 145, 255)", name: "paid", value: parseInt(studentStats.paid_fees ?? 0, 10) || 0 },
+          { fill: "rgb(239, 92, 0)", name: "not_paid", value: parseInt(studentStats.not_paid_fees ?? 0, 10) || 0 },
+        ]);
 
-    financialsService.fetchEmployeeStats().then((data) => {
-      setEmployee(
-        data?.employees?.map((emp) => ({
-          name: emp.user.firstname,
-          checkouts_paid: parseInt(emp.checkouts_paid, 10),
-          expenses: parseInt(emp.expenses, 10),
-          fees_paid: parseInt(emp.fees_paid, 10),
-        })),
-      );
-    });
-  }, []);
+        const color = chroma.scale(["#0091ff", "#12003d"]);
+        const registers = data?.employee_registers ?? [];
+        setEmployeesRegister(
+          registers.map((emp, idx) => ({
+            name: emp.user?.firstname ?? "",
+            value: emp.total,
+            fill: color(registers.length > 1 ? idx / (registers.length - 1) : 0.5).hex(),
+          })),
+        );
 
-  return { transactions, domain, checkouts, studentsCheckouts, studentsFees, employee, employeesRegister, expenses, fees };
+        const feeStats = data?.inscription_fees;
+        setFees(
+          (feeStats?.total ?? []).map((stat) => ({
+            date: stat.date,
+            total_price: parseInt(stat.total_price ?? 0, 10),
+            total_price_paid: parseInt(
+              feeStats?.paid?.find((p) => p.date === stat.date)?.total_price ?? 0,
+              10,
+            ),
+            total_price_not_paid: parseInt(
+              feeStats?.not_paid?.find((p) => p.date === stat.date)?.total_price ?? 0,
+              10,
+            ),
+          })),
+        );
+
+        setExpenses(
+          (data?.expenses?.expenses ?? []).map((s) => ({
+            date: s.date,
+            total_price: parseInt(s.total_price ?? 0, 10),
+          })),
+        );
+
+        setEmployee(
+          (data?.employees?.employees ?? []).map((emp) => ({
+            name: emp.user?.firstname ?? "",
+            checkouts_paid: parseInt(emp.checkouts_paid ?? 0, 10),
+            expenses: parseInt(emp.expenses ?? 0, 10),
+            fees_paid: parseInt(emp.fees_paid ?? 0, 10),
+          })),
+        );
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(extractApiErrors(err).message);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [period, grouping, refreshKey]);
+
+  return {
+    transactions,
+    domain,
+    checkouts,
+    studentsCheckouts,
+    studentsFees,
+    employee,
+    employeesRegister,
+    expenses,
+    fees,
+    dashboard,
+    isLoading,
+    error,
+    reload,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -221,11 +465,10 @@ export function useFinancialStats(period, grouping) {
 // ---------------------------------------------------------------------------
 
 export function useEmployeeFinancials(search) {
-  const [employees, setEmployees] = useState([]);
-
-  useEffect(() => {
-    financialsService.fetchEmployeeFinancials({ search }).then(setEmployees);
-  }, [search]);
+  const { items: employees } = useFinancialList(
+    () => financialsService.fetchEmployeeFinancials({ search }),
+    [search],
+  );
 
   return employees;
 }

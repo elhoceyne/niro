@@ -1,12 +1,18 @@
-import { useEffect, useRef, useState } from "react";
-import FullCalendar from "@fullcalendar/react";
+import { lazy, useEffect, useMemo, useRef } from "react";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
 import resourceTimeGridPlugin from "@fullcalendar/resource-timegrid";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
-import { useSessions, useGroupOptions } from "@/hooks/useSessions.js";
-import { useLevelOptions, useTeacherOptions } from "@/hooks/useGroups.js";
+import {
+  ActionButton,
+  CalendarSkeleton,
+  FormErrorBanner,
+  SafeBoundary,
+} from "@/Components/Resilience";
+import { useSessions } from "@/hooks/useSessions.js";
+
+const FullCalendar = lazy(() => import("@fullcalendar/react"));
 
 function calculateDuration(start, end) {
   const durationMs = new Date(end) - new Date(start);
@@ -36,49 +42,46 @@ export function ProgramCalendar() {
 
   const calendarRef = useRef();
 
-  const [levelOption, setLevelOption] = useState("");
-  const [teacherOption, setTeacherOption] = useState("");
-  const [groupOption, setGroupOption] = useState("");
-  const [levelPage, setLevelPage] = useState(1);
-  const [groupPage, setGroupPage] = useState(1);
-  const [teacherPage, setTeacherPage] = useState(1);
+  const { sessions: rawSessions, isLoading, error, reload } = useSessions();
 
-  const { sessions: rawSessions } = useSessions();
-  const { groups, lastPage: lastGroupPage } = useGroupOptions({ page: groupPage });
-  const { levels, lastPage: lastLevelPage } = useLevelOptions({ page: levelPage });
-  const { teachers, lastPage: lastTeacherPage } = useTeacherOptions({ page: teacherPage, level: levelOption });
+  const sessions = useMemo(
+    () =>
+      rawSessions.map((option) => {
+        const label = [
+          option.group?.teacher?.user?.firstname,
+          option.group?.module,
+          option.group?.type,
+          option.group?.level?.education,
+          option.group?.level?.year,
+          option.group?.level?.specialty,
+        ]
+          .filter(Boolean)
+          .join(" ");
 
-  const allEvents = rawSessions.map((option) => {
-    const label = [
-      option.group?.teacher?.user?.firstname,
-      option.group?.module,
-      option.group?.type,
-      option.group?.level?.education,
-      option.group?.level?.year,
-      option.group?.level?.specialty,
-    ].filter(Boolean).join(" ");
+        const exceptions = Array.isArray(option.exceptions) ? option.exceptions : [];
 
-    return {
-      resourceId: option.classroom,
-      title: label,
-      extendedProps: {
-        session: { ...option, label },
-        exdate: option.repeating === "once" ? [] : option.exceptions.map((e) => e.date),
-        rrule: option.repeating === "once" ? null : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
-      },
-      duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
-      start: new Date(`${option.starts_at}Z`),
-      end: new Date(`${option.ends_at}Z`),
-      rrule: option.repeating === "once" ? null : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
-      exdate: option.repeating === "once" ? [] : option.exceptions.map((e) => e.date),
-    };
-  });
-
-  const sessions = allEvents.filter(
-    (item) =>
-      item.extendedProps.session.label.includes(levelOption) &&
-      item.extendedProps.session.label.includes(groupOption) &&
-      item.extendedProps.session.label.includes(teacherOption),
+        return {
+          resourceId: option.classroom,
+          title: label,
+          extendedProps: {
+            session: { ...option, label },
+            exdate: option.repeating === "once" ? [] : exceptions.map((e) => e.date),
+            rrule:
+              option.repeating === "once"
+                ? null
+                : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
+          },
+          duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
+          start: new Date(`${option.starts_at}Z`),
+          end: new Date(`${option.ends_at}Z`),
+          rrule:
+            option.repeating === "once"
+              ? null
+              : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
+          exdate: option.repeating === "once" ? [] : exceptions.map((e) => e.date),
+        };
+      }),
+    [rawSessions],
   );
 
   useEffect(() => {
@@ -86,48 +89,79 @@ export function ProgramCalendar() {
   }, []);
 
   return (
-    <div className="w-full flex gap-4 flex-col bg-canvas rounded-lg">
-      <FullCalendar
-        eventMaxStack={1}
-        viewClassNames="bg-canvas"
-        schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
-        ref={calendarRef}
-        aspectRatio={1}
-        navLinks={true}
-        navLinkDayClick="resourceTimeline"
-        plugins={[resourceTimelinePlugin, listPlugin, timeGridPlugin, resourceTimeGridPlugin, rrulePlugin]}
-        slotDuration="00:30:00"
-        slotMinTime="06:00:00"
-        slotMaxTime="22:00:00"
-        headerToolbar={{
-          left: "prev,next today",
-          center: "title",
-          right: "timeLineWeek,resourceTimeline,timeGridWeek,listWeek",
-        }}
-        eventContent={renderEventContent}
-        titleFormat={{ weekday: "long" }}
-        dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
-        initialView="timeLineWeek"
-        views={{
-          timeLineWeek: {
-            type: "resourceTimelineWeek",
-            slotDuration: { days: 1 },
-            slotLabelFormat: [{ weekday: "long" }],
-          },
-        }}
-        resources={resources}
-        resourceAreaHeaderContent="Classrooms"
-        events={sessions}
-        resourceAreaWidth="10%"
-        contentHeight="auto"
-        allDaySlot={false}
-        height="80vh"
-        timeZone="UTC"
-        buttonText={{
-          today: "Today", week: "Week", resourceTimeline: "Day",
-          list: "Week List", resourceTimeGrid: "Time Line", timeLineWeek: "Week Time Line",
-        }}
-      />
-    </div>
+    <SafeBoundary
+      variant="section"
+      title="Unable to load schedule"
+      fallback={<CalendarSkeleton />}
+      onReset={reload}
+    >
+      <div className="w-full flex gap-4 flex-col bg-canvas rounded-lg">
+        {error && (
+          <div className="flex flex-col gap-2 p-2">
+            <FormErrorBanner message={error} />
+            <div>
+              <ActionButton variant="secondary" onClick={reload}>
+                Retry
+              </ActionButton>
+            </div>
+          </div>
+        )}
+        {isLoading ? (
+          <CalendarSkeleton />
+        ) : (
+          <FullCalendar
+            eventMaxStack={1}
+            viewClassNames="bg-canvas"
+            schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
+            ref={calendarRef}
+            aspectRatio={1}
+            navLinks={true}
+            navLinkDayClick="resourceTimeline"
+            plugins={[
+              resourceTimelinePlugin,
+              listPlugin,
+              timeGridPlugin,
+              resourceTimeGridPlugin,
+              rrulePlugin,
+            ]}
+            slotDuration="00:30:00"
+            slotMinTime="06:00:00"
+            slotMaxTime="22:00:00"
+            headerToolbar={{
+              left: "prev,next today",
+              center: "title",
+              right: "timeLineWeek,resourceTimeline,timeGridWeek,listWeek",
+            }}
+            eventContent={renderEventContent}
+            titleFormat={{ weekday: "long" }}
+            dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
+            initialView="timeLineWeek"
+            views={{
+              timeLineWeek: {
+                type: "resourceTimelineWeek",
+                slotDuration: { days: 1 },
+                slotLabelFormat: [{ weekday: "long" }],
+              },
+            }}
+            resources={resources}
+            resourceAreaHeaderContent="Classrooms"
+            events={sessions}
+            resourceAreaWidth="10%"
+            contentHeight="auto"
+            allDaySlot={false}
+            height="80vh"
+            timeZone="UTC"
+            buttonText={{
+              today: "Today",
+              week: "Week",
+              resourceTimeline: "Day",
+              list: "Week List",
+              resourceTimeGrid: "Time Line",
+              timeLineWeek: "Week Time Line",
+            }}
+          />
+        )}
+      </div>
+    </SafeBoundary>
   );
 }

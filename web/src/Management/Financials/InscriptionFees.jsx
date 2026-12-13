@@ -1,109 +1,224 @@
 import { useRef, useState } from "react";
-import { toast } from "react-toastify";
 import moment from "moment";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { FeesFilter } from "@/Components/Filters/FeesFilter";
+import {
+	ActionButton,
+	FormErrorBanner,
+	SafeBoundary,
+	TableSkeleton,
+} from "@/Components/Resilience";
 import { useInscriptionFees } from "@/hooks/useFinancials.js";
+import { notifySuccess } from "@/utils/feedback.js";
 
 export function InscriptionFees() {
-  const [group_id, setGroupId] = useState("");
-  const [student_id, setStudentId] = useState("");
-  const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState("created_at");
-  const [sortDirection, setSortDirection] = useState("desc");
-  const [start_date, setStartDate] = useState("");
-  const [end_date, setEndDate] = useState("");
-  const [type, setType] = useState("all");
-  const [filter, openFilter] = useState(false);
+	const [group_id, setGroupId] = useState("");
+	const [student_id, setStudentId] = useState("");
+	const [search, setSearch] = useState("");
+	const [sortBy, setSortBy] = useState("created_at");
+	const [sortDirection, setSortDirection] = useState("desc");
+	const [start_date, setStartDate] = useState("");
+	const [end_date, setEndDate] = useState("");
+	const [type, setType] = useState("all");
+	const [filter, openFilter] = useState(false);
 
-  const { fees, setFees: setInscriptionFees } = useInscriptionFees({ sortBy, sortDirection, search, group_id, student_id, start_date, end_date, type });
+	const {
+		fees,
+		setFees: setInscriptionFees,
+		isLoading,
+		error,
+		reload,
+	} = useInscriptionFees({
+		sortBy,
+		sortDirection,
+		search,
+		group_id,
+		student_id,
+		start_date,
+		end_date,
+		type,
+	});
 
-  const ComponentRef = useRef();
+	const ComponentRef = useRef(null);
 
-  const toggleSort = () => {
-    setSortBy("date");
-    setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
-  };
+	const toggleSort = () => {
+		setSortBy("date");
+		setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
+	};
 
-  return (
-    <>
-      {filter && (
-        <FormModal hide={() => openFilter(false)} title="Inscription Fees Filter">
-          <FeesFilter
-            setInscriptionFees={setInscriptionFees}
-            group_id={group_id} student_id={student_id} search={search}
-            sortBy={sortBy} sortDirection={sortDirection}
-            setGroupId={setGroupId} setStudentId={setStudentId} setSearch={setSearch}
-            setSortBy={setSortBy} setSortDirection={setSortDirection}
-            type={type} end_date={end_date} start_date={start_date}
-            setType={setType} setEndDate={setEndDate} setStartDate={setStartDate}
-            hide={() => openFilter(false)}
-          />
-        </FormModal>
-      )}
+	const hasActiveFilters = Boolean(group_id || student_id || start_date || end_date || type !== "all");
 
-      <div className="hidden">
-        <div className="w-full border-collapse" ref={ComponentRef} />
-      </div>
+	return (
+		<div className="space-y-4">
+			{filter && (
+				<FormModal hide={() => openFilter(false)} title="Inscription Fees Filter">
+					<FeesFilter
+						setInscriptionFees={setInscriptionFees}
+						group_id={group_id}
+						student_id={student_id}
+						search={search}
+						sortBy={sortBy}
+						sortDirection={sortDirection}
+						setGroupId={setGroupId}
+						setStudentId={setStudentId}
+						setSearch={setSearch}
+						setSortBy={setSortBy}
+						setSortDirection={setSortDirection}
+						type={type}
+						end_date={end_date}
+						start_date={start_date}
+						setType={setType}
+						setEndDate={setEndDate}
+						setStartDate={setStartDate}
+						hide={() => openFilter(false)}
+					/>
+				</FormModal>
+			)}
 
-      <h4 className="font-bold">Inscription Fees</h4>
-      <div className="flex w-full justify-between align-middle items-center gap-2">
-        <div />
-        <div className="flex flex-row gap-4 items-center">
-          <div className="flex flex-row flex-nowrap items-center p-2 justify-between bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
-            <input
-              className="focus:outline-none"
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search"
-            />
-            <i className="fa-solid fa-search" />
-          </div>
-          <ReactToPrint
-            trigger={() => (
-              <button className=" p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150">
-                <i className="fa-solid fa-print" />
-              </button>
-            )}
-            onAfterPrint={() => toast.success("Printing completed successful", {
-              position: "top-center", autoClose: 3000, hideProgressBar: true, closeOnClick: true, theme: "light",
-            })}
-            content={() => ComponentRef}
-          />
-        </div>
-      </div>
+			<div className="hidden print:block">
+				<div ref={ComponentRef} className="print-surface p-4">
+					<h4 className="mb-3 text-base font-bold text-slate-900">Inscription Fees</h4>
+					<table className="w-full border-collapse text-sm">
+						<thead>
+							<tr className="border-b border-slate-300">
+								<th className="py-2 text-left font-semibold uppercase text-slate-700">Date</th>
+								<th className="py-2 text-left font-semibold uppercase text-slate-700">Pay Date</th>
+								<th className="py-2 text-left font-semibold uppercase text-slate-700">Price</th>
+								<th className="py-2 text-left font-semibold uppercase text-slate-700">Student</th>
+							</tr>
+						</thead>
+						<tbody className="divide-y divide-slate-200">
+							{fees.map((fee, idx) => (
+								<tr key={fee.id ?? idx}>
+									<td className="whitespace-nowrap py-2 font-semibold">
+										{fee.date ? moment(fee.date).format("DD-MMMM hh:mm") : "—"}
+									</td>
+									<td className="whitespace-nowrap py-2">
+										{fee.pay_date ? moment(fee.pay_date).format("DD-MMMM hh:mm") : "N/A"}
+									</td>
+									<td className="whitespace-nowrap py-2">{fee.total ?? 0}.00 DA</td>
+									<td className="whitespace-nowrap py-2">{fee.student?.user?.firstname || "—"}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			</div>
 
-      <div className="break-words w-full my-4 shadow-lg h-fit overflow-auto border-0">
-        <div className="w-full">
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0 whitespace-nowrap">
-              <tr>
-                <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-                  <button onClick={toggleSort}><i className="fa-solid fa-filter" /></button>
-                  date
-                </th>
-                <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">pay date</th>
-                <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">price</th>
-                <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Student</th>
-              </tr>
-            </thead>
-            <tbody>
-              {fees.map((fee, id) => (
-                <tr key={id} className={fee.paid ? "bg-canvas bg-surface" : "bg-rose-100"}>
-                  <th className="whitespace-nowrap  border-accent text-left align-middle">
-                    <span className="font-bold">{moment(fee.date).format("DD-MMMM hh:mm")}</span>
-                  </th>
-                  <td className="whitespace-nowrap  border-accent text-left align-middle">{moment(fee.pay_date).format("DD-MMMM hh:mm")}</td>
-                  <td className="whitespace-nowrap  border-accent text-left align-middle">{fee.total}.00 DA</td>
-                  <td className="whitespace-nowrap  border-accent text-left align-middle">{fee.student.user.firstname}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
-  );
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h4 className="text-lg font-bold text-foreground">Inscription Fees</h4>
+				<div className="flex flex-wrap items-center gap-3">
+					<div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
+						<input
+							className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
+							type="text"
+							value={search}
+							onChange={(e) => setSearch(e.target.value)}
+							placeholder="Search fees..."
+						/>
+						<i className="fa-solid fa-search text-xs text-muted" />
+					</div>
+					<ActionButton
+						type="button"
+						variant={hasActiveFilters ? "primary" : "secondary"}
+						onClick={() => openFilter(true)}
+					>
+						<i className="fa-solid fa-sliders" />
+						<span>Filters</span>
+					</ActionButton>
+					<ReactToPrint
+						trigger={() => (
+							<button
+								type="button"
+								aria-label="Print inscription fees"
+								className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface text-foreground shadow-sm transition-colors hover:bg-surface-elevated"
+							>
+								<i className="fa-solid fa-print" />
+							</button>
+						)}
+						onAfterPrint={() => notifySuccess("Printing completed successfully")}
+						content={() => ComponentRef}
+					/>
+				</div>
+			</div>
+
+			{error && !isLoading ? (
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
+					<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
+					<ActionButton variant="secondary" onClick={reload}>
+						Retry
+					</ActionButton>
+				</div>
+			) : null}
+
+			<SafeBoundary
+				variant="section"
+				title="Unable to render inscription fees table"
+				fallback={<TableSkeleton rows={6} columns={4} />}
+			>
+				{isLoading ? (
+					<TableSkeleton rows={6} columns={4} />
+				) : (
+					<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
+						<table className="w-full border-collapse text-sm">
+							<thead className="sticky top-0 bg-surface-elevated whitespace-nowrap">
+								<tr>
+									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+										<button
+											type="button"
+											onClick={toggleSort}
+											aria-label="Sort by date"
+											className="mr-1.5 inline-flex items-center text-muted hover:text-foreground"
+										>
+											<i className="fa-solid fa-filter" />
+										</button>
+										Date
+									</th>
+									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+										Pay Date
+									</th>
+									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+										Price
+									</th>
+									<th className="px-4 py-3 text-left text-xs font-semibold uppercase text-muted">
+										Student
+									</th>
+								</tr>
+							</thead>
+							<tbody className="divide-y divide-border">
+								{fees.length ? (
+									fees.map((fee, idx) => (
+										<tr
+											key={fee.id ?? idx}
+											className={fee.paid ? "bg-surface hover:bg-surface-elevated" : "bg-danger/10"}
+										>
+											<th className="whitespace-nowrap px-4 py-3 text-left font-semibold text-foreground">
+												{fee.date ? moment(fee.date).format("DD-MMMM hh:mm") : "—"}
+											</th>
+											<td className="whitespace-nowrap px-4 py-3 text-left text-muted">
+												{fee.pay_date ? moment(fee.pay_date).format("DD-MMMM hh:mm") : "N/A"}
+											</td>
+											<td className="whitespace-nowrap px-4 py-3 text-left font-medium text-foreground">
+												{fee.total ?? 0}.00 DA
+											</td>
+											<td className="whitespace-nowrap px-4 py-3 text-left text-foreground">
+												{fee.student?.user?.firstname || "—"}
+											</td>
+										</tr>
+									))
+								) : (
+									<tr>
+										<td colSpan={4} className="px-4 py-8 text-center text-muted">
+											No inscription fees found.
+										</td>
+									</tr>
+								)}
+							</tbody>
+						</table>
+					</div>
+				)}
+			</SafeBoundary>
+		</div>
+	);
 }

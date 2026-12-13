@@ -1,141 +1,295 @@
 import { Link } from "react-router-dom";
-
+import { useTranslation } from "react-i18next";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { Index as IndexCarousel } from "@/Components/Carousels/Index";
-import { useTranslation } from "react-i18next";
-import benefits from "@/assets/img/benefits-illustration.png";
-import computer from "@/assets/img/computer.jpeg";
-import people from "@/assets/img/people.jpeg";
-import recycle from "@/assets/img/recycle.jpeg";
-import school from "@/assets/img/school.jpg";
-import academy from "@/assets/img/academy.jpg";
-import profession from "@/assets/img/profession.jpg";
-import library from "@/assets/img/library.jpg";
-import dawarat from "@/assets/img/dawarat.jpg";
-import becomeStudent from "@/assets/img/become-student-illustration.png";
-import googlePlay from "@/assets/img/Social Media/google-play-logo.png";
-import numidiaApp from "@/assets/img/numidia-app.svg";
+import { NiroLogo } from "@/Components/Brand/NiroLogo";
+import { SafeBoundary } from "@/Components/Resilience";
+import schoolImg from "@/assets/img/school.jpg";
+import academyImg from "@/assets/img/academy.jpg";
+import professionImg from "@/assets/img/profession.jpg";
+import libraryImg from "@/assets/img/library.jpg";
+import dawaratImg from "@/assets/img/dawarat.jpg";
+
+const NAVBAR_CLASS =
+  "z-50 w-full flex flex-wrap items-center justify-between bg-[#0b1f3a] text-white px-4 sm:px-8 lg:px-12 py-3 border-b border-white/10";
+
+const BRANCHES = [
+  {
+    key: "school",
+    title: "Niro School",
+    subtitle: "Academic support across middle and high school levels",
+    to: "/school",
+    image: schoolImg,
+    badge: "Support Lessons",
+  },
+  {
+    key: "academy",
+    title: "Niro Academy",
+    subtitle: "Practical language fluency and communication tracks",
+    to: "/academy",
+    image: academyImg,
+    badge: "Languages",
+  },
+  {
+    key: "profession",
+    title: "Niro Profession",
+    subtitle: "Applied technical training built for real careers",
+    to: "/profession",
+    image: professionImg,
+    badge: "Vocational",
+  },
+  {
+    key: "library",
+    title: "Niro Library",
+    subtitle: "Textbooks, study guides, and academic kits in one catalog",
+    to: "/library",
+    image: libraryImg,
+    badge: "Resources",
+  },
+  {
+    key: "dawarat",
+    title: "Niro Dawarat",
+    subtitle: "Intensive amphitheater workshops and exam bootcamps",
+    to: "/dawarat",
+    image: dawaratImg,
+    badge: "Workshops",
+    wide: true,
+  },
+];
 
 export function Index() {
-	const { t } = useTranslation();
-	return (
-		<div className="flex justify-center items-center flex-col w-full">
-			<IndexNavbar
-				className={"z-50 w-full flex flex-wrap items-center justify-between navbar-expand-lg text-foreground bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)] font-poppins  px-12 py-4"}
-			/>
-			<IndexCarousel />
-			<section className="relative flex flex-wrap justify-between items-center w-full px-24 py-12">
-				<div className="w-full md:w-1/2 aspect-square p-8">
-					<img className="object-contain aspect-square" src={benefits} />
-				</div>
-				<div className="w-full md:w-1/2 flex flex-col justify-evenly items-start md: font-poppins p-8">
-					<div className="flex flex-col capitalize justify-around items-center gap-4">
-						<h3 className=" font-semibold leading-normal w-full ">{t("benefitsTitle")}</h3>
-						<ul className="list-none font-medium flex flex-col w-full gap-4 my-4">
-							<li className="flex flex-row items-center gap-4">
-								<img className="w-10 h-10 object-contain" src={computer}></img>
-								<p className=" ">{t("benefits1")}</p>
-							</li>
-							<li className="flex flex-row items-center gap-4">
-								<img className="w-10 h-10 object-contain" src={people}></img>
-								<p className=" ">{t("benefits2")}</p>
-							</li>
-							<li className="flex flex-row items-center gap-4">
-								<img className="w-10 h-10 object-contain" src={recycle}></img>
-								<p className=" ">{t("benefits3")}</p>
-							</li>
-						</ul>
-					</div>
-				</div>
-			</section>
-			<section className="flex justify-center items-center flex-col w-full px-24 py-12 gap-8">
-				<div className="w-full md:w-1/2 justify-center text-center flex flex-wrap font-poppins gap-4">
-					<h3 className="font-semibold ">{t("departmentsTitle")}</h3>
-					<p className=" font-medium leading-relaxed ">{t("departmentsText")}</p>
-				</div>
-				<div className=" justify-center flex flex-wrap">
-					<div className="w-full ">
-						<div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-							<div className="w-full ">
-								<h5 className=" font-semibold  text-center my-4">Numidia School</h5>
-								<Link to={"/school"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
-									<img alt="..." className="align-middle rounded-lg" src={school} />
-								</Link>
-							</div>
+  const { t } = useTranslation();
 
-							<div className="w-full">
-								<h5 className=" font-semibold  text-center my-4">Numidia Academy</h5>
-								<Link to={"/academy"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
-									<img alt="..." className="align-middle rounded-lg" src={academy} />
-								</Link>
-							</div>
+  const benefits = [
+    {
+      icon: "fa-solid fa-layer-group",
+      title: "Structured hybrid learning",
+      description: t("benefits1"),
+    },
+    {
+      icon: "fa-solid fa-chalkboard-user",
+      title: "Dedicated faculty",
+      description: t("benefits2"),
+    },
+    {
+      icon: "fa-solid fa-chart-line",
+      title: "Continuous feedback",
+      description: t("benefits3"),
+    },
+  ];
 
-							<div className="w-full">
-								<h5 className=" font-semibold  text-center my-4">Numidia Profession</h5>
-								<Link to={"/profession"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
-									<img alt="..." className="align-middle rounded-lg" src={profession} />
-								</Link>
-							</div>
-							<div className="w-full">
-								<h5 className=" font-semibold  text-center my-4">Numidia Library</h5>
-								<Link to={"/library"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full  shadow-lg rounded-lg ease-linear transition-all duration-150">
-									<img alt="..." className="align-middle rounded-lg" src={library} />
-								</Link>
-							</div>
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
+      <IndexNavbar className={NAVBAR_CLASS} />
 
-							<div className="w-full xl:col-span-2">
-								<h5 className=" font-semibold  text-center my-4">Numidia Dawarat</h5>
-								<Link to={"/dawarat"} className="hover:-mt-4  flex flex-col break-words bg-canvas w-full shadow-lg rounded-lg ease-linear transition-all duration-150">
-									<img alt="..." className="align-middle rounded-lg xl:h-auto xl:aspect-3/1 xl:w-full xl:object-cover" src={dawarat} />
-								</Link>
-							</div>
-						</div>
-					</div>
-				</div>
-			</section>
-			<section className="flex justify-center items-center flex-col w-full px-24 py-12">
-				<div className="relative flex flex-wrap justify-center gap-8 md:flex-nowrap items-center">
-					<div className="w-full md:w-1/2 flex flex-col items-start font-poppins justify-center">
-						<div className="flex flex-col items-start justify-evenly gap-8">
-							<h3 className=" font-semibold leading-normal w-full">{t("educationGroupTitle")}</h3>
-							<small className=" font-medium leading-relaxed w-full ">{t("educationGroupText")}</small>
-						</div>
+      <SafeBoundary title="Showcase unavailable" description="Refresh to reload the Niro hero showcase.">
+        <IndexCarousel />
+      </SafeBoundary>
 
-						<Link to={"/register"} className=" text-foreground bg-[rgb(1,42,74)] rounded-full my-8 py-2 px-4">
-							{t("getStartedButton")}
-						</Link>
-					</div>
+      {/* Why Niro */}
+      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-8 lg:px-12">
+        <div className="grid items-start gap-10 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <NiroLogo size="md" subBrand="Pedagogy & Platform" />
+            <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              {t("benefitsTitle")}
+            </h2>
+            <p className="max-w-md text-base leading-relaxed text-muted">
+              {t("educationGroupText")}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                to="/about"
+                className="inline-flex items-center justify-center rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-elevated"
+              >
+                Explore our mission
+              </Link>
+              <Link
+                to="/our-teachers"
+                className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+              >
+                Meet our educators
+              </Link>
+            </div>
+          </div>
 
-					<div className="w-full md:w-1/2 flex items-center aspect-square">
-						<img src={becomeStudent} />
-					</div>
-				</div>
-			</section>
-			<section className="flex justify-center items-center flex-col w-full px-24 py-12">
-				<div className="flex flex-wrap justify-center w-full my-6 items-center">
-					<div className="w-full md:w-1/2 flex flex-col items-start justify-center gap-8">
-						<div className="flex flex-col items-start font-poppins gap-4">
-							<h3 className=" font-semibold leading-normal w-full ">{t("getItNowTitle")}</h3>
-							<p className=" font-medium leading-relaxed w-full 2">{t("getItNowText")}</p>
-							<p className=" font-medium leading-relaxed w-full text-foreground">{t("appDescription")}</p>
-						</div>
+          <div className="grid gap-4 lg:col-span-7">
+            {benefits.map((item) => (
+              <div
+                key={item.title}
+                className="flex items-start gap-4 rounded-2xl border border-border bg-surface p-5 shadow-xs"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <i className={`${item.icon} text-lg`} />
+                </span>
+                <div className="space-y-1">
+                  <h3 className="font-display text-base font-semibold text-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-muted">
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-						<Link className=" bg-surface text-[rgb(1,42,74)] rounded-lg flex flex-row shadow-lg hover:shadow-2xl z-50 px-4  py-2">
-							<img className="w-8 h-auto object-contain" src={googlePlay}></img>
-							<div className=" text-foreground font-play">
-								<p className="uppercase ! font-semibold text-foreground ">Get it now on</p>
-								Google Play
-							</div>
-						</Link>
-					</div>
+      {/* 5 Branches Grid */}
+      <section className="border-y border-border bg-surface-elevated/60 py-16">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-12">
+          <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="max-w-2xl space-y-2">
+              <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                {t("departmentsTitle")}
+              </h2>
+              <p className="text-base leading-relaxed text-muted">
+                {t("departmentsText")}
+              </p>
+            </div>
+            <Link
+              to="/program"
+              className="inline-flex shrink-0 items-center justify-center rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+            >
+              View full schedule
+            </Link>
+          </div>
 
-					<div className="w-full md:w-1/2 flex items-center aspect-square">
-						<img className="object-contain w-full h-auto scale-110" src={numidiaApp} />
-					</div>
-				</div>
-			</section>
-			<Footer />
-		</div>
-	);
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {BRANCHES.map((branch) => (
+              <Link
+                key={branch.key}
+                to={branch.to}
+                className={`group overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition-colors hover:border-primary/50 ${
+                  branch.wide ? "md:col-span-2 xl:col-span-2" : ""
+                }`}
+              >
+                <div className="relative overflow-hidden">
+                  <img
+                    src={branch.image}
+                    alt={branch.title}
+                    className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
+                      branch.wide ? "aspect-16/9 xl:aspect-21/9" : "aspect-16/10"
+                    }`}
+                  />
+                  <span className="absolute start-3 top-3 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-medium text-white backdrop-blur-xs">
+                    {branch.badge}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4 p-5">
+                  <div className="space-y-1">
+                    <h3 className="font-display text-lg font-bold text-foreground">
+                      {branch.title}
+                    </h3>
+                    <p className="text-sm text-muted">{branch.subtitle}</p>
+                  </div>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-on-primary">
+                    <i className="fa-solid fa-arrow-right text-xs rtl:rotate-180" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Platform & Mobile Companion Preview */}
+      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-8 lg:px-12">
+        <div className="grid items-center gap-10 rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-6">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-foreground">
+              {t("getItNowTitle")}
+            </h2>
+            <p className="text-base leading-relaxed text-muted">
+              {t("getItNowText")}
+            </p>
+            <p className="text-sm leading-relaxed text-foreground">
+              {t("appDescription")}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                to="/register"
+                className="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+              >
+                {t("getStartedButton")}
+              </Link>
+              <Link
+                to="/library"
+                className="inline-flex items-center justify-center rounded-xl border border-border bg-surface-elevated px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+              >
+                Browse Niro Library
+              </Link>
+              <Link
+                to="/dawarat"
+                className="inline-flex items-center justify-center rounded-xl border border-border bg-surface-elevated px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+              >
+                Reserve Dawarat Seat
+              </Link>
+            </div>
+          </div>
+
+          {/* Niro Companion UI preview card */}
+          <div className="lg:col-span-6">
+            <div className="rounded-2xl border border-border bg-[#0b1f3a] p-5 text-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <NiroLogo variant="white" size="sm" subBrand="Student & Parent Companion" />
+                <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-medium text-emerald-300">
+                  Live sync
+                </span>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <span>Weekly sessions</span>
+                    <i className="fa-solid fa-calendar-week text-sky-300" />
+                  </div>
+                  <p className="mt-2 font-display text-lg font-bold text-white">
+                    Timetable & Rooms
+                  </p>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Instant schedule updates and room assignments
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <span>Attendance & exams</span>
+                    <i className="fa-solid fa-clipboard-check text-amber-300" />
+                  </div>
+                  <p className="mt-2 font-display text-lg font-bold text-white">
+                    Progress Reports
+                  </p>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Presence logs, grades, and online assessments
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 sm:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs text-slate-300">Financial transparency</p>
+                      <p className="font-display text-base font-semibold text-white">
+                        Digital tuition receipts & Dawarat tickets
+                      </p>
+                    </div>
+                    <Link
+                      to="/program"
+                      className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#0b1f3a] transition-colors hover:bg-slate-100"
+                    >
+                      Open schedule
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Footer />
+    </div>
+  );
 }

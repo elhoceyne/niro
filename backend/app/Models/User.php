@@ -25,6 +25,8 @@ use Laravel\Passport\HasApiTokens;
     'birthplace',
     'birthdate',
     'role',
+    'school_id',
+    'department_id',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -144,5 +146,28 @@ class User extends Authenticatable
     public function wallet()
     {
         return $this->hasOne(Wallet::class)->withDefault(['balance' => 0]);
+    }
+
+    public function school()
+    {
+        return $this->belongsTo(School::class);
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function schools()
+    {
+        return $this->belongsToMany(School::class, 'school_user')
+            ->using(SchoolUser::class)
+            ->withPivot(['department_id', 'role', 'is_default'])
+            ->withTimestamps();
+    }
+
+    public function ownedSchools()
+    {
+        return $this->hasMany(School::class, 'owner_id');
     }
 }

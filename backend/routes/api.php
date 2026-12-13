@@ -28,6 +28,12 @@ use App\Http\Controllers\Api\School\TeacherController;
 use App\Http\Controllers\Api\Library\OrderController;
 use App\Http\Controllers\Api\Library\ProductController;
 use App\Http\Controllers\Api\Auth\WalletController;
+use App\Http\Controllers\Api\Saas\SchoolController;
+use App\Http\Controllers\Api\Saas\DepartmentController;
+use App\Http\Controllers\Api\Builder\LandingPageController;
+use App\Http\Controllers\Api\Builder\TemplateController;
+use App\Http\Controllers\Api\AiAgent\AiAgentController;
+use App\Http\Controllers\Api\AiAgent\AiKillSwitchController;
 
 
 /*
@@ -51,9 +57,6 @@ Route::prefix('contacts')
         Route::delete('/{id}', 'destroy');
     });
 
-// Route::middleware(['client'])->group(function () {
-// });
-
 Route::post('/password/forgot', [AuthController::class, 'forgotpassword']);
 Route::post('/password/reset', [AuthController::class, 'restpassword']);
 
@@ -72,6 +75,7 @@ Route::prefix('notifications')
     });
 
 Route::middleware(['auth:api'])->group(function () {
+    Route::get('/bootstrap', [AuthController::class, 'bootstrap']);
     Route::get('/users/{id}/avatar', [AuthController::class, 'getFile']);
     Route::post('/email/verify', [AuthController::class, 'verify']);
     Route::post('/email/resent/code', [AuthController::class, 'resent_verification',]);
@@ -116,6 +120,7 @@ Route::middleware(['auth:api'])->group(function () {
 
 Route::post('/register', [AuthController::class, 'store']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/auth/firebase/google', [AuthController::class, 'firebase_google_login']);
 Route::get('/levels', [LevelController::class, 'index']);
 Route::get('/teachers/all-details', [TeacherController::class, 'all_details']);
 Route::get('/groups/all-details', [GroupController::class, 'all']);
@@ -124,6 +129,19 @@ Route::get('/dawarat/all-details', [DawaratController::class, 'all']);
 Route::get('/files', [AuthController::class, 'getFile']);
 Route::post('/guest-ticket', [TicketController::class, 'createGuest']);
 Route::post('/guest-order', [UserController::class, 'create']);
+
+// Public SaaS Directory & Tenant Landing Pages
+Route::prefix('public')->group(function () {
+    Route::get('/schools', [SchoolController::class, 'publicIndex']);
+    Route::get('/schools/{slug}', [SchoolController::class, 'publicShow']);
+    Route::get('/schools/{slug}/ai-agent', [AiAgentController::class, 'publicConfig']);
+    Route::post('/schools/{slug}/ai-agent/chat', [AiAgentController::class, 'publicChat']);
+    Route::get('/schools/{schoolSlug}/departments/{departmentSlug}', [DepartmentController::class, 'publicShow']);
+    Route::get('/pages/{schoolSlug}', [LandingPageController::class, 'publicPage']);
+    Route::get('/pages/{schoolSlug}/p/{pageSlug}', [LandingPageController::class, 'publicSchoolPage']);
+    Route::get('/pages/{schoolSlug}/{departmentSlug}', [LandingPageController::class, 'publicPage']);
+    Route::get('/pages/{schoolSlug}/{departmentSlug}/p/{pageSlug}', [LandingPageController::class, 'publicPage']);
+});
 
 Route::prefix('products')
     ->controller(ProductController::class)
@@ -135,6 +153,7 @@ Route::prefix('products')
 
 // Verified routes (require email verification)
 Route::middleware(['auth-api-token'])->group(function () {
+    Route::get('/school/options', [LevelController::class, 'options']);
     Route::get('/user.verify/{id}', [AuthController::class, 'verify_user_existence']);
     Route::post('/create-user/{id}', [AuthController::class, 'create_user']);
 
@@ -301,6 +320,7 @@ Route::middleware(['auth-api-token'])->group(function () {
     Route::prefix('statistics')
         ->controller(FinancialController::class)
         ->group(function () {
+            Route::get('/overview', 'overview');
             Route::get('/checkouts', 'checkouts');
             Route::get('/students', 'students');
             Route::get("/employees/financials", 'all_per_employee');
@@ -389,15 +409,14 @@ Route::middleware(['auth-api-token'])->group(function () {
         ->controller(UserController::class)
         ->group(function () {
             Route::get('/', 'index');
+            Route::get('/orders', 'getOrders');
+            Route::get('/receipts', 'getReceipts');
             Route::get('/{id}', 'show');
             Route::post('/', 'store');
             Route::put('/{id}', 'update');
             Route::delete('/{id}', 'delete');
-            Route::get('/orders', 'getOrders');
-            Route::get('/receipts', 'getReceipts');
         });
     Route::prefix('orders')
-        // ->middleware(['role:admin'])
         ->controller(OrderController::class)
         ->group(function () {
             Route::get('/', 'index');
@@ -410,12 +429,82 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::post('/',  'create_client');
         });
     Route::prefix('products')
-        // ->middleware(['role:admin'])
         ->controller(ProductController::class)
         ->group(function () {
             Route::post('/', 'create_product');
             Route::post('/{id}', 'update_product');
             Route::delete('/{id}', 'delete_product');
+        });
+
+    // Multi-Tenant SaaS Schools & Departments
+    Route::prefix('schools')
+        ->controller(SchoolController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::get('/{id}', 'show');
+            Route::put('/{id}', 'update');
+            Route::delete('/{id}', 'destroy');
+            Route::post('/{id}/switch', 'switchSchool');
+            Route::get('/{id}/members', 'members');
+            Route::post('/{id}/members', 'addMember');
+            Route::delete('/{id}/members/{userId}', 'removeMember');
+        });
+
+    Route::prefix('schools/{schoolId}/departments')
+        ->controller(DepartmentController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::post('/reorder', 'reorder');
+            Route::get('/{departmentId}', 'show');
+            Route::put('/{departmentId}', 'update');
+            Route::delete('/{departmentId}', 'destroy');
+        });
+
+    // Elementor Landing Page Builder & Templates
+    Route::prefix('landing-pages')
+        ->controller(LandingPageController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::get('/{id}', 'show');
+            Route::put('/{id}', 'update');
+            Route::delete('/{id}', 'destroy');
+            Route::post('/{id}/publish', 'publish');
+            Route::post('/{id}/unpublish', 'unpublish');
+            Route::post('/{id}/duplicate', 'duplicate');
+            Route::get('/{id}/revisions', 'revisions');
+            Route::post('/{id}/revisions/{revisionId}/restore', 'restoreRevision');
+        });
+
+    Route::prefix('builder/templates')
+        ->controller(TemplateController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::delete('/{id}', 'destroy');
+        });
+
+    // Per-School AI Agent Configuration, Playground & Analytics
+    Route::prefix('schools/{schoolId}/ai-agent')
+        ->controller(AiAgentController::class)
+        ->group(function () {
+            Route::get('/', 'show');
+            Route::put('/', 'update');
+            Route::get('/analytics', 'analytics');
+            Route::post('/test', 'testChat');
+        });
+
+    // 3-Tier AI Kill Switches (Global, Per-School, Per-User)
+    Route::get('/ai-agent/kill-switch', [AiKillSwitchController::class, 'status']);
+    Route::post('/ai-agent/kill-switch/global', [AiKillSwitchController::class, 'toggleGlobal']);
+    Route::prefix('schools/{schoolId}/ai-agent/kill-switch')
+        ->controller(AiKillSwitchController::class)
+        ->group(function () {
+            Route::post('/', 'toggleSchool');
+            Route::post('/users', 'toggleUser');
+            Route::delete('/users/{switchId}', 'destroySwitch');
         });
 });
 

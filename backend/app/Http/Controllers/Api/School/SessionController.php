@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Api\School;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\School\ExceptionSessionRequest;
+use App\Http\Requests\School\UpdateSessionRequest;
 use App\Models\ExceptionSession;
 use App\Models\Room;
 use App\Models\Session;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-
 use Illuminate\Support\Facades\DB;
 
 class SessionController extends Controller
@@ -26,14 +25,10 @@ class SessionController extends Controller
         return response()->json($session, 200);
     }
 
-    public function except(Request $request, $id)
+    public function except(ExceptionSessionRequest $request, $id)
     {
-        $request->validate([
-            'date' => ['required', 'date'],
-        ]);
-
-        $session = Session::findOrFAil($id);
-        $session->exceptions()->save(new ExceptionSession(['date' => Carbon::parse($request->date)]));
+        $session = Session::findOrFail($id);
+        $session->exceptions()->save(new ExceptionSession(['date' => Carbon::parse($request->validated('date'))]));
         return response()->json($session, 200);
     }
 
@@ -46,21 +41,19 @@ class SessionController extends Controller
         return response()->json(200);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateSessionRequest $request, $id)
     {
+        $validated = $request->validated();
 
-        $request->validate([
-            'classroom' => ['nullable'],
-            'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date'],
-        ]);
-        return DB::transaction(function () use ($request, $id) {
+        return DB::transaction(function () use ($validated, $id) {
             $session = Session::findOrFail($id);
-            Room::updateOrCreate(['name'=>$request->classroom]);
+            if (!empty($validated['classroom'])) {
+                Room::updateOrCreate(['name' => $validated['classroom']]);
+            }
             $session->update([
-                'classroom' => $request->classroom,
-                'starts_at' => Carbon::parse($request->starts_at),
-                'ends_at' => Carbon::parse($request->ends_at),
+                'classroom' => $validated['classroom'] ?? null,
+                'starts_at' => Carbon::parse($validated['starts_at']),
+                'ends_at' => Carbon::parse($validated['ends_at']),
             ]);
             $session->save();
 

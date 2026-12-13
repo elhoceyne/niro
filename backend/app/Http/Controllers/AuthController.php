@@ -2,97 +2,167 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ChangePasswordRequest;
+use App\Http\Requests\Auth\ChangeProfilePictureRequest;
+use App\Http\Requests\Auth\CreateUserRequest;
+use App\Http\Requests\Auth\FirebaseGoogleLoginRequest;
+use App\Http\Requests\Auth\ForgotPasswordRequest;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\ResentVerificationRequest;
+use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Requests\Auth\VerifyEmailRequest;
 use App\Mail\ForgotPasswordEmail;
 use App\Mail\VerifyEmail;
 use App\Mail\WelcomeEmail;
 use App\Models\Activity;
-use App\Models\File;
+use App\Models\Client;
 use App\Models\Level;
 use App\Models\Notification;
-use App\Models\PhoneNumber;
+use App\Models\School;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\Teacher;
-use Laravel\Passport\Token;
 use App\Models\User;
+use App\Services\FirebaseTokenVerifier;
+use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Http\Response;
-
-use Illuminate\Support\Facades\DB;
+use Laravel\Passport\Token;
 
 class AuthController extends Controller
 {
-
-    public function login(Request $request)
+    public function login(LoginRequest $request)
     {
-        if (
-            Auth::attempt([
-                'email' => $request->email,
-                'password' => $request->password,
-            ])
-        ) {
-            $user = User::where('email', $request->email)->first();
+        $validated = $request->validated();
 
-            $remember = $request->remember_me;
-            Auth::login($user, $remember);
-            $accessToken = $user->createToken('API Token');
-            $token = $accessToken->token;
-            $data = [
-                'id' => $user->id,
-                'role' => $user->role,
-                'verified' => $user->hasVerifiedEmail(),
-                'token' => $accessToken->accessToken,
-                'access_token_id' => $token->id,
-                'profile_picture' => $user->profile_picture,
-            ];
-            $user->activities()->save(Activity::create([
-                'details' => "login",
-                'user_agent' => $request->userAgent,
-                'ip_address' => $request->ip(),
-                'location' => $request->location,
-                'access_token_id' => $token->id,
-            ]));
-
-            return response()->json($data, 200);
-        } else {
-            return abort(400);
+        if (!Auth::attempt([
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+        ])) {
+            return response()->json(['message' => 'Invalid credentials'], Response::HTTP_UNAUTHORIZED);
         }
+
+        $user = User::with(['profile_picture', 'permissions', 'wallet'])
+            ->where('email', $validated['email'])
+            ->first();
+
+        $remember = $request->boolean('remember_me');
+        Auth::login($user, $remember);
+        $accessToken = $user->createToken('API Token');
+        $token = $accessToken->token;
+
+        $data = [
+            'id' => $user->id,
+            'role' => $user->role,
+            'verified' => $user->hasVerifiedEmail(),
+            'token' => $accessToken->accessToken,
+            'access_token_id' => $token->id,
+            'profile_picture' => $user->profile_picture,
+            'permissions' => $user->permissions,
+            'user' => [
+                'id' => $user->id,
+                'firstname' => $user->firstname,
+                'lastname' => $user->lastname,
+                'email' => $user->email,
+                'role' => $user->role,
+                'gender' => $user->gender,
+                'verified' => $user->hasVerifiedEmail(),
+                'profile_picture' => $user->profile_picture,
+                'wallet' => $user->wallet,
+                'permissions' => $user->permissions,
+            ],
+        ];
+
+        $user->activities()->create([
+            'details' => 'login',
+            'user_agent' => $validated['userAgent'] ?? $request->userAgent(),
+            'ip_address' => $request->ip(),
+            'location' => $validated['location'] ?? null,
+            'access_token_id' => $token->id,
+        ]);
+
+        return response()->json($data, Response::HTTP_OK);
     }
+
+    public function bootstrap(Request $request)
+    {
+        $user = auth('api')->user() ?? $request->user();
+
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $user->load(['profile_picture', 'wallet', 'permissions']);
+        $unreadNotifications = $user->received_notifications()
+            ->where('displayed', false)
+            ->get();
+
+        $schoolsQuery = School::query()
+            ->with(['departments' => fn ($q) => $q->orderBy('sort_order')])
+            ->orderBy('name');
+
+        if ($user->role !== 'admin') {
+            $schoolsQuery->where(function ($q) use ($user) {
+                $q->where('owner_id', $user->id)
+                    ->orWhereHas('members', fn ($m) => $m->where('users.id', $user->id));
+            });
+        }
+
+        $schools = $schoolsQuery->get();
+        $tenant = app(TenantContext::class);
+        $activeSchoolId = $tenant->schoolId() ?? $user->school_id ?? $schools->first()?->id;
+        $activeDepartmentId = $tenant->departmentId() ?? $user->department_id;
+
+        return response()->json([
+            'user' => $user,
+            'unread_notifications' => $unreadNotifications,
+            'unread_count' => $unreadNotifications->count(),
+            'schools' => $schools,
+            'active_school_id' => $activeSchoolId,
+            'active_department_id' => $activeDepartmentId,
+        ], Response::HTTP_OK);
+    }
+
     public function show($id)
     {
-        $user = User::with(['activities', 'profile_picture'])->find($id);
-        return response()->json($user, 200);
+        $user = User::with(['activities', 'profile_picture'])->findOrFail($id);
+
+        return response()->json($user, Response::HTTP_OK);
     }
+
     public function revoke(Request $request, $id)
     {
         $user_id = $request->user()->id;
 
-        Activity::where('access_token_id', $id)->where('user_id', $user_id)->update(['status' => "revoked"]);
+        Activity::where('access_token_id', $id)->where('user_id', $user_id)->update(['status' => 'revoked']);
         $token = Token::find($id);
 
         if (!$token) {
-            return response()->json(['message' => 'Token not found'], 404);
+            return response()->json(['message' => 'Token not found'], Response::HTTP_NOT_FOUND);
         }
 
         $token->revoke();
 
-        return response()->json(['message' => 'Token has been revoked'], 200);
+        return response()->json(['message' => 'Token has been revoked'], Response::HTTP_OK);
     }
+
     public function clear_activities(Request $request)
     {
         $user_id = $request->user()->id;
 
         Activity::where('status', '!=', 'active')->where('user_id', $user_id)->delete();
 
-        return response()->json(['message' => 'Token has been revoked'], 200);
+        return response()->json(['message' => 'Activities cleared'], Response::HTTP_OK);
     }
+
     public function register(Request $request)
     {
         return DB::transaction(function () use ($request) {
@@ -112,28 +182,14 @@ class AuthController extends Controller
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(
                 collect($request->phone_numbers ?? [])
-                    ->map(fn($phone) => ['value' => $phone])
+                    ->map(fn ($phone) => ['value' => $phone])
                     ->toArray()
             );
 
-
-            $content = Storage::get('default-profile-picture.jpeg');
-            if ($content !== null) {
-                $bytes = random_bytes(ceil(64 / 2));
-                $hex = bin2hex($bytes);
-                $file_name = substr($hex, 0, 64);
-                $file_url = '/avatars/' .  $file_name . '.jpeg';
-                Storage::put($file_url, $content);
-                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
-            }
+            $this->assignDefaultProfilePicture($user);
 
             $data = [
-                'url' =>
-                env('APP_URL') .
-                    '/api/email/verify?id=' .
-                    $user->id .
-                    '&code=' .
-                    $user->code,
+                'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->code,
                 'firstname' => $request->firstname,
                 'lastname' => $request->lastname,
                 'birthplace' => $request->birthplace,
@@ -147,13 +203,13 @@ class AuthController extends Controller
                 Mail::to($user)->queue(new VerifyEmail($data));
             } catch (\Throwable $th) {
             }
-            return response()->json($data, 200);
+
+            return response()->json($data, Response::HTTP_OK);
         });
     }
 
     public function create(Request $request)
     {
-
         return DB::transaction(function () use ($request) {
             $password = Str::upper(Str::random(6));
             $user = User::create([
@@ -168,23 +224,14 @@ class AuthController extends Controller
                 'gender' => $request->gender,
             ]);
 
-
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(
                 collect($request->phone_numbers ?? [])
-                    ->map(fn($phone) => ['value' => $phone])
+                    ->map(fn ($phone) => ['value' => $phone])
                     ->toArray()
             );
 
-            $content = Storage::get('default-profile-picture.jpeg');
-            if ($content !== null) {
-                $bytes = random_bytes(ceil(64 / 2));
-                $hex = bin2hex($bytes);
-                $file_name = substr($hex, 0, 64);
-                $file_url = '/avatars/' .  $file_name . '.jpeg';
-                Storage::put($file_url, $content);
-                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
-            }
+            $this->assignDefaultProfilePicture($user);
 
             $data = [
                 'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
@@ -202,12 +249,14 @@ class AuthController extends Controller
                 Mail::to($user)->queue(new WelcomeEmail($data));
             } catch (\Throwable $th) {
             }
-            return response()->json(200);
+
+            return response()->json(['message' => 'User created successfully'], Response::HTTP_CREATED);
         });
     }
+
     public function update(Request $request, $id = null)
     {
-        $request->validate([
+        $validated = $request->validate([
             'firstname' => ['required', 'string', 'max:255'],
             'lastname' => ['required', 'string', 'max:255'],
             'address' => ['required', 'string', 'max:255'],
@@ -215,81 +264,70 @@ class AuthController extends Controller
             'birthplace' => ['required', 'string', 'max:255'],
             'gender' => ['required', 'in:male,female'],
         ]);
-        return DB::transaction(function () use ($request, $id) {
-            if ($id) {
-                $user = User::find($id);
-            } else {
-                $user = User::find($request->user()->id);
-            }
+
+        return DB::transaction(function () use ($request, $validated, $id) {
+            $user = $id ? User::find($id) : User::find($request->user()->id);
             if (!$user) {
-                abort(404);
+                return response()->json(['message' => 'User not found'], Response::HTTP_NOT_FOUND);
             }
 
-            $user->update([
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'address' => $request->address,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
-                'gender' => $request->gender,
-            ]);
+            $user->update($validated);
 
-            return response()->json(200);
+            return response()->json(['message' => 'User updated successfully'], Response::HTTP_OK);
         });
     }
+
     public function logout(Request $request)
     {
         $user = User::find($request->user()->id);
         if ($user) {
-            Activity::where('user_id', $user->id)->update(['status' => "revoked"]);
+            Activity::where('user_id', $user->id)->update(['status' => 'revoked']);
             $user->tokens()->delete();
-            return response(200);
-        } else {
-            abort(403);
+
+            return response()->json(['message' => 'Logged out successfully'], Response::HTTP_OK);
         }
+
+        return response()->json(['message' => 'Forbidden'], Response::HTTP_FORBIDDEN);
     }
-    public function restpassword(Request $request)
+
+    public function restpassword(ResetPasswordRequest $request)
     {
-        $request->validate([
-            'code' => 'required|string',
-            'email' => 'required|string',
-            'password' => ['required', 'confirmed'],
-        ]);
-        return DB::transaction(function () use ($request) {
-            $user = User::where('email', $request->email)->first();
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated) {
+            $user = User::where('email', $validated['email'])->first();
             if (!$user) {
-                abort(404);
-            }
-            if ($request->code != $user->code) {
-                $message = 'wrong code';
-                abort(401, $message);
-            } else {
-                $user->markEmailAsVerified();
-                $user->code = null;
-                $user->password = Hash::make($request->input('password'));
-                $user->save();
+                return response()->json(['message' => 'User not found'], Response::HTTP_NOT_FOUND);
             }
 
-            return response(200);
+            if ($validated['code'] != $user->code) {
+                return response()->json(['message' => 'wrong code'], Response::HTTP_UNAUTHORIZED);
+            }
+
+            $user->markEmailAsVerified();
+            $user->code = null;
+            $user->password = Hash::make($validated['password']);
+            $user->save();
+
+            return response()->json(['message' => 'Password reset successfully'], Response::HTTP_OK);
         });
     }
-    public function forgotpassword(Request $request)
+
+    public function forgotpassword(ForgotPasswordRequest $request)
     {
-        $request->validate([
-            'email' => 'required|string',
-        ]);
-        return DB::transaction(function () use ($request) {
-            $user = User::where('email', $request->email)->first();
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated) {
+            $user = User::where('email', $validated['email'])->first();
             if (!$user) {
-                abort(404);
+                return response()->json(['message' => 'User not found'], Response::HTTP_NOT_FOUND);
             }
+
             $url = '';
             $user->code = Str::random(6);
-
             $user->save();
+
             try {
-                //code...
-                // Email the user new password
                 $data = [
                     'firstname' => $user->firstname,
                     'lastname' => $user->lastname,
@@ -301,73 +339,69 @@ class AuthController extends Controller
             } catch (\Throwable $th) {
             }
 
-            return response(200);
+            return response()->json(['message' => 'Reset code sent'], Response::HTTP_OK);
         });
     }
-    public function verify(Request $request)
+
+    public function verify(VerifyEmailRequest $request)
     {
-        $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'code' => ['required', 'string'],
-        ]);
-        return DB::transaction(function () use ($request) {
-            $user = User::where('email', $request->email)->first();
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated) {
+            $user = User::where('email', $validated['email'])->first();
             if (!$user) {
-                abort(404);
-            } else {
-                if ($user->hasVerifiedEmail()) {
-                    return response()->json('Email Already Verified', 200);
-                } elseif ($request->code == $user->code) {
-                    $user->markEmailAsVerified();
-                    $user->code = null;
-                    $user->save();
-                    $data = [
-                        'message' => 'verified',
-                    ];
-                    return response()->json($data, 200);
-                } else {
-                    return response()->json(
-                        'the code you have entered is wrong',
-                        403
-                    );
-                }
+                return response()->json(['message' => 'User not found'], Response::HTTP_NOT_FOUND);
             }
+
+            if ($user->hasVerifiedEmail()) {
+                return response()->json('Email Already Verified', Response::HTTP_OK);
+            }
+
+            if ($validated['code'] == $user->code) {
+                $user->markEmailAsVerified();
+                $user->code = null;
+                $user->save();
+
+                return response()->json(['message' => 'verified'], Response::HTTP_OK);
+            }
+
+            return response()->json(
+                'the code you have entered is wrong',
+                Response::HTTP_FORBIDDEN
+            );
         });
     }
-    public function resent_verification(Request $request)
+
+    public function resent_verification(ResentVerificationRequest $request)
     {
-        $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
-        ]);
-        $user = User::where('email', $request->email)->first();
+        $validated = $request->validated();
+
+        $user = User::where('email', $validated['email'])->first();
         if (!$user) {
-            abort(404);
+            return response()->json(['message' => 'User not found'], Response::HTTP_NOT_FOUND);
         }
+
         if ($user->hasVerifiedEmail()) {
-            return response()->json('Email Already Verified', 200);
-        } else {
-            try {
-                //code...
-                $user->code = Str::upper(Str::random(6));
-                $user->save();
-                $data = [
-                    'url' =>
-                    env('APP_URL') .
-                        '/api/email/verify?id=' .
-                        $user->id .
-                        '&code=' .
-                        $user->code,
-                    'firstname' => $user->firstname,
-                    'lastname' => $user->lastname,
-                    'email' => $user->email,
-                    'code' => $user->code,
-                ];
-                Mail::to($user)->queue(new VerifyEmail($data));
-            } catch (\Throwable $th) {
-            }
-            return response()->json('Code sent', 200);
+            return response()->json('Email Already Verified', Response::HTTP_OK);
         }
+
+        try {
+            $user->code = Str::upper(Str::random(6));
+            $user->save();
+            $data = [
+                'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->code,
+                'firstname' => $user->firstname,
+                'lastname' => $user->lastname,
+                'email' => $user->email,
+                'code' => $user->code,
+            ];
+            Mail::to($user)->queue(new VerifyEmail($data));
+        } catch (\Throwable $th) {
+        }
+
+        return response()->json('Code sent', Response::HTTP_OK);
     }
+
     public function email_verified(Request $request)
     {
         $user = User::where('email', $request->email)->first();
@@ -375,258 +409,315 @@ class AuthController extends Controller
             $user = User::where('id', $request->id)->first();
         }
         if (!$user) {
-            abort(404);
+            return response()->json(['message' => 'User not found'], Response::HTTP_NOT_FOUND);
         }
 
-        return response()->json(['verified' => $user->hasVerifiedEmail()], 200);
+        return response()->json(['verified' => $user->hasVerifiedEmail()], Response::HTTP_OK);
     }
-    public function provider_login(Request $request, $provider)
+
+    public function firebase_google_login(FirebaseGoogleLoginRequest $request, FirebaseTokenVerifier $verifier)
     {
-        $user = User::where('email', $request->email)->first();
-        $remember = $request->remember_me;
-        Auth::login($user, $remember);
-        if (!$user->hasVerifiedEmail()) {
-            $user->markEmailAsVerified();
+        $validated = $request->validated();
+
+        try {
+            $claims = $verifier->verifyIdToken($validated['id_token']);
+        } catch (\Throwable $th) {
+            return response()->json([
+                'message' => $th->getMessage() ?: 'Invalid Google authentication token.',
+            ], Response::HTTP_UNAUTHORIZED);
         }
 
-        if ($provider == 'google') {
-        } elseif ($provider == 'facebook') {
-        }
+        $user = DB::transaction(function () use ($claims, $validated) {
+            $existing = User::where('email', $claims['email'])->first();
 
-        $data = [
-            'id' => $user->id,
-            'verified' => $user->hasVerifiedEmail(),
-            'token' => $user->createToken('API Token')->accessToken,
-        ];
+            if ($existing) {
+                if (!$existing->hasVerifiedEmail()) {
+                    $existing->markEmailAsVerified();
+                }
+                $existing->wallet()->firstOrCreate([], ['balance' => 0]);
 
-        return response()->json($data, 200);
-    }
-    public function change_password(Request $request)
-    {
-        return DB::transaction(function () use ($request) {
-            $user = User::find($request->user()->id);
-
-            $request->validate([
-                'old_password' => 'required',
-                'password' => 'required|confirmed',
-            ]);
-
-            if (!Hash::check($request->input('old_password'), $user->password)) {
-                return response()->json(['message' => 'Old password is incorrect'], 401);
+                return $existing;
             }
 
-            $user->password = Hash::make($request->input('password'));
+            $fullName = trim((string) ($claims['name'] ?? ''));
+            $parts = $fullName !== '' ? preg_split('/\s+/', $fullName, 2) : [];
+            $localPart = Str::before($claims['email'], '@');
+            $firstname = $parts[0] ?? ($localPart !== '' ? $localPart : 'Niro');
+            $lastname = $parts[1] ?? 'User';
+            $role = $validated['role'] ?? 'student';
+
+            $created = User::create([
+                'email' => $claims['email'],
+                'firstname' => $firstname,
+                'lastname' => $lastname,
+                'birthplace' => '',
+                'birthdate' => '',
+                'gender' => 'male',
+                'role' => $role,
+                'password' => Hash::make(Str::random(32)),
+            ]);
+            $created->markEmailAsVerified();
+
+            $created->wallet()->firstOrCreate([], ['balance' => 0]);
+
+            if ($role === 'student') {
+                $created->student()->save(new Student());
+            } elseif ($role === 'supervisor') {
+                $created->supervisor()->save(new Supervisor());
+            } elseif ($role === 'client') {
+                $created->client()->save(new Client());
+            }
+
+            $this->assignDefaultProfilePicture($created);
+
+            return $created;
+        });
+
+        $user->load(['profile_picture', 'permissions', 'wallet']);
+
+        $remember = $request->boolean('remember_me');
+        Auth::login($user, $remember);
+        $accessToken = $user->createToken('API Token');
+        $token = $accessToken->token;
+
+        $user->activities()->create([
+            'details' => 'google_login',
+            'user_agent' => $validated['userAgent'] ?? $request->userAgent(),
+            'ip_address' => $request->ip(),
+            'location' => $validated['location'] ?? null,
+            'access_token_id' => $token->id,
+        ]);
+
+        return response()->json([
+            'id' => $user->id,
+            'role' => $user->role,
+            'verified' => $user->hasVerifiedEmail(),
+            'token' => $accessToken->accessToken,
+            'access_token_id' => $token->id,
+            'profile_picture' => $user->profile_picture,
+            'permissions' => $user->permissions,
+            'user' => [
+                'id' => $user->id,
+                'firstname' => $user->firstname,
+                'lastname' => $user->lastname,
+                'email' => $user->email,
+                'role' => $user->role,
+                'gender' => $user->gender,
+                'verified' => $user->hasVerifiedEmail(),
+                'profile_picture' => $user->profile_picture,
+                'wallet' => $user->wallet,
+                'permissions' => $user->permissions,
+            ],
+        ], Response::HTTP_OK);
+    }
+
+    public function change_password(ChangePasswordRequest $request)
+    {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($request, $validated) {
+            $user = User::findOrFail($request->user()->id);
+
+            if (!Hash::check($validated['old_password'], $user->password)) {
+                return response()->json(['message' => 'Old password is incorrect'], Response::HTTP_UNAUTHORIZED);
+            }
+
+            $user->password = Hash::make($validated['password']);
             $user->save();
 
             Notification::create([
-                'type' => "info",
-                'title' => "Password Changed",
-                'content' => "Your password has been changed at " . Carbon::now(),
+                'type' => 'info',
+                'title' => 'Password Changed',
+                'content' => 'Your password has been changed at ' . Carbon::now(),
                 'displayed' => false,
-                'id' => $user->id,
+                'user_id' => $user->id,
             ]);
 
-            return response()->json(['message' => 'Password changed successfully'], 200);
+            return response()->json(['message' => 'Password changed successfully'], Response::HTTP_OK);
         });
     }
+
     public function verify_token(Request $request)
     {
         $data = ['user' => User::find($request->user()->id)];
-        return response()->json($data, 200);
+
+        return response()->json($data, Response::HTTP_OK);
     }
-    public function change_profile_picture(Request $request, $id = null)
+
+    public function change_profile_picture(ChangeProfilePictureRequest $request, $id = null)
     {
+        $request->validated();
+
         return DB::transaction(function () use ($request, $id) {
-            if (!$id) {
-                $id = $request->user()->id;
-            }
-            $user = User::find($id);
+            $targetId = $id ?: $request->user()->id;
+            $user = User::with('profile_picture')->findOrFail($targetId);
+
             if ($user->profile_picture && Storage::exists($user->profile_picture->url)) {
                 Storage::delete($user->profile_picture->url);
             }
 
-            $file = $request->file("profile_picture");
+            $file = $request->file('profile_picture');
 
             if ($file) {
-                $bytes = random_bytes(ceil(64 / 2));
-                $hex = bin2hex($bytes);
-                $file_name = substr($hex, 0, 64);
-                $file_url = '/avatars/' .  $file_name . $file->extension();
+                $file_name = substr(bin2hex(random_bytes(32)), 0, 64);
+                $file_url = '/avatars/' . $file_name . '.' . $file->extension();
                 Storage::put($file_url, file_get_contents($file));
-                $user->profile_picture()->update(['url' => $file_url]);
-                return response()->json(['message' => 'Profile picture updated successfully'], Response::HTTP_OK);
-            } else {
+                $user->profile_picture()->updateOrCreate([], ['url' => $file_url]);
 
-                return response()->json(['message' => 'Profile picture was missing, please upload image'], Response::HTTP_BAD_REQUEST);
+                return response()->json(['message' => 'Profile picture updated successfully'], Response::HTTP_OK);
             }
-            return response()->json(['message' => 'Profile picture changed successfully'], 200);
+
+            return response()->json(['message' => 'Profile picture was missing, please upload image'], Response::HTTP_BAD_REQUEST);
         });
     }
+
     public function users(Request $request)
     {
-        $users = User::with(['profile_picture'])->whereIn('id', $request->ids)->get();
-        return response()->json($users, 200);
+        $ids = $request->input('ids', []);
+        $users = User::with(['profile_picture'])->whereIn('id', is_array($ids) ? $ids : [])->get();
+
+        return response()->json($users, Response::HTTP_OK);
     }
 
     public function getFile(Request $request)
     {
-        $url = $request->url;
-        if (Storage::exists($url)) {
+        $url = $request->query('url', $request->input('url'));
+        if ($url && Storage::exists($url)) {
             return Storage::get($url);
-        } else {
-            return response()->json(Response::HTTP_NOT_FOUND);
         }
+
+        return response()->json(['message' => 'File not found'], Response::HTTP_NOT_FOUND);
     }
 
     public function getFileById($id)
     {
-        $user  = User::findOrFail($id);
-        $url = $user->profile_picture->url;
-        if (Storage::exists($url)) {
+        $user = User::with('profile_picture')->findOrFail($id);
+        $url = $user->profile_picture?->url;
+        if ($url && Storage::exists($url)) {
             return Storage::get($url);
-        } else {
-            return response()->json(Response::HTTP_NOT_FOUND);
         }
+
+        return response()->json(['message' => 'File not found'], Response::HTTP_NOT_FOUND);
     }
 
-    public function create_user(Request $request, $id)
+    public function create_user(CreateUserRequest $request, $id)
     {
-        $request->validate([
-            'id' => ['required', 'uuid', 'unique:users,id'],
-            'email' => ['required', 'email', 'unique:users,email'],
-            'firstname' => ['required', 'string', 'max:255'],
-            'lastname' => ['required', 'string', 'max:255'],
-            'birthdate' => ['required', 'string', 'max:255'],
-            'birthplace' => ['required', 'string', 'max:255'],
-            'role' => ['required', 'string'],
-            'phone_numbers' => ['array'],
-    'phone_numbers.*' => ['string'],
-            'gender' => ['required', 'in:male,female'],
-            'address' => ['required', 'string', 'max:255'],
-            'level_id' => ['required_if:role,student', 'exists:levels,id'],
-        ]);
-        return DB::transaction(function () use ($request, $id) {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated, $id) {
             $user = User::create([
                 'id' => $id,
-                'email' => $request->email,
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
-                'address' => $request->address,
-                'role' => $request->role,
-                'gender' => $request->gender,
+                'email' => $validated['email'],
+                'firstname' => $validated['firstname'],
+                'lastname' => $validated['lastname'],
+                'birthplace' => $validated['birthplace'],
+                'birthdate' => $validated['birthdate'],
+                'address' => $validated['address'],
+                'role' => $validated['role'],
+                'gender' => $validated['gender'],
+                'password' => Hash::make($validated['password'] ?? Str::random(16)),
             ]);
 
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(
-                collect($request->phone_numbers ?? [])
-                    ->map(fn($phone) => ['value' => $phone])
+                collect($validated['phone_numbers'] ?? [])
+                    ->map(fn ($phone) => ['value' => $phone])
                     ->toArray()
             );
 
-            if ($user->role == 'student') {
-                $level = Level::findOrFail($request->level_id);
+            if ($user->role === 'student') {
+                $level = Level::findOrFail($validated['level_id']);
                 $student = new Student();
                 $user->student()->save($student);
                 $level->students()->save($student);
-            } elseif ($user->role == 'supervisor') {
+            } elseif ($user->role === 'supervisor') {
                 $user->supervisor()->save(new Supervisor());
             }
+
+            return response()->json($user->load(['phone_numbers']), Response::HTTP_CREATED);
         });
     }
+
     public function verify_user_existence(Request $request, $id)
     {
         $user = User::findOrFail($id);
         if ($user) {
-            return response()->json(['message' => "found"], 200);
-        } else {
-            return response()->json(['message' => "not registered"], 200);
+            return response()->json(['message' => 'found'], Response::HTTP_OK);
         }
+
+        return response()->json(['message' => 'not registered'], Response::HTTP_NOT_FOUND);
     }
 
-    public function store(Request $request)
+    public function store(RegisterRequest $request)
     {
-        $request->validate([
-            'firstname' => ['required', 'string', 'max:255'],
-            'lastname' => ['required', 'string', 'max:255'],
-            'address' => ['required', 'string', 'max:255'],
-            'birthdate' => ['required', 'string', 'max:255'],
-            'birthplace' => ['required', 'string', 'max:255'],
-            'role' => ['required', 'string', 'max:255'],
-            'phone_numbers' => ['array'],
-    'phone_numbers.*' => ['string'],
-            'gender' => 'required|in:male,female',
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users',],
-            'password' => ['required', 'confirmed'],
-        ]);
+        $validated = $request->validated();
 
-        return DB::transaction(function () use ($request) {
-            $request->merge([
-                'role' => strtolower($request->role),
-            ]);
-
+        return DB::transaction(function () use ($request, $validated) {
             $user = User::create([
-                'email' => $request->email,
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'address' => $request->address,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
-                'role' => $request->role,
-                'gender' => $request->gender,
-                'password' => Hash::make($request->password),
+                'email' => $validated['email'],
+                'firstname' => $validated['firstname'],
+                'lastname' => $validated['lastname'],
+                'address' => $validated['address'] ?? null,
+                'birthplace' => $validated['birthplace'],
+                'birthdate' => $validated['birthdate'],
+                'role' => $validated['role'],
+                'gender' => $validated['gender'],
+                'password' => Hash::make($validated['password']),
                 'code' => Str::upper(Str::random(6)),
             ]);
 
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(
-                collect($request->phone_numbers ?? [])
-                    ->map(fn($phone) => ['value' => $phone])
+                collect($validated['phone_numbers'] ?? [])
+                    ->map(fn ($phone) => ['value' => $phone])
                     ->toArray()
             );
 
-            if ($user->role == 'teacher') {
+            if ($user->role === 'teacher') {
                 $user->teacher()->save(new Teacher([
-                    'modules' => implode("|", $request->modules),
-                    'levels' => implode("|", $request->levels),
-                    'percentage' => $request->percentage,
+                    'modules' => implode('|', $request->input('modules', [])),
+                    'levels' => implode('|', $request->input('levels', [])),
+                    'percentage' => $request->input('percentage', 0),
                 ]));
-            } elseif ($user->role == 'student') {
-                $level = Level::find($request->level_id);
+            } elseif ($user->role === 'student') {
+                $level = Level::findOrFail($validated['level_id']);
                 $student = new Student();
                 $user->student()->save($student);
                 $level->students()->save($student);
-            } elseif ($user->role == 'supervisor') {
+            } elseif ($user->role === 'supervisor') {
                 $user->supervisor()->save(new Supervisor());
             }
 
-            $content = Storage::get('default-profile-picture.jpeg');
-            if ($content !== null) {
-                $bytes = random_bytes(ceil(64 / 2));
-                $hex = bin2hex($bytes);
-                $file_name = substr($hex, 0, 64);
-                $file_url = '/avatars/' . $file_name . '.jpeg';
-                Storage::put($file_url, $content);
-                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
-            }
+            $this->assignDefaultProfilePicture($user);
 
             $data = [
                 'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->code,
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
+                'firstname' => $validated['firstname'],
+                'lastname' => $validated['lastname'],
+                'birthplace' => $validated['birthplace'],
+                'birthdate' => $validated['birthdate'],
                 'email' => $user->email,
                 'code' => $user->code,
-                'gender' => $request->gender,
+                'gender' => $validated['gender'],
             ];
 
             try {
                 Mail::to($user)->queue(new VerifyEmail($data));
             } catch (\Throwable $th) {
             }
-            return response()->json($data, 200);
+
+            return response()->json($data, Response::HTTP_OK);
         });
+    }
+
+    private function assignDefaultProfilePicture(User $user): void
+    {
+        $content = Storage::get('default-profile-picture.jpeg');
+        if ($content !== null) {
+            $file_name = substr(bin2hex(random_bytes(32)), 0, 64);
+            $file_url = '/avatars/' . $file_name . '.jpeg';
+            Storage::put($file_url, $content);
+            $user->profile_picture()->updateOrCreate([], ['url' => $file_url]);
+        }
     }
 }

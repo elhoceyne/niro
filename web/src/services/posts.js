@@ -1,34 +1,65 @@
-import axios from "@/config/axios.js";
+import api from "@/config/axios.js";
 
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+function toPostFormData(postData, isUpdate = false) {
+  if (postData instanceof FormData) {
+    if (isUpdate && !postData.has("_method")) {
+      postData.append("_method", "PUT");
+    }
+    return postData;
+  }
+
+  const formData = new FormData();
+  if (postData?.title !== undefined) {
+    formData.append("title", postData.title ?? "");
+  }
+  if (postData?.content !== undefined) {
+    formData.append("content", postData.content ?? "");
+  }
+  if (Array.isArray(postData?.uploaded_images)) {
+    for (const file of postData.uploaded_images) {
+      if (file instanceof Blob) {
+        formData.append("uploaded_images[]", file);
+      }
+    }
+  }
+  if (Array.isArray(postData?.keep_photo_ids)) {
+    for (const photoId of postData.keep_photo_ids) {
+      formData.append("keep_photo_ids[]", photoId);
+    }
+  }
+  if (isUpdate) {
+    formData.append("_method", "PUT");
+  }
+  return formData;
+}
 
 export async function fetchPosts(params = {}) {
-  const { data } = await axios.get(`${BASE}/posts`, { params, headers: authHeader() });
+  const { data } = await api.get("/posts", { params });
   return data;
 }
 
 export async function fetchPost(id) {
-  const { data } = await axios.get(`${BASE}/posts/${id}`, { headers: authHeader() });
+  const { data } = await api.get(`/posts/${id}`);
   return data;
 }
 
 export async function createPost(postData) {
-  const { data } = await axios.post(`${BASE}/posts`, postData, {
-    headers: { "Content-Type": "multipart/form-data", ...authHeader() },
+  const payload = toPostFormData(postData, false);
+  const { data } = await api.post("/posts", payload, {
+    headers: { "Content-Type": "multipart/form-data" },
   });
   return data;
 }
 
 export async function updatePost(id, postData) {
-  const { data } = await axios.put(`${BASE}/posts/${id}`, postData, {
-    headers: { "Content-Type": "multipart/form-data", ...authHeader() },
+  const payload = toPostFormData(postData, true);
+  const { data } = await api.post(`/posts/${id}`, payload, {
+    headers: { "Content-Type": "multipart/form-data" },
   });
   return data;
 }
 
 export async function deletePost(id) {
-  await axios.delete(`${BASE}/posts/${id}`, { headers: authHeader() });
+  const { data } = await api.delete(`/posts/${id}`);
+  return data;
 }

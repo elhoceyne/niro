@@ -1,16 +1,19 @@
-import { useEffect } from "react";
-import ReactDOM from 'react-dom';
+import { useEffect, useState } from "react";
+import ReactDOM from "react-dom";
 
 export function PortalWrapper({ children }) {
-	const portalContainer = document.createElement("div");
+  const [portalContainer] = useState(() => document.createElement("div"));
 
-	useEffect(() => {
-		document.body.appendChild(portalContainer);
+  useEffect(() => {
+    document.body.appendChild(portalContainer);
+    return () => {
+      if (portalContainer.parentNode === document.body) {
+        document.body.removeChild(portalContainer);
+      }
+    };
+  }, [portalContainer]);
 
-		return () => {
-			document.body.removeChild(portalContainer);
-		};
-	}, [portalContainer]);
-
-	return ReactDOM.createPortal(<>{children}</>, portalContainer);
+  return ReactDOM.createPortal(<>{children}</>, portalContainer);
 }
+
+export default PortalWrapper;

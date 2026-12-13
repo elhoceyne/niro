@@ -1,108 +1,206 @@
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { Link } from "react-router-dom";
-import { FooterSmallDark } from "@/Components/Footers/FooterSmallDark";
 import ReactCodeInput from "react-code-input";
-import { Loading } from "@/Components/Loaders/Loading";
-import authLogo from "@/assets/img/auth-logo.png";
+import { z } from "zod";
+import { AuthLayout } from "@/Auth/AuthLayout";
+import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { useResetPassword } from "@/hooks/useAuth.js";
+import {
+  emailSchema,
+  passwordSchema,
+  requiredString,
+  validateSchema,
+} from "@/utils/validation.js";
+
+const resetSchema = z
+  .object({
+    code: requiredString("Verification code").min(6, "Enter the 6-digit code"),
+    email: emailSchema,
+    password: passwordSchema,
+    password_confirmation: requiredString("Password confirmation"),
+  })
+  .refine((vals) => vals.password === vals.password_confirmation, {
+    path: ["password_confirmation"],
+    message: "Passwords do not match",
+  });
+
+const inputClass = (hasError) =>
+  `w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+    hasError
+      ? "border-danger focus:border-danger focus:ring-danger/20"
+      : "border-border focus:border-primary focus:ring-primary/20"
+  }`;
 
 export function ResetPassword() {
   const [code, setCode] = useState("");
-  const { action, isPending } = useResetPassword();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [clientErrors, setClientErrors] = useState({});
+  const [clientErrorMessage, setClientErrorMessage] = useState("");
+
+  const { action, isPending, error: serverError, fieldErrors: serverFieldErrors } = useResetPassword();
+
+  const hasClientErrors = Object.keys(clientErrors).length > 0;
+  const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors;
+  const bannerError = clientErrorMessage || (!hasClientErrors ? serverError : "");
+
+  const clearFieldError = (field) => {
+    if (clientErrors[field]) {
+      setClientErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+    if (clientErrorMessage) setClientErrorMessage("");
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const validation = validateSchema(resetSchema, {
+      code,
+      email,
+      password,
+      password_confirmation: passwordConfirmation,
+    });
+
+    if (!validation.success) {
+      setClientErrors(validation.fieldErrors);
+      setClientErrorMessage(validation.message);
+      return;
+    }
+
+    setClientErrors({});
+    setClientErrorMessage("");
+    startTransition(() => {
+      action(validation.data);
+    });
+  };
 
   return (
-    <div className="flex flex-col bg-linear-to-r min-h-screen from-[rgb(1,42,74)] to-primary-hover w-full h-fit justify-between">
-      <div className="flex content-center justify-center z-50 w-full m-auto p-8">
-        <div className="w-full lg:w-1/3 my-24">
-          <div className="relative flex flex-col wrap-break-word w-full shadow-lg rounded-3xl bg-accent p-6">
-            <Link to="/" className="absolute w-24 h-24 left-1/2 -translate-x-1/2 -translate-y-2/3 rounded-full bg-canvas z-50 shadow-lg">
-              <img className="object-contain w-full h-full" src={authLogo} />
-            </Link>
-            <div className="flex-auto mt-12">
-              <div className="text-center">
-                <h6 className="font-bold">Password Restore Process</h6>
-              </div>
-              <div className="text-foreground text-center">
-                <small>
-                  Check Your email, we had sent you a code enter it then enter your new password. for more information{" "}
-                  <Link className="text-foreground-hover underline" to="/contact.us">contact us</Link>.
-                </small>
-              </div>
-              <form action={action}>
-                <input type="hidden" name="code" value={code} />
-                <div className="relative w-full my-2">
-                  <label className="block uppercase text-foreground font-bold" htmlFor="code-input">
-                    Code
-                  </label>
-                  <div className="flex justify-center my-2">
-                    <ReactCodeInput
-                      id="code-input"
-                      type="text"
-                      value={code}
-                      className="flex! justify-between flex-row"
-                      fields={6}
-                      inputStyle={{
-                        width: "14%", height: "40px", fontSize: "30px",
-                        textAlign: "center", padding: "5px", borderRadius: "10px",
-                        boxShadow: "0px 1px 3px 0.5px rgba(0,0,0,0.2)",
-                      }}
-                      onChange={setCode}
-                    />
-                  </div>
-                </div>
-                <div className="relative w-full my-2">
-                  <label className="block uppercase text-foreground font-bold">Email</label>
-                  <input
-                    name="email"
-                    type="email"
-                    className="my-2 p-3 placeholder-primaryGray-300 text-infoGray-600 bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                    placeholder="Email"
-                  />
-                </div>
-                <div className="flex flex-row gap-2 my-2">
-                  <div className="relative w-1/2">
-                    <label className="block uppercase text-foreground font-bold">Password</label>
-                    <input
-                      name="password"
-                      type="password"
-                      className="my-2 p-3 placeholder-primaryGray-300 text-infoGray-600 bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                      placeholder="Password"
-                    />
-                  </div>
-                  <div className="relative w-1/2">
-                    <label className="block uppercase text-foreground font-bold">Password Confirm</label>
-                    <input
-                      name="password_confirmation"
-                      type="password"
-                      className="my-2 p-3 placeholder-primaryGray-300 text-infoGray-600 bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                      placeholder="Password Confirmation"
-                    />
-                  </div>
-                </div>
-                <div className="text-center my-4">
-                  <button
-                    className="bg-[rgb(10,58,92)] text-foreground active:bg-secondary-hover py-2 font-bold capitalize rounded-lg shadow hover:shadow-lg outline-none focus:outline-none w-full ease-linear transition-all duration-150"
-                    type="submit"
-                    disabled={isPending}
-                  >
-                    {isPending && <Loading width="20px" height="20px" color="white" weight="2px" />}
-                    Send Now
-                  </button>
-                </div>
-              </form>
-              <div className="flex flex-wrap relative">
-                <div className="w-1/2 text-left">
-                  <Link to="/login" className="text-foreground"><small>Go back to login</small></Link>
-                </div>
-                <div className="w-1/2 text-right">
-                  <Link to="/forgot.password" className="text-foreground"><small>Resend code</small></Link>
-                </div>
-              </div>
-            </div>
+    <AuthLayout
+      title="Set a new password"
+      subtitle="Enter the 6-digit code sent to your inbox along with your new password."
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <FormErrorBanner message={bannerError} />
+
+        <div>
+          <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reset-code">
+            Verification code
+          </label>
+          <div dir="ltr" className="flex justify-center">
+            <ReactCodeInput
+              id="reset-code"
+              type="text"
+              value={code}
+              fields={6}
+              onChange={(val) => {
+                setCode(val);
+                clearFieldError("code");
+              }}
+              className="flex! w-full justify-between gap-2"
+              inputStyle={{
+                width: "44px",
+                height: "46px",
+                fontSize: "20px",
+                fontWeight: 600,
+                textAlign: "center",
+                borderRadius: "12px",
+                border: fieldErrors.code ? "1px solid var(--danger)" : "1px solid var(--border)",
+                backgroundColor: "var(--canvas)",
+                color: "var(--foreground)",
+              }}
+            />
+          </div>
+          <FieldError error={fieldErrors.code} />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reset-email">
+            Email address
+          </label>
+          <input
+            id="reset-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clearFieldError("email");
+            }}
+            className={inputClass(fieldErrors.email)}
+            placeholder="you@example.com"
+          />
+          <FieldError error={fieldErrors.email} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reset-password">
+              New password
+            </label>
+            <input
+              id="reset-password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearFieldError("password");
+              }}
+              className={inputClass(fieldErrors.password)}
+              placeholder="Min. 6 characters"
+            />
+            <FieldError error={fieldErrors.password} />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reset-password-confirm">
+              Confirm password
+            </label>
+            <input
+              id="reset-password-confirm"
+              name="password_confirmation"
+              type="password"
+              autoComplete="new-password"
+              value={passwordConfirmation}
+              onChange={(e) => {
+                setPasswordConfirmation(e.target.value);
+                clearFieldError("password_confirmation");
+              }}
+              className={inputClass(fieldErrors.password_confirmation)}
+              placeholder="Repeat password"
+            />
+            <FieldError error={fieldErrors.password_confirmation} />
           </div>
         </div>
+
+        <ActionButton
+          type="submit"
+          loading={isPending}
+          loadingText="Updating password..."
+          className="w-full py-2.5 text-sm font-semibold"
+        >
+          Update password
+        </ActionButton>
+      </form>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs">
+        <Link to="/login" className="font-medium text-muted hover:text-foreground hover:underline">
+          Back to sign in
+        </Link>
+        <div className="flex items-center gap-3">
+          <Link to="/forgot.password" className="font-medium text-primary hover:underline">
+            Resend code
+          </Link>
+          <Link to="/contact" className="text-muted hover:text-foreground hover:underline">
+            Contact support
+          </Link>
+        </div>
       </div>
-      <FooterSmallDark />
-    </div>
+    </AuthLayout>
   );
 }

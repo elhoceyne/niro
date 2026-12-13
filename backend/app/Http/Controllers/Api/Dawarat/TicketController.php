@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers\Api\Dawarat;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Dawarat\CancelTicketRequest;
+use App\Http\Requests\Dawarat\GuestTicketRequest;
+use App\Http\Requests\Dawarat\PayTicketRequest;
+use App\Http\Requests\Dawarat\StoreTicketRequest;
+use App\Http\Requests\Dawarat\UpdateTicketRequest;
+use App\Mail\WelcomeEmail;
 use App\Models\Group;
 use App\Models\Level;
-use App\Models\PhoneNumber;
 use App\Models\Receipt;
 use App\Models\ReceiptService;
 use App\Models\Student;
@@ -14,7 +20,6 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Mail\WelcomeEmail;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -22,41 +27,48 @@ use Illuminate\Support\Str;
 
 class TicketController extends Controller
 {
-    public function createGuest(Request $request)
+    use ValidatesSorting;
+
+    private const ALLOWED_SORT_COLUMNS = [
+        'id',
+        'row',
+        'seat',
+        'title',
+        'price',
+        'status',
+        'location',
+        'discount',
+        'date',
+        'student_id',
+        'dawarat_id',
+        'created_at',
+        'updated_at',
+    ];
+
+    public function createGuest(GuestTicketRequest $request)
     {
-        $request->validate([
-            'firstname' => ['required', 'string', 'max:255'],
-            'lastname' => ['required', 'string', 'max:255'],
-            'birthdate' => ['required', 'string', 'max:255'],
-            'birthplace' => ['required', 'string', 'max:255'],
-            'phone_numbers' => ['required', 'array'],
-            'phone_numbers.*' => ['required', 'string', 'max:10'],
-            'gender' => 'required|in:male,female',
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users',],
-        ]);
+        $validated = $request->validated();
 
-        return DB::transaction(function () use ($request) {
-
+        return DB::transaction(function () use ($validated) {
             $user = User::create([
-                'email' => $request->email,
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
+                'email' => $validated['email'],
+                'firstname' => $validated['firstname'],
+                'lastname' => $validated['lastname'],
+                'birthplace' => $validated['birthplace'] ?? '',
+                'birthdate' => $validated['birthdate'] ?? '',
                 'role' => 'student',
-                'gender' => $request->gender,
+                'gender' => $validated['gender'],
             ]);
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(
-                collect($request->phone_numbers ?? [])
+                collect($validated['phone_numbers'] ?? [])
                     ->map(fn($phone) => ['value' => $phone])
                     ->toArray()
             );
-            $level = Level::find($request->level_id);
+            $level = Level::findOrFail($validated['level_id']);
             $student = new Student();
             $user->student()->save($student);
             $level->students()->save($student);
-
 
             $password = Str::upper(Str::random(6));
             $user->update(['password' => Hash::make($password)]);
@@ -74,37 +86,33 @@ class TicketController extends Controller
             try {
                 $mailData = [
                     'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'birthplace' => $request->birthplace,
-                    'birthdate' => $request->birthdate,
+                    'firstname' => $validated['firstname'],
+                    'lastname' => $validated['lastname'],
+                    'birthplace' => $validated['birthplace'] ?? '',
+                    'birthdate' => $validated['birthdate'] ?? '',
                     'email' => $user->email,
                     'code' => $password,
-                    'gender' => $request->gender,
+                    'gender' => $validated['gender'],
                 ];
                 $user->save();
                 Mail::to($user)->queue(new WelcomeEmail($mailData));
             } catch (\Throwable $th) {
             }
-            $users = User::where('role', '<>', "student")
-                ->where('role', '<>', "teacher")
-                ->where('role', '<>', "supervisor")
-                ->get();
 
-            $dawarat = Group::findOrFail($request->dawarat_id);
+            $dawarat = Group::findOrFail($validated['dawarat_id']);
             $ticket = Ticket::create([
                 'row' => null,
                 'seat' => null,
                 'location' => $dawarat->amphi->location ?? null,
                 'discount' => 0,
-                'title' => 'dawarat: ' .  $dawarat->teacher->user->lastname . " " . $dawarat->teacher->user->firstname .  '\nsubject: ' . $dawarat->module . '\nlevel: ' . $dawarat->level->year . ' ' . $dawarat->level->education . ' ' . $dawarat->level->specialty,
+                'title' => 'dawarat: ' . $dawarat->teacher->user->lastname . " " . $dawarat->teacher->user->firstname . '\nsubject: ' . $dawarat->module . '\nlevel: ' . $dawarat->level->year . ' ' . $dawarat->level->education . ' ' . $dawarat->level->specialty,
                 'date' => $dawarat->sessions()->orderBy('starts_at', 'desc')->first() ? $dawarat->sessions()->orderBy('starts_at', 'desc')->first()->starts_at : null,
                 'price' => $dawarat->price_per_month,
             ]);
             $student->tickets()->save($ticket);
             $dawarat->tickets()->save($ticket);
 
-            $amount =  - ($ticket->price - $ticket->discount);
+            $amount = -($ticket->price - $ticket->discount);
             $user = $student->user;
             $user->wallet->balance += $amount;
             $user->wallet->save();
@@ -112,28 +120,31 @@ class TicketController extends Controller
             $user->transactions()->save(new Transaction([
                 "amount" => $amount,
             ]));
+
             return response()->json(['data' => $ticket], 201);
         });
     }
-    public function create(Request $request)
+
+    public function create(StoreTicketRequest $request)
     {
-        $request->validate([]);
-        return DB::transaction(function () use ($request) {
-            $student = Student::findOrFail($request->student_id);
-            $dawarat = Group::findOrFail($request->dawarat_id);
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated) {
+            $student = Student::findOrFail($validated['student_id']);
+            $dawarat = Group::findOrFail($validated['dawarat_id']);
             $ticket = Ticket::create([
-                'row' => $request->row,
-                'seat' => $request->seat,
-                'location' => $request->location,
-                'discount' => $request->discount,
-                'title' => 'dawarat: ' .   $dawarat->teacher->user->lastname . " " . $dawarat->teacher->user->firstname .  '\nsubject: ' . $dawarat->module . '\nlevel: ' . $dawarat->level->year . ' ' . $dawarat->level->education . ' ' . $dawarat->level->specialty,
+                'row' => $validated['row'] ?? null,
+                'seat' => $validated['seat'] ?? null,
+                'location' => $validated['location'] ?? null,
+                'discount' => $validated['discount'] ?? 0,
+                'title' => 'dawarat: ' . $dawarat->teacher->user->lastname . " " . $dawarat->teacher->user->firstname . '\nsubject: ' . $dawarat->module . '\nlevel: ' . $dawarat->level->year . ' ' . $dawarat->level->education . ' ' . $dawarat->level->specialty,
                 'date' => $dawarat->sessions()->orderBy('starts_at', 'desc')->first() ? $dawarat->sessions()->orderBy('starts_at', 'desc')->first()->starts_at : null,
                 'price' => $dawarat->price_per_month,
             ]);
             $student->tickets()->save($ticket);
             $dawarat->tickets()->save($ticket);
 
-            $amount = - ($ticket->price - $ticket->discount);
+            $amount = -($ticket->price - $ticket->discount);
             $user = $student->user;
             $user->wallet->balance += $amount;
             $user->wallet->save();
@@ -141,6 +152,7 @@ class TicketController extends Controller
             $user->transactions()->save(new Transaction([
                 "amount" => $amount,
             ]));
+
             return response()->json(['data' => $ticket], 201);
         });
     }
@@ -150,11 +162,11 @@ class TicketController extends Controller
         $request->validate([
             'sortBy' => ['nullable', 'string'],
             'sortDirection' => ['nullable', 'string'],
-            'perPage' => ['nullable', 'integer'],
+            'perPage' => ['nullable', 'integer', 'min:1'],
             'search' => ['nullable', 'string'],
         ]);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+
+        [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_SORT_COLUMNS);
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
 
@@ -170,16 +182,17 @@ class TicketController extends Controller
 
         return $tickets;
     }
+
     public function getWaiting(Request $request)
     {
         $request->validate([
             'sortBy' => ['nullable', 'string'],
             'sortDirection' => ['nullable', 'string'],
-            'perPage' => ['nullable', 'integer'],
+            'perPage' => ['nullable', 'integer', 'min:1'],
             'search' => ['nullable', 'string'],
         ]);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+
+        [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_SORT_COLUMNS);
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
 
@@ -209,18 +222,20 @@ class TicketController extends Controller
         return response()->json(['data' => $ticket], 200);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateTicketRequest $request, $id)
     {
+        $validated = $request->validated();
 
-        return DB::transaction(function () use ($request, $id) {
+        return DB::transaction(function () use ($validated, $id) {
             $ticket = Ticket::findOrFail($id);
             if (!$ticket || $ticket->status === 'paid' || $ticket->status === 'canceled') {
                 return response()->json(['message' => 'Ticket not found'], 404);
             }
 
-            $request->validate([]);
+            $newPrice = $validated['price'] ?? $ticket->price;
+            $newDiscount = $validated['discount'] ?? $ticket->discount;
 
-            $amount =  (($ticket->price - $ticket->discount) - ($request->price - $request->discount));
+            $amount = (($ticket->price - $ticket->discount) - ($newPrice - $newDiscount));
             $user = $ticket->student->user;
             $user->wallet->balance += $amount;
             $user->wallet->save();
@@ -229,10 +244,11 @@ class TicketController extends Controller
                 "amount" => $amount,
             ]));
             $updated = $ticket->update([
-                'row' => $request->row,
-                'seat' => $request->seat,
-                'location' => $request->location,
-                'discount' => $request->discount,
+                'row' => array_key_exists('row', $validated) ? $validated['row'] : $ticket->row,
+                'seat' => array_key_exists('seat', $validated) ? $validated['seat'] : $ticket->seat,
+                'location' => array_key_exists('location', $validated) ? $validated['location'] : $ticket->location,
+                'discount' => $newDiscount,
+                'price' => $newPrice,
             ]);
 
             if ($updated) {
@@ -243,44 +259,42 @@ class TicketController extends Controller
         });
     }
 
-    public function pay(Request $request, $id)
+    public function pay(PayTicketRequest $request, $id)
     {
-        return DB::transaction(function () use ($request, $id) {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($request, $validated, $id) {
             $ticket = Ticket::findOrFail($id);
 
             if (!$ticket) {
                 return response()->json(['message' => 'Ticket not found'], 404);
             }
 
-            $request->validate([]);
-
             $updated = $ticket->update([
                 'status' => 'paid'
             ]);
 
-
             $user = $ticket->student->user;
 
-            $total =  ($ticket->price - $ticket->discount) < 0 ? 0 : ($ticket->price - $ticket->discount);
+            $total = ($ticket->price - $ticket->discount) < 0 ? 0 : ($ticket->price - $ticket->discount);
             $receipt = Receipt::create([
                 'total' => $total,
                 'type' => 'dawarat',
             ]);
 
-            $employee = User::findOrFail($request->user['id']);
+            $employeeId = $validated['user']['id'] ?? $request->input('user.id') ?? auth('api')->id() ?? auth()->id();
+            $employee = User::findOrFail($employeeId);
             $employee->receipts()->save($receipt);
 
             $receipt->services()->save(ReceiptService::create([
                 'discount' => $ticket->discount,
-                'text' => 'dawarat: ' .  $ticket->dawarat->teacher->user->lastname . " " . $ticket->dawarat->teacher->user->firstname .  ' ' . $ticket->dawarat->module,
+                'text' => 'dawarat: ' . $ticket->dawarat->teacher->user->lastname . " " . $ticket->dawarat->teacher->user->firstname . ' ' . $ticket->dawarat->module,
                 'qte' => 1,
                 'price' => $ticket->price,
-
             ]));
 
             $user->receipts()->save($receipt);
             $amount = $total;
-            $user = $user;
             $user->wallet->balance += $amount;
             $user->wallet->save();
 
@@ -296,18 +310,18 @@ class TicketController extends Controller
         });
     }
 
-    public function cancel(Request $request, $id)
+    public function cancel(CancelTicketRequest $request, $id)
     {
-        return DB::transaction(function () use ($request, $id) {
+        $request->validated();
+
+        return DB::transaction(function () use ($id) {
             $ticket = Ticket::findOrFail($id);
 
             if (!$ticket) {
                 return response()->json(['message' => 'Ticket not found'], 404);
             }
 
-            $request->validate([]);
-
-            if ($ticket->status !== 'paid' || $ticket->status !== 'canceled') {
+            if ($ticket->status !== 'paid' && $ticket->status !== 'canceled') {
                 $updated = $ticket->update([
                     'status' => 'canceled'
                 ]);
@@ -324,6 +338,7 @@ class TicketController extends Controller
             return response()->json(['message' => 'Failed to update Ticket'], 400);
         });
     }
+
     public function destroy($id)
     {
         return DB::transaction(function () use ($id) {

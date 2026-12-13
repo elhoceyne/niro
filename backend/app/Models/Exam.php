@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class Exam extends Model
 {
-    use HasFactory, HasUuids;
+    use BelongsToTenant, HasFactory, HasUuids;
 
     protected $fillable = [
         'title',
@@ -18,6 +19,8 @@ class Exam extends Model
         'nb_question',
         'status',
         'date',
+        'school_id',
+        'department_id',
     ];
 
     protected $keyType = 'string';
@@ -41,5 +44,10 @@ class Exam extends Model
     public function students()
     {
         return $this->belongsToMany(Student::class, 'answers')->distinct('id');
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Department::class);
     }
 }

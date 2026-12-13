@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\GuestOrderUserRequest;
+use App\Http\Requests\Auth\StoreUserRequest;
+use App\Http\Requests\Auth\UpdateUserRequest;
+use App\Mail\WelcomeEmail;
 use App\Models\Level;
-use App\Models\PhoneNumber;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Mail\WelcomeEmail;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -19,25 +22,32 @@ use Illuminate\Support\Str;
 
 class UserController extends Controller
 {
+    use ValidatesSorting;
 
     public function index(Request $request)
     {
         $request->validate([
             'role' => ['nullable', 'string'],
             'sortBy' => ['nullable', 'string'],
-            'sortDirection' => ['nullable', 'string', 'in:asc,desc'],
+            'sortDirection' => ['nullable', 'string'],
             'perPage' => ['nullable', 'integer', 'min:1'],
             'search' => ['nullable', 'string'],
             'gender' => ['nullable', 'string'],
         ]);
-        $role = $request->query('role', "");
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
-        $perPage = $request->query('perPage', 10);
+
+        $role = $request->query('role', '');
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['created_at', 'updated_at', 'firstname', 'lastname', 'email', 'role', 'gender', 'birthdate', 'birthplace'],
+            'created_at',
+            'desc'
+        );
+        $perPage = (int) $request->query('perPage', 10);
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
+        $currentUserId = $this->currentUserId($request);
 
-        $usersQuery = User::query()->where('id', '<>', $request->user["id"]);
+        $usersQuery = User::query()->when($currentUserId, fn ($query) => $query->where('id', '<>', $currentUserId));
 
         $usersQuery->when($search, function ($query) use ($search) {
             return $query->where(function ($subQuery) use ($search) {
@@ -54,46 +64,97 @@ class UserController extends Controller
             return $query->where('role', $role);
         });
 
-        $users = $usersQuery->orderBy($sortBy, $sortDirection)
-
-            ->paginate($perPage);
-
-        return $users;
+        return $usersQuery->orderBy($sortBy, $sortDirection)->paginate($perPage);
     }
+
     public function show(Request $request, $id = null)
     {
-        if (!$id) {
-            $user = User::with(['activities', 'profile_picture'])->findOrFail($request->user["id"]);
+        $isFull = $request->query('include') === 'full';
+        $targetId = $id ?: $this->currentUserId($request);
 
-            return response()->json($user, 200);
-        } else {
-            $user = User::findOrFail($id);
-            if ($user->role == "student") {
-                $user->load("receipts.services",  'student.groups', 'student.groups.teacher.user', 'student.level', 'student.checkouts', 'student.fee_inscription', 'student.supervisor.user', 'student.user');
-                foreach ($user->student->groups as $group) {
-                    $group['presences'] = $user->student->presences()->where('group_id', $group->id)->get()->filter(function ($presence) {
-                        return $presence->status === 'ended';
-                    });
-                }
-            } elseif ($user->role == "teacher") {
-                $user->load("receipts.services",  'teacher.groups.level',  'teacher.groups.presences.students.user', 'teacher.groups.students.user');
-            } else if ($user->role == "supervisor") {
-                $user->load("receipts.services",  'supervisor.students.user',  'supervisor.students.groups.teacher.user', 'supervisor.students.level', 'supervisor.students.checkouts', 'supervisor.students.fee_inscription',);
-                foreach ($user->supervisor->students as $student) {
-                    foreach ($student->groups as $group) {
-                        $group['presences'] = $student->presences()->where('group_id', $group->id)->get()->filter(function ($presence) {
-                            return $presence->status === 'ended';
-                        });
-                    }
-                }
-            } else {
-                $user->load("receipts.services",);
-            }
-            $user->load(['profile_picture', 'wallet']);
+        if (!$id && !$isFull) {
+            $user = User::with(['activities', 'profile_picture'])->findOrFail($targetId);
 
             return response()->json($user, 200);
         }
+
+        $user = User::findOrFail($targetId);
+        $relations = ['receipts.services', 'profile_picture', 'wallet'];
+
+        if ($isFull) {
+            $relations = array_merge($relations, ['transactions', 'activities', 'permissions', 'phone_numbers']);
+        }
+
+        if ($user->role === 'student') {
+            $relations = array_merge($relations, [
+                'student.groups',
+                'student.groups.teacher.user',
+                'student.level',
+                'student.checkouts',
+                'student.fee_inscription',
+                'student.supervisor.user',
+                'student.user',
+                'student.presences' => fn ($query) => $query->where('status', 'ended'),
+            ]);
+            if ($isFull) {
+                $relations = array_merge($relations, [
+                    'student.tickets',
+                    'student.checkouts.group.level',
+                    'student.groups.level',
+                ]);
+            }
+            $user->load($relations);
+
+            if ($user->student) {
+                $presencesByGroup = $user->student->presences->groupBy('group_id');
+                foreach ($user->student->groups as $group) {
+                    $group->setAttribute('presences', $presencesByGroup->get($group->id, collect())->values());
+                }
+            }
+        } elseif ($user->role === 'teacher') {
+            $relations = array_merge($relations, [
+                'teacher.groups.level',
+                'teacher.groups.presences.students.user',
+                'teacher.groups.students.user',
+            ]);
+            if ($isFull) {
+                $relations = array_merge($relations, [
+                    'teacher.user',
+                    'teacher.groups.sessions',
+                ]);
+            }
+            $user->load($relations);
+        } elseif ($user->role === 'supervisor') {
+            $relations = array_merge($relations, [
+                'supervisor.students.user',
+                'supervisor.students.groups.teacher.user',
+                'supervisor.students.level',
+                'supervisor.students.checkouts',
+                'supervisor.students.fee_inscription',
+                'supervisor.students.presences' => fn ($query) => $query->where('status', 'ended'),
+            ]);
+            if ($isFull) {
+                $relations = array_merge($relations, [
+                    'supervisor.students.tickets',
+                ]);
+            }
+            $user->load($relations);
+
+            if ($user->supervisor) {
+                foreach ($user->supervisor->students as $student) {
+                    $presencesByGroup = $student->presences->groupBy('group_id');
+                    foreach ($student->groups as $group) {
+                        $group->setAttribute('presences', $presencesByGroup->get($group->id, collect())->values());
+                    }
+                }
+            }
+        } else {
+            $user->load($relations);
+        }
+
+        return response()->json($user, 200);
     }
+
     public function users_list(Request $request)
     {
         $request->validate([
@@ -104,294 +165,259 @@ class UserController extends Controller
 
         return response()->json($users, 200);
     }
-    public function store(Request $request)
+
+    public function store(StoreUserRequest $request)
     {
-
-        return DB::transaction(function () use ($request) {
-            $rules = [
-                'firstname' => ['required', 'string', 'max:255'],
-                'lastname' => ['required', 'string', 'max:255'],
-                'address' => ['required', 'string', 'max:255'],
-                'birthdate' => ['required', 'string', 'max:255'],
-                'birthplace' => ['required', 'string', 'max:255'],
-                'role' => ['required', 'string', 'max:255'],
-                'phone_numbers' => ['required', 'array'],
-                'phone_numbers.*' => ['required', 'string', 'max:10'],
-                'gender' => 'required|in:male,female',
-                'email' => ['required', 'string', 'email', 'max:255', 'unique:users',],
-            ];
-            $request->merge([
-                'role' => strtolower($request->role),
-            ]);
-            if ($request->role === "student") {
-                $rules['level_id'] = ['required', 'exists:levels,id'];
-            }
-            $request->validate($rules);
-            $password = Str::upper(Str::random(6));
-            $user = User::create([
-                'email' => $request->email,
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'address' => $request->address,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
-                'role' => $request->role,
-                'gender' => $request->gender,
-                'password' => Hash::make($password),
-            ]);
-
-            $content = Storage::get('default-profile-picture.jpeg');
-            if ($content !== null) {
-                $bytes = random_bytes(ceil(64 / 2));
-                $hex = bin2hex($bytes);
-                $file_name = substr($hex, 0, 64);
-                $file_url = '/avatars/' . $file_name . '.jpeg';
-                Storage::put($file_url, $content);
-                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
-            }
-
-            try {
-                $mailData = [
-                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'birthplace' => $request->birthplace,
-                    'birthdate' => $request->birthdate,
-                    'email' => $user->email,
-                    'code' => $password,
-                    'gender' => $request->gender,
-                ];
-                $user->save();
-                Mail::to($user)->queue(new WelcomeEmail($mailData));
-            } catch (\Throwable $th) {
-            }
-
-            $user->phone_numbers()->delete();
-            $user->phone_numbers()->createMany(
-                collect($request->phone_numbers ?? [])
-                    ->map(fn($phone) => ['value' => $phone])
-                    ->toArray()
-            );
-
-            if ($user->role == 'teacher') {
-                $user->teacher()->save(new Teacher([
-                    'modules' => implode("|", $request->modules),
-                    'levels' => implode("|", $request->levels),
-                    'percentage' => $request->percentage,
-                ]));
-            } elseif ($user->role == 'student') {
-                $level = Level::find($request->level_id);
-                $student = new Student();
-                $user->student()->save($student);
-                $level->students()->save($student);
-                return Student::with(['user', 'level'])->find($student->id);
-            } elseif ($user->role == 'supervisor') {
-                $user->supervisor()->save(new Supervisor());
-            }
-
-            return response()->json(200);
-        });
+        return $this->createAccountWithRole($request->validated(), true, 201);
     }
+
     public function verify_user(Request $request)
     {
-        $user = User::findOrFail($request->user["id"]);
+        $user = User::findOrFail($this->currentUserId($request));
 
-        if ($user) {
-            return response()->json(true, 200);
-        } else {
-            return response()->json(false, 200);
-        }
+        return response()->json((bool) $user, 200);
     }
-    public function create(Request $request)
+
+    public function create(GuestOrderUserRequest $request)
     {
-        $request->validate([
-            'firstname' => ['required', 'string', 'max:255'],
-            'lastname' => ['required', 'string', 'max:255'],
-            'address' => ['required', 'string', 'max:255'],
-            'birthdate' => ['required', 'string', 'max:255'],
-            'birthplace' => ['required', 'string', 'max:255'],
-            'phone_numbers' => ['required', 'array'],
-            'phone_numbers.*' => ['required', 'string', 'max:10'],
-            'gender' => 'required|in:male,female',
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users',],
-        ]);
-
-        return DB::transaction(function () use ($request) {
-
-            $password = Str::upper(Str::random(6));
-            $user = User::create([
-                'email' => $request->email,
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'address' => $request->address,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
-                'role' => $request->role,
-                'gender' => $request->gender,
-                'password' => Hash::make($password),
-            ]);
-            $user->phone_numbers()->delete();
-            $user->phone_numbers()->createMany(
-                collect($request->phone_numbers ?? [])
-                    ->map(fn($phone) => ['value' => $phone])
-                    ->toArray()
-            );
-            if ($user->role == 'teacher') {
-                $user->teacher()->save(new Teacher([
-                    'modules' => implode("|", $request->modules),
-                    'levels' => implode("|", $request->levels),
-                    'percentage' => $request->percentage,
-                ]));
-            } elseif ($user->role == 'student') {
-                $level = Level::find($request->level_id);
-                $student = new Student();
-                $user->student()->save($student);
-                $level->students()->save($student);
-                return Student::with(['user', 'level'])->find($student->id);
-            } elseif ($user->role == 'supervisor') {
-                $user->supervisor()->save(new Supervisor());
-            }
-
-            $content = Storage::get('default-profile-picture.jpeg');
-            if ($content !== null) {
-                $bytes = random_bytes(ceil(64 / 2));
-                $hex = bin2hex($bytes);
-                $file_name = substr($hex, 0, 64);
-                $file_url = '/avatars/' . $file_name . '.jpeg';
-                Storage::put($file_url, $content);
-                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
-            }
-
-            try {
-                $mailData = [
-                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'birthplace' => $request->birthplace,
-                    'birthdate' => $request->birthdate,
-                    'email' => $user->email,
-                    'code' => $password,
-                    'gender' => $request->gender,
-                ];
-                $user->save();
-                Mail::to($user)->queue(new WelcomeEmail($mailData));
-            } catch (\Throwable $th) {
-            }
-
-            return response()->json(201);
-        });
+        return $this->createAccountWithRole($request->validated(), false, 201);
     }
-    public function update(Request $request, $id = null)
-    {
-        $request->validate([
-            'firstname' => ['required', 'string', 'max:255'],
-            'lastname' => ['required', 'string', 'max:255'],
-            'address' => ['required', 'string', 'max:255'],
-            'birthdate' => ['required', 'string', 'max:255'],
-            'birthplace' => ['required', 'string', 'max:255'],
-            'gender' => ['required', 'in:male,female'],
-        ]);
 
-        return DB::transaction(function () use ($request, $id) {
-            if ($id) {
-                $user = User::find($id);
-            } else {
-                $user = User::find($request->user["id"]);
-            }
+    public function update(UpdateUserRequest $request, $id = null)
+    {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($request, $validated, $id) {
+            $targetId = $id ?: $this->currentUserId($request);
+            $user = $targetId ? User::find($targetId) : null;
             if (!$user) {
-                abort(404);
+                return response()->json(['message' => 'User not found'], 404);
             }
+
             $user->update([
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'address' => $request->address,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
-                'gender' => $request->gender,
+                'firstname' => $validated['firstname'],
+                'lastname' => $validated['lastname'],
+                'address' => $validated['address'],
+                'birthplace' => $validated['birthplace'],
+                'birthdate' => $validated['birthdate'],
+                'gender' => $validated['gender'],
             ]);
-            if ($user->role == 'teacher') {
-                $user->teacher()->update([
-                    'modules' => implode("|", $request->modules),
-                    'levels' => implode("|", $request->levels),
-                    'percentage' => $request->percentage,
-                ]);
-            } elseif ($user->role == 'student') {
-                $level = Level::findOrFail($request->level_id);
+
+            if (array_key_exists('phone_numbers', $validated)) {
+                $user->phone_numbers()->delete();
+                $user->phone_numbers()->createMany(
+                    collect($validated['phone_numbers'] ?? [])
+                        ->map(fn ($phone) => ['value' => $phone])
+                        ->toArray()
+                );
+            }
+
+            if (array_key_exists('permissions', $validated)) {
+                $user->permissions()->delete();
+                $user->permissions()->createMany(
+                    collect($validated['permissions'] ?? [])
+                        ->map(fn ($name) => ['name' => $name])
+                        ->toArray()
+                );
+            }
+
+            if ($user->role === 'teacher' && $user->teacher) {
+                $teacherData = [];
+                if (array_key_exists('modules', $validated)) {
+                    $teacherData['modules'] = implode('|', $validated['modules'] ?? []);
+                }
+                if (array_key_exists('levels', $validated)) {
+                    $teacherData['levels'] = implode('|', $validated['levels'] ?? []);
+                }
+                if (array_key_exists('percentage', $validated) && $validated['percentage'] !== null) {
+                    $teacherData['percentage'] = $validated['percentage'];
+                }
+                if (!empty($teacherData)) {
+                    $user->teacher()->update($teacherData);
+                }
+            } elseif ($user->role === 'student' && $user->student) {
                 $student = $user->student;
-                $level->students()->save($student);
+                if (!empty($validated['level_id'])) {
+                    $level = Level::findOrFail($validated['level_id']);
+                    $level->students()->save($student);
+                }
+
                 return Student::with(['user', 'level'])->findOrFail($student->id);
             }
 
             return response()->json(['message' => 'User data updated successfully'], 200);
         });
     }
+
     public function delete($id)
     {
         $user = User::findOrFail($id);
         $user->delete();
-        return response()->json(200);
+
+        return response()->json(['message' => 'User deleted successfully'], 200);
     }
+
     public function student(Request $request)
     {
+        $user = User::findOrFail($this->currentUserId($request));
+        $students = collect();
 
-        $user = User::findOrFail($request->user["id"]);
-        if ($user->role == "teacher") {
-            $teacher = $user->teacher->load(["groups.students.user", "groups.students.level"]);
+        if ($user->role === 'teacher' && $user->teacher) {
+            $teacher = $user->teacher->load(['groups.students.user', 'groups.students.level']);
             $students = $teacher->groups->pluck('students')->flatten();
-        } elseif ($user->role == "supervisor") {
-            $students = $user->supervisor->students->load(["user", "level"]);
+        } elseif ($user->role === 'supervisor' && $user->supervisor) {
+            $students = $user->supervisor->students->load(['user', 'level']);
         }
+
         return response()->json($students, 200);
     }
+
+    public function students(Request $request)
+    {
+        return $this->student($request);
+    }
+
     public function checkouts(Request $request)
     {
-        $user = User::findOrFail($request->user["id"]);
-        if ($user->role == "student") {
-            $checkouts = $user->student->checkouts;
+        $user = User::findOrFail($this->currentUserId($request));
+        $checkouts = collect();
+
+        if ($user->role === 'student' && $user->student) {
+            $checkouts = $user->student->checkouts->load(['group.level', 'group.teacher.user']);
         }
-        $checkouts->load(["group.level", "group.teacher.user"]);
+
         return response()->json($checkouts, 200);
     }
+
     public function exams(Request $request)
     {
-        $user = User::findOrFail($request->user["id"]);
-        if ($user->role == "student") {
-            $exams = $user->student->exams;
-        } elseif ($user->role == "teacher") {
-            $exams = $user->teacher->exams;
-        }
-        $exams->load(["teacher", "questions.choices"]);
+        $user = User::findOrFail($this->currentUserId($request));
+        $exams = collect();
 
+        if ($user->role === 'student' && $user->student) {
+            $exams = $user->student->exams->load(['teacher', 'questions.choices']);
+        } elseif ($user->role === 'teacher' && $user->teacher) {
+            $exams = $user->teacher->exams->load(['teacher', 'questions.choices']);
+        }
 
         return response()->json($exams, 200);
     }
+
     public function groups(Request $request)
     {
-        $user = User::findOrFail($request->user["id"]);
-        if ($user->role == "student") {
-            $groups = $user->student->groups;
-        } elseif ($user->role == "teacher") {
-            $groups = $user->teacher->groups;
+        $user = User::findOrFail($this->currentUserId($request));
+        $groups = collect();
+
+        if ($user->role === 'student' && $user->student) {
+            $groups = $user->student->groups->load(['level', 'teacher.user']);
+        } elseif ($user->role === 'teacher' && $user->teacher) {
+            $groups = $user->teacher->groups->load(['level', 'teacher.user']);
         }
-        $groups->load(["level", "teacher.user"]);
+
         return response()->json($groups, 200);
     }
+
     public function receipts(Request $request)
     {
-        $user = User::findOrFail($request->user["id"]);
-        $receipts = $user->receipts;
-        $receipts->load(["services"]);
+        $user = User::findOrFail($this->currentUserId($request));
+        $receipts = $user->receipts->load(['services']);
+
         return response()->json($receipts, 200);
     }
+
     public function sessions(Request $request)
     {
-        $user = User::findOrFail($request->user["id"]);
-        if ($user->role == "student") {
-            $student = $user->student->load(['groups.sessions.exceptions', "groups.sessions.group.teacher.user"]);
+        $user = User::findOrFail($this->currentUserId($request));
+        $sessions = collect();
+
+        if ($user->role === 'student' && $user->student) {
+            $student = $user->student->load(['groups.sessions.exceptions', 'groups.sessions.group.teacher.user']);
             $sessions = $student->groups->pluck('sessions')->flatten();
-        } elseif ($user->role == "teacher") {
-            $sessions = $user->teacher->sessions->load(["exceptions", "group.teacher.user"]);
+        } elseif ($user->role === 'teacher' && $user->teacher) {
+            $sessions = $user->teacher->sessions->load(['exceptions', 'group.teacher.user']);
         }
+
         return response()->json($sessions, 200);
+    }
+
+    private function createAccountWithRole(array $validated, bool $allowTeacherAndPermissions, int $statusCode)
+    {
+        return DB::transaction(function () use ($validated, $allowTeacherAndPermissions, $statusCode) {
+            $password = Str::upper(Str::random(6));
+            $user = User::create([
+                'email' => $validated['email'],
+                'firstname' => $validated['firstname'],
+                'lastname' => $validated['lastname'],
+                'address' => $validated['address'],
+                'birthplace' => $validated['birthplace'],
+                'birthdate' => $validated['birthdate'],
+                'role' => $validated['role'],
+                'gender' => $validated['gender'],
+                'password' => Hash::make($password),
+            ]);
+
+            $user->phone_numbers()->delete();
+            $user->phone_numbers()->createMany(
+                collect($validated['phone_numbers'] ?? [])
+                    ->map(fn ($phone) => ['value' => $phone])
+                    ->toArray()
+            );
+
+            if ($allowTeacherAndPermissions && !empty($validated['permissions'])) {
+                $user->permissions()->createMany(
+                    collect($validated['permissions'])
+                        ->map(fn ($name) => ['name' => $name])
+                        ->toArray()
+                );
+            }
+
+            $content = Storage::get('default-profile-picture.jpeg');
+            if ($content !== null) {
+                $file_name = substr(bin2hex(random_bytes(32)), 0, 64);
+                $file_url = '/avatars/' . $file_name . '.jpeg';
+                Storage::put($file_url, $content);
+                $user->profile_picture()->updateOrCreate([], ['url' => $file_url]);
+            }
+
+            try {
+                $mailData = [
+                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
+                    'firstname' => $validated['firstname'],
+                    'lastname' => $validated['lastname'],
+                    'birthplace' => $validated['birthplace'],
+                    'birthdate' => $validated['birthdate'],
+                    'email' => $user->email,
+                    'code' => $password,
+                    'gender' => $validated['gender'],
+                ];
+                $user->save();
+                Mail::to($user)->queue(new WelcomeEmail($mailData));
+            } catch (\Throwable $th) {
+            }
+
+            if ($allowTeacherAndPermissions && $user->role === 'teacher') {
+                $user->teacher()->save(new Teacher([
+                    'modules' => implode('|', $validated['modules'] ?? []),
+                    'levels' => implode('|', $validated['levels'] ?? []),
+                    'percentage' => $validated['percentage'] ?? 0,
+                ]));
+            } elseif ($user->role === 'student') {
+                $level = Level::findOrFail($validated['level_id']);
+                $student = new Student();
+                $user->student()->save($student);
+                $level->students()->save($student);
+
+                return Student::with(['user', 'level'])->find($student->id);
+            } elseif ($user->role === 'supervisor') {
+                $user->supervisor()->save(new Supervisor());
+            }
+
+            return response()->json($user->load(['profile_picture', 'phone_numbers']), $statusCode);
+        });
+    }
+
+    private function currentUserId(Request $request): ?string
+    {
+        return $request->user()?->id ?? ($request->user['id'] ?? null);
     }
 }

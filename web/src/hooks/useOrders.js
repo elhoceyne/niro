@@ -1,80 +1,254 @@
-import { useEffect, useActionState, startTransition } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
 import { atom, useAtom } from "jotai";
-import { useOptimistic } from "react";
-import Swal from "sweetalert2";
-import { toast } from "react-toastify";
-import { fetchOrders, createOrder, deleteOrder } from "@/services/orders.js";
+import { extractApiErrors } from "@/config/axios.js";
+import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
+import { useAsyncAction } from "@/hooks/useAsyncAction.js";
+import {
+  fetchOrders,
+  fetchOrder,
+  fetchMyOrders,
+  createOrder,
+  deleteOrder,
+} from "@/services/orders.js";
 
 export const ordersAtom = atom([]);
 const ordersRefreshAtom = atom(0);
 
 export function useOrders(params = {}) {
-  const [, setOrders] = useAtom(ordersAtom);
+  const [orders, setOrders] = useAtom(ordersAtom);
   const [refresh] = useAtom(ordersRefreshAtom);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const requestIdRef = useRef(0);
 
-  const reload = () => {
-    fetchOrders(params).then((res) => {
-      setOrders(Array.isArray(res) ? res : (res.data ?? []));
-    }).catch(() => {});
-  };
+  const paramsKey = JSON.stringify(params ?? {});
+  const stableParams = useMemo(() => JSON.parse(paramsKey), [paramsKey]);
+
+  const reload = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetchOrders(stableParams);
+      if (requestId === requestIdRef.current) {
+        setOrders(Array.isArray(res) ? res : (res?.data ?? []));
+      }
+      return res;
+    } catch (err) {
+      if (requestId === requestIdRef.current) {
+        const extracted = extractApiErrors(err);
+        setError(extracted.message);
+      }
+      return null;
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [stableParams, setOrders]);
 
   useEffect(() => {
     reload();
-  }, [refresh, params.page, params.search, params.client_id]);
+  }, [refresh, reload]);
 
-  return reload;
+  return useMemo(() => {
+    const callable = () => reload();
+    callable.orders = orders;
+    callable.isLoading = isLoading;
+    callable.error = error;
+    callable.reload = reload;
+    return callable;
+  }, [reload, orders, isLoading, error]);
+}
+
+export function useOrder(id) {
+  const [order, setOrder] = useState({});
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const requestIdRef = useRef(0);
+
+  const reload = useCallback(async () => {
+    if (!id) {
+      setOrder({});
+      setIsLoading(false);
+      setError(null);
+      return null;
+    }
+
+    const requestId = ++requestIdRef.current;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await fetchOrder(id);
+      if (requestId === requestIdRef.current) {
+        setOrder(data ?? {});
+      }
+      return data;
+    } catch (err) {
+      if (requestId === requestIdRef.current) {
+        const extracted = extractApiErrors(err);
+        setError(extracted.message);
+      }
+      return null;
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [id]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  return { order, isLoading, error, reload };
+}
+
+export function useMyOrders() {
+  const [orders, setOrders] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const requestIdRef = useRef(0);
+
+  const reload = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetchMyOrders();
+      if (requestId === requestIdRef.current) {
+        setOrders(Array.isArray(res) ? res : (res?.data ?? []));
+      }
+      return res;
+    } catch (err) {
+      if (requestId === requestIdRef.current) {
+        const extracted = extractApiErrors(err);
+        setError(extracted.message);
+      }
+      return null;
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  return { orders, isLoading, error, reload };
 }
 
 export function useOrderMutation(clientId, onSuccess) {
   const [, increment] = useAtom(ordersRefreshAtom);
+  const [state, setState] = useState(null);
 
-  const [state, dispatch, isPending] = useActionState(async (prev, payload) => {
-    try {
-      await createOrder(clientId, payload);
-      toast.success("Order created", {
-        position: "top-center", autoClose: 3000, hideProgressBar: true,
-        closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-      });
+  const actionFn = useCallback(
+    async (payload) => {
+      if (!clientId) {
+        throw new Error("Missing client ID for order.");
+      }
+      const result = await createOrder(clientId, payload);
       increment((r) => r + 1);
-      onSuccess?.();
-      return { success: true };
-    } catch {
-      return { error: true };
-    }
-  }, null);
+      return result;
+    },
+    [clientId, increment]
+  );
 
-  return { state, dispatch, isPending };
+  const { execute, isPending, error, fieldErrors, reset } = useAsyncAction(actionFn, {
+    successMessage: "Order created",
+    onSuccess,
+    toastOnError: true,
+  });
+
+  const dispatch = useCallback(
+    async (payload) => {
+      const res = await execute(payload);
+      const nextState = {
+        success: Boolean(res.success),
+        data: res.data,
+        error: res.error ?? null,
+        fieldErrors: res.fieldErrors ?? {},
+        ...(res.blocked ? { blocked: true } : {}),
+      };
+      setState(nextState);
+      return nextState;
+    },
+    [execute]
+  );
+
+  return { state, dispatch, isPending, error, fieldErrors, reset };
 }
 
 export function useDeleteOrder() {
-  const [orders] = useAtom(ordersAtom);
+  const [orders, setOrders] = useAtom(ordersAtom);
   const [, increment] = useAtom(ordersRefreshAtom);
+  const [deletingId, setDeletingId] = useState(null);
+  const deletingIdRef = useRef(null);
+
   const [optimisticOrders, removeOptimistic] = useOptimistic(
     orders,
     (state, id) => state.filter((o) => o.id !== id)
   );
 
-  const handleDelete = async (id) => {
-    const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "Do you really want to delete this order? This action cannot be undone!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-      cancelButtonText: "Cancel",
-    });
-    if (result.isConfirmed) {
-      startTransition(() => removeOptimistic(id));
-      await deleteOrder(id).catch(() => {});
-      toast.success("Order deleted", {
-        position: "top-center", autoClose: 3000, hideProgressBar: true,
-        closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-      });
-      increment((r) => r + 1);
-    }
-  };
+  const handleDelete = useCallback(
+    async (id) => {
+      if (deletingIdRef.current !== null) {
+        return { blocked: true, success: false, error: null, fieldErrors: {} };
+      }
 
-  return { optimisticOrders, deleteOrder: handleDelete };
+      const confirmed = await confirmAction({
+        title: "Are you sure?",
+        text: "Do you really want to delete this order? This action cannot be undone!",
+        confirmText: "Yes, delete it!",
+      });
+      if (!confirmed) {
+        return { success: false, cancelled: true, error: null, fieldErrors: {} };
+      }
+
+      deletingIdRef.current = id;
+      setDeletingId(id);
+
+      return new Promise((resolve) => {
+        startTransition(async () => {
+          removeOptimistic(id);
+          try {
+            await deleteOrder(id);
+            setOrders((prev) => prev.filter((o) => o.id !== id));
+            notifySuccess("Order deleted");
+            increment((r) => r + 1);
+            resolve({ success: true, error: null, fieldErrors: {} });
+          } catch (err) {
+            const extracted = extractApiErrors(err);
+            notifyError(extracted.message);
+            resolve({
+              success: false,
+              error: extracted.message,
+              fieldErrors: extracted.fieldErrors,
+            });
+          } finally {
+            deletingIdRef.current = null;
+            setDeletingId(null);
+          }
+        });
+      });
+    },
+    [increment, removeOptimistic, setOrders]
+  );
+
+  return {
+    optimisticOrders,
+    deleteOrder: handleDelete,
+    isPending: deletingId !== null,
+    deletingId,
+  };
 }

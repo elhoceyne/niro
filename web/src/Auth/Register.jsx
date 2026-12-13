@@ -1,189 +1,565 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { FooterSmallDark } from "@/Components/Footers/FooterSmallDark";
-import { Loading } from "@/Components/Loaders/Loading";
+import { startTransition, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { z } from "zod";
+import { AuthLayout } from "@/Auth/AuthLayout";
+import { GoogleSignInButton } from "@/Auth/GoogleSignInButton";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
-import authLogo from "@/assets/img/auth-logo.png";
-import { useRegister, useLevels } from "@/hooks/useAuth.js";
+import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { useGoogleLogin, useLevels, useRegister } from "@/hooks/useAuth.js";
+import {
+  dateSchema,
+  emailSchema,
+  passwordSchema,
+  phoneSchema,
+  requiredString,
+  validateSchema,
+} from "@/utils/validation.js";
+
+const step1Schema = z
+  .object({
+    role: z.enum(["student", "supervisor"]),
+    level_id: z.string().optional(),
+    firstname: requiredString("First name"),
+    lastname: requiredString("Last name"),
+    phone_numbers: phoneSchema,
+    gender: z.enum(["male", "female"]),
+    birthdate: dateSchema("Birthdate"),
+    birthplace: requiredString("Birthplace"),
+  })
+  .superRefine((vals, ctx) => {
+    if (vals.role === "student" && !String(vals.level_id || "").trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["level_id"],
+        message: "Select your academic level",
+      });
+    }
+  });
+
+const step2Schema = z
+  .object({
+    email: emailSchema,
+    password: passwordSchema,
+    password_confirmation: requiredString("Password confirmation"),
+  })
+  .refine((vals) => vals.password === vals.password_confirmation, {
+    path: ["password_confirmation"],
+    message: "Passwords do not match",
+  });
+
+const INPUT_BASE =
+  "w-full rounded-xl border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+
+const inputClass = (hasError) =>
+  `${INPUT_BASE} ${
+    hasError
+      ? "border-danger focus:border-danger focus:ring-danger/20"
+      : "border-border focus:border-primary focus:ring-primary/20"
+  }`;
 
 export function Register() {
-  const [role, setRole] = useState("student");
-  const [levelId, setLevelId] = useState("");
-  const [step, setStep] = useState(true);
+  const { annex } = useParams();
+  const [step, setStep] = useState(1);
   const [page, setPage] = useState(1);
   const [levelSearch, setLevelSearch] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
-  const { action, isPending } = useRegister();
+  const [form, setForm] = useState({
+    role: "student",
+    level_id: "",
+    firstname: "",
+    lastname: "",
+    phone_numbers: "",
+    gender: "male",
+    birthdate: "",
+    birthplace: "",
+    address: "",
+    email: "",
+    password: "",
+    password_confirmation: "",
+  });
+
+  const [clientErrors, setClientErrors] = useState({});
+  const [clientErrorMessage, setClientErrorMessage] = useState("");
+
+  const { action, isPending, error: serverError, fieldErrors: serverFieldErrors } = useRegister();
+  const { signInWithGoogle, isPending: isGooglePending, error: googleError } = useGoogleLogin();
   const { levels, lastPage } = useLevels({ page, search: levelSearch });
 
-  return (
-    <div className="flex flex-col bg-linear-to-r min-h-screen from-[rgb(1,42,74)] to-primary-hover w-full h-fit justify-between">
-      <div className="flex content-center justify-center z-50 w-full p-8 m-auto">
-        <div className="w-full lg:w-1/2 xl:1/3 my-24">
-          <div className="relative flex flex-col wrap-break-word w-full shadow-lg rounded-3xl bg-accent p-6">
-            <Link to="/" className="absolute w-24 h-24 left-1/2 -translate-x-1/2 -translate-y-2/3 rounded-full bg-canvas z-50 shadow-lg">
-              <img className="object-contain w-full h-full" src={authLogo} />
-            </Link>
-            <div className="flex-auto mt-12">
-              <div className="flex flex-row items-center justify-center gap-4">
-                <Link to="/login" className="text-foreground bg-canvas rounded-full px-4 py-2 bold hover:shadow-lg transition-all duration-300 ease-in-out font-semibold">
-                  Login
-                </Link>
-                <Link to="/register" className="text-foreground bg-accent-hover rounded-full px-4 py-2 bold font-semibold">
-                  Sign Up
-                </Link>
-              </div>
-              <form action={action}>
-                {/* hidden fields carry cross-step values */}
-                <input type="hidden" name="level_id" value={levelId} />
+  const updateField = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (clientErrors[field]) {
+      setClientErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+    if (clientErrorMessage) {
+      setClientErrorMessage("");
+    }
+  };
 
-                {step ? (
-                  <div className="transition-all">
-                    <div className="relative w-full flex gap-2 justify-between items-center flex-row my-2">
-                      <div className="w-full">
-                        <label className="block capitalize text-infoGray-600 font-bold">Sign Up As</label>
-                        <select
-                          name="role"
-                          className="my-2 p-3 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                          defaultValue="student"
-                          onChange={(e) => setRole(e.target.value)}
-                        >
-                          <option value="student">Student</option>
-                          <option value="supervisor">Parent</option>
-                        </select>
-                      </div>
-                      {role === "student" && (
-                        <div className="w-full">
-                          <label className="block capitalize text-infoGray-600 font-bold">Level</label>
-                          <SelectOption
-                            onChange={(option) => setLevelId(option.id)}
-                            data={levels}
-                            page={page}
-                            setPage={setPage}
-                            withPagination={true}
-                            lastPage={lastPage}
-                            setSearch={setLevelSearch}
-                          />
-                        </div>
-                      )}
-                    </div>
-                    <div className="relative w-full flex flex-row gap-2 my-2">
-                      <div className="w-1/2">
-                        <label className="block capitalize text-infoGray-600 font-bold">First Name</label>
-                        <input
-                          name="firstname"
-                          type="text"
-                          className="my-2 p-3 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                          placeholder="Firstname"
-                        />
-                      </div>
-                      <div className="w-1/2">
-                        <label className="block capitalize text-infoGray-600 font-bold">Family Name</label>
-                        <input
-                          name="lastname"
-                          type="text"
-                          className="p-3 my-2 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                          placeholder="Lastname"
-                        />
-                      </div>
-                    </div>
-                    <div className="relative w-full flex flex-row gap-2 my-2">
-                      <div className="w-2/3">
-                        <label className="block capitalize text-infoGray-600 font-bold">Phone Number</label>
-                        <input
-                          name="phone_numbers"
-                          type="number"
-                          onWheel={(e) => e.target.blur()}
-                          className="my-2 p-3 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                          placeholder="Phone Number"
-                        />
-                      </div>
-                      <div className="w-1/3">
-                        <label className="block capitalize text-infoGray-600 font-bold">Gender</label>
-                        <select
-                          name="gender"
-                          className="my-2 p-3 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                          defaultValue="male"
-                        >
-                          <option value="male">Male</option>
-                          <option value="female">Female</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="text-center my-4">
-                      <button
-                        className="bg-[rgb(10,58,92)] flex items-center justify-center w-full text-foreground active:bg-secondary-hover font-bold capitalize py-2 gap-2 rounded-lg shadow hover:shadow-lg outline-none focus:outline-none ease-linear transition-all duration-150"
-                        type="button"
-                        onClick={() => setStep(false)}
-                      >
-                        Next <i className="fa-solid fa-forward" />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="transition-all">
-                    <div className="relative w-full my-2">
-                      <label className="block capitalize text-infoGray-600 font-bold">Email</label>
-                      <input
-                        name="email"
-                        type="email"
-                        className="my-2 p-3 placeholder-primaryGray-300 text-infoGray-600 bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                        placeholder="Email"
-                      />
-                    </div>
-                    <div className="relative w-full my-2">
-                      <label className="block capitalize text-infoGray-600 font-bold" htmlFor="password">
-                        Password
-                      </label>
-                      <input
-                        name="password"
-                        type="password"
-                        className="my-2 p-3 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                        placeholder="Password"
-                      />
-                    </div>
-                    <div className="relative w-full my-2">
-                      <label className="block capitalize text-infoGray-600 font-bold" htmlFor="password_confirmation">
-                        Password Confirmation
-                      </label>
-                      <input
-                        name="password_confirmation"
-                        type="password"
-                        className="my-2 p-3 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                        placeholder="Password Confirmation"
-                      />
-                    </div>
-                    <div className="text-center gap-2 my-4 flex flex-row">
-                      <button
-                        className="bg-[rgb(10,58,92)] text-foreground active:bg-secondary-hover justify-center flex items-center gap-2 py-2 font-bold capitalize rounded-lg shadow hover:shadow-lg outline-none focus:outline-none w-1/2 ease-linear transition-all duration-150"
-                        type="button"
-                        onClick={() => setStep(true)}
-                      >
-                        <i className="fa-solid fa-backward" /> Back
-                      </button>
-                      <button
-                        className="bg-[rgb(10,58,92)] text-foreground active:bg-secondary-hover text-center font-bold py-2 capitalize rounded-lg shadow hover:shadow-lg outline-none focus:outline-none w-1/2 ease-linear transition-all duration-150"
-                        type="submit"
-                        disabled={isPending}
-                      >
-                        {isPending && <Loading width="20px" height="20px" color="white" weight="2px" />}
-                        Sign Up
-                      </button>
-                    </div>
-                  </div>
-                )}
+  const hasClientErrors = Object.keys(clientErrors).length > 0;
+  const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors;
+  const bannerError = clientErrorMessage || (!hasClientErrors ? serverError || googleError : "");
+
+  const step1FieldKeys = [
+    "role",
+    "level_id",
+    "firstname",
+    "lastname",
+    "phone_numbers",
+    "gender",
+    "birthdate",
+    "birthplace",
+  ];
+  const hasServerStep1Error =
+    !hasClientErrors &&
+    step === 2 &&
+    step1FieldKeys.some((key) => Boolean(serverFieldErrors?.[key]));
+
+  const handleNextStep = () => {
+    const validation = validateSchema(step1Schema, {
+      role: form.role,
+      level_id: form.level_id,
+      firstname: form.firstname,
+      lastname: form.lastname,
+      phone_numbers: form.phone_numbers,
+      gender: form.gender,
+      birthdate: form.birthdate,
+      birthplace: form.birthplace,
+    });
+
+    if (!validation.success) {
+      setClientErrors(validation.fieldErrors);
+      setClientErrorMessage(validation.message);
+      return;
+    }
+
+    setClientErrors({});
+    setClientErrorMessage("");
+    setStep(2);
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    const step1Check = validateSchema(step1Schema, {
+      role: form.role,
+      level_id: form.level_id,
+      firstname: form.firstname,
+      lastname: form.lastname,
+      phone_numbers: form.phone_numbers,
+      gender: form.gender,
+      birthdate: form.birthdate,
+      birthplace: form.birthplace,
+    });
+
+    if (!step1Check.success) {
+      setStep(1);
+      setClientErrors(step1Check.fieldErrors);
+      setClientErrorMessage(step1Check.message);
+      return;
+    }
+
+    const step2Check = validateSchema(step2Schema, {
+      email: form.email,
+      password: form.password,
+      password_confirmation: form.password_confirmation,
+    });
+
+    if (!step2Check.success) {
+      setClientErrors(step2Check.fieldErrors);
+      setClientErrorMessage(step2Check.message);
+      return;
+    }
+
+    setClientErrors({});
+    setClientErrorMessage("");
+
+    startTransition(() => {
+      action({
+        role: form.role,
+        level_id: form.role === "student" ? form.level_id : "",
+        firstname: form.firstname.trim(),
+        lastname: form.lastname.trim(),
+        phone_numbers: form.phone_numbers.trim(),
+        gender: form.gender,
+        birthdate: form.birthdate,
+        birthplace: form.birthplace.trim(),
+        address: form.address.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        password_confirmation: form.password_confirmation,
+      });
+    });
+  };
+
+  const branchLabel = annex
+    ? `Enrolling in Niro ${annex.charAt(0).toUpperCase()}${annex.slice(1)}`
+    : "";
+
+  return (
+    <AuthLayout
+      title="Create your Niro account"
+      subtitle="Join classes, reserve workshop seats, and track academic progress."
+      branchLabel={branchLabel}
+    >
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface-elevated p-1">
+        <Link
+          to={annex ? `/login/${annex}` : "/login"}
+          className="rounded-lg py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
+        >
+          Sign in
+        </Link>
+        <Link
+          to={annex ? `/register/${annex}` : "/register"}
+          className="rounded-lg bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-xs"
+        >
+          Create account
+        </Link>
+      </div>
+
+      {/* Step progress indicator */}
+      <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-xs">
+        <button
+          type="button"
+          onClick={() => setStep(1)}
+          className={`flex items-center gap-2 font-semibold ${
+            step === 1 ? "text-primary" : "text-foreground"
+          }`}
+        >
+          <span
+            className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
+              step === 1 ? "bg-primary text-on-primary" : "bg-success text-white"
+            }`}
+          >
+            {step === 1 ? "1" : <i className="fa-solid fa-check text-[10px]" />}
+          </span>
+          <span>Personal details</span>
+        </button>
+        <span className="h-px flex-1 bg-border" />
+        <span
+          className={`flex items-center gap-2 font-semibold ${
+            step === 2 ? "text-primary" : "text-muted"
+          }`}
+        >
+          <span
+            className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
+              step === 2 ? "bg-primary text-on-primary" : "bg-accent text-muted"
+            }`}
+          >
+            2
+          </span>
+          <span>Account credentials</span>
+        </span>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <FormErrorBanner message={bannerError} />
+
+        {hasServerStep1Error && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-xs text-foreground">
+            <span>Some details in Step 1 need attention.</span>
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="shrink-0 font-semibold text-primary underline"
+            >
+              Review Step 1
+            </button>
+          </div>
+        )}
+
+        {step === 1 ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-role">
+                  Sign up as
+                </label>
+                <select
+                  id="reg-role"
+                  name="role"
+                  value={form.role}
+                  onChange={(e) => {
+                    const nextRole = e.target.value;
+                    updateField("role", nextRole);
+                    if (nextRole !== "student") {
+                      updateField("level_id", "");
+                    }
+                  }}
+                  className={inputClass(fieldErrors.role)}
+                >
+                  <option value="student">Student</option>
+                  <option value="supervisor">Parent</option>
+                </select>
+                <FieldError error={fieldErrors.role} />
+              </div>
+
+              {form.role === "student" && (
                 <div>
-                  By signing up you agree to the Numidia{" "}
-                  <Link className="text-foreground-hover underline" to="/contact.us">Terms of Service</Link>{" "}
-                  and Numidia{" "}
-                  <Link className="text-foreground-hover underline" to="/contact.us">Privacy Policy</Link>.
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">
+                    Academic level
+                  </label>
+                  <SelectOption
+                    value={form.level_id}
+                    placeholder="Select level..."
+                    onChange={(option) => updateField("level_id", option?.id ? String(option.id) : "")}
+                    data={levels}
+                    page={page}
+                    setPage={setPage}
+                    withPagination={true}
+                    lastPage={lastPage}
+                    setSearch={setLevelSearch}
+                  />
+                  <FieldError error={fieldErrors.level_id} />
                 </div>
-              </form>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-firstname">
+                  First name
+                </label>
+                <input
+                  id="reg-firstname"
+                  name="firstname"
+                  type="text"
+                  value={form.firstname}
+                  onChange={(e) => updateField("firstname", e.target.value)}
+                  className={inputClass(fieldErrors.firstname)}
+                  placeholder="First name"
+                />
+                <FieldError error={fieldErrors.firstname} />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-lastname">
+                  Family name
+                </label>
+                <input
+                  id="reg-lastname"
+                  name="lastname"
+                  type="text"
+                  value={form.lastname}
+                  onChange={(e) => updateField("lastname", e.target.value)}
+                  className={inputClass(fieldErrors.lastname)}
+                  placeholder="Family name"
+                />
+                <FieldError error={fieldErrors.lastname} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-phone">
+                  Phone number
+                </label>
+                <input
+                  id="reg-phone"
+                  name="phone_numbers"
+                  type="tel"
+                  inputMode="tel"
+                  value={form.phone_numbers}
+                  onChange={(e) => updateField("phone_numbers", e.target.value)}
+                  className={inputClass(fieldErrors.phone_numbers)}
+                  placeholder="0550 00 00 00"
+                />
+                <FieldError error={fieldErrors.phone_numbers} />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-gender">
+                  Gender
+                </label>
+                <select
+                  id="reg-gender"
+                  name="gender"
+                  value={form.gender}
+                  onChange={(e) => updateField("gender", e.target.value)}
+                  className={inputClass(fieldErrors.gender)}
+                >
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+                <FieldError error={fieldErrors.gender} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-birthdate">
+                  Date of birth
+                </label>
+                <input
+                  id="reg-birthdate"
+                  name="birthdate"
+                  type="date"
+                  value={form.birthdate}
+                  onChange={(e) => updateField("birthdate", e.target.value)}
+                  className={inputClass(fieldErrors.birthdate)}
+                />
+                <FieldError error={fieldErrors.birthdate} />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-birthplace">
+                  Place of birth
+                </label>
+                <input
+                  id="reg-birthplace"
+                  name="birthplace"
+                  type="text"
+                  value={form.birthplace}
+                  onChange={(e) => updateField("birthplace", e.target.value)}
+                  className={inputClass(fieldErrors.birthplace)}
+                  placeholder="City or wilaya"
+                />
+                <FieldError error={fieldErrors.birthplace} />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-address">
+                Address <span className="text-xs font-normal text-muted">(optional)</span>
+              </label>
+              <input
+                id="reg-address"
+                name="address"
+                type="text"
+                value={form.address}
+                onChange={(e) => updateField("address", e.target.value)}
+                className={inputClass(fieldErrors.address)}
+                placeholder="Neighborhood or street"
+              />
+              <FieldError error={fieldErrors.address} />
+            </div>
+
+            <ActionButton
+              type="button"
+              onClick={handleNextStep}
+              className="w-full py-2.5 text-sm font-semibold"
+            >
+              Continue to credentials
+            </ActionButton>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs text-muted">
+              <span>
+                Registering <strong className="text-foreground">{form.firstname} {form.lastname}</strong> ({form.role === "supervisor" ? "Parent" : "Student"})
+              </span>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="font-semibold text-primary hover:underline"
+              >
+                Edit
+              </button>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-email">
+                Email address
+              </label>
+              <input
+                id="reg-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={form.email}
+                onChange={(e) => updateField("email", e.target.value)}
+                className={inputClass(fieldErrors.email)}
+                placeholder="you@example.com"
+              />
+              <FieldError error={fieldErrors.email} />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-password">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="reg-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={form.password}
+                  onChange={(e) => updateField("password", e.target.value)}
+                  className={`${inputClass(fieldErrors.password)} pe-10`}
+                  placeholder="At least 6 characters"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
+                >
+                  <i className={`fa-solid ${showPassword ? "fa-eye-slash" : "fa-eye"} text-sm`} />
+                </button>
+              </div>
+              <FieldError error={fieldErrors.password} />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-password-confirm">
+                Confirm password
+              </label>
+              <input
+                id="reg-password-confirm"
+                name="password_confirmation"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={form.password_confirmation}
+                onChange={(e) => updateField("password_confirmation", e.target.value)}
+                className={inputClass(fieldErrors.password_confirmation)}
+                placeholder="Re-enter your password"
+              />
+              <FieldError error={fieldErrors.password_confirmation} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <ActionButton
+                type="button"
+                variant="secondary"
+                onClick={() => setStep(1)}
+                className="w-full py-2.5"
+              >
+                Back
+              </ActionButton>
+              <ActionButton
+                type="submit"
+                loading={isPending}
+                disabled={isPending || isGooglePending}
+                loadingText="Creating..."
+                className="w-full py-2.5 font-semibold"
+              >
+                Create account
+              </ActionButton>
             </div>
           </div>
-        </div>
-      </div>
-      <FooterSmallDark />
-    </div>
+        )}
+
+        <GoogleSignInButton
+          label="Sign up with Google"
+          loading={isGooglePending}
+          disabled={isPending || isGooglePending}
+          onClick={() => signInWithGoogle({ role: form.role })}
+        />
+
+        <p className="pt-2 text-center text-xs leading-relaxed text-muted">
+          By creating an account, you agree to the Niro{" "}
+          <Link className="font-medium text-foreground underline underline-offset-2 hover:text-primary" to="/contact">
+            Terms of Service
+          </Link>{" "}
+          and Niro{" "}
+          <Link className="font-medium text-foreground underline underline-offset-2 hover:text-primary" to="/contact">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      </form>
+    </AuthLayout>
   );
 }

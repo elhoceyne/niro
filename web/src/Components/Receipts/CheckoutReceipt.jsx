@@ -1,43 +1,34 @@
-import Barcode from "react-barcode";
-import moment from "moment";
-import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
-import school from "@/assets/img/Numidia School Logo/png/black.png";
+import { NiroReceiptShell } from "./NiroReceiptShell";
 
 export function CheckoutReceipt({ receipt }) {
+	const barcodeVal = import.meta.env.VITE_URL || "NIRO";
+	const totalAmount = Number(receipt?.total);
+
 	return (
-		<>
-			<div className="border border-black flex flex-col bg-canvas w-full p-2 ">
-				<div className="flex flex-row justify-between items-center">
-					<img className="w-24 h-24" src={group}></img>
-					<div className="flex flex-col items-center">
-						<p className=" font-bold ">Checkouts Receipt</p>
-						<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
-					</div>
-					<img className="w-24 h-24" src={school}></img>
-				</div>
-
-				<div className="flex flex-row items-center gap-4">
-					<label>Student</label>
-					<span>{receipt.user?.firstname}</span>
-				</div>
-				{receipt.services?.map((service) => {
-					return (
-						<div className="flex p-2 flex-row items-center justify-between">
-							<span className=" w-2/3">{service.text}</span>
-							<label className=" whitespace-nowrap">{service.price}.00 DA</label>
+		<NiroReceiptShell
+			title="Checkouts Receipt"
+			metadata={[
+				{ label: "Student", value: receipt?.user?.firstname || "—" },
+			]}
+			total={Number.isFinite(totalAmount) ? totalAmount : `${receipt?.total ?? 0}.00 DA`}
+			barcodeValue={barcodeVal}
+			barcodeText={import.meta.env.VITE_URL || undefined}
+		>
+			{receipt?.services?.length ? (
+				<div className="divide-y divide-slate-100">
+					{receipt.services.map((service, index) => (
+						<div
+							key={service?.id ?? `${service?.text ?? "service"}-${index}`}
+							className="flex items-center justify-between gap-4 py-1.5"
+						>
+							<span className="text-slate-800">{service?.text || "Service"}</span>
+							<span className="whitespace-nowrap font-semibold text-slate-900">
+								{service?.price ?? 0}.00 DA
+							</span>
 						</div>
-					);
-				})}
-				<hr className=" "></hr>
-				<div className="flex flex-row items-center justify-end font-bold gap-4">
-					<label>Total:</label>
-					<span>{receipt.total}.00 DA</span>
+					))}
 				</div>
-
-				<div className="flex flex-row justify-center items-center">
-					<Barcode fontSize={18} text={import.meta.env.VITE_URL} height={30} width={1} value={import.meta.env.VITE_URL} />
-				</div>
-			</div>
-		</>
+			) : null}
+		</NiroReceiptShell>
 	);
 }

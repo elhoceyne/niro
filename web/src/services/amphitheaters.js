@@ -1,29 +1,22 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchAmphitheaters(params = {}) {
-  const { data } = await axios.get(`${BASE}/amphitheaters`, { params, headers: authHeader() });
+  const { data } = await api.get("/amphitheaters", { params });
   return data;
 }
 
-export async function createAmphitheater(data) {
-  const { data: res } = await axios.post(`${BASE}/amphitheaters`, data, {
-    headers: { "Content-Type": "multipart/form-data", ...authHeader() },
+export async function createAmphitheater(payload) {
+  const { data } = await api.post("/amphitheaters", payload, {
+    headers: { "Content-Type": "multipart/form-data" },
   });
-  return res;
+  return data;
 }
 
-export async function updateAmphitheater(id, data) {
-  const { data: res } = await axios.put(`${BASE}/amphitheaters/${id}`, data, {
-    headers: authHeader(),
-  });
-  return res;
+export async function updateAmphitheater(id, payload) {
+  const { data } = await api.put(`/amphitheaters/${id}`, payload);
+  return data;
 }
 
 export async function deleteAmphitheater(id) {
-  await axios.delete(`${BASE}/amphitheaters/${id}`, { headers: authHeader() });
+  await api.delete(`/amphitheaters/${id}`);
 }

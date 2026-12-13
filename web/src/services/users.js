@@ -1,80 +1,79 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchUsers(params = {}) {
-  const { data } = await axios.get(`${BASE}/users`, { params, headers: authHeader() });
+  const { data } = await api.get("/users", { params });
   return data;
 }
 
-export async function fetchUser(id) {
-  const { data } = await axios.get(`${BASE}/users/${id}`, { headers: authHeader() });
+export async function fetchUser(id, params = {}) {
+  const { data } = await api.get(`/users/${id}`, { params });
   return data;
 }
 
 export async function createUser(userData) {
-  const { data } = await axios.post(`${BASE}/users`, userData, { headers: authHeader() });
+  const { data } = await api.post("/users", userData);
   return data;
 }
 
 export async function updateUser(id, userData) {
-  const { data } = await axios.put(`${BASE}/users/${id}`, userData, { headers: authHeader() });
+  const { data } = await api.put(`/users/${id}`, userData);
   return data;
 }
 
 export async function deleteUser(id) {
-  const { data } = await axios.delete(`${BASE}/users/${id}`, { headers: authHeader() });
+  const { data } = await api.delete(`/users/${id}`);
   return data;
 }
 
-export async function updateProfile(params = {}) {
-  const { data } = await axios.put(`${BASE}/profile`, null, { params, headers: authHeader() });
+export async function updateProfile(params = {}, id = null) {
+  const url = id ? `/profile/${id}` : "/profile";
+  const { data } = await api.put(url, params);
   return data;
 }
 
-export async function changePhoto(photo) {
-  const { data } = await axios.post(
-    `${BASE}/picture/change`,
-    { profile_picture: photo },
-    { headers: { "Content-Type": "multipart/form-data", ...authHeader() } }
-  );
+export async function changePhoto(photo, id = null) {
+  const formData = photo instanceof FormData ? photo : new FormData();
+  if (!(photo instanceof FormData) && photo) {
+    formData.append("profile_picture", photo);
+  }
+  const url = id ? `/picture/change/${id}` : "/picture/change";
+  const { data } = await api.post(url, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return data;
 }
 
 export async function fetchUserTransactions(userId, params = {}) {
-  const { data } = await axios.get(`${BASE}/transactions/${userId}`, { params, headers: authHeader() });
+  const { data } = await api.get(`/transactions/${userId}`, { params });
   return data;
 }
 
 export async function fetchStudentCheckouts(studentId, params = {}) {
-  const { data } = await axios.get(`${BASE}/students/${studentId}/checkouts`, { params, headers: authHeader() });
+  const { data } = await api.get(`/students/${studentId}/checkouts`, { params });
   return data;
 }
 
 export async function payCheckouts(checkoutsData) {
-  const { data } = await axios.post(`${BASE}/checkouts/pay`, checkoutsData, { headers: authHeader() });
+  const { data } = await api.post("/checkouts/pay", checkoutsData);
   return data;
 }
 
 export async function payBySession(studentId, groupsData) {
-  const { data } = await axios.post(`${BASE}/checkouts/pay_by_sessions/${studentId}`, groupsData, { headers: authHeader() });
+  const { data } = await api.post(`/checkouts/pay_by_sessions/${studentId}`, groupsData);
   return data;
 }
 
 export async function payInscriptionFee(feeData) {
-  const { data } = await axios.post(`${BASE}/inscription_fees/pay`, feeData, { headers: authHeader() });
+  const { data } = await api.post("/inscription_fees/pay", feeData);
   return data;
 }
 
 export async function fetchTeacher(teacherId, params = {}) {
-  const { data } = await axios.get(`${BASE}/teachers/${teacherId}`, { params, headers: authHeader() });
+  const { data } = await api.get(`/teachers/${teacherId}`, { params });
   return data;
 }
 
 export async function fetchUserReceipts() {
-  const { data } = await axios.get(`${BASE}/user/receipts`, { headers: authHeader() });
+  const { data } = await api.get("/user/receipts");
   return data;
 }

@@ -1,31 +1,52 @@
 import { useState } from "react";
+import { SafeBoundary, TableSkeleton } from "@/Components/Resilience";
 import { EmployeeData } from "./EmployeeData";
 import { useEmployeeFinancials } from "@/hooks/useFinancials.js";
 
 export function EmployeeFinancials() {
-  const [search, setSearch] = useState("");
-  const employees = useEmployeeFinancials(search);
+	const [search, setSearch] = useState("");
+	const employees = useEmployeeFinancials(search);
 
-  return (
-    <>
-      <div className="flex flex-row justify-between items-center my-4">
-        <h4 className="my-2 font-bold">Financials Per Employee</h4>
-        <div className="flex flex-row flex-nowrap items-center p-2 justify-between bg-canvas rounded-lg shadow ease-linear transition-all duration-150">
-          <input
-            className="focus:outline-none"
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search"
-          />
-          <i className="fa-solid fa-search" />
-        </div>
-      </div>
-      <div>
-        {employees.map((employee, id) => (
-          <EmployeeData key={id} employee={employee} />
-        ))}
-      </div>
-    </>
-  );
+	return (
+		<div className="space-y-6">
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h4 className="text-lg font-bold text-foreground">Financials Per Employee</h4>
+				<div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
+					<input
+						className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
+						type="text"
+						value={search}
+						onChange={(e) => setSearch(e.target.value)}
+						placeholder="Search employees..."
+					/>
+					<i className="fa-solid fa-search text-xs text-muted" />
+				</div>
+			</div>
+
+			<SafeBoundary
+				variant="section"
+				title="Unable to render employee financials"
+				fallback={<TableSkeleton rows={5} columns={3} />}
+			>
+				{employees?.length ? (
+					<div className="space-y-8">
+						{employees.map((employee, idx) => (
+							<SafeBoundary
+								key={employee.user?.id ?? idx}
+								variant="section"
+								title="Unable to render employee summary"
+								fallback={<TableSkeleton rows={4} columns={3} />}
+							>
+								<EmployeeData employee={employee} />
+							</SafeBoundary>
+						))}
+					</div>
+				) : (
+					<div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
+						No employee financial records found.
+					</div>
+				)}
+			</SafeBoundary>
+		</div>
+	);
 }

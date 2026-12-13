@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers\Api\Library;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Library\CreateClientOrderRequest;
+use App\Http\Requests\Library\CreateOrderClientRequest;
+use App\Http\Requests\Library\OrderPayRequest;
+use App\Http\Requests\Library\OrderStatusRequest;
+use App\Mail\WelcomeEmail;
 use App\Models\Address;
 use App\Models\Client;
 use App\Models\Level;
 use App\Models\Order;
-use App\Models\PhoneNumber;
 use App\Models\Product;
 use App\Models\Receipt;
 use App\Models\Student;
@@ -16,42 +21,47 @@ use App\Models\Teacher;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
-use App\Mail\WelcomeEmail;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
-    public function index()
+    use ValidatesSorting;
+
+    public function index(Request $request)
     {
-        $orders = Order::with('products.pictures', 'client.user')->get();
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['id', 'status', 'total', 'client_id', 'user_id', 'receipt_id', 'created_at', 'updated_at']
+        );
+
+        $orders = Order::with('products.pictures', 'client.user')
+            ->orderBy($sortBy, $sortDirection)
+            ->get();
+
         return response()->json($orders, 200);
     }
 
-    public function create_order_client(Request $request, $id)
+    public function create_order_client(CreateOrderClientRequest $request, $id)
     {
-        $request->validate([
-            'products' => 'required|array',
-            'products.*.id' => 'required|uuid',
-            'products.*.qte' => 'required|integer|min:1',
-        ]);
+        $validated = $request->validated();
 
-        return DB::transaction(function () use ($request, $id) {
+        return DB::transaction(function () use ($validated, $id) {
             $user = User::find($id);
 
             $order = Order::create([
                 'status' => 'pending',
             ]);
 
-            if ($user['role'] == 'client') {
+            if ($user && $user['role'] == 'client' && $user->client) {
                 $user->client->orders()->save($order);
             }
             $total = 0;
 
-            foreach ($request->products as $product) {
+            foreach ($validated['products'] as $product) {
                 $product_data = Product::find($product['id']);
 
                 if (!$product_data) {
@@ -75,6 +85,7 @@ class OrderController extends Controller
             return response()->json(['message' => 'Order created successfully'], 201);
         });
     }
+
     public function show_order_products($id)
     {
         $order = Order::with('products.pictures', 'client.user')->findOrFail($id);
@@ -86,9 +97,10 @@ class OrderController extends Controller
         return response()->json($order, 200);
     }
 
-    public function order_status(Request $request, $id)
+    public function order_status(OrderStatusRequest $request, $id)
     {
-        $action = $request->input('action');
+        $validated = $request->validated();
+        $action = $validated['action'];
         $order = Order::findOrFail($id);
 
         if (!$order) {
@@ -101,9 +113,11 @@ class OrderController extends Controller
         return response()->json(['message' => 'Status updated successfully'], 200);
     }
 
-    public function order_pay(Request $request, $id)
+    public function order_pay(OrderPayRequest $request, $id)
     {
-        return DB::transaction(function () use ($request, $id) {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated, $id) {
             $order = Order::find($id);
 
             if (!$order) {
@@ -112,21 +126,23 @@ class OrderController extends Controller
                 return response()->json(['message' => 'check order status'], 400);
             }
             $admin = User::where("role", "=", "admin")->first();
-            $amount =  $order->total;
+            $amount = $order->total;
 
-            $user = $admin;
-            $user->wallet->balance += $amount;
-            $user->wallet->save();
+            if ($admin) {
+                $user = $admin;
+                $user->wallet->balance += $amount;
+                $user->wallet->save();
 
-            $user->transactions()->save(new Transaction([
-                "amount" => $amount,
-            ]));
+                $user->transactions()->save(new Transaction([
+                    "amount" => $amount,
+                ]));
+            }
 
             $order->status = "paid";
             $order->save();
 
             $receipt = new Receipt([
-                'total' => $request->total,
+                'total' => $validated['total'] ?? $order->total,
                 'date' => now(),
             ]);
 
@@ -134,7 +150,7 @@ class OrderController extends Controller
 
             $receipt->save();
             $order->load(["products", "client.user"]);
-            return response()->json($receipt, 200);
+            return response()->json(['receipt' => $receipt, 'order' => $order], 200);
         });
     }
 
@@ -148,66 +164,56 @@ class OrderController extends Controller
         return response()->json(200);
     }
 
-    public function create_client(Request $request)
+    public function create_client(CreateClientOrderRequest $request)
     {
+        $validated = $request->validated();
 
-        return DB::transaction(function () use ($request) {
-            $user = User::where('email', $request->email)->first();
+        return DB::transaction(function () use ($validated) {
+            $user = User::where('email', $validated['email'])->first();
             if ($user) {
                 return response()->json($user, 201);
             }
-            $request->validate([
-                'firstname' => ['required', 'string', 'max:255'],
-                'lastname' => ['required', 'string', 'max:255'],
-                'birthdate' => ['required', 'string', 'max:255'],
-                'birthplace' => ['required', 'string', 'max:255'],
-                'email' => [
-                    'required',
-                    'string',
-                    'email',
-                    'max:255',
-                    'unique:' . User::class,
-                ],
-            ]);
 
             $client = Client::create([]);
             $user = User::create([
-                'email' => $request->email,
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'birthplace' => $request->birthplace,
-                'birthdate' => $request->birthdate,
-                'role' => $request->role,
-                'gender' => $request->gender,
+                'email' => $validated['email'],
+                'firstname' => $validated['firstname'],
+                'lastname' => $validated['lastname'],
+                'birthplace' => $validated['birthplace'],
+                'birthdate' => $validated['birthdate'],
+                'role' => $validated['role'] ?? 'client',
+                'gender' => $validated['gender'] ?? 'male',
             ]);
             $user->client()->save($client);
 
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(
-                collect($request->phone_numbers ?? [])
+                collect($validated['phone_numbers'] ?? [])
                     ->map(fn($phone) => ['value' => $phone])
                     ->toArray()
             );
 
-            if ($request->wilaya && $request->city && $request->street) {
+            if (!empty($validated['wilaya']) && !empty($validated['city']) && !empty($validated['street'])) {
                 $address = new Address([
-                    'city' => $request->city,
-                    'wilaya' => $request->wilaya,
-                    'street' => $request->street,
+                    'city' => $validated['city'],
+                    'wilaya' => $validated['wilaya'],
+                    'street' => $validated['street'],
                 ]);
                 $user->address()->save($address);
             }
             if ($user->role == 'teacher') {
                 $user->teacher()->save(new Teacher([
-                    'modules' => implode("|", $request->modules),
-                    'levels' => implode("|", $request->levels),
-                    'percentage' => $request->percentage,
+                    'modules' => implode("|", $validated['modules'] ?? []),
+                    'levels' => implode("|", $validated['levels'] ?? []),
+                    'percentage' => $validated['percentage'] ?? 0,
                 ]));
             } elseif ($user->role == 'student') {
-                $level = Level::find($request->level_id);
+                $level = isset($validated['level_id']) ? Level::find($validated['level_id']) : null;
                 $student = new Student();
                 $user->student()->save($student);
-                $level->students()->save($student);
+                if ($level) {
+                    $level->students()->save($student);
+                }
                 return Student::with(['user', 'level'])->find($student->id);
             } elseif ($user->role == 'supervisor') {
                 $user->supervisor()->save(new Supervisor());
@@ -229,13 +235,13 @@ class OrderController extends Controller
             try {
                 $mailData = [
                     'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
-                    'firstname' => $request->firstname,
-                    'lastname' => $request->lastname,
-                    'birthplace' => $request->birthplace,
-                    'birthdate' => $request->birthdate,
+                    'firstname' => $validated['firstname'],
+                    'lastname' => $validated['lastname'],
+                    'birthplace' => $validated['birthplace'],
+                    'birthdate' => $validated['birthdate'],
                     'email' => $user->email,
                     'code' => $password,
-                    'gender' => $request->gender,
+                    'gender' => $validated['gender'] ?? 'male',
                 ];
                 $user->save();
                 Mail::to($user)->queue(new WelcomeEmail($mailData));
@@ -251,7 +257,7 @@ class OrderController extends Controller
             }
             $total = 0;
 
-            foreach ($request->products as $product) {
+            foreach ($validated['products'] ?? [] as $product) {
                 $product_data = Product::find($product['id']);
 
                 if (!$product_data) {

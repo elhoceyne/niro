@@ -2,95 +2,122 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use App\Models\File;
+use App\Http\Requests\Core\StorePostRequest;
+use App\Http\Requests\Core\UpdatePostRequest;
 use App\Models\Notification;
 use App\Models\Post;
 use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class PostController extends Controller
 {
-    //
     public function index()
     {
         $posts = Post::with(['user.profile_picture', 'photos'])->get();
+
         return response()->json($posts, 200);
     }
 
     public function show($id)
     {
-        $post = Post::with(['user.profile_picture'])->findOrFail($id);
+        $post = Post::with(['user.profile_picture', 'photos'])->findOrFail($id);
 
         return response()->json($post, 200);
     }
-    public function create(Request $request)
-    {
-        return DB::transaction(function () use ($request) {
-            $post = Post::create([
-                'title' => $request->title,
-                'content' => $request->content,
 
+    public function create(StorePostRequest $request)
+    {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($request, $validated) {
+            $author = User::findOrFail($request->user()->id);
+            $post = $author->posts()->create([
+                'title' => $validated['title'],
+                'content' => $validated['content'],
             ]);
 
-            $user = User::findOrFail($request->user()->id);
+            $this->storePostImages($post, $request->file('uploaded_images'));
 
-            $images =  $request->file('uploaded_images');
-            if ($images) {
-                foreach ($images as $image) {
-                    $file = $image;
+            $authorName = trim(($author->firstname ?? '') . ' ' . ($author->lastname ?? ''));
+            $now = Carbon::now();
+            $recipientIds = User::where('id', '!=', $author->id)->pluck('id');
 
-                    $file_extension = $image->extension();
+            if ($recipientIds->isNotEmpty()) {
+                $rows = $recipientIds->map(fn ($recipientId) => [
+                    'id' => (string) Str::uuid(),
+                    'type' => 'info',
+                    'title' => 'New Post',
+                    'content' => 'new post created by: ' . $authorName . ' at: ' . $now,
+                    'displayed' => false,
+                    'user_id' => $recipientId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ])->all();
 
-                    $bytes = random_bytes(ceil(64 / 2));
-                    $hex = bin2hex($bytes);
-                    $file_name = substr($hex, 0, 64);
-
-                    $file_url = '/posts/' .  $file_name . '.' . $file_extension;
-
-                    Storage::put($file_url, file_get_contents($file));
-
-                    $post->photos()->create(['url' => $file_url]);
+                foreach (array_chunk($rows, 500) as $chunk) {
+                    Notification::insert($chunk);
                 }
             }
-            $user->posts()->save($post);
 
-
-            $users = User::all()->except($user->id);
-            foreach ($users as $user) {
-                $notification =  Notification::create([
-                    'type' => "info",
-                    'title' => "New Post",
-                    'content' => "new post created by: " . $user->name . " at: " . Carbon::Now(),
-                    'displayed' => false,
-                    'user_id' => $user->id,
-                ]);
-            }
-
-            return response()->json(200);
+            return response()->json($post->load(['user.profile_picture', 'photos']), 201);
         });
     }
 
     public function delete($id)
     {
-        $post = Post::findOrFail($id);
+        $post = Post::with('photos')->findOrFail($id);
+        foreach ($post->photos as $photo) {
+            if ($photo->url && Storage::exists($photo->url)) {
+                Storage::delete($photo->url);
+            }
+            $photo->delete();
+        }
         $post->delete();
-        return response()->json(200);
+
+        return response()->json(['message' => 'Post deleted successfully'], 200);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdatePostRequest $request, $id)
     {
-        $post = Post::updateOrCreate(
-            ['id' => $id],
-            [
-                'title' => $request->title,
-                'content' => $request->content,
-            ]
-        );
-        return response()->json(200);
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($request, $validated, $id) {
+            $post = Post::with('photos')->findOrFail($id);
+            $post->update([
+                'title' => $validated['title'],
+                'content' => $validated['content'],
+            ]);
+
+            if ($request->has('keep_photo_ids')) {
+                $keepIds = $validated['keep_photo_ids'] ?? [];
+                foreach ($post->photos->whereNotIn('id', $keepIds) as $photo) {
+                    if ($photo->url && Storage::exists($photo->url)) {
+                        Storage::delete($photo->url);
+                    }
+                    $photo->delete();
+                }
+            }
+
+            $this->storePostImages($post, $request->file('uploaded_images'));
+
+            return response()->json($post->fresh(['user.profile_picture', 'photos']), 200);
+        });
+    }
+
+    private function storePostImages(Post $post, ?array $images): void
+    {
+        if (empty($images)) {
+            return;
+        }
+
+        foreach ($images as $image) {
+            $file_name = substr(bin2hex(random_bytes(32)), 0, 64);
+            $file_url = '/posts/' . $file_name . '.' . $image->extension();
+            Storage::put($file_url, file_get_contents($image));
+            $post->photos()->create(['url' => $file_url]);
+        }
     }
 }

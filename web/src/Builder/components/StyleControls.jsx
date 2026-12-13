@@ -1,0 +1,1235 @@
+import React, { useMemo, useState } from "react";
+import * as shapeDividersModule from "../core/shapeDividers";
+
+const FONT_FAMILIES = [
+  { value: "", label: "Default (Global)" },
+  { value: "Inter", label: "Inter" },
+  { value: "Plus Jakarta Sans", label: "Plus Jakarta Sans" },
+  { value: "Poppins", label: "Poppins" },
+  { value: "DM Sans", label: "DM Sans" },
+  { value: "Outfit", label: "Outfit" },
+  { value: "Playfair Display", label: "Playfair Display" },
+  { value: "Merriweather", label: "Merriweather" },
+  { value: "Lora", label: "Lora" },
+  { value: "IBM Plex Sans Arabic", label: "IBM Plex Sans Arabic" },
+  { value: "Cairo", label: "Cairo" },
+  { value: "JetBrains Mono", label: "JetBrains Mono" },
+];
+
+const SHADOW_PRESETS = {
+  none: "none",
+  sm: "0 1px 3px 0 rgba(15, 23, 42, 0.1), 0 1px 2px -1px rgba(15, 23, 42, 0.08)",
+  md: "0 4px 12px -2px rgba(15, 23, 42, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.08)",
+  lg: "0 14px 28px -6px rgba(15, 23, 42, 0.16), 0 6px 12px -4px rgba(15, 23, 42, 0.1)",
+  xl: "0 24px 48px -12px rgba(15, 23, 42, 0.22), 0 12px 24px -8px rgba(15, 23, 42, 0.12)",
+};
+
+const DARK_INPUT_CLS =
+  "w-full rounded border border-[#353945] bg-[#16181e] px-2 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none";
+
+const DARK_SELECT_CLS =
+  "w-full rounded border border-[#353945] bg-[#16181e] px-2 py-1.5 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none";
+
+function parseCssUnit(val, fallbackUnit = "px") {
+  if (val === undefined || val === null || val === "") {
+    return { num: "", unit: fallbackUnit };
+  }
+  const str = String(val).trim();
+  const match = str.match(/^(-?\d*\.?\d+)\s*(px|rem|em|%|vh|vw)?$/i);
+  if (!match) return { num: "", unit: fallbackUnit };
+  return { num: match[1], unit: match[2] || fallbackUnit };
+}
+
+function getResponsiveValue(styles, key, device) {
+  if (!styles) return undefined;
+  if (device === "tablet" || device === "mobile") {
+    const bp = styles[device];
+    if (bp && bp[key] !== undefined) return bp[key];
+  }
+  return styles[key];
+}
+
+function buildResponsivePatch(styles, key, value, device) {
+  if (!device || device === "desktop") {
+    return { [key]: value };
+  }
+  const currentDeviceStyles = styles?.[device] || {};
+  return {
+    [device]: {
+      ...currentDeviceStyles,
+      [key]: value,
+    },
+  };
+}
+
+export function ControlSection({ title, icon, defaultOpen = true, children, rightSlot }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="border-b border-[#2d313d]">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setOpen((prev) => !prev);
+          }
+        }}
+        className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-[#2c303b]"
+      >
+        <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-200">
+          {icon && <i className={`${icon} text-[11px] text-indigo-400`} />}
+          <span>{title}</span>
+        </div>
+        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+          {rightSlot}
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            className="text-[10px] text-slate-400 hover:text-slate-200"
+            aria-label={open ? "Collapse section" : "Expand section"}
+          >
+            <i className={`fa-solid ${open ? "fa-chevron-up" : "fa-chevron-down"}`} />
+          </button>
+        </div>
+      </div>
+      {open && <div className="space-y-3 px-3.5 pb-3.5 pt-1">{children}</div>}
+    </div>
+  );
+}
+
+export function ResponsiveBreakpointToggle({ device = "desktop", onChange }) {
+  const options = [
+    { id: "desktop", icon: "fa-desktop", label: "Desktop" },
+    { id: "tablet", icon: "fa-tablet-screen-button", label: "Tablet" },
+    { id: "mobile", icon: "fa-mobile-screen-button", label: "Mobile" },
+  ];
+
+  return (
+    <div
+      className="inline-flex items-center rounded border border-[#353945] bg-[#16181e] p-0.5"
+      title="Responsive breakpoint"
+    >
+      {options.map((opt) => {
+        const active = device === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => onChange?.(opt.id)}
+            title={opt.label}
+            className={`flex h-5 w-6 items-center justify-center rounded-sm text-[10px] transition-colors ${
+              active
+                ? "bg-indigo-600 text-white"
+                : "text-slate-400 hover:bg-[#262932] hover:text-slate-200"
+            }`}
+          >
+            <i className={`fa-solid ${opt.icon}`} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ColorPickerInput({ label, value = "", onChange, allowClear = true }) {
+  const safeHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#1d4ed8";
+
+  return (
+    <div className="flex items-center justify-between gap-2">
+      {label && <span className="text-[11px] font-medium text-slate-300">{label}</span>}
+      <div className="flex items-center gap-1.5">
+        <label className="relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded border border-[#353945] bg-[#16181e]">
+          <span
+            className="h-full w-full"
+            style={{ backgroundColor: value || "transparent" }}
+          />
+          <input
+            type="color"
+            value={safeHex}
+            onChange={(e) => onChange?.(e.target.value)}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          />
+        </label>
+        <input
+          type="text"
+          value={value}
+          placeholder="auto"
+          onChange={(e) => onChange?.(e.target.value)}
+          className="w-20 rounded border border-[#353945] bg-[#16181e] px-1.5 py-1 font-mono text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
+        />
+        {allowClear && value && (
+          <button
+            type="button"
+            onClick={() => onChange?.("")}
+            title="Clear color"
+            className="flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-[#2e323d] hover:text-slate-200"
+          >
+            <i className="fa-solid fa-rotate-left text-[10px]" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function BoxModelControl({
+  label = "Padding",
+  prefix = "padding",
+  styles = {},
+  onChange,
+  device = "desktop",
+  onDeviceChange,
+}) {
+  const sides = [
+    { key: `${prefix}Top`, short: "Top" },
+    { key: `${prefix}Right`, short: "Right" },
+    { key: `${prefix}Bottom`, short: "Bottom" },
+    { key: `${prefix}Left`, short: "Left" },
+  ];
+
+  const firstParsed = parseCssUnit(getResponsiveValue(styles, sides[0].key, device));
+  const [unit, setUnit] = useState(firstParsed.unit || "px");
+  const [linked, setLinked] = useState(() => {
+    const vals = sides.map((s) => parseCssUnit(getResponsiveValue(styles, s.key, device)).num);
+    return vals[0] !== "" && vals.every((v) => v === vals[0]);
+  });
+
+  const handleSideChange = (sideKey, rawNum) => {
+    const formatted = rawNum === "" ? "" : `${rawNum}${unit}`;
+    if (linked) {
+      if (!device || device === "desktop") {
+        const patch = {};
+        sides.forEach((s) => {
+          patch[s.key] = formatted;
+        });
+        onChange?.(patch);
+      } else {
+        const nextDevice = { ...(styles?.[device] || {}) };
+        sides.forEach((s) => {
+          nextDevice[s.key] = formatted;
+        });
+        onChange?.({ [device]: nextDevice });
+      }
+      return;
+    }
+
+    onChange?.(buildResponsivePatch(styles, sideKey, formatted, device));
+  };
+
+  const handleUnitChange = (nextUnit) => {
+    setUnit(nextUnit);
+    if (!device || device === "desktop") {
+      const patch = {};
+      sides.forEach((s) => {
+        const { num } = parseCssUnit(getResponsiveValue(styles, s.key, device));
+        if (num !== "") {
+          patch[s.key] = `${num}${nextUnit}`;
+        }
+      });
+      if (Object.keys(patch).length > 0) onChange?.(patch);
+    } else {
+      const nextDevice = { ...(styles?.[device] || {}) };
+      let changed = false;
+      sides.forEach((s) => {
+        const { num } = parseCssUnit(getResponsiveValue(styles, s.key, device));
+        if (num !== "") {
+          nextDevice[s.key] = `${num}${nextUnit}`;
+          changed = true;
+        }
+      });
+      if (changed) {
+        onChange?.({ [device]: nextDevice });
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-medium text-slate-300">{label}</span>
+          {onDeviceChange && (
+            <ResponsiveBreakpointToggle device={device} onChange={onDeviceChange} />
+          )}
+        </div>
+        <div className="flex items-center gap-1">
+          {["px", "rem", "%"].map((u) => (
+            <button
+              key={u}
+              type="button"
+              onClick={() => handleUnitChange(u)}
+              className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                unit === u
+                  ? "bg-indigo-600 text-white"
+                  : "bg-[#16181e] text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {u}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-5 gap-1">
+        {sides.map((side) => {
+          const parsed = parseCssUnit(getResponsiveValue(styles, side.key, device), unit);
+          return (
+            <div key={side.key} className="space-y-1 text-center">
+              <input
+                type="number"
+                value={parsed.num}
+                placeholder="0"
+                onChange={(e) => handleSideChange(side.key, e.target.value)}
+                className="w-full rounded border border-[#353945] bg-[#16181e] px-1 py-1 text-center text-[11px] text-slate-100 focus:border-indigo-500 focus:outline-none"
+              />
+              <span className="block text-[9px] uppercase tracking-wider text-slate-500">
+                {side.short}
+              </span>
+            </div>
+          );
+        })}
+        <div className="space-y-1 text-center">
+          <button
+            type="button"
+            onClick={() => setLinked((prev) => !prev)}
+            title={linked ? "Unlink sides" : "Link all sides"}
+            className={`flex h-[26px] w-full items-center justify-center rounded border text-[11px] transition-colors ${
+              linked
+                ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
+                : "border-[#353945] bg-[#16181e] text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <i className={`fa-solid ${linked ? "fa-link" : "fa-link-slash"}`} />
+          </button>
+          <span className="block text-[9px] uppercase tracking-wider text-slate-500">Link</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function TypographyControl({
+  styles = {},
+  onChange,
+  device = "desktop",
+  onDeviceChange,
+}) {
+  const fontSizeParsed = parseCssUnit(getResponsiveValue(styles, "fontSize", device), "px");
+  const letterSpacingParsed = parseCssUnit(
+    getResponsiveValue(styles, "letterSpacing", device),
+    "px"
+  );
+  const textAlign = getResponsiveValue(styles, "textAlign", device) || "";
+
+  const updateStyle = (key, val) => {
+    onChange?.(buildResponsivePatch(styles, key, val, device));
+  };
+
+  return (
+    <ControlSection
+      title="Typography"
+      icon="fa-solid fa-font"
+      rightSlot={
+        onDeviceChange ? (
+          <ResponsiveBreakpointToggle device={device} onChange={onDeviceChange} />
+        ) : null
+      }
+    >
+      <div className="space-y-1">
+        <label className="block text-[11px] font-medium text-slate-300">Font Family</label>
+        <select
+          value={styles.fontFamily || ""}
+          onChange={(e) => onChange?.({ fontFamily: e.target.value })}
+          className={DARK_SELECT_CLS}
+        >
+          {FONT_FAMILIES.map((f) => (
+            <option key={f.label} value={f.value}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1">
+          <label className="block text-[11px] font-medium text-slate-300">Size</label>
+          <div className="flex items-center gap-1">
+            <input
+              type="number"
+              value={fontSizeParsed.num}
+              placeholder="16"
+              onChange={(e) =>
+                updateStyle(
+                  "fontSize",
+                  e.target.value === "" ? "" : `${e.target.value}${fontSizeParsed.unit}`
+                )
+              }
+              className={DARK_INPUT_CLS}
+            />
+            <select
+              value={fontSizeParsed.unit}
+              onChange={(e) =>
+                fontSizeParsed.num !== "" &&
+                updateStyle("fontSize", `${fontSizeParsed.num}${e.target.value}`)
+              }
+              className="rounded border border-[#353945] bg-[#16181e] px-1 py-1.5 text-[11px] text-slate-300"
+            >
+              <option value="px">px</option>
+              <option value="rem">rem</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <label className="block text-[11px] font-medium text-slate-300">Weight</label>
+          <select
+            value={styles.fontWeight || ""}
+            onChange={(e) => onChange?.({ fontWeight: e.target.value })}
+            className={DARK_SELECT_CLS}
+          >
+            <option value="">Default</option>
+            <option value="300">300 (Light)</option>
+            <option value="400">400 (Normal)</option>
+            <option value="500">500 (Medium)</option>
+            <option value="600">600 (Semi Bold)</option>
+            <option value="700">700 (Bold)</option>
+            <option value="800">800 (Extra Bold)</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1">
+          <label className="block text-[11px] font-medium text-slate-300">Line Height</label>
+          <input
+            type="text"
+            value={styles.lineHeight || ""}
+            placeholder="1.5"
+            onChange={(e) => onChange?.({ lineHeight: e.target.value })}
+            className={DARK_INPUT_CLS}
+          />
+        </div>
+
+        <div className="space-y-1">
+          <label className="block text-[11px] font-medium text-slate-300">Letter Spacing</label>
+          <input
+            type="number"
+            step="0.5"
+            value={letterSpacingParsed.num}
+            placeholder="0"
+            onChange={(e) =>
+              updateStyle(
+                "letterSpacing",
+                e.target.value === "" ? "" : `${e.target.value}px`
+              )
+            }
+            className={DARK_INPUT_CLS}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1">
+          <label className="block text-[11px] font-medium text-slate-300">Alignment</label>
+          <div className="grid grid-cols-4 gap-1">
+            {[
+              { id: "left", icon: "fa-align-left" },
+              { id: "center", icon: "fa-align-center" },
+              { id: "right", icon: "fa-align-right" },
+              { id: "justify", icon: "fa-align-justify" },
+            ].map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => updateStyle("textAlign", textAlign === a.id ? "" : a.id)}
+                className={`flex h-7 items-center justify-center rounded border text-[11px] transition-colors ${
+                  textAlign === a.id
+                    ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
+                    : "border-[#353945] bg-[#16181e] text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <i className={`fa-solid ${a.icon}`} />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <label className="block text-[11px] font-medium text-slate-300">Transform</label>
+          <select
+            value={styles.textTransform || ""}
+            onChange={(e) => onChange?.({ textTransform: e.target.value })}
+            className={DARK_SELECT_CLS}
+          >
+            <option value="">Default</option>
+            <option value="none">None</option>
+            <option value="uppercase">UPPERCASE</option>
+            <option value="lowercase">lowercase</option>
+            <option value="capitalize">Capitalize</option>
+          </select>
+        </div>
+      </div>
+
+      <ColorPickerInput
+        label="Text Color"
+        value={styles.textColor || styles.color || ""}
+        onChange={(val) => onChange?.({ textColor: val, color: val })}
+      />
+    </ControlSection>
+  );
+}
+
+export function BackgroundControl({ styles = {}, onChange }) {
+  const isGradient =
+    styles.backgroundType === "gradient" ||
+    (typeof styles.background === "string" && styles.background.includes("gradient"));
+
+  const [mode, setMode] = useState(isGradient ? "gradient" : "classic");
+
+  const gradStart = styles.gradientStart || "#1d4ed8";
+  const gradEnd = styles.gradientEnd || "#7c3aed";
+  const gradAngle = Number(styles.gradientAngle ?? 135);
+
+  const applyGradient = (start, end, angle) => {
+    onChange?.({
+      backgroundType: "gradient",
+      gradientStart: start,
+      gradientEnd: end,
+      gradientAngle: angle,
+      background: `linear-gradient(${angle}deg, ${start} 0%, ${end} 100%)`,
+    });
+  };
+
+  return (
+    <ControlSection title="Background" icon="fa-solid fa-fill-drip">
+      <div className="grid grid-cols-2 gap-1 rounded border border-[#353945] bg-[#16181e] p-0.5">
+        <button
+          type="button"
+          onClick={() => {
+            setMode("classic");
+            onChange?.({ backgroundType: "classic", background: "" });
+          }}
+          className={`rounded py-1 text-[11px] font-medium transition-colors ${
+            mode === "classic"
+              ? "bg-indigo-600 text-white"
+              : "text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          Classic
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMode("gradient");
+            applyGradient(gradStart, gradEnd, gradAngle);
+          }}
+          className={`rounded py-1 text-[11px] font-medium transition-colors ${
+            mode === "gradient"
+              ? "bg-indigo-600 text-white"
+              : "text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          Gradient
+        </button>
+      </div>
+
+      {mode === "classic" ? (
+        <div className="space-y-2.5">
+          <ColorPickerInput
+            label="Color"
+            value={styles.backgroundColor || ""}
+            onChange={(val) => onChange?.({ backgroundColor: val, background: "" })}
+          />
+          <div className="space-y-1">
+            <label className="block text-[11px] font-medium text-slate-300">
+              Background Image URL
+            </label>
+            <input
+              type="text"
+              value={styles.backgroundImage || ""}
+              placeholder="https://... or /images/..."
+              onChange={(e) => onChange?.({ backgroundImage: e.target.value })}
+              className={DARK_INPUT_CLS}
+            />
+          </div>
+          {styles.backgroundImage && (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="block text-[11px] text-slate-400">Size</label>
+                <select
+                  value={styles.backgroundSize || "cover"}
+                  onChange={(e) => onChange?.({ backgroundSize: e.target.value })}
+                  className={DARK_SELECT_CLS}
+                >
+                  <option value="cover">Cover</option>
+                  <option value="contain">Contain</option>
+                  <option value="auto">Auto</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] text-slate-400">Position</label>
+                <select
+                  value={styles.backgroundPosition || "center center"}
+                  onChange={(e) => onChange?.({ backgroundPosition: e.target.value })}
+                  className={DARK_SELECT_CLS}
+                >
+                  <option value="center center">Center</option>
+                  <option value="top center">Top</option>
+                  <option value="bottom center">Bottom</option>
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          <div
+            className="h-8 w-full rounded border border-[#353945]"
+            style={{
+              background:
+                styles.background ||
+                `linear-gradient(${gradAngle}deg, ${gradStart} 0%, ${gradEnd} 100%)`,
+            }}
+          />
+          <ColorPickerInput
+            label="First Color"
+            value={gradStart}
+            allowClear={false}
+            onChange={(val) => applyGradient(val || "#1d4ed8", gradEnd, gradAngle)}
+          />
+          <ColorPickerInput
+            label="Second Color"
+            value={gradEnd}
+            allowClear={false}
+            onChange={(val) => applyGradient(gradStart, val || "#7c3aed", gradAngle)}
+          />
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-slate-300">Angle</span>
+              <span className="font-mono text-slate-400">{gradAngle}°</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="360"
+              value={gradAngle}
+              onChange={(e) => applyGradient(gradStart, gradEnd, Number(e.target.value))}
+              className="w-full accent-indigo-500"
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="mt-2 space-y-2 border-t border-[#2d313d] pt-2.5">
+        <span className="block text-[11px] font-semibold text-slate-400">
+          Background Overlay
+        </span>
+        <ColorPickerInput
+          label="Overlay Color"
+          value={styles.overlayColor || ""}
+          onChange={(val) => onChange?.({ overlayColor: val })}
+        />
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-slate-300">Overlay Opacity</span>
+            <span className="font-mono text-slate-400">
+              {Number(styles.overlayOpacity ?? 0.4).toFixed(2)}
+            </span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={styles.overlayOpacity ?? 0.4}
+            onChange={(e) => onChange?.({ overlayOpacity: Number(e.target.value) })}
+            className="w-full accent-indigo-500"
+          />
+        </div>
+      </div>
+    </ControlSection>
+  );
+}
+
+export function BorderShadowControl({ styles = {}, onChange }) {
+  const [radiusLinked, setRadiusLinked] = useState(true);
+  const [shadowMode, setShadowMode] = useState(() => {
+    if (styles.shadowPreset) return styles.shadowPreset;
+    if (styles.shadow && SHADOW_PRESETS[styles.shadow]) return styles.shadow;
+    if (styles.boxShadow) return "custom";
+    return "none";
+  });
+
+  const [customShadow, setCustomShadow] = useState({
+    x: 0,
+    y: 10,
+    blur: 25,
+    spread: -5,
+    color: "rgba(15, 23, 42, 0.2)",
+  });
+
+  const radiusCorners = [
+    { key: "borderTopLeftRadius", short: "TL" },
+    { key: "borderTopRightRadius", short: "TR" },
+    { key: "borderBottomRightRadius", short: "BR" },
+    { key: "borderBottomLeftRadius", short: "BL" },
+  ];
+
+  const handleRadiusChange = (cornerKey, rawVal) => {
+    const formatted = rawVal === "" ? "" : `${rawVal}px`;
+    if (radiusLinked) {
+      onChange?.({
+        borderRadius: formatted,
+        borderTopLeftRadius: formatted,
+        borderTopRightRadius: formatted,
+        borderBottomRightRadius: formatted,
+        borderBottomLeftRadius: formatted,
+      });
+    } else {
+      onChange?.({ [cornerKey]: formatted, borderRadius: "" });
+    }
+  };
+
+  const applyShadowPreset = (preset) => {
+    setShadowMode(preset);
+    if (preset === "custom") {
+      const css = `${customShadow.x}px ${customShadow.y}px ${customShadow.blur}px ${customShadow.spread}px ${customShadow.color}`;
+      onChange?.({ shadowPreset: "custom", shadow: "", boxShadow: css });
+    } else {
+      onChange?.({
+        shadowPreset: preset,
+        shadow: preset === "none" ? "" : preset,
+        boxShadow: preset === "none" ? "" : SHADOW_PRESETS[preset],
+      });
+    }
+  };
+
+  const updateCustomShadow = (field, value) => {
+    const next = { ...customShadow, [field]: value };
+    setCustomShadow(next);
+    onChange?.({
+      shadowPreset: "custom",
+      boxShadow: `${next.x}px ${next.y}px ${next.blur}px ${next.spread}px ${next.color}`,
+    });
+  };
+
+  const borderWidthNum = parseCssUnit(styles.borderWidth, "px").num;
+
+  return (
+    <ControlSection title="Border & Shadow" icon="fa-regular fa-square">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1">
+          <label className="block text-[11px] font-medium text-slate-300">Border Type</label>
+          <select
+            value={styles.borderStyle || "none"}
+            onChange={(e) => onChange?.({ borderStyle: e.target.value })}
+            className={DARK_SELECT_CLS}
+          >
+            <option value="none">None</option>
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="dotted">Dotted</option>
+            <option value="double">Double</option>
+          </select>
+        </div>
+
+        <div className="space-y-1">
+          <label className="block text-[11px] font-medium text-slate-300">Width (px)</label>
+          <input
+            type="number"
+            min="0"
+            value={borderWidthNum}
+            placeholder="1"
+            onChange={(e) =>
+              onChange?.({
+                borderWidth: e.target.value === "" ? "" : `${e.target.value}px`,
+              })
+            }
+            className={DARK_INPUT_CLS}
+          />
+        </div>
+      </div>
+
+      {styles.borderStyle && styles.borderStyle !== "none" && (
+        <ColorPickerInput
+          label="Border Color"
+          value={styles.borderColor || "#e2e8f0"}
+          onChange={(val) => onChange?.({ borderColor: val })}
+        />
+      )}
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-medium text-slate-300">Border Radius (px)</span>
+        </div>
+        <div className="grid grid-cols-5 gap-1">
+          {radiusCorners.map((c) => {
+            const raw = styles[c.key] ?? styles.borderRadius ?? "";
+            const { num } = parseCssUnit(raw, "px");
+            return (
+              <div key={c.key} className="space-y-1 text-center">
+                <input
+                  type="number"
+                  min="0"
+                  value={num}
+                  placeholder="0"
+                  onChange={(e) => handleRadiusChange(c.key, e.target.value)}
+                  className="w-full rounded border border-[#353945] bg-[#16181e] px-1 py-1 text-center text-[11px] text-slate-100 focus:border-indigo-500 focus:outline-none"
+                />
+                <span className="block text-[9px] text-slate-500">{c.short}</span>
+              </div>
+            );
+          })}
+          <div className="space-y-1 text-center">
+            <button
+              type="button"
+              onClick={() => setRadiusLinked((prev) => !prev)}
+              className={`flex h-[26px] w-full items-center justify-center rounded border text-[11px] ${
+                radiusLinked
+                  ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
+                  : "border-[#353945] bg-[#16181e] text-slate-400"
+              }`}
+            >
+              <i className={`fa-solid ${radiusLinked ? "fa-link" : "fa-link-slash"}`} />
+            </button>
+            <span className="block text-[9px] text-slate-500">Link</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-2 border-t border-[#2d313d] pt-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-medium text-slate-300">Box Shadow</span>
+          <select
+            value={shadowMode}
+            onChange={(e) => applyShadowPreset(e.target.value)}
+            className="w-28 rounded border border-[#353945] bg-[#16181e] px-2 py-1 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
+          >
+            <option value="none">None</option>
+            <option value="sm">Soft (SM)</option>
+            <option value="md">Medium (MD)</option>
+            <option value="lg">Elevated (LG)</option>
+            <option value="xl">Deep (XL)</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+
+        {shadowMode === "custom" && (
+          <div className="space-y-2 rounded border border-[#353945] bg-[#16181e] p-2">
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                { key: "x", label: "X" },
+                { key: "y", label: "Y" },
+                { key: "blur", label: "Blur" },
+                { key: "spread", label: "Spread" },
+              ].map((s) => (
+                <div key={s.key} className="space-y-0.5 text-center">
+                  <input
+                    type="number"
+                    value={customShadow[s.key]}
+                    onChange={(e) => updateCustomShadow(s.key, Number(e.target.value))}
+                    className="w-full rounded border border-[#2d313d] bg-[#1e2128] px-1 py-1 text-center text-[11px] text-slate-100"
+                  />
+                  <span className="block text-[9px] text-slate-500">{s.label}</span>
+                </div>
+              ))}
+            </div>
+            <input
+              type="text"
+              value={customShadow.color}
+              onChange={(e) => updateCustomShadow("color", e.target.value)}
+              placeholder="rgba(15, 23, 42, 0.2)"
+              className={DARK_INPUT_CLS}
+            />
+          </div>
+        )}
+      </div>
+    </ControlSection>
+  );
+}
+
+export function ShapeDividerControl({ settings = {}, onChange }) {
+  const [position, setPosition] = useState("top");
+
+  const availableShapes = useMemo(() => {
+    const fromModule = shapeDividersModule.SHAPE_DIVIDERS || {};
+    return Object.values(fromModule).map((s) => ({
+      id: s.id,
+      label: s.label || s.id,
+    }));
+  }, []);
+
+  const dividerKey = position === "top" ? "shapeTop" : "shapeBottom";
+  const currentDivider = settings[dividerKey] ||
+    settings.shapeDividers?.[position] || {
+      type: "none",
+      color: "#ffffff",
+      height: 64,
+      flip: false,
+      invert: false,
+    };
+
+  const activeType = currentDivider.type || currentDivider.shape || "none";
+
+  const updateDivider = (patch) => {
+    const nextDivider = {
+      ...currentDivider,
+      ...patch,
+      type: patch.type ?? activeType,
+    };
+    onChange?.({
+      [dividerKey]: nextDivider,
+      shapeDividers: {
+        ...(settings.shapeDividers || {}),
+        [position]: nextDivider,
+      },
+    });
+  };
+
+  return (
+    <ControlSection title="Shape Divider" icon="fa-solid fa-wave-square" defaultOpen={false}>
+      <div className="grid grid-cols-2 gap-1 rounded border border-[#353945] bg-[#16181e] p-0.5">
+        {["top", "bottom"].map((pos) => (
+          <button
+            key={pos}
+            type="button"
+            onClick={() => setPosition(pos)}
+            className={`rounded py-1 text-[11px] font-medium capitalize transition-colors ${
+              position === pos
+                ? "bg-indigo-600 text-white"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            {pos}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-1">
+        <label className="block text-[11px] font-medium text-slate-300">Type</label>
+        <select
+          value={activeType}
+          onChange={(e) => updateDivider({ type: e.target.value })}
+          className={DARK_SELECT_CLS}
+        >
+          {availableShapes.map((sh) => (
+            <option key={sh.id} value={sh.id}>
+              {sh.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {activeType && activeType !== "none" && (
+        <div className="space-y-2.5">
+          <ColorPickerInput
+            label="Color"
+            value={currentDivider.color || "#ffffff"}
+            allowClear={false}
+            onChange={(val) => updateDivider({ color: val || "#ffffff" })}
+          />
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-slate-300">Height</span>
+              <span className="font-mono text-slate-400">
+                {currentDivider.height ?? 60}px
+              </span>
+            </div>
+            <input
+              type="range"
+              min="20"
+              max="240"
+              value={currentDivider.height ?? 60}
+              onChange={(e) => updateDivider({ height: Number(e.target.value) })}
+              className="w-full accent-indigo-500"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-medium text-slate-300">Flip Horizontally</span>
+            <input
+              type="checkbox"
+              checked={Boolean(currentDivider.flip)}
+              onChange={(e) => updateDivider({ flip: e.target.checked })}
+              className="h-3.5 w-3.5 accent-indigo-500"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-medium text-slate-300">Invert Shape</span>
+            <input
+              type="checkbox"
+              checked={Boolean(currentDivider.invert)}
+              onChange={(e) => updateDivider({ invert: e.target.checked })}
+              className="h-3.5 w-3.5 accent-indigo-500"
+            />
+          </div>
+        </div>
+      )}
+    </ControlSection>
+  );
+}
+
+export function RepeaterControl({
+  label = "Items",
+  items = [],
+  itemFields = [],
+  onChange,
+  itemLabelKey = "title",
+  defaultItem = {},
+}) {
+  const safeItems = Array.isArray(items) ? items : [];
+  const [expandedIndex, setExpandedIndex] = useState(0);
+
+  const isStringArray =
+    typeof defaultItem === "string" ||
+    (safeItems.length > 0 && typeof safeItems[0] === "string") ||
+    itemFields.length === 0;
+
+  const handleAdd = () => {
+    let nextItem;
+    if (isStringArray) {
+      nextItem = typeof defaultItem === "string" ? defaultItem : "New item";
+    } else {
+      nextItem = { ...(typeof defaultItem === "object" ? defaultItem : {}) };
+      itemFields.forEach((f) => {
+        const fk = f.key || f.name;
+        if (nextItem[fk] === undefined) {
+          nextItem[fk] = f.defaultValue ?? "";
+        }
+      });
+    }
+    const next = [...safeItems, nextItem];
+    onChange?.(next);
+    setExpandedIndex(next.length - 1);
+  };
+
+  const handleRemove = (idx) => {
+    const next = safeItems.filter((_, i) => i !== idx);
+    onChange?.(next);
+    if (expandedIndex === idx) setExpandedIndex(-1);
+  };
+
+  const handleMove = (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= safeItems.length) return;
+    const next = [...safeItems];
+    const [moved] = next.splice(idx, 1);
+    next.splice(target, 0, moved);
+    onChange?.(next);
+    setExpandedIndex(target);
+  };
+
+  const updateItemField = (idx, key, value) => {
+    const next = safeItems.map((item, i) => {
+      if (i !== idx) return item;
+      if (isStringArray) return value;
+      return { ...item, [key]: value };
+    });
+    onChange?.(next);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold text-slate-300">{label}</span>
+        <button
+          type="button"
+          onClick={handleAdd}
+          className="inline-flex items-center gap-1 rounded bg-indigo-600/20 px-2 py-1 text-[10px] font-semibold text-indigo-300 hover:bg-indigo-600/30"
+        >
+          <i className="fa-solid fa-plus text-[9px]" />
+          <span>Add</span>
+        </button>
+      </div>
+
+      {safeItems.length === 0 ? (
+        <p className="rounded border border-dashed border-[#353945] px-3 py-2 text-center text-[11px] text-slate-500">
+          No items yet. Click Add to create one.
+        </p>
+      ) : (
+        <div className="space-y-1.5">
+          {safeItems.map((item, idx) => {
+            const isOpen = expandedIndex === idx;
+            const summary = isStringArray
+              ? item || `Item ${idx + 1}`
+              : item?.[itemLabelKey] ||
+                item?.question ||
+                item?.label ||
+                item?.name ||
+                item?.platform ||
+                `Item ${idx + 1}`;
+
+            return (
+              <div
+                key={idx}
+                className="overflow-hidden rounded border border-[#353945] bg-[#16181e]"
+              >
+                <div className="flex items-center justify-between gap-1 px-2.5 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedIndex(isOpen ? -1 : idx)}
+                    className="flex flex-1 items-center gap-2 truncate text-left text-[11px] font-medium text-slate-200"
+                  >
+                    <i
+                      className={`fa-solid text-[9px] text-slate-400 ${
+                        isOpen ? "fa-chevron-down" : "fa-chevron-right"
+                      }`}
+                    />
+                    <span className="truncate">{summary}</span>
+                  </button>
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => handleMove(idx, -1)}
+                      disabled={idx === 0}
+                      className="rounded p-1 text-[10px] text-slate-400 hover:bg-[#262932] hover:text-slate-200 disabled:opacity-30"
+                      title="Move up"
+                    >
+                      <i className="fa-solid fa-arrow-up" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMove(idx, 1)}
+                      disabled={idx === safeItems.length - 1}
+                      className="rounded p-1 text-[10px] text-slate-400 hover:bg-[#262932] hover:text-slate-200 disabled:opacity-30"
+                      title="Move down"
+                    >
+                      <i className="fa-solid fa-arrow-down" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemove(idx)}
+                      className="rounded p-1 text-[10px] text-rose-400 hover:bg-rose-500/10"
+                      title="Remove item"
+                    >
+                      <i className="fa-solid fa-trash" />
+                    </button>
+                  </div>
+                </div>
+
+                {isOpen && (
+                  <div className="space-y-2 border-t border-[#2d313d] bg-[#1b1e25] p-2.5">
+                    {isStringArray ? (
+                      <input
+                        type="text"
+                        value={item || ""}
+                        onChange={(e) => updateItemField(idx, null, e.target.value)}
+                        className={DARK_INPUT_CLS}
+                      />
+                    ) : (
+                      itemFields.map((field) => {
+                        const fieldKey = field.key || field.name;
+                        const val = item?.[fieldKey] ?? "";
+                        return (
+                          <div key={fieldKey} className="space-y-1">
+                            <label className="block text-[10px] font-medium text-slate-400">
+                              {field.label || fieldKey}
+                            </label>
+                            {field.type === "textarea" ? (
+                              <textarea
+                                rows={2}
+                                value={val}
+                                onChange={(e) =>
+                                  updateItemField(idx, fieldKey, e.target.value)
+                                }
+                                className={DARK_INPUT_CLS}
+                              />
+                            ) : field.type === "select" ? (
+                              <select
+                                value={val}
+                                onChange={(e) =>
+                                  updateItemField(idx, fieldKey, e.target.value)
+                                }
+                                className={DARK_SELECT_CLS}
+                              >
+                                {(field.options || []).map((opt) => {
+                                  const optVal = typeof opt === "object" ? opt.value : opt;
+                                  const optLbl = typeof opt === "object" ? opt.label : opt;
+                                  return (
+                                    <option key={optVal} value={optVal}>
+                                      {optLbl}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            ) : (
+                              <input
+                                type={field.type === "number" ? "number" : "text"}
+                                value={val}
+                                placeholder={field.placeholder || ""}
+                                onChange={(e) =>
+                                  updateItemField(
+                                    idx,
+                                    fieldKey,
+                                    field.type === "number"
+                                      ? Number(e.target.value)
+                                      : e.target.value
+                                  )
+                                }
+                                className={DARK_INPUT_CLS}
+                              />
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CustomCssControl({ value = "", onChange }) {
+  const appendSnippet = (snippet) => {
+    const next = value ? `${value.trim()}\n\n${snippet}` : snippet;
+    onChange?.(next);
+  };
+
+  return (
+    <ControlSection title="Custom CSS" icon="fa-solid fa-code" defaultOpen={false}>
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <span className="text-[10px] text-slate-400">
+          Use <code className="rounded bg-[#16181e] px-1 text-indigo-300">selector</code> to
+          target this element
+        </span>
+        <button
+          type="button"
+          onClick={() => appendSnippet("selector {\n  \n}")}
+          className="rounded bg-[#16181e] px-1.5 py-0.5 text-[10px] text-indigo-300 hover:bg-[#2c303b]"
+        >
+          + selector
+        </button>
+      </div>
+      <textarea
+        rows={6}
+        value={value}
+        onChange={(e) => onChange?.(e.target.value)}
+        spellCheck={false}
+        placeholder={"selector {\n  border-radius: 16px;\n}"}
+        className="w-full rounded border border-[#353945] bg-[#12141a] p-2.5 font-mono text-[11px] leading-relaxed text-emerald-300 placeholder-slate-600 focus:border-indigo-500 focus:outline-none"
+      />
+    </ControlSection>
+  );
+}
+
+export default {
+  ControlSection,
+  ResponsiveBreakpointToggle,
+  ColorPickerInput,
+  BoxModelControl,
+  TypographyControl,
+  BackgroundControl,
+  BorderShadowControl,
+  ShapeDividerControl,
+  RepeaterControl,
+  CustomCssControl,
+};

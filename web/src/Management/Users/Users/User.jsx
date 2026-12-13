@@ -1,24 +1,116 @@
-import { useState, useRef } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
+import moment from "moment";
+import { z } from "zod";
+import {
+	Bar,
+	BarChart,
+	Brush,
+	CartesianGrid,
+	Cell,
+	Line,
+	LineChart,
+	ReferenceLine,
+	ResponsiveContainer,
+	Tooltip,
+	XAxis,
+	YAxis,
+} from "recharts";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { ReactToPrint } from "@/Components/ReactToPrint";
+import { NiroReceiptShell } from "@/Components/Receipts/NiroReceiptShell";
+import { WalletReceipt } from "@/Components/Receipts/WalletReceipt";
+import {
+	ActionButton,
+	DetailSkeleton,
+	FieldError,
+	FormErrorBanner,
+	InlineSpinner,
+	SafeBoundary,
+} from "@/Components/Resilience";
+import { useAsyncAction } from "@/hooks/useAsyncAction.js";
+import { useUserDetail } from "@/hooks/useUsers.js";
+import { getFileUrl } from "@/services/files.js";
+import { changePhoto, updateProfile, updateUser } from "@/services/users.js";
+import { notifySuccess } from "@/utils/feedback.js";
+import { dateSchema, requiredString } from "@/utils/validation.js";
+import { Fees } from "./Fees";
+import { Parent } from "./Parent";
 import { Student } from "./Student";
 import { Teacher } from "./Teacher";
-import { Parent } from "./Parent";
-import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt";
-import { toast } from "react-toastify";
-import { ReactToPrint } from "@/Components/ReactToPrint";
-import Barcode from "react-barcode";
-import moment from "moment";
 import { UserPrint } from "./UserPrint";
-import { XAxis, YAxis, CartesianGrid, Tooltip, Bar, BarChart, ResponsiveContainer, ReferenceLine, Brush, Cell, Line, LineChart } from "recharts";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
-import { Fees } from "./Fees";
-import { Loading } from "@/Components/Loaders/Loading";
-import group from "@/assets/img/Numidia Education Group Logo/png/black.png";
-import school from "@/assets/img/Numidia School Logo/png/black.png";
-import { useUser, useUserTransactions, useUpdateProfile, useChangePhoto } from "@/hooks/useUsers.js";
 
-const BASE = import.meta.env.VITE_API_URL;
+function formatPhones(raw) {
+	if (Array.isArray(raw)) {
+		return raw
+			.map((p) => (typeof p === "string" ? p : p?.value))
+			.filter(Boolean)
+			.join(", ");
+	}
+	return raw || "";
+}
+
+function extractFirstPhone(raw) {
+	if (Array.isArray(raw)) {
+		const first = raw[0];
+		return typeof first === "string" ? first : first?.value ?? "";
+	}
+	return raw ?? "";
+}
+
+function aggregateTransactions(rawTransactions, period, grouping) {
+	const now = moment();
+	const filtered = (rawTransactions ?? []).filter((tx) => {
+		if (!tx?.created_at || period === "all") return true;
+		const created = moment(tx.created_at);
+		if (period === "1h") return created.isSameOrAfter(now.clone().subtract(1, "hour"));
+		if (period === "day") return created.isSame(now, "day");
+		if (period === "week") return created.isSame(now, "week");
+		if (period === "10days") return created.isSameOrAfter(now.clone().subtract(10, "days").startOf("day"));
+		if (period === "month") return created.isSame(now, "month");
+		return true;
+	});
+
+	const grouped = new Map();
+	for (const tx of filtered) {
+		const created = moment(tx.created_at);
+		let key = tx.created_at;
+		if (grouping === "1h") key = created.format("YYYY-MM-DD HH:00:00");
+		else if (grouping === "day") key = created.format("YYYY-MM-DD");
+		else if (grouping === "week") key = `${created.format("YYYY-MM")}-week:${created.isoWeek()}`;
+		else if (grouping === "month") key = created.format("YYYY-MM");
+
+		const prev = grouped.get(key) ?? 0;
+		grouped.set(key, prev + Number(tx.amount ?? 0));
+	}
+
+	const list = Array.from(grouped, ([date, total]) => ({ date, total }));
+	const totals = list.map((t) => Number(t.total)).filter(Number.isFinite);
+	const domain =
+		totals.length > 0 ? [Math.min(...totals) - 100, Math.max(...totals) + 100] : [];
+
+	return { transactions: list, domain };
+}
+
+const generalInfoSchema = z.object({
+	firstname: requiredString("First name"),
+	lastname: requiredString("Last name"),
+	address: requiredString("Address"),
+	birthdate: dateSchema("Birthdate"),
+	birthplace: requiredString("Birthplace"),
+	gender: z.enum(["male", "female"]),
+	phone_numbers: z
+		.string()
+		.trim()
+		.refine(
+			(val) => val === "" || (val.length >= 8 && val.length <= 20),
+			"Enter a valid phone number"
+		),
+});
+
+const inputCls =
+	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
 
 export function User({ userId }) {
 	const [option, setOption] = useState("");
@@ -26,22 +118,90 @@ export function User({ userId }) {
 	const [chart, setChart] = useState("bar");
 	const [period, setPeriod] = useState("all");
 	const [grouping, setGrouping] = useState("all");
-	const [name, setName] = useState("");
-	const [phone_numbers, setPhoneNumbers] = useState();
+	const [firstname, setFirstname] = useState("");
+	const [lastname, setLastname] = useState("");
+	const [address, setAddress] = useState("");
+	const [birthdate, setBirthdate] = useState("");
+	const [birthplace, setBirthplace] = useState("");
+	const [phone_numbers, setPhoneNumbers] = useState("");
 	const [gender, setGender] = useState("male");
-	const [receipt, setReceipt] = useState({});
+	const [receipt, setReceipt] = useState(null);
+	const [avatarError, setAvatarError] = useState(false);
 
 	const { id } = useParams();
 	const user_id = id || userId;
 
-	const { user, reload } = useUser(user_id);
-	const { transactions, domain } = useUserTransactions(user_id, period, grouping);
+	const { user, isLoading, error, reload } = useUserDetail(user_id);
 
-	const { dispatch: updateProfile, isPending: profilePending } = useUpdateProfile(reload);
-	const { dispatch: changePhoto, isPending: photoPending } = useChangePhoto(reload);
+	const { transactions, domain } = useMemo(
+		() => aggregateTransactions(user?.transactions, period, grouping),
+		[user?.transactions, period, grouping]
+	);
 
-	var ComponentRef = useRef();
-	var UserRef = useRef();
+	useEffect(() => {
+		if (!user?.id) return;
+		setFirstname(user.firstname ?? "");
+		setLastname(user.lastname ?? "");
+		setAddress(user.address ?? "");
+		setBirthdate(user.birthdate ?? "");
+		setBirthplace(user.birthplace ?? "");
+		setGender(user.gender || "male");
+		setPhoneNumbers(extractFirstPhone(user.phone_numbers));
+		setAvatarError(false);
+	}, [user]);
+
+	const {
+		execute: submitGeneralInfo,
+		isPending: profilePending,
+		error: profileError,
+		fieldErrors: profileFieldErrors,
+		setFieldErrors: setProfileFieldErrors,
+	} = useAsyncAction(
+		(payload) => {
+			const cleanPayload = {
+				firstname: payload.firstname.trim(),
+				lastname: payload.lastname.trim(),
+				address: payload.address.trim(),
+				birthdate: payload.birthdate,
+				birthplace: payload.birthplace.trim(),
+				gender: payload.gender,
+				phone_numbers: payload.phone_numbers.trim() ? [payload.phone_numbers.trim()] : [],
+			};
+			return user_id ? updateUser(user_id, cleanPayload) : updateProfile(cleanPayload);
+		},
+		{
+			schema: generalInfoSchema,
+			successMessage: "User information updated.",
+			onSuccess: () => reload(),
+			toastOnError: true,
+		}
+	);
+
+	const { execute: uploadPhoto, isPending: photoPending } = useAsyncAction(
+		(file) => changePhoto(file, user_id),
+		{
+			successMessage: "Profile picture updated.",
+			onSuccess: () => reload(),
+			toastOnError: true,
+		}
+	);
+
+	const componentRef = useRef(null);
+	const userRef = useRef(null);
+
+	const avatarUrl = getFileUrl(user?.profile_picture?.url);
+	const phoneDisplay = formatPhones(user?.phone_numbers);
+	const studentLevel = [
+		user?.student?.level?.year,
+		user?.student?.level?.education,
+		user?.student?.level?.specialty,
+	]
+		.filter(Boolean)
+		.join(" ");
+
+	if (isLoading && !user?.id) {
+		return <DetailSkeleton />;
+	}
 
 	return (
 		<>
@@ -53,421 +213,580 @@ export function User({ userId }) {
 					}}
 				>
 					<Fees
-						student={user.student}
+						student={user?.student}
 						hide={() => {
 							reload();
 							setInfo("none");
 						}}
 					/>
 				</FormModal>
-			) : (
-				""
-			)}
-			{option != "" ? (
+			) : null}
+
+			{option !== "" ? (
 				<FormModal
 					hide={() => {
 						reload();
 						setOption("");
 					}}
 				>
-					<NumidiaReceipt
+					<WalletReceipt
 						user={user}
 						hide={() => {
 							reload();
 							setOption("");
 						}}
 						option={option}
-					></NumidiaReceipt>
+					/>
 				</FormModal>
-			) : (
-				""
-			)}
+			) : null}
+
 			<div className="hidden">
-				{receipt && (
-					<div className=" p-2 border-black flex flex-col bg-canvas w-full " ref={ComponentRef}>
-						<div className="flex flex-row justify-between items-center">
-							<img className="w-32 h-32" src={group}></img>
-							<div className="flex flex-col items-center">
-								<h5 className=" font-bold capitalize">{receipt.type} Receipt</h5>
-								<span className="">{moment().format("MMMM Do YYYY, h:mm")}</span>
-							</div>
-							<img className="w-32 h-32" src={school}></img>
-						</div>
-						<div className=" ">
-							<div className="flex flex-row items-center gap-4">
-								<label>Student</label>
-								<span>{user.firstname}</span>
-							</div>
-							<div className="flex flex-row items-center gap-4">
-								<label>Level</label>
-								<span>
-									{user.student?.level?.year} {user.student?.level?.education} {user.student?.level?.specialty}
-								</span>
-							</div>
-						</div>
-						{receipt.services?.map((checkout, i) => (
-							<div key={i} className="flex p-2 flex-row items-center justify-between">
-								<span className=" w-2/3">{checkout.text}</span>
-								<label className=" whitespace-nowrap">
-									{checkout.price}
-									.00 DA
-								</label>
-							</div>
-						))}
-						<hr className=" "></hr>
-						<div className="flex flex-row items-center justify-end font-bold gap-4">
-							<label>Total:</label>
-							<span>{receipt.total}.00 DA</span>
-						</div>
-						<div className="flex flex-row justify-center items-center">
-							<Barcode fontSize={18} text={import.meta.env.VITE_URL} height={30} width={1} value={import.meta.env.VITE_URL} />
-						</div>
+				{receipt ? (
+					<div ref={componentRef} className="w-full p-2">
+						<NiroReceiptShell
+							title={`${receipt.type || "Payment"} Receipt`}
+							timestamp={
+								receipt.date
+									? moment(receipt.date).format("MMMM Do YYYY, h:mm")
+									: undefined
+							}
+							metadata={[
+								{ label: "Student", value: user?.firstname || "—" },
+								...(user?.role === "student"
+									? [{ label: "Level", value: studentLevel || "—" }]
+									: []),
+							]}
+							total={Number(receipt.total ?? 0)}
+							barcodeValue={import.meta.env.VITE_URL || "NIRO"}
+							barcodeText={import.meta.env.VITE_URL || undefined}
+						>
+							{receipt.services?.length ? (
+								<div className="divide-y divide-slate-100">
+									{receipt.services.map((checkout, i) => (
+										<div
+											key={checkout?.id ?? i}
+											className="flex items-center justify-between gap-4 py-1.5"
+										>
+											<span className="text-slate-800">{checkout.text}</span>
+											<span className="whitespace-nowrap font-semibold text-slate-900">
+												{checkout.price}.00 DA
+											</span>
+										</div>
+									))}
+								</div>
+							) : null}
+						</NiroReceiptShell>
 					</div>
-				)}
+				) : null}
 			</div>
 
-			<div className="flex flex-col w-full gap-4 ">
-				<div className="flex gap-4 md:flex-row flex-col">
-					<div className="flex flex-col md:w-1/2 w-full gap-4 ">
-						<div className="flex md:flex-row flex-col-reverse p-4 bg-canvas shadow-lg rounded-lg bg-surface justify-between gap-4 w-full ">
+			<div className="flex w-full flex-col gap-4">
+				<FormErrorBanner message={error} />
+
+				<div className="flex flex-col gap-4 md:flex-row">
+					<div className="flex w-full flex-col gap-4 md:w-1/2">
+						<div className="flex w-full flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm md:flex-row">
 							<div className="flex flex-row gap-4">
-								<div className="relative w-32 aspect-square">
-									<img className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer" src={`${BASE}/files?url=${user?.profile_picture?.url}`}></img>
-									<div className="w-full aspect-square rounded-lg bg-black/60 z-10 absolute top-0 flex items-center justify-center">
-										{photoPending ? <Loading width="40px" height={"40px"} color="white" weight={"4px"}></Loading> : <i className="fa-solid fa-camera text-foreground"></i>}
+								<div className="relative aspect-square w-32 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
+									{avatarUrl && !avatarError ? (
+										<img
+											className="h-full w-full cursor-pointer object-cover"
+											src={avatarUrl}
+											alt={user?.firstname || "User avatar"}
+											onError={() => setAvatarError(true)}
+										/>
+									) : (
+										<div className="flex h-full w-full items-center justify-center text-muted">
+											<i className="fa-solid fa-user text-3xl" />
+										</div>
+									)}
+									<div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/45 opacity-0 transition-opacity hover:opacity-100">
+										{photoPending ? (
+											<InlineSpinner className="h-6 w-6 text-white" />
+										) : (
+											<i className="fa-solid fa-camera text-white" />
+										)}
 									</div>
+									{photoPending ? (
+										<div className="absolute inset-0 z-10 flex items-center justify-center bg-black/55">
+											<InlineSpinner className="h-6 w-6 text-white" />
+										</div>
+									) : null}
 									<input
 										type="file"
 										accept="image/*"
-										onChange={(event) => changePhoto(event.target.files[0])}
+										onChange={(event) => {
+											const file = event.target.files?.[0];
+											if (file) uploadPhoto(file);
+										}}
 										disabled={photoPending}
-										className=" opacity-0 w-full aspect-square absolute top-0 cursor-pointer z-20"
+										className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
 									/>
 								</div>
 
-								<div className="flex flex-col font-light text-foreground ">
-									<h6 className=" text-foreground font-medium font-mono capitalize">
-										{user.firstname} {user.lastname}
+								<div className="flex flex-col gap-1 text-sm text-foreground">
+									<h6 className="flex items-center gap-2 font-mono text-base font-semibold capitalize text-foreground">
+										<span>
+											{user?.firstname} {user?.lastname}
+										</span>
 										{!userId && (
 											<ReactToPrint
 												trigger={() => (
-													<button className="ml-4  px-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150">
+													<button
+														type="button"
+														className="rounded-lg border border-border bg-canvas px-2 py-1 text-xs text-foreground shadow-sm transition-colors hover:bg-accent"
+													>
 														<i className="fa-solid fa-print" />
 													</button>
 												)}
 												onAfterPrint={() => {
-													toast.success("Printing completed successful", {
-														position: "top-center",
-														autoClose: 3000,
-														hideProgressBar: true,
-														closeOnClick: true,
-														pauseOnHover: true,
-														draggable: true,
-														progress: undefined,
-														theme: "light",
-													});
+													notifySuccess("Printing completed successfully.");
 												}}
-												content={() => UserRef}
+												content={() => userRef}
 											/>
 										)}
 									</h6>
-									<p>
-										{user.email} / {user.phone_numbers}
+									<p className="text-muted">
+										{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
 									</p>
-									<p className="capitalize">{user.role}</p>
-									{user.role === "student" ? (
-										<p>
-											{user.student.level.year} {user.student.level.education} {user.student.level.specialty}
-										</p>
-									) : (
-										""
-									)}
+									<p className="capitalize text-foreground">{user?.role}</p>
+									{user?.role === "student" && studentLevel ? (
+										<p className="font-medium text-muted">{studentLevel}</p>
+									) : null}
 								</div>
 							</div>
 
-							<div className="md:w-32 aspect-square w-full ">{user.id ? <QRCode value={user.id} style={{ height: "100%", width: "100%" }} /> : ""}</div>
+							{user?.id ? (
+								<SafeBoundary variant="inline" fallback={null}>
+									<div className="aspect-square w-full shrink-0 rounded-lg border border-border bg-white p-1.5 md:w-32">
+										<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
+									</div>
+								</SafeBoundary>
+							) : null}
 						</div>
-						<div className="flex p-4 bg-canvas shadow-lg rounded-lg  gap-4 w-full h-auto flex-col">
-							<div className="flex  gap-4 flex-row">
-								<h6>User transactions </h6>
-								{chart === "bar" ? (
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setChart("line");
-										}}
-										className="bg-canvas hover:bg-canvas rounded-lg shadow-lg px-4 py-2"
-									>
-										Change To Line Chart
-									</button>
-								) : (
-									<button
-										onClick={(event) => {
-											event.preventDefault();
-											setChart("bar");
-										}}
-										className="bg-canvas hover:bg-canvas rounded-lg shadow-lg px-4 py-2"
-									>
-										Change To Bar Chart
-									</button>
-								)}
+
+						<div className="flex h-auto w-full flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
+							<div className="flex flex-wrap items-center justify-between gap-3">
+								<h6 className="font-semibold text-foreground">User transactions</h6>
+								<ActionButton
+									type="button"
+									variant="secondary"
+									onClick={() => setChart((prev) => (prev === "bar" ? "line" : "bar"))}
+								>
+									{chart === "bar" ? "Change To Line Chart" : "Change To Bar Chart"}
+								</ActionButton>
 							</div>
-							<div className=" overflow-x-auto w-full  ">
-								<div className="flex flex-nowrap  h-full  w-fit  rounded-lg  bg-canvas">
-									{["all", "1h", "day", "week", "10days", "month"].map((p) => (
+
+							<div className="w-full overflow-x-auto">
+								<div className="flex w-fit flex-nowrap rounded-lg border border-border bg-canvas">
+									{[
+										{ value: "all", label: "all the time" },
+										{ value: "1h", label: "past 1 hour" },
+										{ value: "day", label: "past day" },
+										{ value: "week", label: "the last week" },
+										{ value: "10days", label: "past 10 days" },
+										{ value: "month", label: "the last month" },
+									].map(({ value, label }) => (
 										<button
-											key={p}
-											onClick={(event) => { event.preventDefault(); setPeriod(p); }}
-											className="w-fit hover:bg-canvas  px-4 py-2 capitalize first:rounded-l-lg last:rounded-r-lg"
+											key={value}
+											type="button"
+											onClick={() => setPeriod(value)}
+											className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-l-lg last:rounded-r-lg transition-colors ${
+												period === value
+													? "bg-primary text-on-primary"
+													: "text-foreground hover:bg-surface-elevated"
+											}`}
 										>
-											{p === "all" ? "all the time" : p === "1h" ? "past 1 hour" : p === "day" ? "past day" : p === "week" ? "the last week" : p === "10days" ? "past 10 days" : "the last month"}
+											{label}
 										</button>
 									))}
 								</div>
 							</div>
-							<div className="overflow-x-auto   w-full">
-								<div className="flex flex-nowrap whitespace-nowrap h-full  w-fit  rounded-lg  bg-canvas">
-									{["all", "1h", "day", "week", "month"].map((g) => (
+
+							<div className="w-full overflow-x-auto">
+								<div className="flex w-fit flex-nowrap whitespace-nowrap rounded-lg border border-border bg-canvas">
+									{[
+										{ value: "all", label: "individually" },
+										{ value: "1h", label: "by 1 hour" },
+										{ value: "day", label: "by day" },
+										{ value: "week", label: "by week" },
+										{ value: "month", label: "by month" },
+									].map(({ value, label }) => (
 										<button
-											key={g}
-											onClick={(event) => { event.preventDefault(); setGrouping(g); }}
-											className="w-fit hover:bg-canvas  px-4 py-2 capitalize first:rounded-l-lg last:rounded-r-lg"
+											key={value}
+											type="button"
+											onClick={() => setGrouping(value)}
+											className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-l-lg last:rounded-r-lg transition-colors ${
+												grouping === value
+													? "bg-primary text-on-primary"
+													: "text-foreground hover:bg-surface-elevated"
+											}`}
 										>
-											{g === "all" ? "individually" : g === "1h" ? "by 1 hour" : g === "day" ? "by day" : g === "week" ? "by week" : "by month"}
+											{label}
 										</button>
 									))}
 								</div>
 							</div>
-							<div className="w-full h-auto md:aspect-4/3 aspect-square">
-								{chart === "bar" ? (
-									<ResponsiveContainer>
-										<BarChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-											<CartesianGrid strokeDasharray="3 3" />
-											<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
-											<YAxis domain={domain} />
-											<Tooltip />
-											<ReferenceLine y={0} stroke="#000" />
-											<Brush dataKey="name" height={30} stroke="#3483eb" />
-											<Bar dataKey="total">
-												{transactions.map((transaction, index) => (
-													<Cell key={`cell-${index}`} fill={transaction.total > 0 ? "#3483eb" : "#f71111"} />
-												))}
-											</Bar>
-										</BarChart>
-									</ResponsiveContainer>
-								) : (
-									<ResponsiveContainer>
-										<LineChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-											<CartesianGrid strokeDasharray="3 3" />
-											<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
-											<YAxis domain={domain} />
-											<Tooltip />
-											<ReferenceLine y={0} stroke="#000" />
-											<Brush dataKey="name" height={30} stroke="#3483eb" />
-											<Line type="monotone" dataKey="total" stroke="#06c416" strokeWidth={3} activeDot={{ r: 8 }} />
-										</LineChart>
-									</ResponsiveContainer>
-								)}
-							</div>
+
+							<SafeBoundary>
+								<div className="aspect-square h-auto w-full md:aspect-4/3">
+									{chart === "bar" ? (
+										<ResponsiveContainer>
+											<BarChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
+												<CartesianGrid strokeDasharray="3 3" />
+												<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
+												<YAxis domain={domain} />
+												<Tooltip />
+												<ReferenceLine y={0} stroke="#000" />
+												<Brush dataKey="date" height={30} stroke="#3483eb" />
+												<Bar dataKey="total">
+													{transactions.map((transaction, index) => (
+														<Cell
+															key={`cell-${index}`}
+															fill={transaction.total > 0 ? "#3483eb" : "#f71111"}
+														/>
+													))}
+												</Bar>
+											</BarChart>
+										</ResponsiveContainer>
+									) : (
+										<ResponsiveContainer>
+											<LineChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
+												<CartesianGrid strokeDasharray="3 3" />
+												<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
+												<YAxis domain={domain} />
+												<Tooltip />
+												<ReferenceLine y={0} stroke="#000" />
+												<Brush dataKey="date" height={30} stroke="#3483eb" />
+												<Line
+													type="monotone"
+													dataKey="total"
+													stroke="#06c416"
+													strokeWidth={3}
+													activeDot={{ r: 8 }}
+												/>
+											</LineChart>
+										</ResponsiveContainer>
+									)}
+								</div>
+							</SafeBoundary>
 						</div>
 					</div>
-					<div className="flex flex-col flex-1 gap-4">
-						<div className="flex flex-row w-full justify-between ">
-							<div
-								className={
-									user.wallet?.balance >= 0
-										? "flex flex-row flex-auto p-4 bg-accent shadow-lg rounded-lg gap-4 w-full justify-between items-center"
-										: "flex flex-row flex-auto p-4 bg-accent shadow-lg rounded-lg gap-4 w-full justify-between items-center"
-								}
-							>
+
+					<div className="flex flex-1 flex-col gap-4">
+						<div className="flex w-full flex-row justify-between">
+							<div className="flex w-full flex-auto flex-row items-center justify-between gap-4 rounded-xl border border-border bg-surface-elevated p-4 shadow-sm">
 								<div>
-									<h6 className=" ">Your Balance:</h6>
-									<h6 className="font-play font-bold">{user.wallet?.balance}.00 DA</h6>
+									<h6 className="text-sm text-muted">Your Balance:</h6>
+									<h6 className="font-display text-lg font-bold text-foreground">
+										{user?.wallet?.balance ?? 0}.00 DA
+									</h6>
 								</div>
 								{!userId && (
-									<div className="flex flex-col w-fit gap-2">
-										<button
-											onClick={(event) => { event.preventDefault(); setOption("deposit"); }}
-											className="bg-canvas px-4 py-2 shadow-lg rounded-lg bg-surface capitalize"
+									<div className="flex w-fit flex-col gap-2">
+										<ActionButton
+											type="button"
+											variant="secondary"
+											onClick={() => setOption("deposit")}
+											className="capitalize"
 										>
 											deposit
-										</button>
-										<button
-											onClick={(event) => { event.preventDefault(); setOption("withdraw"); }}
-											className="bg-canvas  px-4 py-2 shadow-lg rounded-lg bg-surface capitalize"
+										</ActionButton>
+										<ActionButton
+											type="button"
+											variant="secondary"
+											onClick={() => setOption("withdraw")}
+											className="capitalize"
 										>
 											withdraw
-										</button>
+										</ActionButton>
 									</div>
 								)}
 							</div>
 						</div>
-						{user.role === "student" && !userId ? (
-							<div className="flex flex-row h-fit justify-between ">
+
+						{user?.role === "student" && !userId ? (
+							<div className="flex h-fit flex-row justify-between">
 								<div
-									className={
-										user.student.fee_inscription?.paid
-											? "p-4 bg-canvas flex flex-col shadow-lg rounded-lg gap-4 w-full justify-between"
-											: "p-4 bg-accent flex flex-col shadow-lg rounded-lg gap-4 w-full justify-between"
-									}
+									className={`flex w-full flex-col justify-between gap-3 rounded-xl border border-border p-4 shadow-sm ${
+										user?.student?.fee_inscription?.paid
+											? "bg-surface"
+											: "bg-surface-elevated"
+									}`}
 								>
-									<h6 className=" w-full flex justify-between items-center">
-										Fee Inscription:{" "}
-										{!user.student.fee_inscription?.paid ? (
-											<Link
-												data-title="Pay the inscription fee"
-												role={"button"}
-												onClick={(event) => {
-													event.stopPropagation();
-													setInfo("fees");
-												}}
-												className="justify-center hover:text-success transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
+									<div className="flex w-full items-center justify-between">
+										<h6 className="font-semibold text-foreground">Fee Inscription</h6>
+										{!user?.student?.fee_inscription?.paid ? (
+											<button
+												type="button"
+												title="Pay the inscription fee"
+												onClick={() => setInfo("fees")}
+												className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:text-success"
 											>
-												<i className="fa-solid fa-check"></i>
-											</Link>
-										) : (
-											""
-										)}
-									</h6>
-									<h6 className="font-play font-bold ">
-										{user.student.fee_inscription ? user.student.fee_inscription.total : "00"}
+												<i className="fa-solid fa-check" />
+											</button>
+										) : null}
+									</div>
+									<h6 className="font-display text-lg font-bold text-foreground">
+										{user?.student?.fee_inscription
+											? user.student.fee_inscription.total
+											: "00"}
 										.00 DA
 									</h6>
-									{user.student.fee_inscription?.paid ? (
-										<h6 className="font-play font-bold ">{user.student.fee_inscription?.pay_date}</h6>
+									{user?.student?.fee_inscription?.paid ? (
+										<p className="font-display text-sm font-semibold text-success">
+											{user?.student?.fee_inscription?.pay_date}
+										</p>
 									) : (
-										<h6 className="font-play font-bold ">{user.student.fee_inscription?.date}</h6>
+										<p className="font-display text-sm font-semibold text-muted">
+											{user?.student?.fee_inscription?.date || "Not paid"}
+										</p>
 									)}
 								</div>
 							</div>
-						) : (
-							""
-						)}
-						<div className="p-4 flex flex-col bg-canvas shadow-lg rounded-lg bg-surface-xl flex-1 justify-center">
-							<h4 className=" font-semibold text-foreground">General information</h4>
-							<form action="#">
-								<div className=" my-2 flex flex-col gap-6">
-									<div className="my-2 w-full">
-										<label htmlFor="Name" className="block font-medium text-foreground hover:text-muted">
-											Name
+						) : null}
+
+						<div className="flex flex-1 flex-col justify-center rounded-xl border border-border bg-surface p-4 shadow-sm">
+							<h4 className="mb-3 font-semibold text-foreground">General information</h4>
+							<form
+								onSubmit={(event) => {
+									event.preventDefault();
+									submitGeneralInfo({
+										firstname,
+										lastname,
+										address,
+										birthdate,
+										birthplace,
+										gender,
+										phone_numbers,
+									});
+								}}
+								noValidate
+							>
+								<FormErrorBanner
+									message={!Object.keys(profileFieldErrors).length ? profileError : ""}
+									className="mb-3"
+								/>
+								<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+									<div>
+										<label htmlFor="user-edit-firstname" className="block text-sm font-medium text-foreground">
+											First Name
 										</label>
 										<input
 											type="text"
-											name="Name"
-											id="Name"
-											className="shadow-sm my-2 p-2 bg-canvas  border-accent text-foreground sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-secondary-hover border-accent dark:placeholder-placeholder text-foreground dark:focus:ring-primary-500 dark:focus:border-primary-500"
-											placeholder="Name"
-											required
-											value={name}
-											onChange={(event) => setName(event.target.value)}
+											id="user-edit-firstname"
+											className={inputCls}
+											placeholder="First Name"
+											value={firstname}
+											onChange={(event) => {
+												setFirstname(event.target.value);
+												if (profileFieldErrors.firstname)
+													setProfileFieldErrors((prev) => ({ ...prev, firstname: undefined }));
+											}}
 										/>
+										<FieldError error={profileFieldErrors.firstname} />
 									</div>
-									<div className="my-2 w-full">
-										<label htmlFor="gender" className="block font-medium text-foreground hover:text-muted">
-											Gender
+
+									<div>
+										<label htmlFor="user-edit-lastname" className="block text-sm font-medium text-foreground">
+											Last Name
 										</label>
 										<input
-											type="gender"
-											name="gender"
-											id="gender"
-											className="my-2 p-2 shadow-sm bg-canvas  border-accent text-foreground sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-secondary-hover border-accent dark:placeholder-placeholder text-foreground dark:focus:ring-primary-500 dark:focus:border-primary-500"
-											placeholder="example@company.com"
-											required
+											type="text"
+											id="user-edit-lastname"
+											className={inputCls}
+											placeholder="Last Name"
+											value={lastname}
+											onChange={(event) => {
+												setLastname(event.target.value);
+												if (profileFieldErrors.lastname)
+													setProfileFieldErrors((prev) => ({ ...prev, lastname: undefined }));
+											}}
+										/>
+										<FieldError error={profileFieldErrors.lastname} />
+									</div>
+
+									<div>
+										<label htmlFor="user-edit-birthdate" className="block text-sm font-medium text-foreground">
+											Birthdate
+										</label>
+										<input
+											type="date"
+											id="user-edit-birthdate"
+											className={inputCls}
+											value={birthdate}
+											onChange={(event) => {
+												setBirthdate(event.target.value);
+												if (profileFieldErrors.birthdate)
+													setProfileFieldErrors((prev) => ({ ...prev, birthdate: undefined }));
+											}}
+										/>
+										<FieldError error={profileFieldErrors.birthdate} />
+									</div>
+
+									<div>
+										<label htmlFor="user-edit-birthplace" className="block text-sm font-medium text-foreground">
+											Birthplace
+										</label>
+										<input
+											type="text"
+											id="user-edit-birthplace"
+											className={inputCls}
+											placeholder="Birthplace"
+											value={birthplace}
+											onChange={(event) => {
+												setBirthplace(event.target.value);
+												if (profileFieldErrors.birthplace)
+													setProfileFieldErrors((prev) => ({ ...prev, birthplace: undefined }));
+											}}
+										/>
+										<FieldError error={profileFieldErrors.birthplace} />
+									</div>
+
+									<div className="sm:col-span-2">
+										<label htmlFor="user-edit-address" className="block text-sm font-medium text-foreground">
+											Address
+										</label>
+										<input
+											type="text"
+											id="user-edit-address"
+											className={inputCls}
+											placeholder="Address"
+											value={address}
+											onChange={(event) => {
+												setAddress(event.target.value);
+												if (profileFieldErrors.address)
+													setProfileFieldErrors((prev) => ({ ...prev, address: undefined }));
+											}}
+										/>
+										<FieldError error={profileFieldErrors.address} />
+									</div>
+
+									<div>
+										<label htmlFor="user-edit-gender" className="block text-sm font-medium text-foreground">
+											Gender
+										</label>
+										<select
+											id="user-edit-gender"
+											className={inputCls}
 											value={gender}
 											onChange={(event) => setGender(event.target.value)}
-										/>
+										>
+											<option value="male">Male</option>
+											<option value="female">Female</option>
+										</select>
+										<FieldError error={profileFieldErrors.gender} />
 									</div>
-									<div className="my-2 w-full">
-										<label htmlFor="phone_number" className="block font-medium text-foreground hover:text-muted">
+
+									<div>
+										<label htmlFor="user-edit-phone" className="block text-sm font-medium text-foreground">
 											Phone Number
 										</label>
 										<input
-											type="number"
-											onWheel={(event) => event.target.blur()}
-											name="phone_numbers"
-											id="phone_numbers"
-											className="my-2 p-2 shadow-sm bg-canvas  border-accent text-foreground sm: rounded-lg focus:ring-primary-500 focus:border-primary-500 w-full .5 dark:bg-secondary-hover border-accent dark:placeholder-placeholder text-foreground dark:focus:ring-primary-500 dark:focus:border-primary-500"
+											type="tel"
+											id="user-edit-phone"
+											className={inputCls}
 											placeholder="Phone number"
-											required
-											onChange={(event) => setPhoneNumbers(event.target.value)}
-										/>
-									</div>
-									<div className="flex w-full items-center justify-center">
-										<button
-											onClick={(event) => {
-												event.preventDefault();
-												updateProfile({ name, phone_numbers, gender });
+											value={phone_numbers}
+											onChange={(event) => {
+												setPhoneNumbers(event.target.value);
+												if (profileFieldErrors.phone_numbers)
+													setProfileFieldErrors((prev) => ({ ...prev, phone_numbers: undefined }));
 											}}
-											disabled={profilePending}
-											className=" font-medium px-4 py-2 text-center text-foreground bg-canvas  border-accent rounded-lg hover:bg-surface focus:ring-4 focus:ring-primary-300 dark:bg-text dark:text-placeholder border-accent dark:hover:text-foreground dark:hover:bg-secondary-hover"
-										>
-											{profilePending ? <Loading width="20px" height={"20px"} color="gray" weight={"2px"}></Loading> : "Submit"}
-										</button>
+										/>
+										<FieldError error={profileFieldErrors.phone_numbers} />
 									</div>
+								</div>
+
+								<div className="mt-4 flex w-full items-center justify-center">
+									<ActionButton type="submit" loading={profilePending} className="w-full sm:w-auto">
+										Submit
+									</ActionButton>
 								</div>
 							</form>
 						</div>
 					</div>
 				</div>
 
-				{user.role === "student" ? <Student student={user.student} /> : user.role === "teacher" ? <Teacher user={user} /> : user.role === "supervisor" ? <Parent user={user} /> : ""}
-				<div className="p-4 flex flex-col bg-canvas shadow-lg rounded-lg bg-surface-xl">
-					<h4 className=" font-semibold text-foreground">Receipts</h4>
-					<div className="break-words w-full shadow-lg overflow-auto border-0">
-						<div className="w-full">
-							<table className=" w-full border-collapse ">
-								<thead className="sticky top-0 whitespace-nowrap">
+				<SafeBoundary>
+					{user?.role === "student" ? (
+						<Student student={user.student} getUser={reload} />
+					) : user?.role === "teacher" ? (
+						<Teacher user={user} />
+					) : user?.role === "supervisor" ? (
+						<Parent user={user} getUser={reload} />
+					) : null}
+				</SafeBoundary>
+
+				<SafeBoundary>
+					<div className="flex flex-col rounded-xl border border-border bg-surface p-4 shadow-sm">
+						<h4 className="mb-3 font-semibold text-foreground">Receipts</h4>
+						<div className="w-full overflow-auto rounded-lg border border-border">
+							<table className="w-full border-collapse">
+								<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
 									<tr>
-										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Amount</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>date</th>
-										<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Type</th>
+										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+											Amount
+										</th>
+										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+											Date
+										</th>
+										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+											Type
+										</th>
 									</tr>
 								</thead>
-								<tbody>
-									{user.receipts?.map((item, id) => (
-										<tr key={id} className=" bg-canvas bg-surface ">
-											<th
-												className={"flex items-center gap-4 whitespace-nowrap  border-accent text-left align-middle"}
-												onMouseEnter={() => setReceipt(item)}
-											>
-												{!userId && (
-													<ReactToPrint
-														trigger={() => (
-															<button className=" placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150">
-																<i className="fa-solid fa-print" />
-															</button>
-														)}
-														onAfterPrint={() => {
-															toast.success("Printing completed successful", {
-																position: "top-center",
-																autoClose: 3000,
-																hideProgressBar: true,
-																closeOnClick: true,
-																pauseOnHover: true,
-																draggable: true,
-																progress: undefined,
-																theme: "light",
-															});
-														}}
-														content={() => ComponentRef}
-													/>
-												)}
-												<span className={"font-bold "}>{item.total}.00 DA</span>
-											</th>
-											<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
-												<span className={"font-bold "}>{moment(item.date).format("DD MMMM, YYYY h:mm")}</span>
-											</th>
-											<td className={"  border-accent text-left align-middle"}>{item.type}</td>
+								<tbody className="divide-y divide-border">
+									{(user?.receipts ?? []).length === 0 ? (
+										<tr>
+											<td colSpan={3} className="px-4 py-6 text-center text-sm text-muted">
+												No receipts found.
+											</td>
 										</tr>
-									))}
+									) : (
+										user.receipts.map((item, idx) => (
+											<tr key={item.id ?? idx} className="bg-surface hover:bg-surface-elevated">
+												<td
+													className="flex items-center gap-3 whitespace-nowrap px-3 py-2.5 text-left align-middle"
+													onMouseEnter={() => setReceipt(item)}
+												>
+													{!userId && (
+														<ReactToPrint
+															trigger={() => (
+																<button
+																	type="button"
+																	onMouseEnter={() => setReceipt(item)}
+																	className="rounded-lg border border-border bg-canvas px-2 py-1 text-xs text-foreground shadow-sm hover:bg-accent"
+																>
+																	<i className="fa-solid fa-print" />
+																</button>
+															)}
+															onAfterPrint={() => {
+																notifySuccess("Printing completed successfully.");
+															}}
+															content={() => componentRef}
+														/>
+													)}
+													<span className="font-bold text-foreground">{item.total}.00 DA</span>
+												</td>
+												<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+													{moment(item.date).format("DD MMMM, YYYY h:mm")}
+												</td>
+												<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm capitalize text-muted">
+													{item.type}
+												</td>
+											</tr>
+										))
+									)}
 								</tbody>
 							</table>
 						</div>
 					</div>
-				</div>
+				</SafeBoundary>
 			</div>
+
 			<div className="hidden">
-				<div className="flex flex-col w-full gap-4 " ref={UserRef}>
+				<div className="flex w-full flex-col gap-4" ref={userRef}>
 					<UserPrint user={user} />
 				</div>
 			</div>

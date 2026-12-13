@@ -3,98 +3,82 @@
 namespace App\Http\Controllers\Api\Archive;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Archive\AddMarkRequest;
+use App\Http\Requests\Archive\StoreMarkSheetRequest;
+use App\Http\Requests\Archive\UpdateMarkRequest;
+use App\Http\Requests\Archive\UpdateMarkSheetRequest;
 use App\Models\Mark;
 use App\Models\MarkSheet;
-use Illuminate\Http\Request;
 
 class MarkSheetController extends Controller
 {
-
-
-
     public function show($id)
     {
         return MarkSheet::with(['marks', 'level', 'student'])->findOrFail($id);
     }
 
-    public function create(Request $request)
+    public function create(StoreMarkSheetRequest $request)
     {
-        $request->validate([
-            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
-            'season' => ['required', 'string', 'in:Spring,Summer,Autumn,Winter'],
-            'mark' => ['required', 'numeric', 'between:0,20'],
-            'notes' => ['nullable', 'string'],
-            'level_id' => ['required', 'exists:levels,id'],
-            'student_id' => ['required', 'exists:students,id'],
-        ]);
+        $validated = $request->validated();
+
         MarkSheet::create([
-            'year' => $request->year,
-            'season' => $request->season,
-            'mark' => $request->mark,
-            'notes' => $request->notes,
-            'level_id' => $request->level_id,
-            'student_id' => $request->student_id,
+            'year' => $validated['year'],
+            'season' => $validated['season'],
+            'mark' => $validated['mark'],
+            'notes' => $validated['notes'] ?? null,
+            'level_id' => $validated['level_id'],
+            'student_id' => $validated['student_id'],
         ]);
     }
-    public function update(Request $request, $id)
+
+    public function update(UpdateMarkSheetRequest $request, $id)
     {
-        $request->validate([
-            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
-            'season' => ['required', 'string', 'in:Spring,Summer,Autumn,Winter'],
-            'mark' => ['required', 'numeric', 'between:0,20'],
-            'notes' => ['nullable', 'string'],
-            'level_id' => ['required', 'exists:levels,id'],
-            'student_id' => ['required', 'exists:students,id'],
-        ]);
-        $mark_sheet  = MarkSheet::findOrFail($id);
+        $validated = $request->validated();
+
+        $mark_sheet = MarkSheet::findOrFail($id);
         $mark_sheet->update([
-            'year' => $request->year,
-            'season' => $request->season,
-            'mark' => $request->mark,
-            'notes' => $request->notes,
-            'level_id' => $request->level_id,
-            'student_id' => $request->student_id,
+            'year' => $validated['year'],
+            'season' => $validated['season'],
+            'mark' => $validated['mark'],
+            'notes' => $validated['notes'] ?? null,
+            'level_id' => $validated['level_id'],
+            'student_id' => $validated['student_id'],
         ]);
     }
 
     public function delete($id)
     {
-        $mark_sheet  = MarkSheet::findOrFail($id);
+        $mark_sheet = MarkSheet::findOrFail($id);
         $mark_sheet->delete();
     }
 
-    public function add_mark(Request $request, $id)
+    public function add_mark(AddMarkRequest $request, $id = null)
     {
-        $request->validate([
-            'module' => ['required', 'string'],
-            'coefficient' => ['required', 'numeric', 'min:0'],
-            'mark' => ['required', 'numeric', 'between:0,100'],
-            'notes' => ['nullable', 'string'],
-        ]);
-        $mark_sheet  = MarkSheet::findOrFail($id);
+        $validated = $request->validated();
+        $markSheetId = $id ?? ($validated['mark_sheet_id'] ?? null);
+        $mark_sheet = MarkSheet::findOrFail($markSheetId);
+
         $mark_sheet->marks()->save(new Mark([
-            'module' => $request->module,
-            'coefficient' => $request->coefficient,
-            'mark' => $request->mark,
-            'notes' => $request->notes,
+            'module' => $validated['module'],
+            'coefficient' => $validated['coefficient'],
+            'mark' => $validated['mark'],
+            'notes' => $validated['notes'] ?? null,
         ]));
     }
-    public function update_mark(Request $request, $id)
+
+    public function update_mark(UpdateMarkRequest $request, $id)
     {
-        $request->validate([
-            'module' => ['required', 'string'],
-            'coefficient' => ['required', 'numeric', 'min:0'],
-            'mark' => ['required', 'numeric', 'between:0,100'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
+
         $mark = Mark::findOrFail($id);
         $mark->update([
-            'module' => $request->module,
-            'coefficient' => $request->coefficient,
-            'mark' => $request->mark,
-            'notes' => $request->notes,
+            'module' => $validated['module'],
+            'coefficient' => $validated['coefficient'],
+            'mark' => $validated['mark'],
+            'notes' => $validated['notes'] ?? null,
         ]);
     }
+
     public function delete_mark($id)
     {
         $mark = Mark::findOrFail($id);

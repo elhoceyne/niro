@@ -1,268 +1,300 @@
-import { useRef } from "react";
-import { toast } from "react-toastify";
+import { useRef, useState } from "react";
 import moment from "moment";
 import { ReactToPrint } from "@/Components/ReactToPrint";
+import { NiroReceiptShell } from "@/Components/Receipts/NiroReceiptShell";
+import { SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { getFileUrl } from "@/services/files.js";
+import { notifySuccess } from "@/utils/feedback.js";
+
+function ReceiptSectionTable({ title, items, highlightUnpaid = false }) {
+	if (!items?.length) return null;
+
+	return (
+		<div className="space-y-2">
+			<h5 className="text-sm font-semibold text-foreground">{title}</h5>
+			<SafeBoundary
+				variant="section"
+				title={`Unable to render ${title}`}
+				fallback={<TableSkeleton rows={3} columns={3} />}
+			>
+				<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
+					<table className="w-full border-collapse text-sm">
+						<thead className="sticky top-0 bg-surface-elevated whitespace-nowrap">
+							<tr>
+								<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
+									Date
+								</th>
+								<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
+									Student
+								</th>
+								<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
+									Price
+								</th>
+							</tr>
+						</thead>
+						<tbody className="divide-y divide-border">
+							{items.map((item, idx) => {
+								const rowClass =
+									highlightUnpaid && !item.paid
+										? "bg-danger/10"
+										: "bg-surface hover:bg-surface-elevated";
+								return (
+									<tr key={item.id ?? idx} className={rowClass}>
+										<th className="whitespace-nowrap px-4 py-2.5 text-left font-semibold text-foreground">
+											{item.created_at ? moment(item.created_at).format("DD-MMMM hh:mm") : "—"}
+										</th>
+										<td className="whitespace-nowrap px-4 py-2.5 text-left text-foreground">
+											{item.user?.firstname || "—"}
+										</td>
+										<td className="whitespace-nowrap px-4 py-2.5 text-left font-medium text-foreground">
+											{item.total ?? 0}.00 DA
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</table>
+				</div>
+			</SafeBoundary>
+		</div>
+	);
+}
+
+function PrintSectionList({ title, rows, columns }) {
+	if (!rows?.length) return null;
+	return (
+		<div className="mt-3">
+			<h5 className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-700">
+				{title}
+			</h5>
+			<table className="w-full border-collapse text-xs">
+				<thead>
+					<tr className="border-b border-slate-200 text-left text-slate-500">
+						{columns.map((col) => (
+							<th key={col.key} className="py-1 pr-2 font-semibold">
+								{col.label}
+							</th>
+						))}
+					</tr>
+				</thead>
+				<tbody className="divide-y divide-slate-100">
+					{rows.map((row, idx) => (
+						<tr key={row.id ?? idx}>
+							{columns.map((col) => (
+								<td key={col.key} className="py-1 pr-2 text-slate-800">
+									{col.render(row)}
+								</td>
+							))}
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	);
+}
 
 export function EmployeeData({ employee }) {
-	var ComponentRef = useRef();
-	const auth_api_url = import.meta.env.VITE_API_URL;
+	const ComponentRef = useRef(null);
+	const [imgError, setImgError] = useState(false);
+
+	const user = employee?.user ?? {};
+	const receipts = employee?.employee_receipts ?? {};
+	const expenses = employee?.expenses ?? [];
+	const avatarUrl = getFileUrl(user.profile_picture?.url);
+
+	const receiptColumns = [
+		{
+			key: "date",
+			label: "Date",
+			render: (row) => (row.created_at ? moment(row.created_at).format("DD-MMMM hh:mm") : "—"),
+		},
+		{
+			key: "student",
+			label: "Student",
+			render: (row) => row.user?.firstname || "—",
+		},
+		{
+			key: "price",
+			label: "Price",
+			render: (row) => `${row.total ?? 0}.00 DA`,
+		},
+	];
+
+	const expenseColumns = [
+		{
+			key: "date",
+			label: "Date",
+			render: (row) => (row.created_at ? moment(row.created_at).format("DD-MMMM hh:mm") : "—"),
+		},
+		{
+			key: "amount",
+			label: "Amount",
+			render: (row) => `${row.total ?? 0}.00 DA`,
+		},
+		{
+			key: "type",
+			label: "Type",
+			render: (row) => row.type || "—",
+		},
+		{
+			key: "description",
+			label: "Description",
+			render: (row) => row.description || "—",
+		},
+	];
+
 	return (
-		<>
-			{/* Print The Financials */}
-			<div className="hidden">
-				<div ref={ComponentRef}></div>
+		<div className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
+			<div className="hidden print:block">
+				<NiroReceiptShell
+					printRef={ComponentRef}
+					title="Employee Financial Summary"
+					subtitle={user.firstname || "Employee"}
+					metadata={[
+						{ label: "Employee", value: user.firstname || "—" },
+						{ label: "Email", value: user.email || "—" },
+						{ label: "Phone", value: user.phone_numbers || "—" },
+					]}
+					total={Number(employee?.cumulative_price ?? 0)}
+					totalLabel="Cumulative Total"
+				>
+					<PrintSectionList
+						title="Inscription Fees"
+						rows={receipts.fee_inscription}
+						columns={receiptColumns}
+					/>
+					<PrintSectionList
+						title="Checkouts"
+						rows={receipts.debt}
+						columns={receiptColumns}
+					/>
+					<PrintSectionList
+						title="Paid Sessions"
+						rows={receipts.sessions}
+						columns={receiptColumns}
+					/>
+					<PrintSectionList
+						title="Deposits"
+						rows={receipts.deposit}
+						columns={receiptColumns}
+					/>
+					<PrintSectionList
+						title="Withdraws"
+						rows={receipts.withdraw}
+						columns={receiptColumns}
+					/>
+					<PrintSectionList
+						title="Expenses"
+						rows={expenses}
+						columns={expenseColumns}
+					/>
+				</NiroReceiptShell>
 			</div>
 
-			{/* Financials */}
-			<div className="flex flex-row w-full justify-between items-center">
-				<div className="flex flex-row flex-1 items-end gap-2">
-					<img alt="..." className="w-24 h-24 object-contain rounded-lg shadow-lg  align-middle" src={`${auth_api_url}/files?url=${employee.user.profile_picture?.url}`} />
-					<div className="w-fit flex flex-col gap-1">
-						<p className="font-bold text-lg capitalize">{employee.user.firstname} </p>
-						<small>{employee.user.email}</small>
-						<small>{employee.user.phone_numbers}</small>
+			<div className="flex flex-wrap items-center justify-between gap-4">
+				<div className="flex flex-1 items-center gap-3">
+					<div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-sm">
+						{avatarUrl && !imgError ? (
+							<img
+								alt={user.firstname || "Employee"}
+								className="h-full w-full object-cover"
+								src={avatarUrl}
+								onError={() => setImgError(true)}
+							/>
+						) : (
+							<div className="flex h-full w-full items-center justify-center text-muted">
+								<i className="fa-solid fa-user text-2xl" />
+							</div>
+						)}
+					</div>
+					<div className="flex flex-col gap-0.5">
+						<p className="text-lg font-bold capitalize text-foreground">
+							{user.firstname || "—"}
+						</p>
+						{user.email ? <small className="text-muted">{user.email}</small> : null}
+						{user.phone_numbers ? (
+							<small className="text-muted">{user.phone_numbers}</small>
+						) : null}
 					</div>
 				</div>
-				<div className="w-fit font-play gap-4 whitespace-nowrap items-center flex">
-					<h4>{employee.cumulative_price}.00 DA</h4>
+
+				<div className="flex items-center gap-3 whitespace-nowrap font-mono">
+					<h4 className="text-lg font-bold text-foreground">
+						{employee?.cumulative_price ?? 0}.00 DA
+					</h4>
 					<ReactToPrint
-						trigger={() => {
-							return (
-								<button className=" p-2 placeholder-accent text-foreground bg-canvas rounded-lg  shadow bg-surface w-fit ease-linear transition-all duration-150  ">
-									<i className="fa-solid fa-print" />
-								</button>
-							);
-						}}
-						onAfterPrint={() => {
-							toast.success("Printing completed successful", {
-								position: "top-center",
-								autoClose: 3000,
-								hideProgressBar: true,
-								closeOnClick: true,
-								pauseOnHover: true,
-								draggable: true,
-								progress: undefined,
-								theme: "light",
-							});
-						}}
+						trigger={() => (
+							<button
+								type="button"
+								aria-label="Print employee financial summary"
+								className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-canvas text-foreground shadow-sm transition-colors hover:bg-surface-elevated"
+							>
+								<i className="fa-solid fa-print" />
+							</button>
+						)}
+						onAfterPrint={() => notifySuccess("Printing completed successfully")}
 						content={() => ComponentRef}
 					/>
 				</div>
 			</div>
-			{employee.employee_receipts.fee_inscription?.length > 0 ? (
-				<>
-					<h4 className=" my-2">Inscription Fees</h4>
-					<div className="break-words w-full shadow-lg overflow-auto   border-0">
-						{/* Projects table */}
-						<table className=" w-full border-collapse ">
-							<thead className="sticky top-0 whitespace-nowrap">
-								<tr>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-surface text-foreground "}>date</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Student</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Price</th>
-								</tr>
-							</thead>
-							<tbody>
-								{employee.employee_receipts.fee_inscription.map((fee, id) => {
-									return (
-										<tr key={id} className={fee.paid ? " bg-canvas bg-surface " : "bg-rose-100"}>
-											<th className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												<span className={"font-bold "}>{moment(fee.created_at).format("DD-MMMM hh:mm")}</span>
-											</th>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>{fee.user.firstname}</td>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>{fee.total}.00 DA</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				</>
-			) : (
-				""
-			)}
 
-			{employee.employee_receipts.debt?.length > 0 ? (
-				<>
-					<h4 className="my-2">Checkouts</h4>
-					<div className="break-words w-full shadow-lg overflow-auto   border-0">
-						{/* Projects table */}
-						<table className=" w-full border-collapse ">
-							<thead className="sticky top-0 whitespace-nowrap">
-								<tr>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-surface text-foreground "}>Date</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Student</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Price</th>
-								</tr>
-							</thead>
-							<tbody>
-								{employee.employee_receipts.debt.map((checkout, id) => {
-									return (
-										<tr key={id} className="bg-canvas bg-surface ">
-											<th className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												<span className={"font-bold "}>{moment(checkout.created_at).format("DD-MMMM hh:mm")}</span>
-											</th>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>{checkout.user.firstname}</td>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												{checkout.total}
-												.00 DA
-											</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				</>
-			) : (
-				""
-			)}
+			<ReceiptSectionTable
+				title="Inscription Fees"
+				items={receipts.fee_inscription}
+				highlightUnpaid={true}
+			/>
+			<ReceiptSectionTable title="Checkouts" items={receipts.debt} />
+			<ReceiptSectionTable title="Paid Sessions" items={receipts.sessions} />
+			<ReceiptSectionTable title="Deposits" items={receipts.deposit} />
+			<ReceiptSectionTable title="Withdraws" items={receipts.withdraw} />
 
-			{employee.employee_receipts.sessions?.length > 0 ? (
-				<>
-					<h4 className="my-2">Paid Sessions</h4>
-					<div className="break-words w-full shadow-lg overflow-auto   border-0">
-						{/* Projects table */}
-						<table className=" w-full border-collapse ">
-							<thead className="sticky top-0 whitespace-nowrap">
-								<tr>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-surface text-foreground "}>Date</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Student</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Price</th>
-								</tr>
-							</thead>
-							<tbody>
-								{employee.employee_receipts.sessions.map((checkout, id) => {
-									return (
-										<tr key={id} className="bg-canvas bg-surface ">
-											<th className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												<span className={"font-bold "}>{moment(checkout.created_at).format("DD-MMMM hh:mm")}</span>
+			{expenses.length > 0 ? (
+				<div className="space-y-2">
+					<h5 className="text-sm font-semibold text-foreground">Expenses</h5>
+					<SafeBoundary
+						variant="section"
+						title="Unable to render expenses"
+						fallback={<TableSkeleton rows={3} columns={4} />}
+					>
+						<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
+							<table className="w-full border-collapse text-sm">
+								<thead className="sticky top-0 bg-surface-elevated whitespace-nowrap">
+									<tr>
+										<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
+											Date
+										</th>
+										<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
+											Amount
+										</th>
+										<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
+											Type
+										</th>
+										<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
+											Description
+										</th>
+									</tr>
+								</thead>
+								<tbody className="divide-y divide-border">
+									{expenses.map((exp, idx) => (
+										<tr key={exp.id ?? idx} className="bg-surface hover:bg-surface-elevated">
+											<th className="whitespace-nowrap px-4 py-2.5 text-left font-semibold text-foreground">
+												{exp.created_at ? moment(exp.created_at).format("DD-MMMM hh:mm") : "—"}
 											</th>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>{checkout.user.firstname}</td>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												{checkout.total}
-												.00 DA
+											<td className="whitespace-nowrap px-4 py-2.5 text-left font-medium text-foreground">
+												{exp.total ?? 0}.00 DA
 											</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				</>
-			) : (
-				""
-			)}
-
-			{employee.employee_receipts.deposit?.length > 0 ? (
-				<>
-					<h4 className="my-2">Deposits</h4>
-					<div className="break-words w-full shadow-lg overflow-auto   border-0">
-						{/* Projects table */}
-						<table className=" w-full border-collapse ">
-							<thead className="sticky top-0 whitespace-nowrap">
-								<tr>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-surface text-foreground "}>Date</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Student</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Price</th>
-								</tr>
-							</thead>
-							<tbody>
-								{employee.employee_receipts.deposit.map((item, id) => {
-									return (
-										<tr key={id} className=" bg-canvas bg-surface ">
-											<th className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												<span className={"font-bold "}>{moment(item.created_at).format("DD-MMMM hh:mm")}</span>
-											</th>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>{item.user.firstname}</td>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												{item.total}
-												.00 DA
+											<td className="whitespace-nowrap px-4 py-2.5 text-left text-foreground">
+												{exp.type}
 											</td>
+											<td className="px-4 py-2.5 text-left text-muted">{exp.description}</td>
 										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				</>
-			) : (
-				""
-			)}
-
-			{employee.employee_receipts.withdraw?.length > 0 ? (
-				<>
-					<h4 className="my-2">Withdraws</h4>
-					<div className="break-words w-full shadow-lg overflow-auto   border-0">
-						{/* Projects table */}
-						<table className=" w-full border-collapse ">
-							<thead className="sticky top-0 whitespace-nowrap">
-								<tr>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-surface text-foreground "}>Date</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Student</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>Price</th>
-								</tr>
-							</thead>
-							<tbody>
-								{employee.employee_receipts.withdraw.map((item, id) => {
-									return (
-										<tr key={id} className=" bg-canvas bg-surface ">
-											<th className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												<span className={"font-bold "}>{moment(item.created_at).format("DD-MMMM hh:mm")}</span>
-											</th>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>{item.user.firstname}</td>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												{item.total}
-												.00 DA
-											</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				</>
-			) : (
-				""
-			)}
-
-			{employee.expenses?.length > 0 ? (
-				<>
-					<h4 className=" my-2">Expenses</h4>
-					<div className="break-words w-full shadow-lg overflow-auto   border-0">
-						{/* Projects table */}
-						<table className=" w-full border-collapse ">
-							<thead className="sticky top-0 whitespace-nowrap">
-								<tr>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-surface text-foreground "}>date</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>amount</th>
-									<th className={"  align-middle    uppercase  font-semibold text-left bg-surface text-foreground  "}>type</th>
-									<th className={"    align-middle   uppercase   font-semibold text-left bg-surface text-foreground "}>description</th>
-								</tr>
-							</thead>
-							<tbody>
-								{employee.expenses.map((expense, id) => {
-									return (
-										<tr key={id} className=" bg-canvas bg-surface ">
-											<th className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												<span className={"font-bold "}>{moment(expense.created_at).format("DD-MMMM hh:mm")}</span>
-											</th>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>
-												{expense.total}
-												.00 DA
-											</td>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>{expense.type}</td>
-											<td className={" whitespace-nowrap   border-accent  text-left align-middle"}>{expense.description}</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				</>
-			) : (
-				""
-			)}
-		</>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</SafeBoundary>
+				</div>
+			) : null}
+		</div>
 	);
 }

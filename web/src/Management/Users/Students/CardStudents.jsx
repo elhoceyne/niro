@@ -1,36 +1,67 @@
-import moment from "moment";
 import { useRef, useState } from "react";
-import { toast } from "react-toastify";
-import { useAtom } from "jotai";
-import { Checkouts } from "@/Management/Users/Users/Checkouts";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
-import { Fees } from "@/Management/Users/Users/Fees";
-import { NumidiaReceipt } from "@/Components/Receipts/NumidiaReceipt";
-import { Link } from "react-router-dom";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { WalletReceipt } from "@/Components/Receipts/WalletReceipt";
+import {
+	ActionButton,
+	DetailSkeleton,
+	FormErrorBanner,
+	SafeBoundary,
+	TableSkeleton,
+} from "@/Components/Resilience";
+import { useDeleteUser, useUserDetail, useUsersQuery } from "@/hooks/useUsers.js";
 import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
 import { StudentForm } from "@/Management/Users/Students/StudentForm";
-import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { Checkouts } from "@/Management/Users/Users/Checkouts";
+import { Fees } from "@/Management/Users/Users/Fees";
+import { getFileUrl } from "@/services/files.js";
 import { UserPrint } from "../Users/UserPrint";
-import { usersAtom, useUsers, useUser } from "@/hooks/useUsers.js";
+
+function formatPhones(raw) {
+	if (Array.isArray(raw)) {
+		return raw
+			.map((p) => (typeof p === "string" ? p : p?.value))
+			.filter(Boolean)
+			.join(", ");
+	}
+	return raw || "";
+}
 
 export function CardStudents() {
-	var UserRef = useRef();
-	const BASE = import.meta.env.VITE_API_URL;
-	const [date, setDate] = useState(moment());
+	const userRef = useRef(null);
 	const [selectedUserId, setSelectedUserId] = useState(null);
-	const [group, setGroup] = useState(null);
 	const [currentPage, setCurrentPage] = useState(1);
-	const [perPage, setPerPage] = useState("5");
+	const [perPage] = useState("5");
 	const [userSearch, setUserSearch] = useState("");
 	const [option, setOption] = useState("");
 	const [info, setInfo] = useState("none");
 	const [step, setStep] = useState(false);
 	const [form, setForm] = useState(false);
+	const [avatarError, setAvatarError] = useState(false);
 
-	const [users] = useAtom(usersAtom);
-	const totalPages = useUsers({ page: currentPage, sortBy: "created_at", sortDirection: "desc", perPage, search: userSearch, role: "student" });
+	const {
+		users,
+		totalPages,
+		isLoading: usersLoading,
+		error: usersError,
+		reload: reloadUsers,
+	} = useUsersQuery({
+		page: currentPage,
+		sortBy: "created_at",
+		sortDirection: "desc",
+		perPage,
+		search: userSearch,
+		role: "student",
+	});
 
-	const { user, reload: reloadUser } = useUser(selectedUserId);
+	const {
+		user,
+		isLoading: userLoading,
+		error: userError,
+		reload: reloadUser,
+	} = useUserDetail(selectedUserId);
+
+	const { deleteUser, deletingId } = useDeleteUser();
 
 	const showInfo = () => setStep("register");
 	const showForm = () => setForm(true);
@@ -43,8 +74,18 @@ export function CardStudents() {
 		if (selectedUserId) reloadUser();
 	};
 
+	const handleDeleteSelected = async () => {
+		if (!user?.id || deletingId === user.id) return;
+		await deleteUser(user.id);
+		setSelectedUserId(null);
+		reloadUsers();
+	};
+
+	const avatarUrl = getFileUrl(user?.profile_picture?.url);
+	const phoneDisplay = formatPhones(user?.phone_numbers);
+
 	return (
-		<>
+		<SafeBoundary>
 			{info === "fees" ? (
 				<FormModal
 					hide={() => {
@@ -53,197 +94,232 @@ export function CardStudents() {
 					}}
 				>
 					<Fees
-						student={user.student}
+						student={user?.student}
 						hide={() => {
 							reloadUser();
 							setInfo("none");
 						}}
 					/>
 				</FormModal>
-			) : (
-				""
-			)}
+			) : null}
+
 			{form ? (
-				<FormModal hide={hide} title={"Student Form"}>
-					<StudentForm action={"add"} data={user?.student} hide={hide}></StudentForm>
+				<FormModal hide={hide} title="Student Form">
+					<StudentForm action="add" data={user?.student} hide={hide} />
 				</FormModal>
-			) : (
-				""
-			)}
-			{option != "" ? (
+			) : null}
+
+			{option !== "" ? (
 				<FormModal
 					hide={() => {
 						reloadUser();
 						setOption("");
 					}}
 				>
-					<NumidiaReceipt
+					<WalletReceipt
 						user={user}
 						hide={() => {
 							reloadUser();
 							setOption("");
 						}}
 						option={option}
-					></NumidiaReceipt>
+					/>
 				</FormModal>
-			) : (
-				""
-			)}
+			) : null}
+
 			{step ? (
-				<FormModal hide={hideInfo} title={"Student's Info"}>
-					<InfoStudent student={user?.student} hide={hideInfo} step={step} setStep={setStep}></InfoStudent>
+				<FormModal hide={hideInfo} title="Student's Info">
+					<InfoStudent
+						student={user?.student}
+						hide={hideInfo}
+						step={step}
+						setStep={setStep}
+					/>
 				</FormModal>
-			) : (
-				""
-			)}
-			<div className="flex flex-row justify-between items-center">
-				<h5 className="font-semibold my-2 text-foreground">Students</h5>
-				<button
-					className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-					type="button"
-					onClick={showForm}
-				>
+			) : null}
+
+			<div className="mb-4 flex flex-row items-center justify-between">
+				<h5 className="font-semibold text-foreground">Students</h5>
+				<ActionButton type="button" onClick={showForm} className="font-bold uppercase">
 					Register
-				</button>
+				</ActionButton>
 			</div>
-			<div className="grid grid-flow-row md:grid-flow-col grid-cols-1 md:grid-cols-3 gap-4 w-full">
-				<div className="rounded-lg bg-canvas shadow-lg p-4 md:col-span-2">
-					{selectedUserId && (
-						<>
-							<div className="flex flex-row justify-between items-center mb-4">
-								<h6 className="font-semibold my-2 text-foreground">Groups</h6>
-								<button
-									className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-									type="button"
-									onClick={showInfo}
-								>
-									Register New Group
-								</button>
-							</div>
-							<Checkouts getUser={reloadUser} student={user.student} groupId={group?.id} />
-						</>
+
+			<FormErrorBanner message={usersError || userError} className="mb-4" />
+
+			<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
+				<div className="rounded-xl border border-border bg-surface p-4 shadow-sm md:col-span-2">
+					{selectedUserId ? (
+						userLoading && !user?.id ? (
+							<TableSkeleton rows={4} columns={4} />
+						) : (
+							<>
+								<div className="mb-4 flex flex-row items-center justify-between gap-2">
+									<h6 className="font-semibold text-foreground">Groups</h6>
+									<ActionButton
+										type="button"
+										onClick={showInfo}
+										className="font-bold uppercase"
+									>
+										Register New Group
+									</ActionButton>
+								</div>
+								<SafeBoundary>
+									<Checkouts getUser={reloadUser} student={user?.student} />
+								</SafeBoundary>
+							</>
+						)
+					) : usersLoading ? (
+						<TableSkeleton rows={5} columns={4} />
+					) : (
+						<p className="py-10 text-center text-sm text-muted">
+							Select a student from the right panel to manage groups and checkouts.
+						</p>
 					)}
 				</div>
-				<div className="rounded-lg bg-canvas shadow-lg p-2">
-					<div className="flex flex-col my-2">
+
+				<div className="rounded-xl border border-border bg-surface p-3 shadow-sm">
+					<div className="my-2 flex flex-col">
 						<SelectOption
-							onChange={(option) => setSelectedUserId(option.id)}
+							placeholder={usersLoading ? "Loading students..." : "Select student..."}
+							onChange={(opt) => {
+								setAvatarError(false);
+								setSelectedUserId(opt?.id || null);
+							}}
 							data={users}
 							page={currentPage}
 							setPage={setCurrentPage}
-							withPagination={true}
+							withPagination
 							setSearch={setUserSearch}
 							lastPage={totalPages}
 						/>
 					</div>
 
-					<div className="rounded-lg p-2   sticky top-0 md:col-span-2">
-						{selectedUserId && user?.id ? (
+					<div className="sticky top-0 rounded-lg p-2">
+						{selectedUserId && userLoading && !user?.id ? (
+							<DetailSkeleton />
+						) : selectedUserId && user?.id ? (
 							<>
-								<div className="flex flex-col w-full gap-4">
-									<div className="flex flex-row w-full gap-4 justify-between">
-										<div className="flex flex-col w-full gap-4 justify-center items-center">
-											<div className="relative w-28 aspect-square">
+								<div className="flex w-full flex-col gap-4">
+									<div className="flex w-full flex-col items-center gap-4">
+										<div className="relative aspect-square w-28 overflow-hidden rounded-lg border border-border bg-surface-elevated shadow-sm">
+											{avatarUrl && !avatarError ? (
 												<img
-													className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer"
-													src={`${BASE}/files?url=${user?.profile_picture?.url}`}
-												></img>
-											</div>
-
-											<div className="flex w-full flex-col font-light text-foreground ">
-												<div className="flex flex-row items-center gap-4 text-foreground font-medium font-mono capitalize">
-													<h6 className="flex-1">{user.firstname}</h6>
-													{!user.student?.fee_inscription || !user.student?.fee_inscription?.paid ? (
-														<Link
-															data-title="Pay the inscription fee"
-															role={"button"}
-															onClick={(event) => {
-																event.stopPropagation();
-																setInfo("fees");
-															}}
-															className="justify-center text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
-														>
-															<i className="fa-solid fa-dollar"></i>
-														</Link>
-													) : (
-														<div
-															data-title="Inscription fee is paid"
-															className="justify-center text-success transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center"
-														>
-															<i className="fa-solid fa-check"></i>
-														</div>
-													)}
+													className="h-full w-full object-cover"
+													src={avatarUrl}
+													alt={user.firstname || "Student avatar"}
+													onError={() => setAvatarError(true)}
+												/>
+											) : (
+												<div className="flex h-full w-full items-center justify-center text-muted">
+													<i className="fa-solid fa-user text-3xl" />
 												</div>
-												<p>
-													<i className="fa-solid fa-envelope mr-2"></i>
-													{user.email}
-												</p>
-												<p>
-													<i className="fa-solid fa-phone mr-2"></i>
-													{user.phone_numbers}
-												</p>
-												{user.role === "student" ? (
-													<p>
-														<i className="fa-solid fa-layer-group mr-2"></i>
-														{user.student?.level?.year} {user.student?.level?.education} {user.student?.level?.specialty}
-													</p>
+											)}
+										</div>
+
+										<div className="flex w-full flex-col gap-1.5 text-sm text-foreground">
+											<div className="flex flex-row items-center gap-2 font-mono font-medium capitalize">
+												<h6 className="flex-1 text-base font-semibold">
+													{user.firstname} {user.lastname}
+												</h6>
+												{!user.student?.fee_inscription ||
+												!user.student?.fee_inscription?.paid ? (
+													<button
+														type="button"
+														title="Pay the inscription fee"
+														onClick={() => setInfo("fees")}
+														className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-danger shadow-sm transition-shadow hover:shadow-md"
+													>
+														<i className="fa-solid fa-dollar" />
+													</button>
 												) : (
-													""
+													<div
+														title="Inscription fee is paid"
+														className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-success shadow-sm"
+													>
+														<i className="fa-solid fa-check" />
+													</div>
 												)}
+												<ActionButton
+													type="button"
+													variant="ghost"
+													loading={deletingId === user.id}
+													disabled={deletingId === user.id}
+													onClick={handleDeleteSelected}
+													title="Delete student"
+													className="h-8 w-8 rounded-full p-0 text-danger hover:bg-danger/10"
+												>
+													<i className="fa-solid fa-trash" />
+												</ActionButton>
 											</div>
+											<p className="text-muted">
+												<i className="fa-solid fa-envelope mr-2" />
+												{user.email}
+											</p>
+											{phoneDisplay ? (
+												<p className="text-muted">
+													<i className="fa-solid fa-phone mr-2" />
+													{phoneDisplay}
+												</p>
+											) : null}
+											{user.role === "student" ? (
+												<p className="text-muted">
+													<i className="fa-solid fa-layer-group mr-2" />
+													{user.student?.level?.year} {user.student?.level?.education}{" "}
+													{user.student?.level?.specialty}
+												</p>
+											) : null}
 										</div>
 									</div>
-									<div className="flex flex-row flex-auto w-full justify-between items-center">
+
+									<div className="flex w-full flex-row items-center justify-between rounded-lg border border-border bg-surface-elevated p-3">
 										<div>
-											<h6 className=" ">To Be Paid Price:</h6>
+											<h6 className="text-xs text-muted">To Be Paid Price:</h6>
 											<h6
-												className={
-													user.wallet?.balance > 0
-														? "font-play font-bold text-success-hover"
-														: user.wallet?.balance === 0
-															? "font-play font-bold text-warning"
-															: "font-play font-bold text-danger-hover"
-												}
+												className={`font-display font-bold ${
+													(user.wallet?.balance ?? 0) > 0
+														? "text-success"
+														: (user.wallet?.balance ?? 0) === 0
+															? "text-warning"
+															: "text-danger"
+												}`}
 											>
-												{user.wallet?.balance}.00 DA
+												{user.wallet?.balance ?? 0}.00 DA
 											</h6>
 										</div>
-										{user.wallet?.balance >= 0 && (
-											<div className="flex flex-col w-fit gap-2">
+										{(user.wallet?.balance ?? 0) >= 0 ? (
+											<div className="flex w-fit flex-col gap-2">
 												<button
-													onClick={(event) => {
-														event.preventDefault();
-														setOption("deposit");
-													}}
-													className="bg-canvas p-2 shadow-lg rounded-lg bg-surface capitalize"
+													type="button"
+													onClick={() => setOption("deposit")}
+													className="rounded-lg border border-border bg-surface p-2 text-foreground shadow-sm hover:bg-accent"
 												>
-													<i className="fa-solid fa-plus"></i>
+													<i className="fa-solid fa-plus" />
 												</button>
 												<button
-													onClick={(event) => {
-														event.preventDefault();
-														setOption("withdraw");
-													}}
-													className="bg-canvas  p-2 shadow-lg rounded-lg bg-surface capitalize"
+													type="button"
+													onClick={() => setOption("withdraw")}
+													className="rounded-lg border border-border bg-surface p-2 text-foreground shadow-sm hover:bg-accent"
 												>
-													<i className="fa-solid fa-minus"></i>
+													<i className="fa-solid fa-minus" />
 												</button>
 											</div>
-										)}
+										) : null}
 									</div>
 								</div>
+
 								<div className="hidden">
-									<div className="flex flex-col w-full gap-4 " ref={UserRef}>
+									<div className="flex w-full flex-col gap-4" ref={userRef}>
 										<UserPrint user={user} />
 									</div>
 								</div>
 							</>
 						) : (
-							<p>No user selected</p>
+							<p className="py-4 text-center text-sm text-muted">No user selected</p>
 						)}
 					</div>
 				</div>
 			</div>
-		</>
+		</SafeBoundary>
 	);
 }

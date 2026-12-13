@@ -1,75 +1,47 @@
-import { useRef } from "react";
-import Barcode from "react-barcode";
-import moment from "moment";
-import { ReactToPrint } from "@/Components/ReactToPrint";
-import { toast } from "react-toastify";
-import logo from "@/assets/img/Numidia Education Group Logo/png/black.png";
+import { NiroReceiptShell } from "@/Components/Receipts/NiroReceiptShell";
+import { notifySuccess } from "@/utils/feedback.js";
 
 export function TicketReceipt({ ticket, hide }) {
-	const ReceiptRef = useRef();
+	const titleLines = ticket?.title ? String(ticket.title).split(/\\n|\n/) : [];
+	const barcodeVal = import.meta.env.VITE_URL || "NIRO";
+	const priceAmount = Number(ticket?.price);
 
 	return (
 		<div className="p-4">
-			<div className="flex overflow-auto justify-center items-center">
-				<div className=" border-black flex flex-col bg-canvas w-full p-2" ref={ReceiptRef}>
-					<div className="flex flex-col justify-center items-center">
-						<img className="w-36 h-36" src={logo} />
-						<div className="flex flex-col items-center">
-							<p className="font-bold">Ticket Receipt</p>
-							<span className="mb-4">{moment().format("MMMM Do YYYY, h:mm")}</span>
-							<div className="text-center mb-4">
-								{ticket.title?.split("\\n").map((line, i) => (
-									<span key={i}>{line}<br /></span>
-								))}
-							</div>
+			<NiroReceiptShell
+				title="Ticket Receipt"
+				subtitle={
+					titleLines.length > 0 ? (
+						<div className="space-y-0.5">
+							{titleLines.map((line, i) => (
+								<div key={i}>{line}</div>
+							))}
 						</div>
-					</div>
-					<div className="flex flex-row items-center justify-between mb-2 gap-4">
-						<label>Student</label>
-						<span>{ticket.student?.user?.firstname}</span>
-					</div>
-					<div className="flex flex-row items-center justify-between mb-2 gap-4 font-bold">
-						<label>Row - Seat:</label>
-						<span>{ticket.row} - {ticket.seat}</span>
-					</div>
-					<div className="flex flex-row items-center justify-between mb-2 gap-4 font-bold">
-						<label>Price:</label>
-						<span>{ticket.price}.00 DA</span>
-					</div>
-					<div className="flex flex-row items-center justify-between mb-2 gap-4 font-bold">
-						<label>Discount:</label>
-						<span>{ticket.discount}.00 DA</span>
-					</div>
-					<hr />
-					<div className="flex flex-row items-center justify-end gap-4 font-bold">
-						<h6>Total:</h6>
-						<h6>{ticket.price}.00 DA</h6>
-					</div>
-					<div className="flex flex-row justify-center items-center">
-						<Barcode fontSize={18} text={import.meta.env.VITE_URL} height={30} width={1} value={import.meta.env.VITE_URL} />
-					</div>
+					) : null
+				}
+				metadata={[
+					{ label: "Student", value: ticket?.student?.user?.firstname || "—" },
+					{ label: "Row - Seat", value: `${ticket?.row ?? "—"} - ${ticket?.seat ?? "—"}` },
+				]}
+				total={Number.isFinite(priceAmount) ? priceAmount : `${ticket?.price ?? 0}.00 DA`}
+				barcodeValue={barcodeVal}
+				barcodeText={import.meta.env.VITE_URL || undefined}
+				showPrintButton
+				printLabel="Print"
+				onAfterPrint={() => {
+					hide?.();
+					notifySuccess("Ticket receipt was printed");
+				}}
+			>
+				<div className="flex items-center justify-between py-1 font-medium text-slate-800">
+					<span>Price</span>
+					<span>{ticket?.price ?? 0}.00 DA</span>
 				</div>
-			</div>
-			<div className="flex justify-center flex-row gap-4 my-4">
-				<ReactToPrint
-					trigger={() => (
-						<button
-							className="px-4 py-2 text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-							type="button"
-						>
-							Print
-						</button>
-					)}
-					onAfterPrint={() => {
-						hide();
-						toast.success("Ticket receipt was printed", {
-							position: "top-center", autoClose: 3000, hideProgressBar: true,
-							closeOnClick: true, pauseOnHover: true, draggable: true, theme: "light",
-						});
-					}}
-					content={() => ReceiptRef}
-				/>
-			</div>
+				<div className="flex items-center justify-between py-1 font-medium text-slate-800">
+					<span>Discount</span>
+					<span>{ticket?.discount ?? 0}.00 DA</span>
+				</div>
+			</NiroReceiptShell>
 		</div>
 	);
 }

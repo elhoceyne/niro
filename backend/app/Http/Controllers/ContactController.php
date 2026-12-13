@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Core\StoreContactRequest;
+use App\Http\Requests\Core\UpdateContactRequest;
 use App\Models\Contact;
-use Illuminate\Http\Request;
 
 class ContactController extends Controller
 {
@@ -12,16 +13,9 @@ class ContactController extends Controller
         return Contact::all();
     }
 
-    public function store(Request $request)
+    public function store(StoreContactRequest $request)
     {
-        $validatedData = $request->validate([
-            'name' => 'required',
-            'email' => 'required|email',
-            'phone_number' => 'required',
-            'message' => 'required',
-        ]);
-
-        return Contact::create($validatedData);
+        return Contact::create($request->validated());
     }
 
     public function show($id)
@@ -29,17 +23,11 @@ class ContactController extends Controller
         return Contact::findOrFail($id);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateContactRequest $request, $id)
     {
-        $validatedData = $request->validate([
-            'name' => 'required',
-            'email' => 'required|email',
-            'phone_number' => 'required',
-            'message' => 'required',
-        ]);
-
         $contact = Contact::findOrFail($id);
-        $contact->update($validatedData);
+        $contact->update($request->validated());
+
         return $contact;
     }
 
@@ -47,6 +35,7 @@ class ContactController extends Controller
     {
         $contact = Contact::findOrFail($id);
         $contact->delete();
+
         return response()->json(null, 204);
     }
 }

@@ -1,113 +1,93 @@
 import React, { useEffect, useState } from "react";
-
-import { Link } from "react-router-dom";
-
-import { Numidia } from "./Numidia";
-import { NumidiaAcademy } from "./NumidiaAcademy";
-import { NumidiaProfession } from "./NumidiaProfession";
-import { NumidiaSchool } from "./NumidiaSchool";
 import { useTranslation } from "react-i18next";
-import leftSide from "@/assets/img/left-slide.svg";
-import indexHeader from "@/assets/img/index-header.png";
+import { Niro } from "./Niro";
+import { NiroAcademy } from "./NiroAcademy";
+import { NiroProfession } from "./NiroProfession";
+import { NiroSchool } from "./NiroSchool";
+
+const SLIDE_KEYS = ["niro", "academy", "profession", "school"];
 
 export function Index() {
-	const { t } = useTranslation();
+  const { t } = useTranslation();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
 
-	const [current_slide, setCurrentSlide] = useState([true, false, false, false]);
-	const [fade, setAnimation] = useState("fade-left");
+  const prev = () => {
+    setActiveIndex((idx) => (idx - 1 + SLIDE_KEYS.length) % SLIDE_KEYS.length);
+  };
 
-	const prev = () => {
-		setAnimation("fade-right");
-		const shiftedArray = [...current_slide];
-		const firstElement = shiftedArray.shift();
-		shiftedArray.push(firstElement);
-		setCurrentSlide(shiftedArray);
-	};
-	const next = () => {
-		setAnimation("fade-left");
-		const shiftedArray = [...current_slide];
-		const lastElement = shiftedArray.pop();
-		shiftedArray.unshift(lastElement);
-		setCurrentSlide(shiftedArray);
-	};
-	useEffect(() => {
-		const autoPlayTimer = setInterval(() => {
-			next();
-		}, 3000);
+  const next = () => {
+    setActiveIndex((idx) => (idx + 1) % SLIDE_KEYS.length);
+  };
 
-		return () => {
-			clearInterval(autoPlayTimer);
-		};
-	}, [current_slide]);
+  useEffect(() => {
+    if (paused) return undefined;
+    const timer = setInterval(() => {
+      setActiveIndex((idx) => (idx + 1) % SLIDE_KEYS.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [paused]);
 
-	return (
-		<>
-			<section className="flex justify-center items-center flex-col w-full relative bg-linear-to-r from-[rgb(1,42,74)] to-[rgb(42,111,150)]">
-				<button onClick={() => prev()} className="absolute z-50 left-0 h-full w-16 cursor-pointer flex flex-row items-center opacity-0 hover:opacity-100 transition-all duration-200 ">
-					<img className="object-contain " src={leftSide} />
-				</button>
-				<div className="flex flex-col relative px-24 w-full gap-8">
-					<div className="flex flex-row">
-						{current_slide[0] ? (
-							<Numidia fade={fade} t={t} />
-						) : current_slide[1] ? (
-							<NumidiaAcademy fade={fade} t={t} />
-						) : current_slide[2] ? (
-							<NumidiaProfession fade={fade} t={t} />
-						) : current_slide[3] ? (
-							<NumidiaSchool fade={fade} t={t} />
-						) : (
-							""
-						)}
-					</div>
+  const currentKey = SLIDE_KEYS[activeIndex];
 
-					<div className="w-full z-50 flex flex-row justify-center items-center gap-4 ">
-						<button
-							onClick={(event) => {
-								event.preventDefault();
-								setCurrentSlide([true, false, false, false]);
-							}}
-							className={
-								current_slide[0] ? "w-16 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out"
-							}
-						></button>
-						<button
-							onClick={(event) => {
-								event.preventDefault();
-								setCurrentSlide([false, true, false, false]);
-							}}
-							className={
-								current_slide[1] ? "w-16 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out"
-							}
-						></button>
-						<button
-							onClick={(event) => {
-								event.preventDefault();
-								setCurrentSlide([false, false, true, false]);
-							}}
-							className={
-								current_slide[2] ? "w-16 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out"
-							}
-						></button>
-						<button
-							onClick={(event) => {
-								event.preventDefault();
-								setCurrentSlide([false, false, false, true]);
-							}}
-							className={
-								current_slide[3] ? "w-16 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out" : "w-4 h-4 bg-canvas rounded-full transition-all duration-300 ease-in-out"
-							}
-						></button>
-					</div>
-				</div>
+  return (
+    <section
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      className="relative w-full overflow-hidden border-b border-border bg-[#0b1f3a] text-white"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-15"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 20% 20%, rgba(59,130,246,0.45), transparent 50%), radial-gradient(circle at 85% 75%, rgba(245,158,11,0.2), transparent 45%)",
+        }}
+      />
 
-				<button onClick={() => next()} className="absolute z-50 right-0 top-0 h-full w-16 cursor-pointer flex flex-row items-center opacity-0 hover:opacity-100 transition-all duration-200">
-					<img className="object-contain transform -scale-x-100" src={leftSide} />
-				</button>
-			</section>
-			<div className="relative w-full h-24">
-				<img className="w-full absolute top-0" src={indexHeader}></img>
-			</div>
-		</>
-	);
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-8 lg:px-12">
+        {currentKey === "niro" && <Niro t={t} />}
+        {currentKey === "academy" && <NiroAcademy t={t} />}
+        {currentKey === "profession" && <NiroProfession t={t} />}
+        {currentKey === "school" && <NiroSchool t={t} />}
+
+        <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/10 pt-5">
+          <div className="flex items-center gap-2">
+            {SLIDE_KEYS.map((key, idx) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={`View ${key} showcase`}
+                onClick={() => setActiveIndex(idx)}
+                className={`h-2.5 rounded-full transition-all duration-200 ${
+                  idx === activeIndex
+                    ? "w-10 bg-white"
+                    : "w-2.5 bg-white/35 hover:bg-white/60"
+                }`}
+              />
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={prev}
+              aria-label="Previous slide"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
+            >
+              <i className="fa-solid fa-chevron-left text-xs rtl:rotate-180" />
+            </button>
+            <button
+              type="button"
+              onClick={next}
+              aria-label="Next slide"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
+            >
+              <i className="fa-solid fa-chevron-right text-xs rtl:rotate-180" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }

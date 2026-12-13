@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import FullCalendar from "@fullcalendar/react";
+import { lazy, useEffect, useMemo, useRef, useState } from "react";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import adaptivePlugin from "@fullcalendar/adaptive";
 import listPlugin from "@fullcalendar/list";
@@ -10,7 +9,15 @@ import scrollgridPlugin from "@fullcalendar/scrollgrid";
 import Swal from "sweetalert2";
 import { SessionForm } from "./SessionForm";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
+import {
+  ActionButton,
+  CalendarSkeleton,
+  FormErrorBanner,
+  SafeBoundary,
+} from "@/Components/Resilience";
 import { useSessions, useSessionActions } from "@/hooks/useSessions.js";
+
+const FullCalendar = lazy(() => import("@fullcalendar/react"));
 
 function calculateDuration(start, end) {
   const durationMs = new Date(end) - new Date(start);
@@ -39,43 +46,67 @@ export function ProgramEditing({ defaultGroup }) {
   }
 
   const calendarRef = useRef();
+  const mutatingRef = useRef(false);
 
   const [classroom, setClassroom] = useState("");
   const [selectedInfo, setSelectedInfo] = useState("");
   const [form, setForm] = useState(false);
+  const [isMutating, setIsMutating] = useState(false);
 
-  const { sessions: rawSessions, refresh } = useSessions();
+  const { sessions: rawSessions, isLoading, error, refresh } = useSessions();
   const { updateSession, deleteSession, addException } = useSessionActions(refresh);
 
-  const sessions = rawSessions.map((option) => ({
-    resourceId: option.classroom,
-    title: [option.group?.teacher?.user?.firstname, option.group?.module, option.group?.type].filter(Boolean).join(" "),
-    duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
-    start: new Date(`${option.starts_at}Z`),
-    end: new Date(`${option.ends_at}Z`),
-    borderColor: "white",
-    exdate: option.repeating === "once" ? [] : option.exceptions.map((e) => e.date),
-    rrule: option.repeating === "once" ? null : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
-    extendedProps: {
-      session: {
-        ...option,
-        label: [
-          option.group?.teacher?.user?.firstname,
-          option.group?.module,
-          option.group?.type,
-          option.group?.level?.education,
-          option.group?.level?.year,
-          option.group?.level?.specialty,
-        ].filter(Boolean).join(" "),
-      },
-      exdate: option.repeating === "once" ? [] : option.exceptions.map((e) => e.date),
-      rrule: option.repeating === "once" ? null : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
-    },
-  }));
+  const sessions = useMemo(
+    () =>
+      rawSessions.map((option) => {
+        const exceptions = Array.isArray(option.exceptions) ? option.exceptions : [];
+        return {
+          resourceId: option.classroom,
+          title: [
+            option.group?.teacher?.user?.firstname,
+            option.group?.module,
+            option.group?.type,
+          ]
+            .filter(Boolean)
+            .join(" "),
+          duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
+          start: new Date(`${option.starts_at}Z`),
+          end: new Date(`${option.ends_at}Z`),
+          borderColor: "white",
+          exdate: option.repeating === "once" ? [] : exceptions.map((e) => e.date),
+          rrule:
+            option.repeating === "once"
+              ? null
+              : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
+          extendedProps: {
+            session: {
+              ...option,
+              label: [
+                option.group?.teacher?.user?.firstname,
+                option.group?.module,
+                option.group?.type,
+                option.group?.level?.education,
+                option.group?.level?.year,
+                option.group?.level?.specialty,
+              ]
+                .filter(Boolean)
+                .join(" "),
+            },
+            exdate: option.repeating === "once" ? [] : exceptions.map((e) => e.date),
+            rrule:
+              option.repeating === "once"
+                ? null
+                : { freq: option.repeating, dtstart: `${option.starts_at}Z` },
+          },
+        };
+      }),
+    [rawSessions],
+  );
 
-  const handleEventClick = (eventInfo) => {
+  const handleEventClick = async (eventInfo) => {
+    if (mutatingRef.current) return;
     const event = eventInfo.event;
-    Swal.fire({
+    const result = await Swal.fire({
       title: "Are you sure?",
       text: "This will remove the event and all its recurring events.",
       icon: "warning",
@@ -85,49 +116,104 @@ export function ProgramEditing({ defaultGroup }) {
       denyButtonText: "Delete this",
       showDenyButton: true,
       showCloseButton: true,
-    }).then((result) => {
-      if (result.isConfirmed) {
-        event.remove();
-        deleteSession(event.extendedProps.session.id);
-      } else if (result.isDenied) {
-        calendarRef.current.getApi().addEvent({
-          resourceId: event.resourceId,
-          title: event.title,
-          start: event.startStr,
-          end: event.endStr,
-          allDay: event.allDay,
-          rrule: event.extendedProps.rrule,
-          duration: calculateDuration(event.startStr, event.endStr),
-          exdate: [...event.extendedProps.exdate, event.startStr],
-          extendedProps: {
-            session: event.extendedProps.session,
-            rrule: event.extendedProps.rrule,
-            exdate: [...event.extendedProps.exdate, event.startStr],
-          },
-        });
-        addException(event.extendedProps.session.id, event.startStr);
-        event.remove();
-      }
     });
+
+    if (mutatingRef.current) return;
+
+    if (result.isConfirmed) {
+      mutatingRef.current = true;
+      setIsMutating(true);
+      try {
+        const res = await deleteSession(event.extendedProps.session.id);
+        if (res?.success) {
+          event.remove();
+        }
+      } finally {
+        mutatingRef.current = false;
+        setIsMutating(false);
+      }
+    } else if (result.isDenied) {
+      mutatingRef.current = true;
+      setIsMutating(true);
+      try {
+        const res = await addException(event.extendedProps.session.id, event.startStr);
+        if (res?.success) {
+          calendarRef.current?.getApi()?.addEvent({
+            resourceId: event.resourceId,
+            title: event.title,
+            start: event.startStr,
+            end: event.endStr,
+            allDay: event.allDay,
+            rrule: event.extendedProps.rrule,
+            duration: calculateDuration(event.startStr, event.endStr),
+            exdate: [...event.extendedProps.exdate, event.startStr],
+            extendedProps: {
+              session: event.extendedProps.session,
+              rrule: event.extendedProps.rrule,
+              exdate: [...event.extendedProps.exdate, event.startStr],
+            },
+          });
+          event.remove();
+        }
+      } finally {
+        mutatingRef.current = false;
+        setIsMutating(false);
+      }
+    }
   };
 
   const handleEventResize = async (info) => {
-    await updateSession(info.event.extendedProps.session.id, {
-      classroom: info.event.extendedProps.session.classroom,
-      starts_at: info.event.startStr,
-      ends_at: info.event.endStr,
-    });
+    if (mutatingRef.current) {
+      info.revert();
+      return;
+    }
+    mutatingRef.current = true;
+    setIsMutating(true);
+    try {
+      const res = await updateSession(info.event.extendedProps.session.id, {
+        classroom: info.event.extendedProps.session.classroom,
+        starts_at: info.event.startStr,
+        ends_at: info.event.endStr,
+      });
+      if (!res?.success) {
+        info.revert();
+      }
+    } catch {
+      info.revert();
+    } finally {
+      mutatingRef.current = false;
+      setIsMutating(false);
+    }
   };
 
   const handleEventDrop = async (info) => {
-    await updateSession(info.event.extendedProps.session.id, {
-      classroom: info.newResource ? info.newResource.id : info.event.extendedProps.session.classroom,
-      starts_at: info.event.startStr,
-      ends_at: info.event.endStr,
-    });
+    if (mutatingRef.current) {
+      info.revert();
+      return;
+    }
+    mutatingRef.current = true;
+    setIsMutating(true);
+    try {
+      const res = await updateSession(info.event.extendedProps.session.id, {
+        classroom: info.newResource
+          ? info.newResource.id
+          : info.event.extendedProps.session.classroom,
+        starts_at: info.event.startStr,
+        ends_at: info.event.endStr,
+      });
+      if (!res?.success) {
+        info.revert();
+      }
+    } catch {
+      info.revert();
+    } finally {
+      mutatingRef.current = false;
+      setIsMutating(false);
+    }
   };
 
   const handleDateSelect = (selectInfo) => {
+    if (mutatingRef.current) return;
     setClassroom(selectInfo.resource.id);
     setSelectedInfo(selectInfo);
     setForm(true);
@@ -138,7 +224,12 @@ export function ProgramEditing({ defaultGroup }) {
   }, []);
 
   return (
-    <>
+    <SafeBoundary
+      variant="section"
+      title="Unable to load session editor"
+      fallback={<CalendarSkeleton />}
+      onReset={refresh}
+    >
       {form && (
         <FormModal hide={() => setForm(false)} title="Session Form">
           <SessionForm
@@ -151,53 +242,77 @@ export function ProgramEditing({ defaultGroup }) {
         </FormModal>
       )}
       <div className="whitespace-nowrap min-w-fit overflow-auto gap-4 bg-canvas rounded-lg">
-        <FullCalendar
-          contentHeight="auto"
-          viewClassNames="bg-canvas"
-          navLinks={true}
-          stickyFooterScrollbar={true}
-          resourceAreaWidth="10%"
-          navLinkDayClick="resourceTimeline"
-          titleFormat={{ weekday: "long" }}
-          datesAboveResources={true}
-          dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
-          dayMinWidth={220}
-          selectable={true}
-          editable={true}
-          allDaySlot={false}
-          schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
-          ref={calendarRef}
-          plugins={[adaptivePlugin, resourceTimelinePlugin, scrollgridPlugin, resourceTimeGridPlugin, interactionPlugin, listPlugin, rrulePlugin]}
-          headerToolbar={{
-            left: "prev,next today",
-            center: "title",
-            right: "resourceTimeline,resourceTimeWeek,listWeek",
-          }}
-          views={{
-            resourceTimeWeek: { type: "resourceTimeGridWeek", slotDuration: "00:15:00" },
-          }}
-          initialView="resourceTimeline"
-          slotDuration="00:30:00"
-          slotMinTime="06:00:00"
-          slotMaxTime="22:00:00"
-          resources={resources}
-          resourceAreaHeaderContent="Classrooms"
-          events={sessions}
-          timeZone="UTC"
-          eventContent={renderEventContent}
-          buttonText={{
-            today: "Today", resourceTimeGridWeek: "Week",
-            listWeek: "List", resourceTimeline: "Day",
-          }}
-          select={handleDateSelect}
-          eventClick={handleEventClick}
-          eventResize={handleEventResize}
-          eventDrop={handleEventDrop}
-          eventOverlap={false}
-          selectOverlap={false}
-          aspectRatio={1}
-        />
+        {error && (
+          <div className="flex flex-col gap-2 p-2">
+            <FormErrorBanner message={error} />
+            <div>
+              <ActionButton variant="secondary" onClick={refresh}>
+                Retry
+              </ActionButton>
+            </div>
+          </div>
+        )}
+        {isLoading ? (
+          <CalendarSkeleton />
+        ) : (
+          <FullCalendar
+            contentHeight="auto"
+            viewClassNames="bg-canvas"
+            navLinks={true}
+            stickyFooterScrollbar={true}
+            resourceAreaWidth="10%"
+            navLinkDayClick="resourceTimeline"
+            titleFormat={{ weekday: "long" }}
+            datesAboveResources={true}
+            dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
+            dayMinWidth={220}
+            selectable={!isMutating}
+            editable={!isMutating}
+            allDaySlot={false}
+            schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
+            ref={calendarRef}
+            plugins={[
+              adaptivePlugin,
+              resourceTimelinePlugin,
+              scrollgridPlugin,
+              resourceTimeGridPlugin,
+              interactionPlugin,
+              listPlugin,
+              rrulePlugin,
+            ]}
+            headerToolbar={{
+              left: "prev,next today",
+              center: "title",
+              right: "resourceTimeline,resourceTimeWeek,listWeek",
+            }}
+            views={{
+              resourceTimeWeek: { type: "resourceTimeGridWeek", slotDuration: "00:15:00" },
+            }}
+            initialView="resourceTimeline"
+            slotDuration="00:30:00"
+            slotMinTime="06:00:00"
+            slotMaxTime="22:00:00"
+            resources={resources}
+            resourceAreaHeaderContent="Classrooms"
+            events={sessions}
+            timeZone="UTC"
+            eventContent={renderEventContent}
+            buttonText={{
+              today: "Today",
+              resourceTimeGridWeek: "Week",
+              listWeek: "List",
+              resourceTimeline: "Day",
+            }}
+            select={handleDateSelect}
+            eventClick={handleEventClick}
+            eventResize={handleEventResize}
+            eventDrop={handleEventDrop}
+            eventOverlap={false}
+            selectOverlap={false}
+            aspectRatio={1}
+          />
+        )}
       </div>
-    </>
+    </SafeBoundary>
   );
 }

@@ -1,0 +1,358 @@
+import React, { useRef, useState } from "react";
+import { notifyError, notifySuccess } from "@/utils/feedback.js";
+import { ColorPickerInput, ControlSection, CustomCssControl } from "./StyleControls";
+
+const GOOGLE_FONTS = [
+  "Inter",
+  "Plus Jakarta Sans",
+  "Poppins",
+  "DM Sans",
+  "Outfit",
+  "Playfair Display",
+  "Merriweather",
+  "Lora",
+  "IBM Plex Sans Arabic",
+  "Cairo",
+];
+
+const DARK_INPUT_CLS =
+  "w-full rounded border border-[#353945] bg-[#16181e] px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none";
+
+const DARK_SELECT_CLS =
+  "w-full rounded border border-[#353945] bg-[#16181e] px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none";
+
+export function GlobalSettingsPanel({
+  globalStyles = {},
+  seo = {},
+  sections = [],
+  pageTitle = "landing-page",
+  onUpdateGlobalStyles,
+  onUpdateSeo,
+  onImportSchema,
+  onClose,
+}) {
+  const fileInputRef = useRef(null);
+  const [importText, setImportText] = useState("");
+  const [showImportBox, setShowImportBox] = useState(false);
+
+  const handleExportJson = () => {
+    const payload = {
+      version: 1,
+      title: pageTitle,
+      exportedAt: new Date().toISOString(),
+      global_styles: globalStyles,
+      seo,
+      sections,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(pageTitle || "landing-page").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notifySuccess("Page JSON exported");
+  };
+
+  const applyImportedJson = (raw) => {
+    try {
+      const parsed = JSON.parse(raw);
+      const nextSections = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.sections)
+        ? parsed.sections
+        : Array.isArray(parsed?.draft_schema)
+        ? parsed.draft_schema
+        : null;
+
+      if (!nextSections) {
+        notifyError("Invalid JSON: expected an array of sections or { sections: [...] }");
+        return;
+      }
+
+      onImportSchema?.({
+        sections: nextSections,
+        globalStyles: parsed?.global_styles || parsed?.globalStyles || null,
+        seo: parsed?.seo || null,
+      });
+      setImportText("");
+      setShowImportBox(false);
+      notifySuccess("Page schema imported");
+    } catch {
+      notifyError("Failed to parse JSON file");
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        applyImportedJson(reader.result);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  return (
+    <div className="flex h-full flex-col bg-[#1e2128] text-slate-200">
+      <div className="flex items-center justify-between border-b border-[#2d313d] px-3.5 py-2.5">
+        <div className="flex items-center gap-2">
+          <i className="fa-solid fa-sliders text-xs text-indigo-400" />
+          <span className="text-xs font-bold uppercase tracking-wider">Site Settings</span>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded p-1 text-slate-400 hover:bg-[#2c303b] hover:text-slate-100"
+            title="Back to Elements"
+          >
+            <i className="fa-solid fa-xmark text-xs" />
+          </button>
+        )}
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        <ControlSection title="Global Colors" icon="fa-solid fa-palette">
+          <ColorPickerInput
+            label="Primary"
+            value={globalStyles.primaryColor || "#1d4ed8"}
+            allowClear={false}
+            onChange={(val) => onUpdateGlobalStyles?.({ primaryColor: val })}
+          />
+          <ColorPickerInput
+            label="Secondary"
+            value={globalStyles.secondaryColor || "#f59e0b"}
+            allowClear={false}
+            onChange={(val) => onUpdateGlobalStyles?.({ secondaryColor: val })}
+          />
+          <ColorPickerInput
+            label="Canvas Background"
+            value={globalStyles.backgroundColor || "#ffffff"}
+            allowClear={false}
+            onChange={(val) => onUpdateGlobalStyles?.({ backgroundColor: val })}
+          />
+          <ColorPickerInput
+            label="Surface"
+            value={globalStyles.surfaceColor || "#f8fafc"}
+            allowClear={false}
+            onChange={(val) => onUpdateGlobalStyles?.({ surfaceColor: val })}
+          />
+          <ColorPickerInput
+            label="Body Text"
+            value={globalStyles.textColor || "#0f172a"}
+            allowClear={false}
+            onChange={(val) => onUpdateGlobalStyles?.({ textColor: val })}
+          />
+          <ColorPickerInput
+            label="Muted Text"
+            value={globalStyles.mutedTextColor || "#475569"}
+            allowClear={false}
+            onChange={(val) => onUpdateGlobalStyles?.({ mutedTextColor: val })}
+          />
+        </ControlSection>
+
+        <ControlSection title="Global Typography" icon="fa-solid fa-font">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-medium text-slate-300">
+              Heading Font (Google Fonts)
+            </label>
+            <select
+              value={globalStyles.headingFont || "Plus Jakarta Sans"}
+              onChange={(e) => onUpdateGlobalStyles?.({ headingFont: e.target.value })}
+              className={DARK_SELECT_CLS}
+            >
+              {GOOGLE_FONTS.map((font) => (
+                <option key={font} value={font}>
+                  {font}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-[11px] font-medium text-slate-300">
+              Body Font (Google Fonts)
+            </label>
+            <select
+              value={globalStyles.bodyFont || "Inter"}
+              onChange={(e) => onUpdateGlobalStyles?.({ bodyFont: e.target.value })}
+              className={DARK_SELECT_CLS}
+            >
+              {GOOGLE_FONTS.map((font) => (
+                <option key={font} value={font}>
+                  {font}
+                </option>
+              ))}
+            </select>
+          </div>
+        </ControlSection>
+
+        <ControlSection title="Layout & Buttons" icon="fa-solid fa-maximize">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-medium text-slate-300">
+              Container Max Width
+            </label>
+            <select
+              value={globalStyles.containerMaxWidth || "1200px"}
+              onChange={(e) =>
+                onUpdateGlobalStyles?.({ containerMaxWidth: e.target.value })
+              }
+              className={DARK_SELECT_CLS}
+            >
+              <option value="1024px">Compact (1024px)</option>
+              <option value="1140px">Standard (1140px)</option>
+              <option value="1200px">Default (1200px)</option>
+              <option value="1280px">Wide (1280px)</option>
+              <option value="1440px">Ultra Wide (1440px)</option>
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-[11px] font-medium text-slate-300">
+              Global Border Radius
+            </label>
+            <select
+              value={globalStyles.borderRadius || "16px"}
+              onChange={(e) => onUpdateGlobalStyles?.({ borderRadius: e.target.value })}
+              className={DARK_SELECT_CLS}
+            >
+              <option value="0px">Sharp (0px)</option>
+              <option value="6px">Subtle (6px)</option>
+              <option value="12px">Rounded (12px)</option>
+              <option value="16px">Smooth (16px)</option>
+              <option value="24px">Soft Pill (24px)</option>
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-[11px] font-medium text-slate-300">Button Style</label>
+            <div className="grid grid-cols-3 gap-1">
+              {[
+                { id: "rounded", label: "Rounded" },
+                { id: "pill", label: "Pill" },
+                { id: "square", label: "Square" },
+              ].map((btn) => (
+                <button
+                  key={btn.id}
+                  type="button"
+                  onClick={() => onUpdateGlobalStyles?.({ buttonStyle: btn.id })}
+                  className={`rounded border py-1.5 text-[11px] font-medium transition-colors ${
+                    (globalStyles.buttonStyle || "rounded") === btn.id
+                      ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
+                      : "border-[#353945] bg-[#16181e] text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </ControlSection>
+
+        <ControlSection title="SEO & Social Meta" icon="fa-solid fa-magnifying-glass-chart">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <label className="text-[11px] font-medium text-slate-300">SEO Title</label>
+              <span className="text-[10px] text-slate-500">
+                {(seo?.title || "").length}/60
+              </span>
+            </div>
+            <input
+              type="text"
+              value={seo?.title || ""}
+              placeholder={pageTitle || "Page title"}
+              onChange={(e) => onUpdateSeo?.({ title: e.target.value })}
+              className={DARK_INPUT_CLS}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <label className="text-[11px] font-medium text-slate-300">
+                Meta Description
+              </label>
+              <span className="text-[10px] text-slate-500">
+                {(seo?.description || "").length}/160
+              </span>
+            </div>
+            <textarea
+              rows={3}
+              value={seo?.description || ""}
+              placeholder="Concise summary for search engines and social shares..."
+              onChange={(e) => onUpdateSeo?.({ description: e.target.value })}
+              className={DARK_INPUT_CLS}
+            />
+          </div>
+        </ControlSection>
+
+        <CustomCssControl
+          value={globalStyles.customCss || ""}
+          onChange={(val) => onUpdateGlobalStyles?.({ customCss: val })}
+        />
+
+        <ControlSection title="JSON Export / Import" icon="fa-solid fa-file-code" defaultOpen={false}>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="inline-flex items-center justify-center gap-1.5 rounded border border-[#353945] bg-[#262932] px-2.5 py-2 text-[11px] font-semibold text-slate-200 hover:border-indigo-500 hover:bg-[#2d313d]"
+            >
+              <i className="fa-solid fa-download text-[10px]" />
+              <span>Export JSON</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center justify-center gap-1.5 rounded border border-[#353945] bg-[#262932] px-2.5 py-2 text-[11px] font-semibold text-slate-200 hover:border-indigo-500 hover:bg-[#2d313d]"
+            >
+              <i className="fa-solid fa-upload text-[10px]" />
+              <span>Import File</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowImportBox((prev) => !prev)}
+            className="text-[11px] text-indigo-400 hover:underline"
+          >
+            {showImportBox ? "Hide JSON paste box" : "Or paste JSON schema directly"}
+          </button>
+
+          {showImportBox && (
+            <div className="space-y-2">
+              <textarea
+                rows={4}
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder='{"sections": [...]}'
+                className="w-full rounded border border-[#353945] bg-[#12141a] p-2 font-mono text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => applyImportedJson(importText)}
+                className="w-full rounded bg-indigo-600 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+              >
+                Apply Imported JSON
+              </button>
+            </div>
+          )}
+        </ControlSection>
+      </div>
+    </div>
+  );
+}
+
+export default GlobalSettingsPanel;

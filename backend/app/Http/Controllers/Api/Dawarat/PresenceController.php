@@ -3,18 +3,15 @@
 namespace App\Http\Controllers\Api\Dawarat;
 
 use App\Http\Controllers\Controller;
-
-use App\Models\Checkout;
-use App\Models\ExceptionSession;
+use App\Http\Requests\Dawarat\CreateDawaratPresenceRequest;
+use App\Http\Requests\Dawarat\MarkDawaratPresenceRequest;
+use App\Http\Requests\Dawarat\RemoveDawaratPresenceRequest;
 use App\Models\Group;
 use App\Models\Presence;
 use App\Models\Session;
 use App\Models\Student;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-use App\Models\User;
-
 use Illuminate\Support\Facades\DB;
 
 class PresenceController extends Controller
@@ -27,7 +24,6 @@ class PresenceController extends Controller
         $start = Carbon::parse($request->starts_at);
         $end = Carbon::parse($request->ends_at);
         foreach ($sessions as $session) {
-            # code...
             $finalSessions = array_merge($finalSessions, $this->checkDate($session, $start, $end));
         }
         usort($finalSessions, function ($a, $b) {
@@ -39,6 +35,7 @@ class PresenceController extends Controller
     public function checkDate($session, $start, $end)
     {
         $sessionStart = Carbon::parse($session->starts_at);
+        $duration = $sessionStart->diffInMilliseconds(Carbon::parse($session->ends_at));
 
         $repeating = $session->repeating;
 
@@ -61,13 +58,11 @@ class PresenceController extends Controller
             }
 
             while ($firstSessionDate->lessThanOrEqualTo($end)) {
-                $sessionCopy = $session;
-                $duration = Carbon::parse($sessionCopy['ends_at'])->diffInMilliseconds(Carbon::parse($sessionCopy['starts_at']));
+                $sessionCopy = clone $session;
                 $sessionCopy['starts_at'] = $firstSessionDate->format("Y-m-d H:i");
                 $sessionCopy['ends_at'] = Carbon::parse($sessionCopy['starts_at'])->addMilliseconds($duration)->format("Y-m-d H:i");
                 $b = false;
                 foreach ($session->exceptions as $exception) {
-                    # code...
                     if ($firstSessionDate->EqualTo($exception->date)) {
                         $b = true;
                     }
@@ -84,26 +79,20 @@ class PresenceController extends Controller
             }
         }
 
-
-
         return $temp;
     }
 
-    public function mark_presence(Request $request)
+    public function mark_presence(MarkDawaratPresenceRequest $request)
     {
-        $request->validate([
-            'presence' => ['required'],
-            'student' => ['required'],
-        ]);
+        $validated = $request->validated();
 
-
-        return DB::transaction(function () use ($request) {
-            $presence = Presence::findOrFail($request->presence);
+        return DB::transaction(function () use ($validated) {
+            $presence = Presence::findOrFail($validated['presence']);
             if ($presence) {
-                $presence->students()->syncWithoutDetaching([$request->student => ['status' => 'present']]);
+                $presence->students()->syncWithoutDetaching([$validated['student'] => ['status' => 'present']]);
             }
 
-            $student = Student::with('tickets')->find($request->student);
+            $student = Student::with('tickets')->find($validated['student']);
             foreach ($student->tickets as $ticket) {
                 if ($ticket->status === 'pending') {
                     return response()->json(['message' => 'this student :' . $student->user->lastname . " " . $student->user->firstname . ' has unpaid tickets'], 200);
@@ -125,19 +114,17 @@ class PresenceController extends Controller
             return response()->json(200);
         });
     }
-    public function remove_presence(Request $request)
+
+    public function remove_presence(RemoveDawaratPresenceRequest $request)
     {
-        $request->validate([
-            'presence' => ['required'],
-            'student' => ['required'],
-        ]);
-        return DB::transaction(function () use ($request) {
-            $presence = Presence::findOrFail($request->presence);
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated) {
+            $presence = Presence::findOrFail($validated['presence']);
 
             if ($presence) {
-                $presence->students()->syncWithoutDetaching([$request->student => ['status' => 'absent']]);
+                $presence->students()->syncWithoutDetaching([$validated['student'] => ['status' => 'absent']]);
             }
-
 
             return response()->json([], 200);
         });
@@ -146,8 +133,7 @@ class PresenceController extends Controller
     public function cancel_session($presence_id)
     {
         return DB::transaction(function () use ($presence_id) {
-
-            $presence = Presence::findOrFAil($presence_id);
+            $presence = Presence::findOrFail($presence_id);
 
             if ($presence->status != "ended") {
                 $presence->students()->detach();
@@ -193,21 +179,17 @@ class PresenceController extends Controller
         });
     }
 
-    public function create_presence(Request $request)
+    public function create_presence(CreateDawaratPresenceRequest $request)
     {
-        $request->validate([
-            'group_id' => ['required'],
-            'session_id' => ['required'],
-            'starts_at' => ['required'],
-            'ends_at' => ['required'],
-        ]);
-        return DB::transaction(function () use ($request) {
-            $group_id = $request->group_id;
-            $session_id = $request->session_id;
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated) {
+            $group_id = $validated['group_id'];
+            $session_id = $validated['session_id'];
             $session = Session::findOrFail($session_id);
-            $starts_at = Carbon::parse($request->starts_at);
-            $ends_at = Carbon::parse($request->ends_at);
-            $group = Group::find($group_id);
+            $starts_at = Carbon::parse($validated['starts_at']);
+            $ends_at = Carbon::parse($validated['ends_at']);
+            $group = Group::findOrFail($group_id);
             $presence = Presence::where('starts_at', $starts_at)
                 ->where('ends_at', $ends_at)
                 ->where('group_id', $group_id)
@@ -221,15 +203,15 @@ class PresenceController extends Controller
                     'ends_at' => $ends_at,
                     'month' => $group->current_month,
                     'session_number' => $group->current_nb_session,
-                    'type' => $group->type === "revision" || $group->type === "dawarat" ? $group->type  : 'normal',
+                    'type' => $group->type === "revision" || $group->type === "dawarat" ? $group->type : 'normal',
                     'status' => $session->status,
                 ]);
             }
 
             foreach ($group->tickets as $ticket) {
                 $student = $ticket->student;
-                $group = $student->groups()->where('group_id', $group_id)->first();
-                $type =  $ticket->status !== "canceled"  ? ($presence->type === "free" ? "free" : ($ticket->status === 'pending' ? 'in debt' : 'normal')) : "stopped";
+                $studentGroup = $student->groups()->where('group_id', $group_id)->first();
+                $type = $ticket->status !== "canceled" ? ($presence->type === "free" ? "free" : ($ticket->status === 'pending' ? 'in debt' : 'normal')) : "stopped";
                 if (!$student->presences()->wherePivot('presence_id', $presence->id)->exists()) {
                     $student->presences()->attach($presence->id, ['status' => 'absent', 'type' => $type]);
                 }

@@ -1,0 +1,679 @@
+<?php
+
+namespace App\Http\Controllers\Api\Saas;
+
+use App\Http\Controllers\Concerns\ValidatesSorting;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Saas\ManageSchoolMemberRequest;
+use App\Http\Requests\Saas\StoreSchoolRequest;
+use App\Http\Requests\Saas\UpdateSchoolRequest;
+use App\Models\Department;
+use App\Models\LandingPage;
+use App\Models\School;
+use App\Models\User;
+use App\Services\StarterLandingTemplates;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class SchoolController extends Controller
+{
+    use ValidatesSorting;
+
+    private const ALLOWED_SORT_COLUMNS = [
+        'name',
+        'slug',
+        'status',
+        'plan',
+        'created_at',
+        'updated_at',
+    ];
+
+    public function publicIndex(Request $request): JsonResponse
+    {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'sortBy' => ['nullable', 'string'],
+            'sortDirection' => ['nullable', 'string'],
+            'perPage' => ['nullable'],
+        ]);
+
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['name', 'created_at', 'updated_at'],
+            'name',
+            'asc'
+        );
+
+        $search = trim((string) $request->query('search', ''));
+        $perPage = $request->query('perPage', 15);
+
+        $query = School::query()
+            ->where('status', 'active')
+            ->with([
+                'departments' => fn ($q) => $q
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('created_at'),
+            ])
+            ->withCount([
+                'departments' => fn ($q) => $q->where('is_active', true),
+            ])
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%' . strtolower($search) . '%';
+                $q->where(function ($sub) use ($like) {
+                    $sub->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(slug) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(tagline, "")) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(description, "")) LIKE ?', [$like]);
+                });
+            })
+            ->orderBy($sortBy, $sortDirection);
+
+        $schools = $perPage === 'all'
+            ? $query->get()
+            : $query->paginate(max(1, min(100, (int) $perPage)));
+
+        return response()->json($schools, 200);
+    }
+
+    public function publicShow(string $slug): JsonResponse
+    {
+        $school = School::query()
+            ->where('slug', $slug)
+            ->where('status', 'active')
+            ->with([
+                'departments' => fn ($q) => $q
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('created_at'),
+            ])
+            ->withCount([
+                'departments' => fn ($q) => $q->where('is_active', true),
+                'members',
+            ])
+            ->firstOrFail();
+
+        $publishedPagesQuery = $this->publishedLandingPagesQuery($school);
+        $publishedPagesCount = (clone $publishedPagesQuery)->count();
+
+        $homeQuery = $this->publishedLandingPagesQuery($school)->whereNull('department_id');
+        if (Schema::hasColumn((new LandingPage())->getTable(), 'is_home')) {
+            $homeQuery->orderByDesc('is_home');
+        }
+        $homePage = $homeQuery->first();
+
+        $homePageSummary = null;
+        if ($homePage) {
+            $blocks = $homePage->sections ?? $homePage->elements ?? $homePage->content ?? [];
+            $homePageSummary = [
+                'id' => $homePage->id,
+                'title' => $homePage->title,
+                'slug' => $homePage->slug,
+                'status' => $homePage->status ?? null,
+                'is_home' => (bool) ($homePage->is_home ?? true),
+                'preset_key' => $homePage->preset_key ?? $homePage->template_key ?? null,
+                'seo' => $homePage->seo ?? null,
+                'global_styles' => $homePage->global_styles ?? null,
+                'sections_count' => is_array($blocks) ? count($blocks) : 0,
+                'updated_at' => $homePage->updated_at,
+            ];
+        }
+
+        $school->setAttribute('landing_page', $homePageSummary);
+        $school->setAttribute('landing_pages_count', $publishedPagesCount);
+        $school->setAttribute('counts', [
+            'departments' => (int) ($school->departments_count ?? $school->departments->count()),
+            'landing_pages' => $publishedPagesCount,
+            'members' => (int) ($school->members_count ?? 0),
+        ]);
+
+        return response()->json($school, 200);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'string', 'in:active,suspended,trial'],
+            'plan' => ['nullable', 'string', 'in:starter,pro,enterprise'],
+            'sortBy' => ['nullable', 'string'],
+            'sortDirection' => ['nullable', 'string'],
+            'perPage' => ['nullable'],
+        ]);
+
+        $user = $request->user();
+        [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_SORT_COLUMNS);
+        $search = trim((string) $request->query('search', ''));
+        $status = $request->query('status');
+        $plan = $request->query('plan');
+        $perPage = $request->query('perPage', 15);
+
+        $query = School::query()
+            ->with([
+                'departments' => fn ($q) => $q->orderBy('sort_order')->orderBy('created_at'),
+            ])
+            ->withCount(['departments', 'members'])
+            ->when($user->role !== 'admin', function ($q) use ($user) {
+                $q->where(function ($sub) use ($user) {
+                    $sub->where('owner_id', $user->id)
+                        ->orWhereHas('members', fn ($m) => $m->where('users.id', $user->id));
+                });
+            })
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->when($plan, fn ($q) => $q->where('plan', $plan))
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%' . strtolower($search) . '%';
+                $q->where(function ($sub) use ($like) {
+                    $sub->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(slug) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(domain, "")) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(tagline, "")) LIKE ?', [$like]);
+                });
+            })
+            ->orderBy($sortBy, $sortDirection);
+
+        $schools = $perPage === 'all'
+            ? $query->get()
+            : $query->paginate(max(1, min(100, (int) $perPage)));
+
+        return response()->json($schools, 200);
+    }
+
+    public function store(StoreSchoolRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validated();
+
+        $seedDefaults = array_key_exists('seed_defaults', $validated) && $validated['seed_defaults'] !== null
+            ? (bool) $validated['seed_defaults']
+            : true;
+
+        $school = DB::transaction(function () use ($user, $validated, $seedDefaults) {
+            $slug = !empty($validated['slug'])
+                ? $validated['slug']
+                : $this->generateUniqueSchoolSlug($validated['name']);
+
+            $attributes = [
+                'owner_id' => $user->id,
+                'name' => $validated['name'],
+                'slug' => $slug,
+                'domain' => $validated['domain'] ?? null,
+                'tagline' => $validated['tagline'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'logo_url' => $validated['logo_url'] ?? null,
+                'primary_color' => $validated['primary_color'] ?? '#2563eb',
+                'secondary_color' => $validated['secondary_color'] ?? '#0f172a',
+                'plan' => $validated['plan'] ?? 'starter',
+                'status' => 'active',
+                'max_departments' => $validated['max_departments'] ?? 10,
+                'max_students' => $validated['max_students'] ?? 500,
+                'settings' => $validated['settings'] ?? [],
+            ];
+
+            $school = School::create($attributes);
+
+            $school->members()->syncWithoutDetaching([
+                $user->id => [
+                    'role' => 'owner',
+                    'is_default' => true,
+                ],
+            ]);
+
+            if ($user->school_id === null) {
+                $user->school_id = $school->id;
+                $user->save();
+            }
+
+            if ($seedDefaults) {
+                $this->seedSchoolDefaults($school, $user->id);
+            }
+
+            return $school;
+        });
+
+        $school->load([
+            'departments' => fn ($q) => $q->orderBy('sort_order')->orderBy('created_at'),
+            'landingPages',
+        ]);
+        $school->loadCount(['departments', 'members']);
+
+        return response()->json($school, 201);
+    }
+
+    public function show(Request $request, string $id): JsonResponse
+    {
+        $school = School::query()
+            ->with([
+                'departments' => fn ($q) => $q->orderBy('sort_order')->orderBy('created_at'),
+                'landingPages' => fn ($q) => $q->orderBy('created_at'),
+                'members',
+            ])
+            ->withCount(['departments', 'members'])
+            ->findOrFail($id);
+
+        $this->authorizeSchoolAccess($request->user(), $school);
+
+        return response()->json($school, 200);
+    }
+
+    public function update(UpdateSchoolRequest $request, string $id): JsonResponse
+    {
+        $school = School::findOrFail($id);
+        $this->authorizeSchoolManagement($request->user(), $school);
+
+        $validated = $request->validated();
+
+        if (array_key_exists('slug', $validated) && ($validated['slug'] === null || $validated['slug'] === '')) {
+            unset($validated['slug']);
+        }
+
+        foreach (['plan', 'status', 'max_departments', 'max_students'] as $nonNullableField) {
+            if (array_key_exists($nonNullableField, $validated) && $validated[$nonNullableField] === null) {
+                unset($validated[$nonNullableField]);
+            }
+        }
+
+        $school->update($validated);
+
+        $school->load([
+            'departments' => fn ($q) => $q->orderBy('sort_order')->orderBy('created_at'),
+        ])->loadCount(['departments', 'members']);
+
+        return response()->json($school, 200);
+    }
+
+    public function destroy(Request $request, string $id): JsonResponse
+    {
+        $school = School::findOrFail($id);
+        $user = $request->user();
+
+        $isOwnerMember = $school->members()
+            ->where('users.id', $user->id)
+            ->wherePivot('role', 'owner')
+            ->exists();
+
+        if ($user->role !== 'admin' && $school->owner_id !== $user->id && !$isOwnerMember) {
+            abort(403, 'You are not authorized to delete this school.');
+        }
+
+        $school->delete();
+
+        return response()->json(['message' => 'School deleted successfully.'], 200);
+    }
+
+    public function switchSchool(Request $request, string $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'department_id' => ['nullable', 'uuid'],
+        ]);
+
+        $school = School::query()
+            ->with([
+                'departments' => fn ($q) => $q
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('created_at'),
+            ])
+            ->findOrFail($id);
+
+        $user = $request->user();
+        $this->authorizeSchoolAccess($user, $school);
+
+        $membership = $school->members()->where('users.id', $user->id)->first();
+
+        $departmentId = null;
+        if (!empty($validated['department_id'])) {
+            $departmentId = $school->departments()
+                ->where('id', $validated['department_id'])
+                ->value('id');
+
+            if (!$departmentId) {
+                return response()->json([
+                    'message' => 'The selected department does not belong to this school.',
+                ], 422);
+            }
+        } elseif ($membership && !empty($membership->pivot->department_id)) {
+            $departmentId = $school->departments()
+                ->where('id', $membership->pivot->department_id)
+                ->value('id');
+        }
+
+        DB::transaction(function () use ($user, $school, $departmentId, $membership) {
+            $user->school_id = $school->id;
+            $user->department_id = $departmentId;
+            $user->save();
+
+            DB::table('school_user')
+                ->where('user_id', $user->id)
+                ->update(['is_default' => false]);
+
+            if ($membership) {
+                $school->members()->updateExistingPivot($user->id, [
+                    'is_default' => true,
+                ]);
+            }
+        });
+
+        return response()->json([
+            'school' => $school,
+            'departments' => $school->departments,
+        ], 200);
+    }
+
+    public function members(Request $request, string $id): JsonResponse
+    {
+        $school = School::findOrFail($id);
+        $this->authorizeSchoolAccess($request->user(), $school);
+
+        $members = $school->members()->get();
+
+        return response()->json($members, 200);
+    }
+
+    public function addMember(ManageSchoolMemberRequest $request, string $id): JsonResponse
+    {
+        $school = School::findOrFail($id);
+        $this->authorizeSchoolManagement($request->user(), $school);
+
+        $validated = $request->validated();
+        $departmentId = $validated['department_id'] ?? null;
+
+        if ($departmentId !== null) {
+            $belongsToSchool = $school->departments()->where('id', $departmentId)->exists();
+            if (!$belongsToSchool) {
+                return response()->json([
+                    'message' => 'The selected department does not belong to this school.',
+                ], 422);
+            }
+        }
+
+        $role = $validated['role'] ?? 'member';
+
+        DB::transaction(function () use ($school, $validated, $role, $departmentId) {
+            $school->members()->syncWithoutDetaching([
+                $validated['user_id'] => [
+                    'role' => $role,
+                    'department_id' => $departmentId,
+                ],
+            ]);
+
+            $targetUser = User::find($validated['user_id']);
+            if ($targetUser && $targetUser->school_id === null) {
+                $targetUser->school_id = $school->id;
+                if ($departmentId !== null) {
+                    $targetUser->department_id = $departmentId;
+                }
+                $targetUser->save();
+            }
+        });
+
+        $member = $school->members()->where('users.id', $validated['user_id'])->first();
+
+        return response()->json([
+            'message' => 'Member saved successfully.',
+            'member' => $member,
+            'members' => $school->members()->get(),
+        ], 200);
+    }
+
+    public function removeMember(Request $request, string $id, string $userId): JsonResponse
+    {
+        $school = School::findOrFail($id);
+        $this->authorizeSchoolManagement($request->user(), $school);
+
+        if ($school->owner_id === $userId) {
+            return response()->json([
+                'message' => 'Cannot remove the primary owner from the school.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($school, $userId) {
+            $school->members()->detach($userId);
+
+            $targetUser = User::find($userId);
+            if ($targetUser && $targetUser->school_id === $school->id) {
+                $fallbackMembership = DB::table('school_user')
+                    ->where('user_id', $userId)
+                    ->orderByDesc('is_default')
+                    ->first();
+
+                $targetUser->school_id = $fallbackMembership->school_id ?? null;
+                $targetUser->department_id = $fallbackMembership->department_id ?? null;
+                $targetUser->save();
+            }
+        });
+
+        return response()->json(['message' => 'Member removed successfully.'], 200);
+    }
+
+    private function authorizeSchoolAccess(User $user, School $school): void
+    {
+        if ($user->role === 'admin' || $school->owner_id === $user->id) {
+            return;
+        }
+
+        $isMember = $school->members()->where('users.id', $user->id)->exists();
+        if (!$isMember) {
+            abort(403, 'You do not have access to this school.');
+        }
+    }
+
+    private function authorizeSchoolManagement(User $user, School $school): void
+    {
+        if ($user->role === 'admin' || $school->owner_id === $user->id) {
+            return;
+        }
+
+        $canManage = $school->members()
+            ->where('users.id', $user->id)
+            ->whereIn('school_user.role', ['owner', 'admin'])
+            ->exists();
+
+        if (!$canManage) {
+            abort(403, 'You are not authorized to manage this school.');
+        }
+    }
+
+    private function generateUniqueSchoolSlug(string $source): string
+    {
+        $base = Str::slug($source);
+        if ($base === '') {
+            $base = 'school-' . Str::lower(Str::random(6));
+        }
+        $base = Str::limit($base, 100, '');
+
+        $usesSoftDeletes = in_array(SoftDeletes::class, class_uses_recursive(School::class), true);
+        $candidate = $base;
+        $counter = 2;
+
+        while (true) {
+            $query = $usesSoftDeletes ? School::withTrashed() : School::query();
+            if (!$query->where('slug', $candidate)->exists()) {
+                return $candidate;
+            }
+            $candidate = $base . '-' . $counter;
+            $counter++;
+        }
+    }
+
+    private function seedSchoolDefaults(School $school, string $userId): void
+    {
+        $homePreset = $this->resolveStarterPreset(['school-complex', 'school_home', 'school-home', 'home', 'school']);
+        $this->createStarterLandingPage(
+            $school,
+            null,
+            $homePreset,
+            $school->name . ' - Home',
+            'home',
+            $homePreset['key'] ?? 'school_home',
+            $userId
+        );
+
+        $defaultDepartments = StarterLandingTemplates::defaultDepartments();
+        foreach ($defaultDepartments as $index => $spec) {
+            $deptType = $spec['type'] ?? 'custom';
+            $deptName = $spec['name'] ?? Str::title($deptType);
+            $deptSlug = $this->generateUniqueDepartmentSlug($school, $spec['slug'] ?? $deptName);
+
+            $department = Department::create([
+                'school_id' => $school->id,
+                'name' => $deptName,
+                'slug' => $deptSlug,
+                'type' => $deptType,
+                'description' => $spec['description'] ?? null,
+                'icon' => $spec['icon'] ?? null,
+                'accent_color' => $spec['accent_color'] ?? $school->primary_color,
+                'annex_key' => $spec['annex_key'] ?? $deptSlug,
+                'is_active' => $spec['is_active'] ?? true,
+                'sort_order' => $spec['sort_order'] ?? $index,
+                'settings' => $spec['settings'] ?? [],
+            ]);
+
+            $presetKey = $spec['preset_key'] ?? $deptType;
+            $deptPreset = $this->resolveStarterPreset([$presetKey, $deptType, 'custom', 'school']);
+            $pageSlug = $this->generateUniqueLandingPageSlug($school, $department->slug === 'home' ? 'department-home' : $department->slug);
+
+            $this->createStarterLandingPage(
+                $school,
+                $department,
+                $deptPreset,
+                $department->name,
+                $pageSlug,
+                $deptPreset['key'] ?? $presetKey,
+                $userId
+            );
+        }
+    }
+
+    private function resolveStarterPreset(array $keys): ?array
+    {
+        foreach ($keys as $key) {
+            if (!$key) {
+                continue;
+            }
+            $preset = StarterLandingTemplates::findPreset($key);
+            if (is_array($preset) && !empty($preset)) {
+                return $preset;
+            }
+        }
+
+        $all = StarterLandingTemplates::allPresets();
+        if (is_array($all) && !empty($all)) {
+            $first = reset($all);
+            if (is_array($first)) {
+                return $first;
+            }
+        }
+
+        return null;
+    }
+
+    private function createStarterLandingPage(
+        School $school,
+        ?Department $department,
+        ?array $preset,
+        string $title,
+        string $slug,
+        ?string $presetKey,
+        ?string $userId = null
+    ): LandingPage {
+        $model = new LandingPage();
+        $table = $model->getTable();
+        $fillable = $model->getFillable();
+        $allowedKeys = !empty($fillable) ? $fillable : Schema::getColumnListing($table);
+
+        $schema = $preset['schema'] ?? $preset['sections'] ?? $preset['elements'] ?? $preset['content'] ?? [];
+        $globalStyles = $preset['global_styles']
+            ?? $preset['styles']
+            ?? StarterLandingTemplates::globalStylesDefaults();
+
+        $candidates = [
+            'school_id' => $school->id,
+            'department_id' => $department?->id,
+            'title' => $title ?: ($preset['title'] ?? 'Home'),
+            'slug' => $slug,
+            'status' => 'published',
+            'is_published' => true,
+            'is_home' => true,
+            'preset_key' => $preset['key'] ?? $presetKey,
+            'template_key' => $preset['key'] ?? $presetKey,
+            'draft_schema' => $schema,
+            'published_schema' => $schema,
+            'sections' => $schema,
+            'elements' => $schema,
+            'content' => $schema,
+            'global_styles' => $globalStyles,
+            'seo' => $preset['seo'] ?? [
+                'title' => $title,
+                'description' => $department?->description ?? $school->tagline ?? $school->description,
+            ],
+            'published_at' => now(),
+            'created_by' => $userId,
+            'updated_by' => $userId,
+        ];
+
+        return LandingPage::create(array_intersect_key($candidates, array_flip($allowedKeys)));
+    }
+
+    private function publishedLandingPagesQuery(School $school)
+    {
+        $table = (new LandingPage())->getTable();
+        $query = $school->landingPages();
+
+        if (Schema::hasColumn($table, 'status')) {
+            $query->where('status', 'published');
+        } elseif (Schema::hasColumn($table, 'is_published')) {
+            $query->where('is_published', true);
+        }
+
+        return $query;
+    }
+
+    private function generateUniqueDepartmentSlug(School $school, string $source): string
+    {
+        $base = Str::slug($source);
+        if ($base === '') {
+            $base = 'department-' . Str::lower(Str::random(6));
+        }
+        $base = Str::limit($base, 100, '');
+
+        $usesSoftDeletes = in_array(SoftDeletes::class, class_uses_recursive(Department::class), true);
+        $candidate = $base;
+        $counter = 2;
+
+        while (true) {
+            $query = $usesSoftDeletes ? Department::withTrashed() : Department::query();
+            if (!$query->where('school_id', $school->id)->where('slug', $candidate)->exists()) {
+                return $candidate;
+            }
+            $candidate = $base . '-' . $counter;
+            $counter++;
+        }
+    }
+
+    private function generateUniqueLandingPageSlug(School $school, string $source): string
+    {
+        $base = Str::slug($source);
+        if ($base === '') {
+            $base = 'page-' . Str::lower(Str::random(6));
+        }
+        $base = Str::limit($base, 100, '');
+
+        $usesSoftDeletes = in_array(SoftDeletes::class, class_uses_recursive(LandingPage::class), true);
+        $candidate = $base;
+        $counter = 2;
+
+        while (true) {
+            $query = $usesSoftDeletes ? LandingPage::withTrashed() : LandingPage::query();
+            if (!$query->where('school_id', $school->id)->where('slug', $candidate)->exists()) {
+                return $candidate;
+            }
+            $candidate = $base . '-' . $counter;
+            $counter++;
+        }
+    }
+}

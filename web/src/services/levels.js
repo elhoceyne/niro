@@ -1,36 +1,25 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchProgram() {
-  const { data } = await axios.get(`${BASE}/program`, { headers: authHeader() });
+  const { data } = await api.get("/program");
   return data;
 }
 
-export async function fetchLevels(params) {
-  const { data } = await axios.get(`${BASE}/levels`, { params });
+export async function fetchLevels(params = {}) {
+  const { data } = await api.get("/levels", { params });
   return data;
 }
 
 export async function createLevel(levelData) {
-  const { data } = await axios.post(`${BASE}/levels`, levelData, {
-    headers: authHeader(),
-  });
+  const { data } = await api.post("/levels", levelData);
   return data;
 }
 
 export async function updateLevel(id, levelData) {
-  const { data } = await axios.put(`${BASE}/levels/${id}`, levelData, {
-    headers: authHeader(),
-  });
+  const { data } = await api.put(`/levels/${id}`, levelData);
   return data;
 }
 
 export async function deleteLevel(id) {
-  await axios.delete(`${BASE}/levels/${id}`, {
-    headers: authHeader(),
-  });
+  await api.delete(`/levels/${id}`);
 }

@@ -14,14 +14,38 @@ use App\Models\Teacher;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class FinancialController extends Controller
 {
+    public function overview(Request $request)
+    {
+        $request->validate([
+            'starts_at' => 'nullable|date',
+            'ends_at' => 'nullable|date',
+            'type' => 'nullable|string',
+        ]);
+
+        $userId = $this->resolveUserId($request);
+        $startsAt = $request->input('starts_at') ? Carbon::parse($request->input('starts_at')) : null;
+        $endsAt = $request->input('ends_at') ? Carbon::parse($request->input('ends_at')) : null;
+        $type = $request->query('type');
+
+        return response()->json([
+            'dashboard' => $this->getDashboardStats($userId),
+            'transactions' => $this->getTransactionReceipts($userId, $startsAt, $endsAt),
+            'checkouts' => $this->getCheckoutStats(),
+            'students' => $this->getStudentStats(),
+            'employee_registers' => $this->getRegisterPerEmployee($type),
+            'inscription_fees' => $this->getFeeStats(),
+            'expenses' => $this->getExpenseStats(),
+            'employees' => $this->getEmployeeStats(),
+        ], 200);
+    }
 
     public function all_per_employee(Request $request)
     {
-        // Validate request parameters
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
@@ -30,76 +54,21 @@ class FinancialController extends Controller
         $startsAt = $request->input('starts_at') ? Carbon::parse($request->input('starts_at')) : null;
         $endsAt = $request->input('ends_at') ? Carbon::parse($request->input('ends_at')) : null;
 
-        // Fetch users with relationships
-        $users = User::with([
-            'profile_picture',
-            'employee_receipts' => function ($query) use ($startsAt, $endsAt) {
-                if ($startsAt) {
-                    $query->where('date', '>=', $startsAt);
-                }
-                if ($endsAt) {
-                    $query->where('date', '<=', $endsAt);
-                }
-            },
-            'employee_receipts.user',
-            'employee_receipts.services',
-            'receipts' => function ($query) use ($startsAt, $endsAt) {
-                if ($startsAt) {
-                    $query->where('date', '>=', $startsAt);
-                }
-                if ($endsAt) {
-                    $query->where('date', '<=', $endsAt);
-                }
-            },
-            'receipts.user',
-            'receipts.services',
-            'expenses' => function ($query) use ($startsAt, $endsAt) {
-                if ($startsAt) {
-                    $query->where('date', '>=', $startsAt);
-                }
-                if ($endsAt) {
-                    $query->where('date', '<=', $endsAt);
-                }
-            }
-        ])->get();
+        $users = User::with($this->employeeReceiptRelations($startsAt, $endsAt))->get();
 
         $data = [];
-
         foreach ($users as $user) {
-            // Categorize employee receipts
-            $employeeReceiptsByType = $user->employee_receipts->groupBy('type');
-
-            // Calculate cumulative price
-            $positiveReceipts = $employeeReceiptsByType->filter(function ($value, $key) {
-                return in_array($key, ['debt', 'sessions', 'fee_inscription', 'deposit']);
-            })->flatten();
-
-            $negativeReceipts = $employeeReceiptsByType->get('withdraw', collect());
-
-            $cumulativePrice = $positiveReceipts->sum('total') - $user->expenses->sum('total') - $negativeReceipts->sum('total');
-
-            if ($cumulativePrice != 0) {
-                $data[] = [
-                    'user' => $user,
-                    'cumulative_price' => $cumulativePrice,
-                    'receipts' => $user->receipts,
-                    'expenses' => $user->expenses,
-                    'employee_receipts' => [
-                        'debt' => $employeeReceiptsByType->get('debt', collect())->values(),
-                        'sessions' => $employeeReceiptsByType->get('sessions', collect())->values(),
-                        'fee_inscription' => $employeeReceiptsByType->get('fee_inscription', collect())->values(),
-                        'withdraw' => $employeeReceiptsByType->get('withdraw', collect())->values(),
-                        'deposit' => $employeeReceiptsByType->get('deposit', collect())->values(),
-                    ]
-                ];
+            $entry = $this->formatEmployeeReceiptsEntry($user);
+            if ($entry !== null) {
+                $data[] = $entry;
             }
         }
 
         return response()->json($data, 200);
     }
+
     public function get_employee_receipts(Request $request)
     {
-        // Validate request parameters
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
@@ -108,76 +77,20 @@ class FinancialController extends Controller
         $startsAt = $request->input('starts_at') ? Carbon::parse($request->input('starts_at')) : null;
         $endsAt = $request->input('ends_at') ? Carbon::parse($request->input('ends_at')) : null;
 
-        // Fetch users with relationships
-        $user = User::with([
-            'profile_picture',
-            'employee_receipts' => function ($query) use ($startsAt, $endsAt) {
-                if ($startsAt) {
-                    $query->where('date', '>=', $startsAt);
-                }
-                if ($endsAt) {
-                    $query->where('date', '<=', $endsAt);
-                }
-            },
-            'employee_receipts.user',
-            'employee_receipts.services',
-            'receipts' => function ($query) use ($startsAt, $endsAt) {
-                if ($startsAt) {
-                    $query->where('date', '>=', $startsAt);
-                }
-                if ($endsAt) {
-                    $query->where('date', '<=', $endsAt);
-                }
-            },
-            'receipts.user',
-            'receipts.services',
-            'expenses' => function ($query) use ($startsAt, $endsAt) {
-                if ($startsAt) {
-                    $query->where('date', '>=', $startsAt);
-                }
-                if ($endsAt) {
-                    $query->where('date', '<=', $endsAt);
-                }
-            }
-        ])->findOrFail($request->user["id"]);
+        $user = User::with($this->employeeReceiptRelations($startsAt, $endsAt))
+            ->findOrFail($this->resolveUserId($request));
 
         $data = [];
-
-        if ($user) {
-            // Categorize employee receipts
-            $employeeReceiptsByType = $user->employee_receipts->groupBy('type');
-
-            // Calculate cumulative price
-            $positiveReceipts = $employeeReceiptsByType->filter(function ($value, $key) {
-                return in_array($key, ['debt', 'sessions', 'fee_inscription', 'deposit']);
-            })->flatten();
-
-            $negativeReceipts = $employeeReceiptsByType->get('withdraw', collect());
-
-            $cumulativePrice = $positiveReceipts->sum('total') - $user->expenses->sum('total') - $negativeReceipts->sum('total');
-
-            if ($cumulativePrice != 0) {
-                $data[] = [
-                    'user' => $user,
-                    'cumulative_price' => $cumulativePrice,
-                    'receipts' => $user->receipts,
-                    'expenses' => $user->expenses,
-                    'employee_receipts' => [
-                        'debt' => $employeeReceiptsByType->get('debt', collect())->values(),
-                        'sessions' => $employeeReceiptsByType->get('sessions', collect())->values(),
-                        'fee_inscription' => $employeeReceiptsByType->get('fee_inscription', collect())->values(),
-                        'withdraw' => $employeeReceiptsByType->get('withdraw', collect())->values(),
-                        'deposit' => $employeeReceiptsByType->get('deposit', collect())->values(),
-                    ]
-                ];
-            }
+        $entry = $this->formatEmployeeReceiptsEntry($user);
+        if ($entry !== null) {
+            $data[] = $entry;
         }
 
         return response()->json($data, 200);
     }
+
     public function paid_sessions(Request $request)
     {
-        // Validate request parameters
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
@@ -186,32 +99,25 @@ class FinancialController extends Controller
         $startsAt = $request->input('starts_at') ? Carbon::parse($request->input('starts_at')) : null;
         $endsAt = $request->input('ends_at') ? Carbon::parse($request->input('ends_at')) : null;
 
-        // Fetch users with relationships
         $user = User::with([
             'employee_receipts' => function ($query) use ($startsAt, $endsAt) {
                 if ($startsAt) {
-                    $query->where('date', '>=', $startsAt);
+                    $query->where('created_at', '>=', $startsAt);
                 }
                 if ($endsAt) {
-                    $query->where('date', '<=', $endsAt);
+                    $query->where('created_at', '<=', $endsAt);
                 }
                 $query->where('type', 'sessions');
             },
             'employee_receipts.user',
             'employee_receipts.services',
-        ])->findOrFail($request->user["id"]);
+        ])->findOrFail($this->resolveUserId($request));
 
-        $data = [];
-
-        if ($user) {
-            $data = $user->employee_receipts;
-        }
-
-        return response()->json($data, 200);
+        return response()->json($user->employee_receipts, 200);
     }
+
     public function transactions(Request $request)
     {
-        // Validate request parameters
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
@@ -220,118 +126,261 @@ class FinancialController extends Controller
         $startsAt = $request->input('starts_at') ? Carbon::parse($request->input('starts_at')) : null;
         $endsAt = $request->input('ends_at') ? Carbon::parse($request->input('ends_at')) : null;
 
-        // Fetch users with relationships
-        $user = User::with([
+        $data = $this->getTransactionReceipts($this->resolveUserId($request), $startsAt, $endsAt);
+
+        return response()->json($data, 200);
+    }
+
+    public function checkouts()
+    {
+        return response()->json($this->getCheckoutStats(), 200);
+    }
+
+    public function register_per_employee(Request $request)
+    {
+        $request->validate([
+            'type' => 'nullable|string',
+        ]);
+
+        $type = $request->query('type');
+
+        return response()->json($this->getRegisterPerEmployee($type), 200);
+    }
+
+    public function employee(Request $request)
+    {
+        $request->validate([
+            'type' => 'nullable|string',
+        ]);
+
+        return response()->json($this->getEmployeeStats(), 200);
+    }
+
+    public function expense()
+    {
+        return response()->json($this->getExpenseStats(), 200);
+    }
+
+    public function fees()
+    {
+        return response()->json($this->getFeeStats(), 200);
+    }
+
+    public function students()
+    {
+        return response()->json($this->getStudentStats(), 200);
+    }
+
+    public function stats(Request $request)
+    {
+        return response()->json($this->getDashboardStats($this->resolveUserId($request)), 200);
+    }
+
+    protected function resolveUserId(Request $request): string|int|null
+    {
+        return $request->input('user.id') ?? auth('api')->id();
+    }
+
+    protected function employeeReceiptRelations(?Carbon $startsAt, ?Carbon $endsAt): array
+    {
+        return [
+            'profile_picture',
             'employee_receipts' => function ($query) use ($startsAt, $endsAt) {
+                if ($startsAt) {
+                    $query->where('created_at', '>=', $startsAt);
+                }
+                if ($endsAt) {
+                    $query->where('created_at', '<=', $endsAt);
+                }
+            },
+            'employee_receipts.user',
+            'employee_receipts.services',
+            'receipts' => function ($query) use ($startsAt, $endsAt) {
+                if ($startsAt) {
+                    $query->where('created_at', '>=', $startsAt);
+                }
+                if ($endsAt) {
+                    $query->where('created_at', '<=', $endsAt);
+                }
+            },
+            'receipts.user',
+            'receipts.services',
+            'expenses' => function ($query) use ($startsAt, $endsAt) {
                 if ($startsAt) {
                     $query->where('date', '>=', $startsAt);
                 }
                 if ($endsAt) {
                     $query->where('date', '<=', $endsAt);
                 }
-                $query->where('type', 'deposit')->orWhere('type', 'withdraw');
+            },
+        ];
+    }
+
+    protected function formatEmployeeReceiptsEntry(User $user): ?array
+    {
+        $employeeReceiptsByType = $user->employee_receipts->groupBy('type');
+
+        $positiveReceipts = $employeeReceiptsByType->filter(function ($value, $key) {
+            return in_array($key, ['debt', 'sessions', 'fee_inscription', 'deposit'], true);
+        })->flatten();
+
+        $negativeReceipts = $employeeReceiptsByType->get('withdraw', collect());
+
+        $cumulativePrice = $positiveReceipts->sum('total') - $user->expenses->sum('total') - $negativeReceipts->sum('total');
+
+        if ($cumulativePrice == 0) {
+            return null;
+        }
+
+        return [
+            'user' => $user,
+            'cumulative_price' => $cumulativePrice,
+            'receipts' => $user->receipts,
+            'expenses' => $user->expenses,
+            'employee_receipts' => [
+                'debt' => $employeeReceiptsByType->get('debt', collect())->values(),
+                'sessions' => $employeeReceiptsByType->get('sessions', collect())->values(),
+                'fee_inscription' => $employeeReceiptsByType->get('fee_inscription', collect())->values(),
+                'withdraw' => $employeeReceiptsByType->get('withdraw', collect())->values(),
+                'deposit' => $employeeReceiptsByType->get('deposit', collect())->values(),
+            ],
+        ];
+    }
+
+    protected function formatEmployeeSummaryUser(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => trim(($user->firstname ?? '') . ' ' . ($user->lastname ?? '')),
+            'firstname' => $user->firstname,
+            'lastname' => $user->lastname,
+            'email' => $user->email,
+            'role' => $user->role,
+            'gender' => $user->gender,
+        ];
+    }
+
+    protected function getTransactionReceipts(string|int|null $userId, ?Carbon $startsAt = null, ?Carbon $endsAt = null): Collection
+    {
+        $user = User::with([
+            'employee_receipts' => function ($query) use ($startsAt, $endsAt) {
+                if ($startsAt) {
+                    $query->where('created_at', '>=', $startsAt);
+                }
+                if ($endsAt) {
+                    $query->where('created_at', '<=', $endsAt);
+                }
+                $query->where(function ($q) {
+                    $q->where('type', 'deposit')->orWhere('type', 'withdraw');
+                });
             },
             'employee_receipts.user',
             'employee_receipts.services',
-        ])->findOrFail($request->user["id"]);
+        ])->findOrFail($userId);
 
-        $data = [];
-
-        if ($user) {
-            $data = $user->employee_receipts;
-        }
-
-        return response()->json($data, 200);
+        return $user->employee_receipts;
     }
-    public function checkouts()
+
+    protected function getCheckoutStats(): array
     {
-        $stats = Checkout::selectRaw('pay_date, SUM(price-discount) as total_price')
+        $rows = Checkout::selectRaw(
+            'pay_date, SUM(price - discount) as total_price, SUM(paid_price) as paid_price, SUM(price - discount - paid_price) as not_paid_price'
+        )
             ->groupBy('pay_date')
             ->orderBy('pay_date', 'asc')
             ->get();
-        $paid = Checkout::selectRaw('pay_date, SUM(paid_price) as total_price')
-            ->groupBy('pay_date',)
-            ->orderBy('pay_date', 'asc')
-            ->get();
-        $not_paid = Checkout::selectRaw('pay_date, SUM(price-discount-paid_price) as total_price')
-            ->groupBy('pay_date',)
-            ->orderBy('pay_date', 'asc')
-            ->get();
 
-        $data = [
-            "stats" => $stats,
-            "paid" => $paid,
-            "not_paid" => $not_paid,
+        $stats = [];
+        $paid = [];
+        $notPaid = [];
+
+        foreach ($rows as $row) {
+            $stats[] = [
+                'pay_date' => $row->pay_date,
+                'total_price' => $row->total_price,
+            ];
+            $paid[] = [
+                'pay_date' => $row->pay_date,
+                'total_price' => $row->paid_price,
+            ];
+            $notPaid[] = [
+                'pay_date' => $row->pay_date,
+                'total_price' => $row->not_paid_price,
+            ];
+        }
+
+        return [
+            'stats' => $stats,
+            'paid' => $paid,
+            'not_paid' => $notPaid,
         ];
-
-        return response()->json($data, 200);
     }
-    public function register_per_employee(Request $request)
+
+    protected function getRegisterPerEmployee(?string $type = null): array
     {
-        $request->validate([
-            'type' => 'nullable',
-        ]);
-        $type = $request->query('type');
-        $users = User::with(['employee_receipts', 'expenses'])
-            ->get();
+        $now = Carbon::now();
+
+        $users = User::with([
+            'employee_receipts' => function ($query) use ($type, $now) {
+                if ($type === 'day') {
+                    $query->whereDate('created_at', $now);
+                } elseif ($type === 'month') {
+                    $query->whereMonth('created_at', $now->month)
+                        ->whereYear('created_at', $now->year);
+                } elseif ($type === 'year') {
+                    $query->whereYear('created_at', $now->year);
+                }
+            },
+            'expenses' => function ($query) use ($type, $now) {
+                if ($type === 'day') {
+                    $query->whereDate('date', $now);
+                } elseif ($type === 'month') {
+                    $query->whereMonth('date', $now->month)
+                        ->whereYear('date', $now->year);
+                } elseif ($type === 'year') {
+                    $query->whereYear('date', $now->year);
+                }
+            },
+        ])->get();
 
         $data = [];
 
         foreach ($users as $user) {
             $total = $user->employee_receipts->sum(function ($receipt) {
-                return $receipt->total - $receipt->discount;
+                return $receipt->total - ($receipt->discount ?? 0);
             }) - $user->expenses->sum('total');
 
-            if ($type === "day") {
-                $total = $user->employee_receipts->whereDate('created_at', Carbon::now())->sum(function ($receipt) {
-                    return $receipt->total - $receipt->discount;
-                }) - $user->expenses->whereDate('date', Carbon::now())->sum('total');
-            } elseif ($type === "month") {
-                $total = $user->employee_receipts->whereMonth('created_at', Carbon::now()->month)->sum(function ($receipt) {
-                    return $receipt->total - $receipt->discount;
-                }) - $user->expenses->whereMonth('date', Carbon::now()->month)->sum('total');
-            } elseif ($type === "year") {
-                $total = $user->employee_receipts->whereYear('created_at', Carbon::now()->year)->sum(function ($receipt) {
-                    return $receipt->total - $receipt->discount;
-                }) - $user->expenses->whereYear('date', Carbon::now()->year)->sum('total');
-            }
-
-            if ($total !== 0) {
+            if ($total != 0) {
                 $data[] = [
-                    'user' => $user->only(['id', 'name', 'email', 'role', 'gender']), // Include only necessary user data
+                    'user' => $this->formatEmployeeSummaryUser($user),
                     'total' => $total,
                 ];
             }
         }
 
-        return response()->json($data, 200);
+        return $data;
     }
-    public function employee(Request $request)
+
+    protected function getEmployeeStats(): array
     {
-        $request->validate([
-            'type' => 'nullable',
-        ]);
+        $users = User::with([
+            'employee_receipts:id,employee_id,type,total',
+            'expenses:id,user_id,total',
+        ])->get();
 
-        $users = User::with(['employee_receipts', 'employee_receipts.services', 'expenses'])->get();
-
-        $data = [];
+        $data = [
+            'employees' => [],
+        ];
 
         foreach ($users as $user) {
-            $checkouts = $user->employee_receipts->where('type', 'debt');
-            $paid_sessions = $user->employee_receipts->where('type', 'sessions');
-            $inscription_fees = $user->employee_receipts->where('type', 'inscription fee');
-            $expenses = $user->expenses;
+            $totalCheckoutsPaid = $user->employee_receipts->where('type', 'debt')->sum('total');
+            $totalPaidSessions = $user->employee_receipts->where('type', 'sessions')->sum('total');
+            $totalExpenses = $user->expenses->sum('total');
+            $totalPaidInscriptionFees = $user->employee_receipts->where('type', 'inscription fee')->sum('total');
 
-            $totalCheckoutsPaid = $checkouts->sum('total');
-            $totalPaidSessions = $paid_sessions->sum('total');
-            $totalExpenses = $expenses->sum('total');
-            $totalPaidInscriptionFees = $inscription_fees->sum('total');
-
-
-
-            if ($totalCheckoutsPaid !== 0 || $totalExpenses !== 0 || $totalPaidInscriptionFees !== 0) {
+            if ($totalCheckoutsPaid != 0 || $totalExpenses != 0 || $totalPaidInscriptionFees != 0) {
                 $data['employees'][] = [
-                    'user' => $user->only(['id', 'name', 'email',  'role', 'gender']),
+                    'user' => $this->formatEmployeeSummaryUser($user),
                     'checkouts_paid' => $totalCheckoutsPaid,
                     'expenses' => -$totalExpenses,
                     'fees_paid' => $totalPaidInscriptionFees,
@@ -339,97 +388,105 @@ class FinancialController extends Controller
                 ];
             }
         }
+
         $totalCheckoutsNotPaid = Checkout::selectRaw('SUM(price - discount - paid_price) as total')
             ->value('total');
         $totalFeeInscriptionsNotPaid = FeeInscription::where('paid', false)
             ->sum('total');
-        $data['checkouts_not_paid'] = -$totalCheckoutsNotPaid;
-        $data['fees_not_paid'] = -$totalFeeInscriptionsNotPaid;
-        return response()->json($data, 200);
+
+        $data['checkouts_not_paid'] = -($totalCheckoutsNotPaid ?? 0);
+        $data['fees_not_paid'] = -($totalFeeInscriptionsNotPaid ?? 0);
+
+        return $data;
     }
-    public function expense()
+
+    protected function getExpenseStats(): array
     {
         $expenses = Expense::selectRaw('date, SUM(total) as total_price')
             ->groupBy('date')
             ->orderBy('date', 'asc')
             ->get();
-        $data = [
-            "expenses" => $expenses,
-        ];
 
-        return response()->json($data, 200);
+        return [
+            'expenses' => $expenses,
+        ];
     }
-    public function fees()
+
+    protected function getFeeStats(): array
     {
-        $total = FeeInscription::selectRaw('date, SUM(total) as total_price')
+        $rows = FeeInscription::selectRaw(
+            'date, SUM(total) as total_price, '
+            . 'SUM(CASE WHEN paid = true THEN total ELSE 0 END) as paid_price, '
+            . 'SUM(CASE WHEN paid = false THEN total ELSE 0 END) as not_paid_price, '
+            . 'SUM(CASE WHEN paid = true THEN 1 ELSE 0 END) as paid_count, '
+            . 'SUM(CASE WHEN paid = false THEN 1 ELSE 0 END) as not_paid_count'
+        )
             ->groupBy('date')
             ->orderBy('date', 'asc')
             ->get();
-        $paid = FeeInscription::where('paid', true)->selectRaw('date, SUM(total) as total_price')
-            ->groupBy('date',)
-            ->orderBy('date', 'asc')
-            ->get();
-        $not_paid = FeeInscription::where('paid', false)->selectRaw('date, SUM(total) as total_price')
-            ->groupBy('date',)
-            ->orderBy('date', 'asc')
-            ->get();
 
-        $data = [
-            "total" => $total,
-            "paid" => $paid,
-            "not_paid" => $not_paid,
+        $total = [];
+        $paid = [];
+        $notPaid = [];
+
+        foreach ($rows as $row) {
+            $total[] = [
+                'date' => $row->date,
+                'total_price' => $row->total_price,
+            ];
+            if ((int) $row->paid_count > 0) {
+                $paid[] = [
+                    'date' => $row->date,
+                    'total_price' => $row->paid_price,
+                ];
+            }
+            if ((int) $row->not_paid_count > 0) {
+                $notPaid[] = [
+                    'date' => $row->date,
+                    'total_price' => $row->not_paid_price,
+                ];
+            }
+        }
+
+        return [
+            'total' => $total,
+            'paid' => $paid,
+            'not_paid' => $notPaid,
         ];
-
-        return response()->json($data, 200);
     }
-    public function students()
+
+    protected function getStudentStats(): array
     {
-        $paid_checkouts = DB::table('group_student')
-            ->selectRaw('COUNT(DISTINCT student_id) as paid_checkouts')
-            ->where('debt', 0)
-            ->value('paid_checkouts');
+        $checkoutCounts = DB::table('group_student')
+            ->selectRaw(
+                'COUNT(DISTINCT CASE WHEN debt = 0 THEN student_id END) as paid_checkouts, '
+                . 'COUNT(DISTINCT CASE WHEN debt > 0 THEN student_id END) as not_paid_checkouts'
+            )
+            ->first();
 
-        $not_paid_checkouts = DB::table('group_student')
-            ->selectRaw('COUNT(DISTINCT student_id) as not_paid_checkouts')
-            ->where('debt', '>', 0)
-            ->value('not_paid_checkouts');
+        $feeCounts = FeeInscription::selectRaw(
+            'COUNT(DISTINCT CASE WHEN paid = true THEN student_id END) as paid_fees, '
+            . 'COUNT(DISTINCT CASE WHEN paid = false THEN student_id END) as not_paid_fees'
+        )->first();
 
-        $paid_fees = FeeInscription::where("paid", true)
-            ->distinct("student_id")
-            ->count();
-
-        $not_paid_fees = FeeInscription::where("paid", false)
-            ->distinct("student_id")
-            ->count();
-
-        $data = [
-            "paid_checkouts" => $paid_checkouts,
-            "not_paid_checkouts" => $not_paid_checkouts,
-            "paid_fees" => $paid_fees,
-            "not_paid_fees" => $not_paid_fees,
+        return [
+            'paid_checkouts' => (int) ($checkoutCounts->paid_checkouts ?? 0),
+            'not_paid_checkouts' => (int) ($checkoutCounts->not_paid_checkouts ?? 0),
+            'paid_fees' => (int) ($feeCounts->paid_fees ?? 0),
+            'not_paid_fees' => (int) ($feeCounts->not_paid_fees ?? 0),
         ];
-
-        return response()->json($data, 200);
     }
-    public function stats(Request $request)
-    {
 
-        $parents = Supervisor::all()->count();
-        $students = Student::all()->count();
-        $teachers = Teacher::all()->count();
-        $users = User::all()->count();
-        $groups = Group::whereNot('type', 'dawarat')->count();
-        $financials = User::findOrFail($request->user["id"])->wallet;
-        $levels = Level::all()->count();
-        $data = [
-            'financials' => $financials,
-            'levels' => $levels,
-            'users' => $users,
-            'students' => $students,
-            'parents' => $parents,
-            'teachers' => $teachers,
-            'groups' => $groups,
+    protected function getDashboardStats(string|int|null $userId): array
+    {
+        return [
+            'financials' => User::findOrFail($userId)->wallet,
+            'levels' => Level::count(),
+            'users' => User::count(),
+            'students' => Student::count(),
+            'parents' => Supervisor::count(),
+            'teachers' => Teacher::count(),
+            'groups' => Group::whereNot('type', 'dawarat')->count(),
         ];
-        return response()->json($data, 200);
     }
 }

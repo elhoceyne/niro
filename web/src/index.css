@@ -2,10 +2,13 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-
 @theme {
+  --font-sans: 'Inter', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
 
   --color-secondary: var(--secondary);
   --color-secondary-hover: var(--secondary-hover);
@@ -15,6 +18,8 @@
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border: var(--border);
 
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
@@ -35,8 +40,9 @@
 
 :root,
 [data-theme="light"] {
-  --primary: #256eeb;
-  --primary-hover: #1d4ed8;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --on-primary: #ffffff;
 
   --secondary: #475569;
   --secondary-hover: #334155;
@@ -46,13 +52,48 @@
 
   --canvas: #f8fafc;
   --surface: #ffffff;
+  --surface-elevated: #f1f5f9;
+  --border: #e2e8f0;
 
-  --foreground: #282a2f;
-  --muted: #64748b;
+  --foreground: #0f172a;
+  --muted: #475569;
   --placeholder: #94a3b8;
 
-  --info: #06b6d4;
-  --info-hover: #0891b2;
+  --info: #0284c7;
+  --info-hover: #0369a1;
+
+  --success: #059669;
+  --success-hover: #047857;
+
+  --warning: #d97706;
+  --warning-hover: #b45309;
+
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+}
+
+[data-theme="dark"] {
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --on-primary: #ffffff;
+
+  --secondary: #94a3b8;
+  --secondary-hover: #cbd5e1;
+
+  --accent: #1e293b;
+  --accent-hover: #334155;
+
+  --canvas: #0b1120;
+  --surface: #111827;
+  --surface-elevated: #1e293b;
+  --border: #1f2937;
+
+  --foreground: #f8fafc;
+  --muted: #94a3b8;
+  --placeholder: #64748b;
+
+  --info: #38bdf8;
+  --info-hover: #0ea5e9;
 
   --success: #10b981;
   --success-hover: #059669;
@@ -64,46 +105,24 @@
   --danger-hover: #dc2626;
 }
 
-[data-theme="dark"] {
-  --primary: #1a2438;
-  --primary-hover: #60a5fa;
-
-  --secondary: #94a3b8;
-  --secondary-hover: #cbd5e1;
-
-  --accent: #1e293b;
-  --accent-hover: #334155;
-
-  --canvas: #222c3f;
-  --surface: #141e33;
-
-  --foreground: #f8fafc;
-  --muted: #94a3b8;
-  --placeholder: #475569;
-
-  --info: #22d3ee;
-  --info-hover: #67e8f9;
-
-  --success: #34d399;
-  --success-hover: #6ee7b7;
-
-  --warning: #fbbf24;
-  --warning-hover: #fcd34d;
-
-  --danger: #f87171;
-  --danger-hover: #fca5a5;
+html {
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
 }
-
 
 body {
   overflow-x: hidden;
   background-color: var(--color-canvas);
   color: var(--color-foreground);
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
   min-width: 0;
-  font-size: calc(0.5vw + 10px);
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
 }
 
 input,
@@ -117,85 +136,74 @@ button {
   color: var(--color-placeholder);
 }
 
-h1 {
-  font-size: calc(4vw + 48px);
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }
 
-h2 {
-  font-size: calc(3vw + 32px);
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-h3 {
-  font-size: calc(2vw + 20px);
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-h4 {
-  font-size: calc(1.4vw + 16px);
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
 }
 
-h5 {
-  font-size: calc(1vw + 14px);
-}
-
-h6 {
-  font-size: calc(0.8vw + 12px);
-}
-
-label {
-  font-weight: normal;
-}
-
-th,
-td {
-  padding: calc(0.2vw + 8px);
-}
-
-th > *,
-td > * {
-  padding: 0 calc(0.2vw + 4px);
-}
-
-i[title]:hover::after {
-  border-radius: 0.5rem;
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
 }
 
 .fc * {
   padding: 0;
 }
 
-[data-title] {
-  position: relative;
+.niro-calendar .react-calendar {
+  width: 100%;
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  font-family: var(--font-sans);
 }
 
-[data-title]:hover::after {
-  margin: 10px;
-  opacity: 1;
-  font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
-  transition: all ease 0.5s;
-  visibility: visible;
-  font-size: large;
-  font-weight: lighter;
-  white-space: nowrap;
-  text-transform: capitalize;
+.niro-calendar .react-calendar__navigation button {
+  color: var(--foreground);
+  border-radius: 0.5rem;
+  font-weight: 600;
 }
 
-[data-title]::after {
-  margin: 10px;
-  font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
-  font-size: large;
-  font-weight: lighter;
-  white-space: nowrap;
-  content: attr(data-title);
-  background: rgba(0, 0, 0, 0.7);
-  border-radius: 5px;
-  color: #fff;
-  top: 100%;
-  right: 0;
-  padding: 5px 15px;
-  position: absolute;
-  z-index: 99999999;
-  visibility: hidden;
-  text-transform: capitalize;
+.niro-calendar .react-calendar__navigation button:enabled:hover,
+.niro-calendar .react-calendar__navigation button:enabled:focus {
+  background: var(--surface-elevated);
+}
+
+.niro-calendar .react-calendar__tile {
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.25rem;
+  color: var(--foreground);
+}
+
+.niro-calendar .react-calendar__tile:enabled:hover,
+.niro-calendar .react-calendar__tile:enabled:focus {
+  background: var(--surface-elevated);
+}
+
+.niro-calendar .react-calendar__tile--now {
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.niro-calendar .react-calendar__tile--active {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 input[type='number']::-webkit-outer-spin-button,
@@ -208,3 +216,20 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-surface {
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border-color: #d1d5db !important;
+  }
+}

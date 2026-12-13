@@ -1,15 +1,36 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchNotifications(params = {}) {
-  const { data } = await axios.get(`${BASE}/notifications`, { params, headers: authHeader() });
+  const { data } = await api.get("/notifications", { params });
   return data;
 }
 
-export async function addWallet(data) {
-  await axios.post(`${BASE}/wallet/add`, data, { headers: authHeader() });
+export async function fetchAllNotifications(params = {}) {
+  const { data } = await api.get("/notifications/all", { params });
+  return data;
+}
+
+export async function markNotificationSeen(id) {
+  const { data } = await api.put(`/notifications/seen/${id}`);
+  return data;
+}
+
+export async function markAllNotificationsSeen() {
+  const { data } = await api.put("/notifications/seen/all");
+  return data;
+}
+
+export async function deleteNotification(id) {
+  const { data } = await api.delete(`/notifications/${id}`);
+  return data;
+}
+
+export async function clearNotifications() {
+  const { data } = await api.delete("/notifications/clear");
+  return data;
+}
+
+export async function addWallet(payload) {
+  const { data } = await api.post("/wallet/add", payload);
+  return data;
 }

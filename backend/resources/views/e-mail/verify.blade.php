@@ -53,9 +53,9 @@
             <div class="logo">
                 <img src="{{asset('img/png/primary.png') }}">
             </div>
-            <h2>Welcome to Numidia The Place to Learn</h2>
+            <h2>Welcome to Niro The Place to Learn</h2>
         </div>
-        <p style="text-transform:capitalize;">Dear {{ $data['name']}},</p>
+        <p style="text-transform:capitalize;">Dear {{ $data['name'] ?? trim(($data['firstname'] ?? '') . ' ' . ($data['lastname'] ?? '')) }},</p>
 
         <p>Thank you for registering with our platform.</p>
         <p>Please use the following code to verify your email address:</p>

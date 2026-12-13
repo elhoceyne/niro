@@ -1,102 +1,215 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import QRCode from "react-qr-code";
 import moment from "moment";
-import { XAxis, YAxis, CartesianGrid, Tooltip, Bar, BarChart, ResponsiveContainer, ReferenceLine, Brush, Cell, LineChart, Line } from "recharts";
+import {
+	Bar,
+	BarChart,
+	Brush,
+	CartesianGrid,
+	Cell,
+	Line,
+	LineChart,
+	ReferenceLine,
+	ResponsiveContainer,
+	Tooltip,
+	XAxis,
+	YAxis,
+} from "recharts";
 import { UAParser } from "ua-parser-js";
-import { useProfile, useProfileTransactions, useActivities } from "@/hooks/useProfile.js";
+import {
+	ActionButton,
+	DetailSkeleton,
+	FormErrorBanner,
+	SafeBoundary,
+} from "@/Components/Resilience";
+import { useActivities, useProfile } from "@/hooks/useProfile.js";
+import { getFileUrl } from "@/services/files.js";
 import { Inbox } from "./Inbox";
+
+function formatPhones(raw) {
+	if (Array.isArray(raw)) {
+		return raw
+			.map((p) => (typeof p === "string" ? p : p?.value))
+			.filter(Boolean)
+			.join(", ");
+	}
+	return raw || "";
+}
+
+function aggregateTransactions(rawTransactions, period, grouping) {
+	const now = moment();
+	const filtered = (rawTransactions ?? []).filter((tx) => {
+		if (!tx?.created_at || period === "all") return true;
+		const created = moment(tx.created_at);
+		if (period === "1h") return created.isSameOrAfter(now.clone().subtract(1, "hour"));
+		if (period === "day") return created.isSame(now, "day");
+		if (period === "week") return created.isSame(now, "week");
+		if (period === "10days") return created.isSameOrAfter(now.clone().subtract(10, "days").startOf("day"));
+		if (period === "month") return created.isSame(now, "month");
+		return true;
+	});
+
+	const grouped = new Map();
+	for (const tx of filtered) {
+		const created = moment(tx.created_at);
+		let key = tx.created_at;
+		if (grouping === "1h") key = created.format("YYYY-MM-DD HH:00:00");
+		else if (grouping === "day") key = created.format("YYYY-MM-DD");
+		else if (grouping === "week") key = `${created.format("YYYY-MM")}-week:${created.isoWeek()}`;
+		else if (grouping === "month") key = created.format("YYYY-MM");
+
+		const prev = grouped.get(key) ?? 0;
+		grouped.set(key, prev + Number(tx.amount ?? 0));
+	}
+
+	const list = Array.from(grouped, ([date, total]) => ({ date, total }));
+	const totals = list.map((t) => Number(t.total)).filter(Number.isFinite);
+	const domain =
+		totals.length > 0 ? [Math.min(...totals) - 100, Math.max(...totals) + 100] : [];
+
+	return { transactions: list, domain };
+}
 
 export function Profile() {
 	const token_id = window.localStorage.getItem("access_token_id");
 	const [chart, setChart] = useState("bar");
 	const [period, setPeriod] = useState("all");
 	const [grouping, setGrouping] = useState("all");
+	const [avatarError, setAvatarError] = useState(false);
+	const [showNotifications, setShowNotifications] = useState(false);
 
-	const { user, reload } = useProfile();
-	const { transactions, domain } = useProfileTransactions(period, grouping);
-	const { clearActivities, revokeSession } = useActivities(reload);
+	const { user, isLoading, error, reload } = useProfile({ include: "full" });
+	const { clearActivities, revokeSession, isClearing, revokingId } = useActivities(reload);
+
+	const { transactions, domain } = useMemo(
+		() => aggregateTransactions(user?.transactions, period, grouping),
+		[user?.transactions, period, grouping]
+	);
+
+	if (isLoading && !user?.id) {
+		return <DetailSkeleton />;
+	}
+
+	const avatarUrl =
+		getFileUrl(user?.profile_picture?.url) ||
+		window.localStorage.getItem("profile_picture_url") ||
+		"";
+	const phoneDisplay = formatPhones(user?.phone_numbers);
 
 	return (
-		<>
-			<div className="flex flex-col w-full gap-4 ">
-				<div className="flex md:flex-row flex-col-reverse p-4 h-full bg-canvas shadow-lg rounded-lg gap-4 w-full justify-between">
-					<div className="flex flex-row gap-4 h-full">
-						<img className="aspect-square w-32 rounded-lg shadow object-cover " src={window.localStorage.getItem("profile_picture_url")}></img>
+		<div className="flex w-full flex-col gap-4">
+			<FormErrorBanner message={error} />
 
-						<div className="flex flex-col font-light text-foreground ">
-							<h5 className=" text-foreground font-medium font-mono capitalize ">
-								{user.firstname} / <span className="font-light text-foreground text-lg">{user.role}</span>
-							</h5>
-							<h6>
-								{user.email} / {user.phone_numbers}
-							</h6>
-							<h5 className=" text-foreground font-mono capitalize ">
-								Balance:<span className="font-play font-bold text-lg">{user.wallet?.balance}.00 DA</span>
-							</h5>
-						</div>
-					</div>
-
-					<div className="md:w-32 w-full aspect-square ">{user.id ? <QRCode value={user.id} style={{ height: "100%", width: "100%" }} /> : ""}</div>
-				</div>
-				<div className="flex p-4 flex-col bg-canvas shadow-lg rounded-lg  gap-4 w-full justify-between h-auto">
-					<div className="flex  gap-4 flex-row">
-						<h6>User transactions </h6>
-						{chart === "bar" ? (
-							<button
-								onClick={(event) => { event.preventDefault(); setChart("line"); }}
-								className="bg-canvas hover:bg-canvas rounded-lg shadow-lg px-4 py-2"
-							>
-								Change To Line Chart
-							</button>
+			<div className="flex w-full flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm md:flex-row">
+				<div className="flex flex-row gap-4">
+					<div className="aspect-square w-32 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
+						{avatarUrl && !avatarError ? (
+							<img
+								className="h-full w-full object-cover"
+								src={avatarUrl}
+								alt={user?.firstname || "Profile picture"}
+								onError={() => setAvatarError(true)}
+							/>
 						) : (
-							<button
-								onClick={(event) => { event.preventDefault(); setChart("bar"); }}
-								className="bg-canvas hover:bg-canvas rounded-lg shadow-lg px-4 py-2"
-							>
-								Change To Bar Chart
-							</button>
+							<div className="flex h-full w-full items-center justify-center text-muted">
+								<i className="fa-solid fa-user text-3xl" />
+							</div>
 						)}
 					</div>
-					<div className=" overflow-x-auto w-full  ">
-						<div className="flex flex-nowrap  h-full  w-fit  rounded-lg  bg-canvas">
-							{[
-								{ value: "all", label: "all the time" },
-								{ value: "1h", label: "past 1 hour" },
-								{ value: "day", label: "past day" },
-								{ value: "week", label: "the last week" },
-								{ value: "10days", label: "past 10 days" },
-								{ value: "month", label: "the last month" },
-							].map(({ value, label }) => (
-								<button
-									key={value}
-									onClick={(event) => { event.preventDefault(); setPeriod(value); }}
-									className="w-fit hover:bg-canvas  px-4 py-2 capitalize"
-								>
-									{label}
-								</button>
-							))}
-						</div>
+
+					<div className="flex flex-col gap-1 text-foreground">
+						<h5 className="font-mono text-lg font-medium capitalize text-foreground">
+							{user?.firstname} {user?.lastname}{" "}
+							{user?.role ? (
+								<span className="text-base font-light text-muted">/ {user.role}</span>
+							) : null}
+						</h5>
+						<p className="text-sm text-muted">
+							{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
+						</p>
+						<h5 className="font-mono text-sm capitalize text-foreground">
+							Balance:{" "}
+							<span className="font-display text-lg font-bold">
+								{user?.wallet?.balance ?? 0}.00 DA
+							</span>
+						</h5>
 					</div>
-					<div className="overflow-x-auto   w-full">
-						<div className="flex flex-nowrap whitespace-nowrap h-full  w-fit  rounded-lg  bg-canvas">
-							{[
-								{ value: "all", label: "individually" },
-								{ value: "1h", label: "by 1 hour" },
-								{ value: "day", label: "by day" },
-								{ value: "week", label: "by week" },
-								{ value: "month", label: "by month" },
-							].map(({ value, label }) => (
-								<button
-									key={value}
-									onClick={(event) => { event.preventDefault(); setGrouping(value); }}
-									className="w-fit hover:bg-canvas  px-4 py-2 capitalize"
-								>
-									{label}
-								</button>
-							))}
+				</div>
+
+				{user?.id ? (
+					<SafeBoundary variant="inline" fallback={null}>
+						<div className="aspect-square w-full shrink-0 rounded-lg border border-border bg-white p-1.5 md:w-32">
+							<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 						</div>
+					</SafeBoundary>
+				) : null}
+			</div>
+
+			<div className="flex h-auto w-full flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h6 className="font-semibold text-foreground">User transactions</h6>
+					<ActionButton
+						type="button"
+						variant="secondary"
+						onClick={() => setChart((prev) => (prev === "bar" ? "line" : "bar"))}
+					>
+						{chart === "bar" ? "Change To Line Chart" : "Change To Bar Chart"}
+					</ActionButton>
+				</div>
+
+				<div className="w-full overflow-x-auto">
+					<div className="flex w-fit flex-nowrap rounded-lg border border-border bg-canvas">
+						{[
+							{ value: "all", label: "all the time" },
+							{ value: "1h", label: "past 1 hour" },
+							{ value: "day", label: "past day" },
+							{ value: "week", label: "the last week" },
+							{ value: "10days", label: "past 10 days" },
+							{ value: "month", label: "the last month" },
+						].map(({ value, label }) => (
+							<button
+								key={value}
+								type="button"
+								onClick={() => setPeriod(value)}
+								className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-l-lg last:rounded-r-lg transition-colors ${
+									period === value
+										? "bg-primary text-on-primary"
+										: "text-foreground hover:bg-surface-elevated"
+								}`}
+							>
+								{label}
+							</button>
+						))}
 					</div>
-					<div className="w-full h-auto  xl:aspect-5/2 md:aspect-3/1 aspect-square">
+				</div>
+
+				<div className="w-full overflow-x-auto">
+					<div className="flex w-fit flex-nowrap whitespace-nowrap rounded-lg border border-border bg-canvas">
+						{[
+							{ value: "all", label: "individually" },
+							{ value: "1h", label: "by 1 hour" },
+							{ value: "day", label: "by day" },
+							{ value: "week", label: "by week" },
+							{ value: "month", label: "by month" },
+						].map(({ value, label }) => (
+							<button
+								key={value}
+								type="button"
+								onClick={() => setGrouping(value)}
+								className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-l-lg last:rounded-r-lg transition-colors ${
+									grouping === value
+										? "bg-primary text-on-primary"
+										: "text-foreground hover:bg-surface-elevated"
+								}`}
+							>
+								{label}
+							</button>
+						))}
+					</div>
+				</div>
+
+				<SafeBoundary>
+					<div className="aspect-square h-auto w-full md:aspect-3/1 xl:aspect-5/2">
 						{chart === "bar" ? (
 							<ResponsiveContainer>
 								<BarChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
@@ -105,10 +218,13 @@ export function Profile() {
 									<YAxis domain={domain} />
 									<Tooltip />
 									<ReferenceLine y={0} stroke="#000" />
-									<Brush dataKey="name" height={30} stroke="#3483eb" />
+									<Brush dataKey="date" height={30} stroke="#3483eb" />
 									<Bar dataKey="total">
 										{transactions.map((transaction, index) => (
-											<Cell key={`cell-${index}`} fill={transaction.total > 0 ? "#3483eb" : "#f71111"} />
+											<Cell
+												key={`cell-${index}`}
+												fill={transaction.total > 0 ? "#3483eb" : "#f71111"}
+											/>
 										))}
 									</Bar>
 								</BarChart>
@@ -121,75 +237,115 @@ export function Profile() {
 									<YAxis domain={domain} />
 									<Tooltip />
 									<ReferenceLine y={0} stroke="#000" />
-									<Brush dataKey="name" height={30} stroke="#3483eb" />
-									<Line type="monotone" dataKey="total" stroke="#06c416" strokeWidth={3} activeDot={{ r: 8 }} />
+									<Brush dataKey="date" height={30} stroke="#3483eb" />
+									<Line
+										type="monotone"
+										dataKey="total"
+										stroke="#06c416"
+										strokeWidth={3}
+										activeDot={{ r: 8 }}
+									/>
 								</LineChart>
 							</ResponsiveContainer>
 						)}
 					</div>
-				</div>
+				</SafeBoundary>
+			</div>
 
-				<div className="p-4 flex flex-col bg-canvas shadow-lg rounded-lg">
+			<SafeBoundary>
+				<div className="flex flex-col rounded-xl border border-border bg-surface p-4 shadow-sm">
 					<div className="flow-root">
-						<div className="w-full flex flex-row justify-between items-center">
+						<div className="mb-3 flex w-full flex-row items-center justify-between gap-3">
 							<h4 className="font-bold text-foreground">Activities</h4>
-							<button
-								onClick={(event) => { event.preventDefault(); clearActivities(); }}
-								className=" font-medium text-center px-4 py-2 text-foreground bg-canvas  border-accent rounded-lg hover:bg-surface focus:ring-4 focus:ring-primary-300 dark:bg-text dark:text-placeholder border-accent dark:hover:text-foreground dark:hover:bg-secondary-hover"
+							<ActionButton
+								type="button"
+								variant="secondary"
+								loading={isClearing}
+								disabled={isClearing || !(user?.activities?.length)}
+								onClick={() => clearActivities()}
 							>
 								Clear All Sessions
-							</button>
+							</ActionButton>
 						</div>
 
-						<ul className="divide-y divide-accent dark:divide-secondary-hover">
-							{user.activities?.map((activity, id) => {
-								let parser = new UAParser();
-								let user_agent = parser.setUA(activity.user_agent);
-								return (
-									<li className="my-2 " key={id}>
-										<div className="flex items-center gap-4 space-x-4 my-2">
-											<div className="shrink-0">
-												{user_agent.getDevice()?.type === "mobile" ? (
-													<i className="fa-solid fa-mobile text-xl"></i>
-												) : user_agent.getDevice()?.type === "tablet" ? (
-													<i className="fa-solid fa-tablet text-xl"></i>
-												) : (
-													<i className="fa-solid fa-computer text-xl"></i>
-												)}
-											</div>
-											<div className="flex-1 items-center gap-2">
-												<div className="flex flex-row gap-2 items-center">
-													{activity.status === "active" ? <div className="w-2 h-2 bg-success rounded-full"></div> : ""}
-													<p className=" font-semibold text-foreground truncate text-foreground ">
-														{user_agent.getOS()?.name} / {user_agent.getBrowser()?.name}
+						{(user?.activities ?? []).length === 0 ? (
+							<p className="py-4 text-center text-sm text-muted">No session activities recorded.</p>
+						) : (
+							<ul className="divide-y divide-border">
+								{user.activities.map((activity, idx) => {
+									const parser = new UAParser();
+									const userAgent = parser.setUA(activity.user_agent || "");
+									const deviceType = userAgent.getDevice()?.type;
+									const isRevoking = revokingId === activity.access_token_id;
+
+									return (
+										<li className="py-3" key={activity.id ?? idx}>
+											<div className="flex items-center gap-4">
+												<div className="shrink-0 text-muted">
+													{deviceType === "mobile" ? (
+														<i className="fa-solid fa-mobile text-xl" />
+													) : deviceType === "tablet" ? (
+														<i className="fa-solid fa-tablet text-xl" />
+													) : (
+														<i className="fa-solid fa-computer text-xl" />
+													)}
+												</div>
+												<div className="min-w-0 flex-1">
+													<div className="flex flex-row items-center gap-2">
+														{activity.status === "active" ? (
+															<span className="h-2 w-2 rounded-full bg-success" />
+														) : null}
+														<p className="truncate font-semibold text-foreground">
+															{userAgent.getOS()?.name || "Unknown OS"} /{" "}
+															{userAgent.getBrowser()?.name || "Unknown Browser"}
+														</p>
+													</div>
+													<p className="truncate text-sm text-muted">
+														{moment(activity.date).format("MMMM Do YYYY, h:mm")}
+													</p>
+													<p className="truncate text-xs text-muted">
+														{[activity.location, activity.ip_address].filter(Boolean).join(" / ")}
 													</p>
 												</div>
-												<p className=" font-normal text-secondary truncate dark:text-placeholder">{moment(activity.date).format("MMMM Do YYYY, h:mm")}</p>
-												<p className=" font-normal text-secondary truncate dark:text-placeholder">
-													{activity.location} / {activity.ip_address}
-												</p>
+												<div className="inline-flex items-center">
+													{activity.access_token_id !== token_id &&
+													activity.status === "active" ? (
+														<ActionButton
+															type="button"
+															variant="danger"
+															loading={isRevoking}
+															disabled={isRevoking || isClearing}
+															onClick={() => revokeSession(activity.access_token_id)}
+														>
+															Revoke
+														</ActionButton>
+													) : null}
+												</div>
 											</div>
-											<div className="inline-flex items-center">
-												{activity.access_token_id !== token_id && activity.status === "active" ? (
-													<button
-														onClick={(event) => { event.preventDefault(); revokeSession(activity.access_token_id); }}
-														className=" font-medium text-center px-4 py-2 text-foreground bg-canvas  border-accent rounded-lg hover:bg-surface focus:ring-4 focus:ring-primary-300 dark:bg-text dark:text-placeholder border-accent dark:hover:text-foreground dark:hover:bg-secondary-hover"
-													>
-														Revoke
-													</button>
-												) : (
-													""
-												)}
-											</div>
-										</div>
-									</li>
-								);
-							})}
-						</ul>
+										</li>
+									);
+								})}
+							</ul>
+						)}
 					</div>
 				</div>
-				<Inbox />
-			</div>
-		</>
+			</SafeBoundary>
+
+			<SafeBoundary>
+				<div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
+					<div className="flex items-center justify-between gap-3">
+						<h4 className="font-bold text-foreground">Notifications</h4>
+						<ActionButton
+							type="button"
+							variant="secondary"
+							onClick={() => setShowNotifications((prev) => !prev)}
+						>
+							{showNotifications ? "Hide Notifications" : "Show Notifications"}
+						</ActionButton>
+					</div>
+					{showNotifications ? <Inbox /> : null}
+				</div>
+			</SafeBoundary>
+		</div>
 	);
 }

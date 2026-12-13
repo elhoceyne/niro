@@ -1,22 +1,36 @@
-// i18n.js
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import enTranslation from "../assets/json/en.json";
 import arTranslation from "../assets/json/ar.json";
 
+const savedLang =
+  typeof window !== "undefined" && window.localStorage.getItem("lang") === "ar"
+    ? "ar"
+    : "en";
+
+export function applyDocumentLocale(lng) {
+  if (typeof document === "undefined") return;
+  const normalized = lng === "ar" ? "ar" : "en";
+  document.documentElement.setAttribute("lang", normalized);
+  document.documentElement.setAttribute("dir", normalized === "ar" ? "rtl" : "ltr");
+}
+
 const resources = {
-	en: { translation: enTranslation },
-	ar: { translation: arTranslation },
+  en: { translation: enTranslation },
+  ar: { translation: arTranslation },
 };
 
 i18n.use(initReactI18next).init({
-	resources,
-	lng: "en", // Default language
-	keySeparator: false, // Allow nested translations
-	interpolation: {
-		escapeValue: false, // React already escapes values
-	},
+  resources,
+  lng: savedLang,
+  fallbackLng: "en",
+  keySeparator: false,
+  interpolation: {
+    escapeValue: false,
+  },
 });
+
+applyDocumentLocale(savedLang);
 
 export default i18n;

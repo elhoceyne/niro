@@ -1,73 +1,200 @@
 import { useEffect, useState } from "react";
 import moment from "moment";
-import { Loading } from "@/Components/Loaders/Loading";
+import { z } from "zod";
+import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { useExpenseMutation } from "@/hooks/useFinancials.js";
+import {
+	positiveNumberSchema,
+	requiredString,
+	validateSchema,
+} from "@/utils/validation.js";
+
+const expenseSchema = z.object({
+	total: positiveNumberSchema("Amount"),
+	type: requiredString("Type"),
+	date: z
+		.string({ required_error: "Date is required" })
+		.trim()
+		.refine((val) => moment(val, "YYYY-MM-DD", true).isValid(), "Enter a valid date"),
+	description: requiredString("Description"),
+});
 
 export function ExpenseForm({ action, data, hide }) {
-  const [type, setType] = useState("");
-  const [description, setDescription] = useState("");
-  const [total, setTotal] = useState();
+	const [type, setType] = useState("");
+	const [description, setDescription] = useState("");
+	const [total, setTotal] = useState("");
+	const [date, setDate] = useState(() => moment().format("YYYY-MM-DD"));
+	const [validationErrors, setValidationErrors] = useState({});
+	const [validationMessage, setValidationMessage] = useState("");
 
-  const { dispatch, isPending } = useExpenseMutation(action, hide);
+	const {
+		dispatch,
+		isPending,
+		error: serverError,
+		fieldErrors: serverFieldErrors,
+	} = useExpenseMutation(action, hide);
 
-  useEffect(() => {
-    if (action === "edit") {
-      setType(data.type);
-      setTotal(data.total);
-      setDescription(data.description);
-    }
-  }, []);
+	useEffect(() => {
+		if (action === "edit" && data) {
+			setType(data.type ?? "");
+			setTotal(data.total ?? "");
+			setDescription(data.description ?? "");
+			setDate(
+				data.date ? moment(data.date).format("YYYY-MM-DD") : moment().format("YYYY-MM-DD")
+			);
+		} else {
+			setType("");
+			setTotal("");
+			setDescription("");
+			setDate(moment().format("YYYY-MM-DD"));
+		}
+		setValidationErrors({});
+		setValidationMessage("");
+	}, [action, data]);
 
-  const submit = () => {
-    dispatch({ type, total, description, date: moment().format("YYYY-MM-DD") });
-  };
+	const mergedFieldErrors = {
+		...serverFieldErrors,
+		...validationErrors,
+	};
 
-  return (
-    <div className="flex-auto p-4">
-      <form>
-        <div className="flex flex-wrap">
-          <div className="w-full my-2">
-            <label className="block uppercase text-foreground font-bold">Amount</label>
-            <input
-              type="number"
-              onWheel={(e) => e.target.blur()}
-              className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-              placeholder="Amount"
-              onChange={(e) => setTotal(e.target.value)}
-              value={total}
-            />
-          </div>
-          <div className="w-full my-2">
-            <label className="block uppercase text-foreground font-bold">Type</label>
-            <input
-              type="text"
-              className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-              placeholder="Type"
-              onChange={(e) => setType(e.target.value)}
-              value={type}
-            />
-          </div>
-          <div className="w-full my-2">
-            <label className="block uppercase text-foreground font-bold">description</label>
-            <textarea
-              className="my-2 p-2 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-        </div>
-        <div className="flex justify-center w-full my-4">
-          <button
-            className="w-full px-4 py-2 items-center text-foreground bg-primary bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-            type="button"
-            onClick={submit}
-            disabled={isPending}
-          >
-            {isPending && <Loading width="20px" height="20px" color="white" weight="2px" />}
-            Save
-          </button>
-        </div>
-      </form>
-    </div>
-  );
+	const bannerMessage =
+		validationMessage || (!Object.keys(mergedFieldErrors).length ? serverError : "");
+
+	const clearFieldError = (field) => {
+		if (validationErrors[field]) {
+			setValidationErrors((prev) => {
+				const next = { ...prev };
+				delete next[field];
+				return next;
+			});
+		}
+		if (validationMessage) setValidationMessage("");
+	};
+
+	const submit = async (event) => {
+		event?.preventDefault();
+		if (isPending) return;
+
+		const validation = validateSchema(expenseSchema, {
+			total,
+			type,
+			date,
+			description,
+		});
+
+		if (!validation.success) {
+			setValidationErrors(validation.fieldErrors);
+			setValidationMessage(validation.message);
+			return;
+		}
+
+		if (action === "edit" && !data?.id) {
+			setValidationMessage("Missing expense identifier for update.");
+			return;
+		}
+
+		setValidationErrors({});
+		setValidationMessage("");
+
+		await dispatch({
+			...(action === "edit" ? { id: data.id } : {}),
+			type: validation.data.type,
+			total: validation.data.total,
+			date: validation.data.date,
+			description: validation.data.description,
+		});
+	};
+
+	return (
+		<div className="min-w-[280px] flex-auto p-2 sm:min-w-[420px]">
+			<form onSubmit={submit} noValidate className="space-y-4">
+				<FormErrorBanner message={bannerMessage} />
+
+				<div>
+					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="expense-total">
+						Amount
+					</label>
+					<input
+						id="expense-total"
+						type="number"
+						min="0"
+						step="any"
+						onWheel={(e) => e.target.blur()}
+						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						placeholder="Amount"
+						onChange={(e) => {
+							setTotal(e.target.value);
+							clearFieldError("total");
+						}}
+						value={total}
+					/>
+					<FieldError error={mergedFieldErrors.total} />
+				</div>
+
+				<div>
+					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="expense-type">
+						Type
+					</label>
+					<input
+						id="expense-type"
+						type="text"
+						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						placeholder="Type"
+						onChange={(e) => {
+							setType(e.target.value);
+							clearFieldError("type");
+						}}
+						value={type}
+					/>
+					<FieldError error={mergedFieldErrors.type} />
+				</div>
+
+				<div>
+					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="expense-date">
+						Date
+					</label>
+					<input
+						id="expense-date"
+						type="date"
+						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						onChange={(e) => {
+							setDate(e.target.value);
+							clearFieldError("date");
+						}}
+						value={date}
+					/>
+					<FieldError error={mergedFieldErrors.date} />
+				</div>
+
+				<div>
+					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="expense-description">
+						Description
+					</label>
+					<textarea
+						id="expense-description"
+						rows={3}
+						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						placeholder="Description"
+						value={description}
+						onChange={(e) => {
+							setDescription(e.target.value);
+							clearFieldError("description");
+						}}
+					/>
+					<FieldError error={mergedFieldErrors.description} />
+				</div>
+
+				<div className="pt-2">
+					<ActionButton
+						type="submit"
+						loading={isPending}
+						loadingText="Saving..."
+						className="w-full uppercase"
+					>
+						Save
+					</ActionButton>
+				</div>
+			</form>
+		</div>
+	);
 }

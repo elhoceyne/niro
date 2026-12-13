@@ -2,27 +2,31 @@
 
 namespace App\Http\Controllers\Api\School;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\School\RejectSessionRequest;
 use App\Models\Session;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 
 class TeacherController extends Controller
 {
+    use ValidatesSorting;
 
     public function index(Request $request)
     {
         $request->validate([
             'sortBy' => ['nullable', 'string'],
-            'sortDirection' => ['nullable', 'string', 'in:asc,desc'],
+            'sortDirection' => ['nullable', 'string'],
             'perPage' => ['nullable', 'integer', 'min:1'],
             'search' => ['nullable', 'string'],
             'gender' => ['nullable', 'string'],
         ]);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['firstname', 'lastname', 'email', 'gender', 'address', 'birthplace', 'birthdate', 'created_at', 'updated_at']
+        );
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
@@ -50,7 +54,7 @@ class TeacherController extends Controller
 
     public function show(Request $request, $id)
     {
-        $month =  $request->query('month', 1);
+        $month = $request->query('month', 1);
         $teacher = Teacher::findOrFail($id);
         $teacher->load(['user', 'groups.level', 'groups.presences' => function ($query) use ($month) {
             $query->where('presences.month', $month);
@@ -62,16 +66,14 @@ class TeacherController extends Controller
         return response()->json($teacher, 200);
     }
 
-    public function  reject_session(Request $request, $id)
+    public function reject_session(RejectSessionRequest $request, $id)
     {
-        $request->validate([
-            'explanation' => ['required', 'string'],
-        ]);
-        $explanation = $request->explanation;
+        $explanation = $request->validated('explanation');
         $session = Session::findOrFail($id);
         $session->state = 'rejected';
     }
-    public function  approve_session($id)
+
+    public function approve_session($id)
     {
         $session = Session::findOrFail($id);
         $session->state = 'approved';
@@ -86,21 +88,29 @@ class TeacherController extends Controller
         ]);
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
+        $gender = $request->query('gender', '');
         $levelId = $request->level_id;
 
-        $users = User::when($search, function ($query) use ($search) {
-            return $query->where('firstname', 'like', '%' . $search . '%')
-                ->orWhere('lastname', 'like', '%' . $search . '%')
-                ->orWhere('email', 'like', '%' . $search . '%');
-        })
+        $users = User::where('role', 'teacher')
+            ->when($gender, function ($query) use ($gender) {
+                return $query->where('gender', $gender);
+            })
+            ->when($search, function ($query) use ($search) {
+                return $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('firstname', 'like', '%' . $search . '%')
+                        ->orWhere('lastname', 'like', '%' . $search . '%')
+                        ->orWhere('email', 'like', '%' . $search . '%');
+                });
+            })
             ->with(['teacher.groups' => function ($query) use ($levelId) {
                 $query->when($levelId, function ($q) use ($levelId) {
                     $q->where('level_id', 'like', "%$levelId%");
-                })->with(["sessions.exceptions", "levels"]);
+                })->with(["sessions.exceptions", "level"]);
             }])
             ->paginate($perPage);
         return $users;
     }
+
     public function teacher_details(Request $request, $id)
     {
         $request->validate([
@@ -114,7 +124,7 @@ class TeacherController extends Controller
             $query->when($levelId, function ($q) use ($levelId, $search) {
                 $q->where('level_id', 'like', "%$levelId%")
                     ->orWhere('name', 'like', '%' . $search . '%');
-            })->with(["sessions.exceptions", "levels"]);
+            })->with(["sessions.exceptions", "level"]);
         }])->findOrFail($id);
         return $users;
     }

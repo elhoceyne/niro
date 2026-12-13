@@ -1,0 +1,148 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    container_name: ${PROJECT_NAME}-frontend
+    env_file:
+      - .env
+    ports:
+      - 3000
+    restart: unless-stopped
+    networks:
+      - default
+      - dokploy-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:3000/health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.${PROJECT_NAME}-frontend.rule=Host(`${FRONTEND_DOMAIN}`)"
+      - "traefik.http.routers.${PROJECT_NAME}-frontend.entrypoints=websecure"
+      - "traefik.http.routers.${PROJECT_NAME}-frontend.tls=true"
+      - "traefik.http.routers.${PROJECT_NAME}-frontend.tls.certResolver=letsencrypt"
+      - "traefik.http.routers.${PROJECT_NAME}-frontend.service=${PROJECT_NAME}-frontend"
+      - "traefik.http.services.${PROJECT_NAME}-frontend.loadbalancer.server.port=3000"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: ${PROJECT_NAME}-backend
+    env_file:
+      - .env
+    environment:
+      REVERB_INTERNAL_HOST: reverb
+      REVERB_INTERNAL_PORT: 8080
+      REVERB_INTERNAL_SCHEME: http
+    working_dir: /app
+    ports:
+      - 80
+    restart: unless-stopped
+    networks:
+      - default
+      - dokploy-network
+    volumes:
+      - app_storage:/app/storage
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      mysql:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.${PROJECT_NAME}-backend.rule=Host(`${BACKEND_DOMAIN}`)"
+      - "traefik.http.routers.${PROJECT_NAME}-backend.entrypoints=websecure"
+      - "traefik.http.routers.${PROJECT_NAME}-backend.tls=true"
+      - "traefik.http.routers.${PROJECT_NAME}-backend.tls.certResolver=letsencrypt"
+      - "traefik.http.routers.${PROJECT_NAME}-backend.service=${PROJECT_NAME}-backend"
+      - "traefik.http.routers.${PROJECT_NAME}-backend.middlewares=${PROJECT_NAME}-upload-limit"
+      - "traefik.http.services.${PROJECT_NAME}-backend.loadbalancer.server.port=80"
+      - "traefik.http.middlewares.${PROJECT_NAME}-upload-limit.buffering.maxRequestBodyBytes=52428800"
+
+  reverb:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: ${PROJECT_NAME}-reverb
+    env_file:
+      - .env
+    working_dir: /app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - 8080
+    restart: unless-stopped
+    networks:
+      - default
+      - dokploy-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "$$s=@fsockopen('127.0.0.1',8080); exit($$s?0:1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.${PROJECT_NAME}-reverb.rule=Host(`${REVERB_DOMAIN}`)"
+      - "traefik.http.routers.${PROJECT_NAME}-reverb.entrypoints=websecure"
+      - "traefik.http.routers.${PROJECT_NAME}-reverb.tls=true"
+      - "traefik.http.routers.${PROJECT_NAME}-reverb.tls.certResolver=letsencrypt"
+      - "traefik.http.routers.${PROJECT_NAME}-reverb.service=${PROJECT_NAME}-reverb"
+      - "traefik.http.services.${PROJECT_NAME}-reverb.loadbalancer.server.port=8080"
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: ${PROJECT_NAME}-worker
+    env_file:
+      - .env
+    environment:
+      REVERB_INTERNAL_HOST: reverb
+      REVERB_INTERNAL_PORT: 8080
+      REVERB_INTERNAL_SCHEME: http
+    working_dir: /app
+    command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=90"]
+    restart: unless-stopped
+    volumes:
+      - app_storage:/app/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
+  mysql:
+    image: mysql:8
+    container_name: ${PROJECT_NAME}-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+networks:
+  dokploy-network:
+    external: true
+
+volumes:
+  mysql_data:
+  app_storage:
+  caddy_data:
+  caddy_config:

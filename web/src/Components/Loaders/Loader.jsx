@@ -1,16 +1,5 @@
-
 import "./style.css";
-export function Loader({ weight, width, height, color }) {
-	return (
-		<>
-			<span className="loader"></span>
-		</>
-	);
-}
 
-Loader.defaultProps = {
-	weight: "5px",
-	height: "50px",
-	width: "50px",
-	color: "black",
-};
+export function Loader() {
+  return <span className="loader" />;
+}

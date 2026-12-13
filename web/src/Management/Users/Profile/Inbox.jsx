@@ -1,59 +1,122 @@
 import { Link } from "react-router-dom";
+import {
+	ActionButton,
+	FormErrorBanner,
+	SafeBoundary,
+	TableSkeleton,
+} from "@/Components/Resilience";
 import { useNotifications } from "@/hooks/useProfile.js";
 
 export function Inbox() {
-	const { notifications, markAllSeen, clearAll, markSeen } = useNotifications();
+	const {
+		notifications,
+		isLoading,
+		error,
+		isPending,
+		deletingId,
+		markAllSeen,
+		clearAll,
+		markSeen,
+		deleteNotification,
+	} = useNotifications();
+
+	const busy = isPending || deletingId !== null;
 
 	return (
-		<div className="flex flex-col">
-			<div className="flex flex-row justify-between items-center">
-				<h4 className="font-bold">Notifications</h4>
-				<div className="flex gap-4 w-fit">
-					<button onClick={markAllSeen} className="px-4 py-2 font-medium rounded-lg bg-canvas bg-surface  border-accent">
-						Mark all seen
-					</button>
-					<button onClick={clearAll} className="px-4 py-2 font-medium rounded-lg bg-canvas bg-surface  border-accent">
-						Clear all
-					</button>
+		<SafeBoundary>
+			<div className="flex flex-col gap-4">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h4 className="font-bold text-foreground">Notifications</h4>
+					<div className="flex w-fit gap-3">
+						<ActionButton
+							type="button"
+							variant="secondary"
+							loading={isPending}
+							disabled={busy || notifications.length === 0}
+							onClick={markAllSeen}
+						>
+							Mark all seen
+						</ActionButton>
+						<ActionButton
+							type="button"
+							variant="danger"
+							loading={isPending}
+							disabled={busy || notifications.length === 0}
+							onClick={clearAll}
+						>
+							Clear all
+						</ActionButton>
+					</div>
 				</div>
-			</div>
-			<div className="w-full flex flex-col gap-4">
-				{notifications.map((notification, id) => {
-					const bgClass =
-						notification.type === "warning" ? "bg-surface" :
-							notification.type === "danger" ? "bg-surface" : "bg-canvas";
-					const iconClass =
-						notification.type === "warning" ? "fa-solid fa-exclamation text-warning" :
-							notification.type === "success" ? "fa-solid fa-check text-success" :
-								notification.type === "danger" ? "fa-solid fa-xmark text-danger" :
-									"fa-solid fa-info text-foreground";
 
-					return (
-						<div key={id} className={`flex flex-row justify-between items-center rounded-lg shadow w-full p-4 ${bgClass}`}>
-							<Link className={" font-small w-full flex flex-1 flex-col bg-transparent text-foreground"}>
-								<h6 className=" font-medium flex gap-2 items-center">
-									{notification.title}
-									<i className={iconClass}></i>
-								</h6>
-								{notification.content}
-							</Link>
-							{!notification.displayed ? (
-								<button
-									className=" rounded-lg px-4 py-2 bg-canvas bg-surface  border-accent"
-									onClick={(event) => {
-										event.preventDefault();
-										markSeen(notification.id);
-									}}
+				<FormErrorBanner message={error} />
+
+				{isLoading ? (
+					<TableSkeleton rows={4} columns={2} />
+				) : notifications.length === 0 ? (
+					<p className="rounded-xl border border-dashed border-border bg-surface p-6 text-center text-sm text-muted">
+						No notifications.
+					</p>
+				) : (
+					<div className="flex w-full flex-col gap-3">
+						{notifications.map((notification, idx) => {
+							const bgClass =
+								notification.type === "warning" || notification.type === "danger"
+									? "bg-surface-elevated"
+									: "bg-surface";
+							const iconClass =
+								notification.type === "warning"
+									? "fa-solid fa-exclamation text-warning"
+									: notification.type === "success"
+										? "fa-solid fa-check text-success"
+										: notification.type === "danger"
+											? "fa-solid fa-xmark text-danger"
+											: "fa-solid fa-info text-info";
+
+							return (
+								<div
+									key={notification.id ?? idx}
+									className={`flex w-full flex-row items-center justify-between gap-4 rounded-xl border border-border p-4 shadow-sm ${bgClass}`}
 								>
-									mark as seen
-								</button>
-							) : (
-								""
-							)}
-						</div>
-					);
-				})}
+									<Link
+										to={notification.url || "#"}
+										className="flex flex-1 flex-col bg-transparent text-foreground"
+									>
+										<h6 className="flex items-center gap-2 font-medium text-foreground">
+											<span>{notification.title}</span>
+											<i className={iconClass} />
+										</h6>
+										<p className="text-sm text-muted">{notification.content}</p>
+									</Link>
+									<div className="flex shrink-0 items-center gap-2">
+										{!notification.displayed ? (
+											<ActionButton
+												type="button"
+												variant="secondary"
+												disabled={busy}
+												onClick={() => markSeen(notification.id)}
+											>
+												Mark as seen
+											</ActionButton>
+										) : null}
+										<ActionButton
+											type="button"
+											variant="ghost"
+											loading={deletingId === notification.id}
+											disabled={busy}
+											aria-label="Delete notification"
+											onClick={() => deleteNotification(notification.id)}
+											className="text-danger hover:bg-danger/10"
+										>
+											<i className="fa-solid fa-trash" />
+										</ActionButton>
+									</div>
+								</div>
+							);
+						})}
+					</div>
+				)}
 			</div>
-		</div>
+		</SafeBoundary>
 	);
 }

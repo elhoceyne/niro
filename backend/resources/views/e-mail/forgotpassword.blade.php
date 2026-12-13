@@ -52,11 +52,11 @@
     <div class="container">
         <div class="header">
             <div class="logo">
-                <img src="{{asset('img/png/primary.png') }}">Numidia
+                <img src="{{asset('img/png/primary.png') }}">Niro
             </div>
-            <h2>Welcome to Numidia The Place to Learn</h2>
+            <h2>Welcome to Niro The Place to Learn</h2>
         </div>
-        <p style="text-transform:capitalize;">Dear {{ $data['name']}},</p>
+        <p style="text-transform:capitalize;">Dear {{ $data['name'] ?? trim(($data['firstname'] ?? '') . ' ' . ($data['lastname'] ?? '')) }},</p>
 
         <p>We received a request to reset your password for your account with us. If you did not make this request, simply ignore this email.</p>
         <p>To reset your password, we generate for you a code to change your password:</p>

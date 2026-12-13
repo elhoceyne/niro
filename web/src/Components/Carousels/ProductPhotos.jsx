@@ -1,73 +1,69 @@
 import React, { useEffect, useState } from "react";
+import { getFileUrl } from "@/services/files.js";
 
-import { Link } from "react-router-dom";
 export const ProductPhotos = ({ product }) => {
 	const [currentImage, setCurrentImage] = useState(0);
 	const [isHoveredLeft, setIsHoveredLeft] = useState(false);
 	const [isHoveredRight, setIsHoveredRight] = useState(false);
-	const library_api_url = import.meta.env.VITE_API_URL;
+
+	const pictures = product?.pictures ?? [];
+	const safeIndex = currentImage < pictures.length ? currentImage : 0;
+
 	useEffect(() => {
 		let timeout;
 
-		if (isHoveredRight) {
+		if (isHoveredRight && pictures.length > 0) {
 			timeout = setTimeout(() => {
-				setCurrentImage((prevImage) => (prevImage === product?.pictures?.length - 1 ? prevImage : prevImage + 1));
-			}, 1000); // Change image every 2 seconds (adjust as needed)
-		} else if (isHoveredLeft) {
+				setCurrentImage((prevImage) => (prevImage >= pictures.length - 1 ? prevImage : prevImage + 1));
+			}, 1000);
+		} else if (isHoveredLeft && pictures.length > 0) {
 			timeout = setTimeout(() => {
-				setCurrentImage((prevImage) => (prevImage === 0 ? prevImage : prevImage - 1));
-			}, 500); // Change image every 2 seconds (adjust as needed)
+				setCurrentImage((prevImage) => (prevImage <= 0 ? prevImage : prevImage - 1));
+			}, 500);
 		}
 
 		return () => clearTimeout(timeout);
-	}, [isHoveredLeft, isHoveredRight, currentImage, product.pictures]);
+	}, [isHoveredLeft, isHoveredRight, currentImage, pictures.length]);
 
 	return (
 		<div className="relative transition-all duration-150 ease-linear hover:scale-105">
-			{product?.pictures?.length > 0 ? (
+			{pictures.length > 0 ? (
 				<>
-					{" "}
 					<img
-						src={`${library_api_url}/files?url=${product?.pictures[currentImage].url}`}
-						alt=""
+						src={getFileUrl(pictures[safeIndex]?.url)}
+						alt={product?.name || "Product photo"}
 						className="object-cover aspect-square h-full w-full rounded-lg transition-all duration-150 ease-linear -z-10"
 					/>
 					<div
 						className="absolute right-0 top-0 w-1/2 h-full cursor-grab"
-						onMouseEnter={() => {
-							setIsHoveredRight((prevHover) => !prevHover);
-						}}
-						onMouseLeave={() => {
-							setIsHoveredRight((prevHover) => !prevHover);
-						}}
-					></div>
+						onMouseEnter={() => setIsHoveredRight(true)}
+						onMouseLeave={() => setIsHoveredRight(false)}
+					/>
 					<div
-						onMouseEnter={() => {
-							setIsHoveredLeft((prevHover) => !prevHover);
-						}}
-						onMouseLeave={() => {
-							setIsHoveredLeft((prevHover) => !prevHover);
-						}}
-						className="absolute left-0 top-0 w-1/2 h-full cursor-grab"
-					></div>
+						onMouseEnter={() => setIsHoveredLeft(true)}
+						onMouseLeave={() => setIsHoveredLeft(false)}
+						className="absolute left-0 top-0 h-full w-1/2 cursor-grab"
+					/>
 					<div className="absolute bottom-0 py-2 flex flex-row items-center justify-center w-full gap-2">
-						{product.pictures.map((_, i) => {
-							return (
-								<div
-									className={
-										i === currentImage
-											? "bg-canvas w-10 h-4 rounded-full transition-all duration-200 ease-linear"
-											: "bg-secondary-hover w-4 h-4 rounded-full transition-all duration-200 ease-linear"
-									}
-								></div>
-							);
-						})}
+						{pictures.map((_, i) => (
+							<div
+								key={i}
+								className={
+									i === safeIndex
+										? "bg-canvas w-10 h-4 rounded-full transition-all duration-200 ease-linear"
+										: "bg-secondary-hover w-4 h-4 rounded-full transition-all duration-200 ease-linear"
+								}
+							/>
+						))}
 					</div>
 				</>
 			) : (
-				<p className="h-full w-full content-center aspect-square  rounded-lg text-center text-foreground">Error: Image data not available</p>
+				<div className="flex aspect-square h-full w-full items-center justify-center rounded-lg border border-border bg-surface-elevated text-sm text-muted">
+					No photos available
+				</div>
 			)}
 		</div>
 	);
 };
+
 export default ProductPhotos;

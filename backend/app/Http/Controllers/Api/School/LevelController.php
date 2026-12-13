@@ -2,14 +2,20 @@
 
 namespace App\Http\Controllers\Api\School;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\School\StoreLevelRequest;
+use App\Http\Requests\School\UpdateLevelRequest;
+use App\Models\Amphi;
+use App\Models\Group;
 use App\Models\Level;
+use App\Models\Teacher;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 
 class LevelController extends Controller
 {
+    use ValidatesSorting;
 
     public function index(Request $request)
     {
@@ -19,8 +25,10 @@ class LevelController extends Controller
             'perPage' => ['nullable', 'integer'],
             'search' => ['nullable', 'string'],
         ]);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['education', 'specialty', 'year', 'created_at', 'updated_at']
+        );
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
 
@@ -43,6 +51,54 @@ class LevelController extends Controller
 
         return $levels;
     }
+
+    public function options(Request $request)
+    {
+        $allowed = ['levels', 'teachers', 'groups', 'amphitheaters'];
+        $onlyParam = $request->query('only');
+
+        $requested = $onlyParam
+            ? array_values(array_intersect(
+                array_map('trim', explode(',', (string) $onlyParam)),
+                $allowed
+            ))
+            : $allowed;
+
+        $result = [];
+
+        if (in_array('levels', $requested, true)) {
+            $result['levels'] = Level::select(['id', 'education', 'specialty', 'year'])
+                ->orderBy('education')
+                ->orderBy('year')
+                ->get();
+        }
+
+        if (in_array('teachers', $requested, true)) {
+            $result['teachers'] = Teacher::with(['user:id,firstname,lastname,email'])
+                ->select(['id', 'user_id', 'modules', 'levels', 'percentage'])
+                ->get();
+        }
+
+        if (in_array('groups', $requested, true)) {
+            $result['groups'] = Group::with([
+                'teacher:id,user_id',
+                'teacher.user:id,firstname,lastname',
+                'level:id,education,specialty,year',
+            ])
+                ->select(['id', 'name', 'module', 'type', 'annex', 'capacity', 'price_per_month', 'nb_session', 'percentage', 'teacher_id', 'level_id'])
+                ->whereNot('type', 'dawarat')
+                ->get();
+        }
+
+        if (in_array('amphitheaters', $requested, true)) {
+            $result['amphitheaters'] = Amphi::select(['id', 'name', 'location', 'capacity', 'nb_rows', 'nb_columns'])
+                ->orderBy('name')
+                ->get();
+        }
+
+        return response()->json($result, 200);
+    }
+
     public function show($id)
     {
         $level = Level::with(['groups'])->findOrFail($id);
@@ -50,24 +106,15 @@ class LevelController extends Controller
         return response()->json($level, 200);
     }
 
-    public function create(Request $request)
+    public function create(StoreLevelRequest $request)
     {
-        $request->validate([
-            'education' => ['required', 'string'],
-            'specialty' => ['nullable', 'string'],
-            'year' => ['required', 'integer'],
-            Rule::unique('levels')->where(function ($query) use ($request) {
-                return $query->where('education', $request->education)
-                    ->where('year', $request->year)
-                    ->where('specialty', $request->specialty);
-            }),
-        ]);
+        $validated = $request->validated();
 
-        return DB::transaction(function () use ($request) {
+        return DB::transaction(function () use ($validated) {
             $level = Level::create([
-                'education' => $request->education,
-                'specialty' => $request->specialty,
-                'year' => $request->year,
+                'education' => $validated['education'],
+                'specialty' => $validated['specialty'] ?? null,
+                'year' => $validated['year'],
             ]);
             $level->save();
 
@@ -86,25 +133,17 @@ class LevelController extends Controller
         });
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateLevelRequest $request, $id)
     {
-        $request->validate([
-            'education' => ['required', 'string'],
-            'specialty' => ['nullable', 'string'],
-            'year' => ['required', 'integer'],
-            Rule::unique('levels')->where(function ($query) use ($request) {
-                return $query->where('education', $request->education)
-                    ->where('year', $request->year)
-                    ->where('specialty', $request->specialty);
-            }),
-        ]);
-        return DB::transaction(function () use ($request, $id) {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated, $id) {
             $level = Level::updateOrCreate(
                 ['id' => $id],
                 [
-                    'education' => $request->education,
-                    'specialty' => $request->specialty,
-                    'year' => $request->year,
+                    'education' => $validated['education'],
+                    'specialty' => $validated['specialty'] ?? null,
+                    'year' => $validated['year'],
                 ]
             );
 

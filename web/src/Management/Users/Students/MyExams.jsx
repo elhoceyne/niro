@@ -1,67 +1,98 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { StudentAnswers } from "@/Management/Exams/StudentAnswers";
 import moment from "moment";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { FormErrorBanner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
 import { useUserExams } from "@/hooks/useStudents.js";
+import { StudentAnswers } from "@/Management/Exams/StudentAnswers";
 
 export function MyExams() {
 	const exams = useUserExams();
 	const [answers, setAnswers] = useState([]);
 	const [info, setInfo] = useState(false);
 
-	const showInfo = (answers) => {
-		setAnswers(answers);
+	const showInfo = (examAnswers) => {
+		setAnswers(examAnswers ?? []);
 		setInfo(true);
 	};
 
 	return (
-		<>
+		<SafeBoundary>
 			{info ? (
-				<FormModal hide={() => setInfo(false)} title={"Exam Info"}>
-					<StudentAnswers answers={answers}></StudentAnswers>
+				<FormModal hide={() => setInfo(false)} title="Exam Info">
+					<StudentAnswers answers={answers} />
 				</FormModal>
+			) : null}
+
+			<FormErrorBanner message={exams.error} className="mb-4" />
+
+			{exams.isLoading ? (
+				<TableSkeleton rows={5} columns={4} />
 			) : (
-				""
-			)}
-			<div className="break-words w-full shadow-lg overflow-auto ">
-				<table className=" w-full border-collapse ">
-					<thead className="sticky top-0 whitespace-nowrap">
-						<tr>
-							<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Exam</th>
-							<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Date</th>
-							<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Questions</th>
-							<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Score</th>
-						</tr>
-					</thead>
-					<tbody>
-						{exams?.map((exam, id) => {
-							return (
-								<tr key={id} className=" bg-canvas bg-surface ">
-									<th className={" whitespace-nowrap  border-accent text-left align-middle flex items-center gap-2"}>
-										<Link
-											role={"button"}
-											onClick={(event) => {
-												event.stopPropagation();
-												showInfo(exam.answers);
-											}}
-											className="hover:text-foreground transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
-										>
-											<i className="fa-solid fa-info"></i>
-										</Link>
-										<span className={"font-bold "}>{exam.title}</span>
-									</th>
-									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{moment(exam.date).format("DD-MMMM hh:mm")}</td>
-									<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{exam.nb_question}</td>
-									<td className={" font-bold whitespace-nowrap  border-accent text-left align-middle"}>
-										{(exam.answers.reduce((total, answer) => total + answer.score, 0) / exam.nb_question) * 100} %
+				<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
+					<table className="w-full border-collapse">
+						<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
+							<tr>
+								<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+									Exam
+								</th>
+								<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+									Date
+								</th>
+								<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+									Questions
+								</th>
+								<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+									Score
+								</th>
+							</tr>
+						</thead>
+						<tbody className="divide-y divide-border">
+							{exams.length === 0 ? (
+								<tr>
+									<td colSpan={4} className="px-4 py-6 text-center text-sm text-muted">
+										No exams found.
 									</td>
 								</tr>
-							);
-						})}
-					</tbody>
-				</table>
-			</div>
-		</>
+							) : (
+								exams.map((exam, idx) => {
+									const totalScore = (exam.answers ?? []).reduce(
+										(total, answer) => total + (answer.score ?? 0),
+										0
+									);
+									const pct = exam.nb_question
+										? (totalScore / exam.nb_question) * 100
+										: 0;
+
+									return (
+										<tr key={exam.id ?? idx} className="bg-surface hover:bg-surface-elevated">
+											<td className="flex items-center gap-2 whitespace-nowrap px-3 py-2.5 text-left align-middle">
+												<button
+													type="button"
+													title="View answers"
+													onClick={() => showInfo(exam.answers)}
+													className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-canvas text-foreground shadow-sm hover:bg-accent"
+												>
+													<i className="fa-solid fa-info" />
+												</button>
+												<span className="font-bold text-foreground">{exam.title}</span>
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+												{moment(exam.date).format("DD-MMMM hh:mm")}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+												{exam.nb_question}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm font-bold text-foreground">
+												{pct} %
+											</td>
+										</tr>
+									);
+								})
+							)}
+						</tbody>
+					</table>
+				</div>
+			)}
+		</SafeBoundary>
 	);
 }

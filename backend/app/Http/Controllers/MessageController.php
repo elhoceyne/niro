@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Core\StoreMessageRequest;
+use App\Http\Requests\Core\UpdateMessageRequest;
 use App\Models\Message;
-use Illuminate\Http\Request;
 
 class MessageController extends Controller
 {
@@ -12,15 +13,9 @@ class MessageController extends Controller
         return Message::all();
     }
 
-    public function store(Request $request)
+    public function store(StoreMessageRequest $request)
     {
-        $validatedData = $request->validate([
-            'content' => 'required',
-            'from' => 'required',
-            'to' => 'required',
-        ]);
-
-        return Message::create($validatedData);
+        return Message::create($request->validated());
     }
 
     public function show($id)
@@ -28,16 +23,11 @@ class MessageController extends Controller
         return Message::findOrFail($id);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateMessageRequest $request, $id)
     {
-        $validatedData = $request->validate([
-            'content' => 'required',
-            'from' => 'required',
-            'to' => 'required',
-        ]);
-
         $message = Message::findOrFail($id);
-        $message->update($validatedData);
+        $message->update($request->validated());
+
         return $message;
     }
 
@@ -45,6 +35,7 @@ class MessageController extends Controller
     {
         $message = Message::findOrFail($id);
         $message->delete();
+
         return response()->json(null, 204);
     }
 }

@@ -1,54 +1,65 @@
 import { memo, useEffect, useRef } from "react";
-import ReactDOM from "react-dom";
+import { PortalWrapper } from "@/Layouts/PortalWrapper";
+import { SafeBoundary } from "@/Components/Resilience/SafeBoundary";
+import { FormSkeleton } from "@/Components/Resilience/Skeletons";
 
 export function FormModal({ children, hide, title, width, height }) {
-	const modalRef = useRef(null);
+  const modalRef = useRef(null);
 
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        hide?.();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [hide]);
 
-	return (
-		<PortalWrapper>
-			<div
-				className="fixed z-50 bg-black/50 top-0 p-8 left-0 w-full h-screen flex justify-center items-center"
-			// onClick={(event) => {
-			// 	if (event.currentTarget === event.target) {
-			// 		hide();
-			// 	}
-			// }}
-			>
-				<div data-aos="fade-up" ref={modalRef} className="p-4 max-h-full h-fit overflow-auto rounded-lg bg-canvas/90 backdrop-blur-lg  shadow-lg w-fit xl:max-w-6xl flex flex-col z-50 gap-4">
-					<div className="flex flex-row justify-between items-center ">
-						<h6 className="capitalize font-bold">{title}</h6>
-						<div
-							className="h-fit cursor-pointer flex justify-center items-center text-center content-center aspect-square rounded-full p-2 hover:text-foreground text-secondary  hover:bg-danger"
-							onClick={() => hide()}
-						>
-							<i className="fa-solid fa-xmark"></i>
-						</div>
-					</div>
-					<div className="w-full h-full overflow-auto p-2">{children}</div>
-				</div>
-			</div>
-		</PortalWrapper>
-	);
+  return (
+    <PortalWrapper>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title || "Dialog"}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm sm:p-6"
+        onClick={(event) => {
+          if (event.currentTarget === event.target) {
+            hide?.();
+          }
+        }}
+      >
+        <div
+          ref={modalRef}
+          style={{ width, height }}
+          className="z-50 flex max-h-[92vh] w-fit max-w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface text-foreground shadow-2xl xl:max-w-6xl"
+        >
+          <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3.5">
+            <h6 className="text-base font-semibold capitalize text-foreground">
+              {title}
+            </h6>
+            <button
+              type="button"
+              onClick={() => hide?.()}
+              aria-label="Close modal"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger"
+            >
+              <i className="fa-solid fa-xmark" />
+            </button>
+          </div>
+          <div className="w-full overflow-auto p-5">
+            <SafeBoundary
+              variant="section"
+              title="Form error"
+              fallback={<FormSkeleton />}
+            >
+              {children}
+            </SafeBoundary>
+          </div>
+        </div>
+      </div>
+    </PortalWrapper>
+  );
 }
-
-function PortalWrapper({ children }) {
-	const portalContainer = document.createElement("div");
-
-	useEffect(() => {
-		document.body.appendChild(portalContainer);
-
-		return () => {
-			document.body.removeChild(portalContainer);
-		};
-	}, [portalContainer]);
-
-	return ReactDOM.createPortal(<>{children}</>, portalContainer);
-}
-
-FormModal.defaultProps = {
-	height: "fit-content",
-	width: "fit-content",
-};
 
 export default memo(FormModal);

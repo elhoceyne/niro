@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\Api\School;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Financials\PayBySessionsRequest;
+use App\Http\Requests\Financials\PayDebtRequest;
+use App\Http\Requests\Financials\UpdateCheckoutRequest;
 use App\Models\Checkout;
 use App\Models\Group;
 use App\Models\Receipt;
@@ -16,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 
 class CheckoutController extends Controller
 {
+    use ValidatesSorting;
 
 
     public function index(Request $request)
@@ -30,8 +35,12 @@ class CheckoutController extends Controller
             'start_date' => ['nullable', 'string'],
             'end_date' => ['nullable', 'string'],
         ]);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting(
+            $request,
+            ['id', 'month', 'nb_session', 'status', 'price', 'discount', 'paid_price', 'pay_date', 'teacher_percentage', 'created_at', 'updated_at'],
+            'created_at',
+            'desc'
+        );
         $search = $request->query('search', "");
         $groupId = $request->query('group_id');
         $studentId = $request->query('student_id');
@@ -90,17 +99,10 @@ class CheckoutController extends Controller
         return response()->json($checkout, 200);
     }
 
-    public function pay_debt(Request $request)
+    public function pay_debt(PayDebtRequest $request)
     {
-        $request->validate([
-            'checkouts' => ['required', 'array', 'min:1'],
-            'checkouts.*.id' => ['required', 'uuid', 'distinct'],
-            'checkouts.*.paid_price' => ['required', 'numeric', 'gt:0'],
-            'checkouts.*.discount' => ['nullable', 'numeric', 'min:0'],
-        ]);
-
         return DB::transaction(function () use ($request) {
-            $employee = User::findOrFail($request->user['id']);
+            $employee = User::findOrFail($request->input('user.id') ?? auth('api')->id());
             $total = 0;
             $receipt = new Receipt([
                 'total' => 0,
@@ -176,16 +178,11 @@ class CheckoutController extends Controller
     }
 
 
-    public function pay_by_sessions(Request $request, $student_id)
+    public function pay_by_sessions(PayBySessionsRequest $request, $student_id)
     {
-        // Validate the incoming request
-        $request->validate([
-            'groups' => ['array'],
-        ]);
-
         return DB::transaction(function () use ($request, $student_id) {
             // Initialize variables
-            $user = User::findOrFail($request->user["id"]);
+            $user = User::findOrFail($request->input('user.id') ?? auth('api')->id());
             $total = 0;
             $hasPayment = false;
 
@@ -240,17 +237,8 @@ class CheckoutController extends Controller
     }
 
 
-    public function update(Request $request, $id)
+    public function update(UpdateCheckoutRequest $request, $id)
     {
-
-        $request->validate([
-            'status' => ['required', 'string'],
-            'discount' => ['required', 'string'],
-            'price' => ['required', 'string'],
-            'pay_date' => ['required', 'string'],
-            'teacher_percentage' => ['required', 'string'],
-            'notes' => ['required', 'string'],
-        ]);
         return DB::transaction(function () use ($request, $id) {
             $checkout = Checkout::findOrFail($id);
             $checkout->update([

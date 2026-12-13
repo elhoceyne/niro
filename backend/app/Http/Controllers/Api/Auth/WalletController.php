@@ -3,46 +3,58 @@
 namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\Transaction;
+use App\Http\Requests\Auth\WalletAddRequest;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class WalletController extends Controller
 {
-    public function add(Request $request)
+    public function add(WalletAddRequest $request)
     {
-        $user = User::findOrFail($request->user["id"]);
-        $user->wallet->balance += $request['amount'];
-        $user->wallet->save();
+        $validated = $request->validated();
 
-        $user->transactions()->save(new Transaction([
-            "amount" => $request['amount'],
-        ]));
+        return DB::transaction(function () use ($request, $validated) {
+            $userId = $request->user()?->id ?? ($request->user['id'] ?? null);
+            $user = User::findOrFail($userId);
+
+            $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+            $wallet->balance += $validated['amount'];
+            $wallet->save();
+
+            $user->transactions()->create([
+                'amount' => $validated['amount'],
+            ]);
+
+            return response()->json([
+                'wallet' => $wallet,
+                'message' => 'Wallet updated successfully',
+            ], 200);
+        });
     }
+
     public function show($id)
     {
         $user = User::findOrFail($id);
+
         return response()->json($user->wallet, 200);
     }
 
     public function transactions(Request $request, $id = null)
     {
-        // Determine the user based on the provided ID or the authenticated user
         if ($id) {
             $user = User::findOrFail($id);
         } else {
-            $user = User::findOrFail($request->user['id']);
+            $userId = $request->user()?->id ?? ($request->user['id'] ?? null);
+            $user = User::findOrFail($userId);
         }
 
-        // Determine the period and grouping from the request
         $period = $request->input('period');
         $grouping = $request->input('grouping');
 
-        // Create a base query to retrieve transactions
         $query = $user->transactions();
 
-        // Apply period filtering
         if ($period === 'day') {
             $query->whereDate('created_at', Carbon::today());
         } elseif ($period === 'week') {
@@ -52,7 +64,6 @@ class WalletController extends Controller
                 ->whereMonth('created_at', Carbon::now()->month);
         }
 
-        // Apply grouping and aggregation based on the specified period
         if ($grouping === '1h') {
             $query->selectRaw('DATE_FORMAT(created_at, "%Y-%m-%d %H:00:00") as date')
                 ->groupBy('date');
@@ -66,16 +77,13 @@ class WalletController extends Controller
             $query->selectRaw('DATE_FORMAT(created_at, "%Y-%m") as date')
                 ->groupBy('date');
         } else {
-            // Default to grouping individually if no valid grouping is provided
             $query->selectRaw('created_at as date')
                 ->groupBy('date');
         }
 
-        // Sum the amounts within each group
         $transactions = $query->selectRaw('SUM(amount) as total')
             ->orderBy('date')
             ->get();
-
 
         return response()->json($transactions, 200);
     }

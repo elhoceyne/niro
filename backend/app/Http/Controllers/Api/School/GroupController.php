@@ -2,7 +2,12 @@
 
 namespace App\Http\Controllers\Api\School;
 
+use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\School\GroupSessionRequest;
+use App\Http\Requests\School\GroupStudentsRequest;
+use App\Http\Requests\School\StoreGroupRequest;
+use App\Http\Requests\School\UpdateGroupRequest;
 use App\Models\Annex;
 use App\Models\Checkout;
 use App\Models\Group;
@@ -14,15 +19,29 @@ use App\Models\Teacher;
 use App\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 
 class GroupController extends Controller
 {
+    use ValidatesSorting;
+
+    private const ALLOWED_SORT_COLUMNS = [
+        'name',
+        'module',
+        'type',
+        'annex',
+        'capacity',
+        'price_per_month',
+        'percentage',
+        'nb_session',
+        'current_month',
+        'current_nb_session',
+        'created_at',
+        'updated_at',
+    ];
 
     public function groups_per_day(Request $request)
     {
-        // Validate the request
         $request->validate([
             'date' => ['required', 'date'],
             'perPage' => ['nullable', 'integer'],
@@ -32,8 +51,7 @@ class GroupController extends Controller
         ]);
 
         $perPage = $request->query('perPage', 10);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_SORT_COLUMNS);
         $search = $request->query('search', '');
 
         $date = Carbon::parse($request->date)->toDateString();
@@ -64,6 +82,7 @@ class GroupController extends Controller
 
         return response()->json($groups, 200);
     }
+
     public function all(Request $request)
     {
         $request->validate([
@@ -76,8 +95,7 @@ class GroupController extends Controller
         ]);
 
         $perPage = $request->query('perPage', 10);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_SORT_COLUMNS);
         $search = $request->query('search', "");
         $levelId = $request->query('level_id');
         $teacherId = $request->query('teacher_id');
@@ -94,11 +112,11 @@ class GroupController extends Controller
             $groupsQuery->where('teacher_id', $teacherId);
         }
 
-        // Paginate the results by groups
         $groups = $groupsQuery->paginate($perPage);
 
         return response()->json($groups, 200);
     }
+
     public function index(Request $request)
     {
         $request->validate([
@@ -111,8 +129,7 @@ class GroupController extends Controller
         ]);
 
         $perPage = $request->query('perPage', 10);
-        $sortBy = $request->query('sortBy', 'created_at');
-        $sortDirection = $request->query('sortDirection', 'desc');
+        [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_SORT_COLUMNS);
         $search = $request->query('search', "");
         $levelId = $request->query('level_id');
         $teacherId = $request->query('teacher_id');
@@ -132,63 +149,64 @@ class GroupController extends Controller
             $teachersQuery->where('id', $teacherId);
         }
 
-        // Paginate the results by teachers
         $teachers = $teachersQuery->paginate($perPage);
 
         return response()->json($teachers, 200);
     }
+
     public function groupDetails($id)
     {
         $group = Group::with(['teacher.user', 'level', 'sessions.exceptions', 'photos', 'amphi'])->findOrFail($id);
 
         return response()->json($group, 200);
     }
-    public function show($id)
+
+    public function show(Request $request, $id)
     {
-        $group = Group::with(['teacher.user', 'level', 'students.user', 'sessions.exceptions', 'students.level'])->findOrFail($id);
+        $includes = array_filter(array_map('trim', explode(',', (string) $request->query('include', ''))));
+
+        $relations = in_array('workspace', $includes, true)
+            ? ['students.user', 'students.level', 'sessions.exceptions', 'teacher.user', 'level', 'photos', 'amphi']
+            : ['teacher.user', 'level', 'students.user', 'sessions.exceptions', 'students.level'];
+
+        $group = Group::with($relations)->findOrFail($id);
 
         return response()->json($group, 200);
     }
-    public function create(Request $request)
-    {
-        $request->validate([
-            'name' => ['required'],
-            'teacher_id' => ['required'],
-            'level_id' => ['required'],
-            'annex' => ['nullable', 'string'],
-            'type' => ['required', 'string'],
-            'module' => ['required', 'string'],
-            'capacity' => ['required', 'integer'],
-            'nb_session' => ['required', 'integer'],
-            'price_per_month' => ['required', 'integer'],
-            'percentage' => ['required', 'integer'],
-        ]);
 
-        return DB::transaction(function () use ($request) {
-            $teacher = Teacher::findOrFail($request->teacher_id);
-            $level = Level::findOrFail($request->level_id);
-            Annex::updateOrCreate(['annex'=>$request->annex],[]);
+    public function create(StoreGroupRequest $request)
+    {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated) {
+            $teacher = Teacher::findOrFail($validated['teacher_id']);
+            $level = Level::findOrFail($validated['level_id']);
+            $annex = $validated['annex'] ?? '';
+            Annex::updateOrCreate(['annex' => $annex], []);
             $group = Group::create([
-                'annex' => $request->annex,
-                'module' => $request->module,
-                'capacity' => $request->capacity,
-                'price_per_month' => $request->price_per_month,
-                'type' => $request->type,
-                'nb_session' => $request->nb_session,
-                'percentage' => $request->percentage,
-                'name' => $request->name,
+                'annex' => $annex,
+                'module' => $validated['module'],
+                'capacity' => $validated['capacity'],
+                'price_per_month' => $validated['price_per_month'],
+                'type' => $validated['type'],
+                'nb_session' => $validated['nb_session'],
+                'percentage' => $validated['percentage'],
+                'name' => $validated['name'],
                 'current_month' => date('n'),
                 'current_nb_session' => 1,
+                'teacher_id' => $teacher->id,
+                'level_id' => $level->id,
             ]);
             $teacher->groups()->save($group);
             $level->groups()->save($group);
+
             return response()->json($group, 200);
         });
     }
+
     public function delete($id)
     {
         return DB::transaction(function () use ($id) {
-
             $group = Group::findOrFail($id);
 
             $group->delete();
@@ -196,35 +214,26 @@ class GroupController extends Controller
             return response()->json(200);
         });
     }
-    public function update(Request $request, $id)
-    {
-        $request->validate([
-            'teacher_id' => ['required'],
-            'level_id' => ['required'],
-            'annex' => ['nullable', 'string'],
-            'module' => ['required', 'string'],
-            'capacity' => ['required', 'integer'],
-            'nb_session' => ['required', 'integer'],
-            'name' => ['required', 'string'],
-            'percentage' => ['required', 'integer'],
-            'price_per_month' => ['required', 'integer'],
-            'type' => ['required', 'string'],
-        ]);
 
-        return DB::transaction(function () use ($request, $id) {
+    public function update(UpdateGroupRequest $request, $id)
+    {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated, $id) {
             $group = Group::findOrFail($id);
-            $teacher = Teacher::findOrFail($request->teacher_id);
-            $level = Level::findOrFail($request->level_id);
-            Annex::updateOrCreate(['annex' => $request->annex], []);
+            $teacher = Teacher::findOrFail($validated['teacher_id']);
+            $level = Level::findOrFail($validated['level_id']);
+            $annex = $validated['annex'] ?? '';
+            Annex::updateOrCreate(['annex' => $annex], []);
             $group->update([
-                'module' => $request->module,
-                'annex' => $request->annex,
-                'price_per_month' => $request->price_per_month,
-                'type' => $request->type,
-                'capacity' => $request->capacity,
-                'nb_session' => $request->nb_session,
-                'name' => $request->name,
-                'percentage' => $request->percentage,
+                'module' => $validated['module'],
+                'annex' => $annex,
+                'price_per_month' => $validated['price_per_month'],
+                'type' => $validated['type'],
+                'capacity' => $validated['capacity'],
+                'nb_session' => $validated['nb_session'],
+                'name' => $validated['name'],
+                'percentage' => $validated['percentage'],
                 'teacher_id' => $teacher->id,
                 'level_id' => $level->id,
             ]);
@@ -232,20 +241,18 @@ class GroupController extends Controller
             return response()->json($group->fresh(['teacher.user', 'level']), 200);
         });
     }
-    public function students_create(Request $request, $id)
-    {
-        $request->validate([
-            'students' => ['array'],
-            'students.*' => ['string'],
-        ]);
 
-        return DB::transaction(function () use ($request, $id) {
-            $group = Group::findOrFail($id);
-            $studentsToRemove = collect($group->students()->pluck('student_id')->toArray())->diff($request->students);
+    public function students_create(GroupStudentsRequest $request, $id)
+    {
+        $studentIds = $request->validated('students');
+
+        return DB::transaction(function () use ($studentIds, $id) {
+            $group = Group::with('students')->findOrFail($id);
+            $studentsToRemove = collect($group->students()->pluck('student_id')->toArray())->diff($studentIds);
 
             $students = [];
-            foreach ($request->students as $studentId) {
-                $student = Student::findOrFail($studentId);
+            foreach ($studentIds as $studentId) {
+                $student = Student::with('user.wallet')->findOrFail($studentId);
                 $rest_session = $group->nb_session - $group->current_nb_session + 1;
                 if (!$group->students->contains($studentId)) {
                     $checkout = Checkout::create([
@@ -255,7 +262,7 @@ class GroupController extends Controller
                         'nb_session' => $rest_session,
                     ]);
 
-                    $amount = - ($checkout->price - $checkout->discount);
+                    $amount = -($checkout->price - $checkout->discount);
                     $user = $student->user;
                     $wallet = $user->wallet;
                     $wallet->balance += $amount;
@@ -275,20 +282,21 @@ class GroupController extends Controller
                     $students[$studentId] = [
                         'first_session' => $group->current_nb_session,
                         'first_month' => $group->current_month,
-                        'debt' => $student->groups()->where('group_id', $id)->first()->pivot->debt,
+                        'debt' => $student->groups()->where('group_id', $id)->first()?->pivot?->debt ?? 0,
                     ];
                 }
             }
 
             foreach ($studentsToRemove as $studentIdToRemove) {
+                $removedStudent = Student::with('user.wallet')->findOrFail($studentIdToRemove);
                 $checkoutToRemove = Checkout::where('student_id', $studentIdToRemove)
                     ->where('group_id', $group->id)
                     ->where('status', 'pending')
                     ->first();
 
                 if ($checkoutToRemove) {
-                    $amount =  $checkoutToRemove->price - $checkoutToRemove->discount;
-                    $user = $student->user;
+                    $amount = $checkoutToRemove->price - $checkoutToRemove->discount;
+                    $user = $removedStudent->user;
                     $wallet = $user->wallet;
                     $wallet->balance += $amount;
                     $wallet->save();
@@ -298,30 +306,33 @@ class GroupController extends Controller
                     ]));
                     $checkoutToRemove->delete();
                 }
-                $students[$studentIdToRemove] =  [
+
+                $existingDebt = $removedStudent->groups()->where('group_id', $id)->first()?->pivot?->debt ?? 0;
+                $students[$studentIdToRemove] = [
                     'last_session' => $group->current_nb_session,
                     'last_month' => $group->current_month,
                     'status' => 'stopped',
-                    'debt' => $checkoutToRemove ?
-                        $student->groups()->where('group_id', $id)->first()->pivot->debt + $checkoutToRemove->price - $checkoutToRemove->discount
-                        : $student->groups()->where('group_id', $id)->first()->pivot->debt,
+                    'debt' => $checkoutToRemove
+                        ? $existingDebt + $checkoutToRemove->price - $checkoutToRemove->discount
+                        : $existingDebt,
                 ];
             }
 
             if ($students) {
                 $group->students()->sync($students);
             }
+
             return response()->json(200);
         });
     }
+
     public function students_delete($id, $student_id)
     {
         return DB::transaction(function () use ($id, $student_id) {
             $group = Group::findOrFail($id);
-            $student = $group->students()->where("student_id", $student_id)->first();
+            $student = $group->students()->where("student_id", $student_id)->firstOrFail();
 
             $student->groups()->updateExistingPivot($group->id, ['status' => 'stopped', 'last_session' => $group->current_nb_session, 'last_month' => $group->current_month]);
-            $rest_session = $group->nb_session - $group->current_nb_session + 1;
 
             $checkoutToRemove = Checkout::where('student_id', $student_id)
                 ->where('group_id', $group->id)
@@ -329,9 +340,8 @@ class GroupController extends Controller
                 ->where('paid_price', 0)
                 ->first();
 
-
             if ($checkoutToRemove) {
-                $amount =  $checkoutToRemove->price - $checkoutToRemove->discount;
+                $amount = $checkoutToRemove->price - $checkoutToRemove->discount;
                 $user = $student->user;
                 $wallet = $user->wallet;
                 $wallet->balance += $amount;
@@ -343,13 +353,13 @@ class GroupController extends Controller
                 $checkoutToRemove->delete();
             }
 
-            $students[$student_id] =  [
+            $existingDebt = $student->groups()->where('group_id', $id)->first()?->pivot?->debt ?? 0;
+            $students[$student_id] = [
                 'first_session' => $group->current_nb_session,
                 'first_month' => $group->current_month,
-                'debt' => $checkoutToRemove ?
-                    $student->groups()->where('group_id', $id)->first()->pivot->debt + $checkoutToRemove->price - $checkoutToRemove->discount
-                    : $student->groups()->where('group_id', $id)->first()->pivot->debt,
-
+                'debt' => $checkoutToRemove
+                    ? $existingDebt + $checkoutToRemove->price - $checkoutToRemove->discount
+                    : $existingDebt,
             ];
 
             $group->students()->syncWithoutDetaching($students);
@@ -357,50 +367,50 @@ class GroupController extends Controller
             return response()->json(200);
         });
     }
+
     public function student_notin_group($id)
     {
-        return DB::transaction(function () use ($id) {
-            $group = Group::findOrFail($id);
-            $level = $group->level;
+        $group = Group::with(['level'])->findOrFail($id);
+        $level = $group->level;
 
-            $students = $level
-                ->students()
-                ->whereNotIn('id', $group->students->modelKeys())
-                ->get();
-            foreach ($students as $student) {
-                # code...
-                $student['user'] = $student->user;
-            }
-            return response()->json($students, 200);
-        });
+        if (!$level) {
+            return response()->json([], 200);
+        }
+
+        $enrolledIds = $group->students()->pluck('students.id');
+
+        $students = $level
+            ->students()
+            ->with('user')
+            ->whereNotIn('id', $enrolledIds)
+            ->get();
+
+        return response()->json($students, 200);
     }
+
     public function students($id)
     {
         $group = Group::with(['students.user'])->findOrFail($id);
         $students = $group->students;
         return response()->json($students, 200);
     }
+
     public function sessions($id)
     {
         $group = Group::with(["sessions.exceptions", "sessions.group.level", "sessions.group.teacher.user"])->findOrFail($id);
         $sessions = $group->sessions;
         return response()->json($sessions, 200);
     }
-    public function sessions_create(Request $request, $id)
-    {
-        $request->validate([
-            'classroom' => ['required', 'string'],
-            'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date'],
-            'repeating' => ['required', 'string'],
-        ]);
 
-        return DB::transaction(function () use ($request, $id) {
+    public function sessions_create(GroupSessionRequest $request, $id)
+    {
+        $validated = $request->validated();
+
+        return DB::transaction(function () use ($validated, $id) {
             $group = Group::findOrFail($id);
 
-            // Parse the start and end times
-            $starts_at = Carbon::parse($request->starts_at);
-            $ends_at = Carbon::parse($request->ends_at);
+            $starts_at = Carbon::parse($validated['starts_at']);
+            $ends_at = Carbon::parse($validated['ends_at']);
 
             // Check for overlapping sessions
             $overlappingSessions = $group->sessions()
@@ -419,13 +429,13 @@ class GroupController extends Controller
                 return response()->json(['message' => 'The session times overlap with an existing session.'], 422);
             }
 
-            Room::updateOrCreate(['name'=>$request->classroom]);
-            // Create the new session
+            Room::updateOrCreate(['name' => $validated['classroom']]);
+
             $session = Session::create([
-                "classroom" => $request->classroom,
+                "classroom" => $validated['classroom'],
                 "starts_at" => $starts_at,
                 "ends_at" => $ends_at,
-                "repeating" => $request->repeating,
+                "repeating" => $validated['repeating'],
             ]);
             $group->sessions()->save($session);
 

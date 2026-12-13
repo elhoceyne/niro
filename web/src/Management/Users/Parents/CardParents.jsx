@@ -1,9 +1,25 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAtom } from "jotai";
-import { ParentForm } from "./ParentForm";
+import { useNavigate } from "react-router-dom";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
-import { parentsAtom, useParents, useDeleteParent } from "@/hooks/useParents.js";
+import {
+	ActionButton,
+	FormErrorBanner,
+	InlineSpinner,
+	SafeBoundary,
+	TableSkeleton,
+} from "@/Components/Resilience";
+import { useDeleteParent, useParents } from "@/hooks/useParents.js";
+import { ParentForm } from "./ParentForm";
+
+function formatPhones(raw) {
+	if (Array.isArray(raw)) {
+		return raw
+			.map((p) => (typeof p === "string" ? p : p?.value))
+			.filter(Boolean)
+			.join(", ");
+	}
+	return raw || "";
+}
 
 export function CardParents() {
 	const navigate = useNavigate();
@@ -17,10 +33,16 @@ export function CardParents() {
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 
-	const [parents] = useAtom(parentsAtom);
-	const totalPages = useParents({ page: currentPage, sortBy, sortDirection, perPage, search, gender });
+	const { totalPages, isLoading, error } = useParents({
+		page: currentPage,
+		sortBy,
+		sortDirection,
+		perPage,
+		search,
+		gender,
+	});
 
-	const { optimisticParents, deleteParent } = useDeleteParent();
+	const { optimisticParents, deleteParent, deletingId } = useDeleteParent();
 
 	const showForm = (action, data) => {
 		setMethod(action);
@@ -30,37 +52,50 @@ export function CardParents() {
 	const hide = () => setForm(false);
 
 	return (
-		<>
+		<SafeBoundary>
 			{form ? (
-				<FormModal hide={hide} title={"Parent Form"}>
-					<ParentForm action={method} data={parent} hide={hide}></ParentForm>
+				<FormModal hide={hide} title="Parent Form">
+					<ParentForm action={method} data={parent} hide={hide} />
 				</FormModal>
-			) : (
-				""
-			)}
-			<h4 className=" font-bold">Parents</h4>
-			<div className="flex w-full justify-between align-middle items-center gap-2">
-				<div className="flex flex-row flex-nowrap overflow-auto w-3/4 py-4 gap-2 whitespace-nowrap scrollbar-hide ">
-					<div className="flex flex-col ">
-						<label>Students Per Page:</label>
+			) : null}
+
+			<h4 className="mb-3 font-bold text-foreground">Parents</h4>
+
+			<div className="mb-4 flex w-full flex-wrap items-center justify-between gap-3">
+				<div className="flex flex-row gap-3">
+					<div className="flex flex-col">
+						<label className="text-xs font-medium text-muted" htmlFor="parents-per-page">
+							Per Page:
+						</label>
 						<select
-							className="bg-canvas p-2 rounded-lg shadow ease-linear transition-all duration-150 "
+							id="parents-per-page"
+							className="mt-1 rounded-lg border border-border bg-surface p-2 text-sm text-foreground shadow-sm"
 							value={perPage}
-							onChange={(event) => setPerPage(event.target.value)}
+							onChange={(event) => {
+								setCurrentPage(1);
+								setPerPage(event.target.value);
+							}}
 						>
-							<option value={totalPages * perPage}>All</option>
+							<option value={String(Math.max(1, totalPages * Number(perPage || 5)))}>All</option>
 							<option value="5">5</option>
 							<option value="10">10</option>
 							<option value="20">20</option>
 							<option value="50">50</option>
 						</select>
 					</div>
+
 					<div className="flex flex-col">
-						<label>Gender Filter:</label>
+						<label className="text-xs font-medium text-muted" htmlFor="parents-gender">
+							Gender Filter:
+						</label>
 						<select
+							id="parents-gender"
 							value={gender}
-							className="bg-canvas p-2 rounded-lg shadow ease-linear transition-all duration-150 "
-							onChange={(event) => setGender(event.target.value)}
+							className="mt-1 rounded-lg border border-border bg-surface p-2 text-sm text-foreground shadow-sm"
+							onChange={(event) => {
+								setCurrentPage(1);
+								setGender(event.target.value);
+							}}
 						>
 							<option value="">All</option>
 							<option value="male">Male</option>
@@ -68,146 +103,176 @@ export function CardParents() {
 						</select>
 					</div>
 				</div>
-				<div className="flex flex-col my-4 ">
-					<label>Search</label>
-					<div className="flex flex-row flex-nowrap p-2 items-center bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150 ">
+
+				<div className="flex flex-col">
+					<label className="text-xs font-medium text-muted" htmlFor="parents-search">
+						Search
+					</label>
+					<div className="mt-1 flex flex-row items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
 						<input
-							className="focus:outline-none"
+							id="parents-search"
+							className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
+							placeholder="Search parents..."
 							type="text"
 							value={search}
-							onChange={(event) => setSearch(event.target.value)}
-						></input>
-						<i className="fa-solid fa-search"></i>
+							onChange={(event) => {
+								setCurrentPage(1);
+								setSearch(event.target.value);
+							}}
+						/>
+						<i className="fa-solid fa-search text-muted" />
 					</div>
 				</div>
 			</div>
-			<div className="break-words w-full shadow-lg overflow-auto border-0">
-				<div className="w-full">
-					<table className=" w-full border-collapse ">
-						<thead className="sticky top-0 whitespace-nowrap">
+
+			<FormErrorBanner message={error} className="mb-4" />
+
+			{isLoading ? (
+				<TableSkeleton rows={5} columns={5} />
+			) : (
+				<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
+					<table className="w-full border-collapse">
+						<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
 							<tr>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
 									<button
-										className=""
-										onClick={(event) => {
-											event.preventDefault();
+										type="button"
+										className="mr-1.5 text-muted hover:text-foreground"
+										onClick={() => {
 											setSortBy("name");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
-										<i className="fa-solid fa-filter"></i>
+										<i className="fa-solid fa-filter" />
 									</button>
 									Name
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
 									<button
-										className=""
-										onClick={(event) => {
-											event.preventDefault();
+										type="button"
+										className="mr-1.5 text-muted hover:text-foreground"
+										onClick={() => {
 											setSortBy("email");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
-										<i className="fa-solid fa-filter"></i>
+										<i className="fa-solid fa-filter" />
 									</button>
 									Email
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
 									<button
-										className=""
-										onClick={(event) => {
-											event.preventDefault();
+										type="button"
+										className="mr-1.5 text-muted hover:text-foreground"
+										onClick={() => {
 											setSortBy("gender");
 											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 										}}
 									>
-										<i className="fa-solid fa-filter"></i>
+										<i className="fa-solid fa-filter" />
 									</button>
 									Gender
 								</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Phone Number</th>
-								<th className={" uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary"}>
-									<Link
-										className="w-full ease-linear "
-										role={"button"}
-										onClick={(event) => {
-											event.preventDefault();
-											showForm("add");
-										}}
+								<th className="px-3 py-3 text-left text-xs font-semibold uppercase text-foreground">
+									Phone Number
+								</th>
+								<th className="bg-primary px-3 py-2 text-center text-xs font-semibold uppercase text-on-primary">
+									<button
+										type="button"
+										onClick={() => showForm("add", {})}
+										className="inline-flex w-full items-center justify-center gap-1.5 font-semibold uppercase"
 									>
-										Add
-										<i className="fa-solid fa-plus "></i>
-									</Link>
+										<span>Add</span>
+										<i className="fa-solid fa-plus" />
+									</button>
 								</th>
 							</tr>
 						</thead>
-						<tbody>
-							{optimisticParents.map((parent, id) => {
-								return (
-									<tr key={id} className="bg-canvas ">
-										<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
-											<span className={"font-bold "}>{parent.user.firstname}</span>
-										</th>
-										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.email}</td>
-										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.gender}</td>
-										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{parent.user.phone_numbers}</td>
-										<td className={" whitespace-nowrap  border-accent text-left items-center flex justify-evenly gap-2"}>
-											<Link
-												role={"button"}
-												onClick={(event) => {
-													event.preventDefault();
-													navigate("/users/" + parent.user_id);
-												}}
-												className="hover:text-foreground transition duration-150 ease-in-out  bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-											>
-												<i className="fa-solid fa-info"></i>
-											</Link>
-											<Link
-												role={"button"}
-												onClick={(event) => {
-													event.stopPropagation();
-													showForm("edit", parent);
-												}}
-												className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-											>
-												<i className="fa-solid fa-pen-to-square"></i>
-											</Link>
-											<Link
-												role={"button"}
-												onClick={(event) => {
-													event.stopPropagation();
-													deleteParent(parent.user.id);
-												}}
-												className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-											>
-												<i className="fa-solid fa-trash"></i>
-											</Link>
-										</td>
-									</tr>
-								);
-							})}
+						<tbody className="divide-y divide-border">
+							{optimisticParents.length === 0 ? (
+								<tr>
+									<td colSpan={5} className="px-4 py-8 text-center text-sm text-muted">
+										No parents found.
+									</td>
+								</tr>
+							) : (
+								optimisticParents.map((item, idx) => {
+									const targetId = item.user?.id ?? item.user_id ?? item.id;
+									const isDeleting = deletingId === targetId;
+									return (
+										<tr key={item.id ?? idx} className="bg-surface hover:bg-surface-elevated">
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
+												{item.user?.firstname}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+												{item.user?.email}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm capitalize text-foreground">
+												{item.user?.gender}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
+												{formatPhones(item.user?.phone_numbers)}
+											</td>
+											<td className="flex items-center justify-evenly gap-2 whitespace-nowrap px-3 py-2.5 text-left">
+												<button
+													type="button"
+													title="View parent"
+													onClick={() => navigate(`/users/${item.user_id}`)}
+													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:bg-accent"
+												>
+													<i className="fa-solid fa-info" />
+												</button>
+												<button
+													type="button"
+													title="Edit parent"
+													onClick={() => showForm("edit", item)}
+													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:text-warning"
+												>
+													<i className="fa-solid fa-pen-to-square" />
+												</button>
+												<button
+													type="button"
+													title="Delete parent"
+													disabled={isDeleting}
+													onClick={() => deleteParent(targetId)}
+													className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-danger shadow-sm transition-colors hover:bg-danger/10 disabled:opacity-50"
+												>
+													{isDeleting ? (
+														<InlineSpinner className="h-3.5 w-3.5" />
+													) : (
+														<i className="fa-solid fa-trash" />
+													)}
+												</button>
+											</td>
+										</tr>
+									);
+								})
+							)}
 						</tbody>
 					</table>
 				</div>
-			</div>
-			<div className="flex flex-row justify-center gap-2 my-4">
-				<button
-					className=" flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-					disabled={currentPage === 1}
+			)}
+
+			<div className="my-4 flex flex-row justify-center gap-2">
+				<ActionButton
+					type="button"
+					variant="secondary"
+					disabled={currentPage <= 1 || isLoading}
 					onClick={() => setCurrentPage((p) => p - 1)}
 				>
-					<i className="fa-solid fa-backward "></i>
-					Previous
-				</button>
-				<button
-					className="flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-					disabled={currentPage === totalPages}
+					<i className="fa-solid fa-backward" />
+					<span>Previous</span>
+				</ActionButton>
+				<ActionButton
+					type="button"
+					variant="secondary"
+					disabled={currentPage >= totalPages || isLoading}
 					onClick={() => setCurrentPage((p) => p + 1)}
 				>
-					Next
-					<i className="fa-solid fa-forward "></i>
-				</button>
+					<span>Next</span>
+					<i className="fa-solid fa-forward" />
+				</ActionButton>
 			</div>
-		</>
+		</SafeBoundary>
 	);
 }

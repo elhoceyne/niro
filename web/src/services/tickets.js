@@ -1,38 +1,33 @@
-import axios from "@/config/axios.js";
-
-const BASE = import.meta.env.VITE_API_URL;
-const authHeader = () => ({
-  Authorization: `Bearer ${window.localStorage.getItem("token")}`,
-});
+import api from "@/config/axios.js";
 
 export async function fetchTickets(params = {}) {
-  const { data } = await axios.get(`${BASE}/tickets`, { params, headers: authHeader() });
+  const { data } = await api.get("/tickets", { params });
   return data;
 }
 
 export async function fetchWaitingTickets(params = {}) {
-  const { data } = await axios.get(`${BASE}/tickets/waiting`, { params, headers: authHeader() });
+  const { data } = await api.get("/tickets/waiting", { params });
   return data;
 }
 
 export async function createTicket(payload) {
-  const { data } = await axios.post(`${BASE}/tickets`, payload, { headers: authHeader() });
+  const { data } = await api.post("/tickets", payload);
   return data;
 }
 
 export async function updateTicket(id, payload) {
-  const { data } = await axios.put(`${BASE}/tickets/${id}`, payload, { headers: authHeader() });
+  const { data } = await api.put(`/tickets/${id}`, payload);
   return data;
 }
 
 export async function deleteTicket(id) {
-  await axios.delete(`${BASE}/tickets/${id}`, { headers: authHeader() });
+  await api.delete(`/tickets/${id}`);
 }
 
 export async function payTicket(id) {
-  await axios.post(`${BASE}/tickets/${id}/pay`, {}, { headers: authHeader() });
+  await api.post(`/tickets/${id}/pay`, {});
 }
 
 export async function cancelTicket(id) {
-  await axios.delete(`${BASE}/tickets/${id}/cancel`, { headers: authHeader() });
+  await api.delete(`/tickets/${id}/cancel`);
 }

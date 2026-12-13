@@ -1,42 +1,40 @@
-
 import { useState } from "react";
 import { ProgramCalendar } from "./ProgramCalendar";
 import { ProgramEditing } from "./ProgramEditing";
-import { Link } from "react-router-dom";
-// components
+import { CalendarSkeleton, SafeBoundary } from "@/Components/Resilience";
 
 export function Sessions() {
 	const [editing, setEditing] = useState(false);
-	const role = localStorage.getItem("role");
+
 	return (
 		<>
-			<div className="flex justify-between items-center  ">
-				<h4 className=" font-semibold">Sessions</h4>
+			<div className="flex justify-between items-center">
+				<h4 className="font-semibold">Sessions</h4>
 				<div className="flex flex-row gap-4">
-					<Link
-						className=" text-foreground ease-linear transition-all duration-150 text-foreground  font-bold uppercase"
-						role={"button"}
-						onClick={(event) => {
-							event.preventDefault()
-							setEditing(true);
-						}}
+					<button
+						type="button"
+						className={`ease-linear transition-all duration-150 font-bold uppercase ${
+							editing ? "text-primary underline" : "text-foreground"
+						}`}
+						onClick={() => setEditing(true)}
 					>
 						Edit Sessions
-					</Link>
-					<Link
-						className=" text-foreground ease-linear transition-all duration-150 text-foreground   font-bold uppercase"
-						role={"button"}
-						onClick={(event) => {
-							event.preventDefault()
-							setEditing(false);
-						}}
+					</button>
+					<button
+						type="button"
+						className={`ease-linear transition-all duration-150 font-bold uppercase ${
+							!editing ? "text-primary underline" : "text-foreground"
+						}`}
+						onClick={() => setEditing(false)}
 					>
 						View Sessions
-					</Link>
+					</button>
 				</div>
 			</div>
 
-			{editing ? <ProgramEditing /> : <ProgramCalendar />}
+			<SafeBoundary variant="section" title="Sessions calendar error" fallback={<CalendarSkeleton />}>
+				{editing ? <ProgramEditing /> : <ProgramCalendar />}
+			</SafeBoundary>
 		</>
 	);
 }

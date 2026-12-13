@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { FormErrorBanner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
 import { useUserGroups } from "@/hooks/useStudents.js";
 
 export function MyGroups() {
@@ -6,46 +7,64 @@ export function MyGroups() {
 	const navigate = useNavigate();
 
 	return (
-		<>
-			<div className="break-words w-full shadow-lg overflow-auto border-0">
-				<div className="w-full">
-					<table className=" w-full border-collapse ">
-						<thead className="sticky top-0 whitespace-nowrap">
-							<tr>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Module</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Capacity</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>teacher</th>
-								<th className={" align-middle uppercase font-semibold text-left bg-surface text-foreground "}>Level</th>
-							</tr>
-						</thead>
-						<tbody>
-							{groups.map((group, id) => {
-								return (
-									<tr
-										onClick={(event) => {
-											event.preventDefault();
-											navigate("/groups/" + group.id);
-										}}
-										key={id}
-										className=" bg-canvas bg-surface "
-									>
-										<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
-											<span className={"font-bold "}>{group.module}</span>
-										</th>
-										<th className={" whitespace-nowrap  border-accent text-left align-middle"}>
-											<span className={"font-bold "}>{group.capacity}</span>
-										</th>
-										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>{group.teacher.user.firstname}</td>
-										<td className={" whitespace-nowrap  border-accent text-left align-middle"}>
-											{group.level.year} {group.level.education} {group.level.specialty}
+		<SafeBoundary>
+			<div className="space-y-3">
+				<FormErrorBanner message={groups.error} />
+				{groups.isLoading ? (
+					<TableSkeleton rows={5} columns={4} />
+				) : (
+					<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
+						<table className="w-full border-collapse">
+							<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
+								<tr>
+									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+										Module
+									</th>
+									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+										Capacity
+									</th>
+									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+										Teacher
+									</th>
+									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
+										Level
+									</th>
+								</tr>
+							</thead>
+							<tbody className="divide-y divide-border">
+								{groups.length === 0 ? (
+									<tr>
+										<td colSpan={4} className="px-4 py-6 text-center text-sm text-muted">
+											No groups found.
 										</td>
 									</tr>
-								);
-							})}
-						</tbody>
-					</table>
-				</div>
+								) : (
+									groups.map((group, idx) => (
+										<tr
+											onClick={() => navigate(`/groups/${group.id}`)}
+											key={group.id ?? idx}
+											className="cursor-pointer bg-surface hover:bg-surface-elevated"
+										>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
+												{group.module}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
+												{group.capacity}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
+												{group.teacher?.user?.firstname}
+											</td>
+											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
+												{group.level?.year} {group.level?.education} {group.level?.specialty}
+											</td>
+										</tr>
+									))
+								)}
+							</tbody>
+						</table>
+					</div>
+				)}
 			</div>
-		</>
+		</SafeBoundary>
 	);
 }
