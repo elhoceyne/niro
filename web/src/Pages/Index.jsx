@@ -5,11 +5,6 @@ import { Footer } from "@/Components/Footers/Footer";
 import { Index as IndexCarousel } from "@/Components/Carousels/Index";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
 import { SafeBoundary } from "@/Components/Resilience";
-import schoolImg from "@/assets/img/school.jpg";
-import academyImg from "@/assets/img/academy.jpg";
-import professionImg from "@/assets/img/profession.jpg";
-import libraryImg from "@/assets/img/library.jpg";
-import dawaratImg from "@/assets/img/dawarat.jpg";
 
 const NAVBAR_CLASS =
   "z-50 w-full flex flex-wrap items-center justify-between bg-[#0b1f3a] text-white px-4 sm:px-8 lg:px-12 py-3 border-b border-white/10";
@@ -20,7 +15,8 @@ const BRANCHES = [
     title: "Niro School",
     subtitle: "Academic support across middle and high school levels",
     to: "/school",
-    image: schoolImg,
+    icon: "fa-solid fa-graduation-cap",
+    accent: "from-blue-500/15 via-slate-100 to-sky-500/10",
     badge: "Support Lessons",
   },
   {
@@ -28,7 +24,8 @@ const BRANCHES = [
     title: "Niro Academy",
     subtitle: "Practical language fluency and communication tracks",
     to: "/academy",
-    image: academyImg,
+    icon: "fa-solid fa-language",
+    accent: "from-sky-500/15 via-slate-100 to-cyan-500/10",
     badge: "Languages",
   },
   {
@@ -36,7 +33,8 @@ const BRANCHES = [
     title: "Niro Profession",
     subtitle: "Applied technical training built for real careers",
     to: "/profession",
-    image: professionImg,
+    icon: "fa-solid fa-briefcase",
+    accent: "from-emerald-500/15 via-slate-100 to-teal-500/10",
     badge: "Vocational",
   },
   {
@@ -44,7 +42,8 @@ const BRANCHES = [
     title: "Niro Library",
     subtitle: "Textbooks, study guides, and academic kits in one catalog",
     to: "/library",
-    image: libraryImg,
+    icon: "fa-solid fa-book-open",
+    accent: "from-violet-500/15 via-slate-100 to-indigo-500/10",
     badge: "Resources",
   },
   {
@@ -52,7 +51,8 @@ const BRANCHES = [
     title: "Niro Dawarat",
     subtitle: "Intensive amphitheater workshops and exam bootcamps",
     to: "/dawarat",
-    image: dawaratImg,
+    icon: "fa-solid fa-chalkboard-user",
+    accent: "from-amber-500/15 via-slate-100 to-orange-500/10",
     badge: "Workshops",
     wide: true,
   },
@@ -167,13 +167,18 @@ export function Index() {
                 }`}
               >
                 <div className="relative overflow-hidden">
-                  <img
-                    src={branch.image}
-                    alt={branch.title}
-                    className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
+                  <div
+                    className={`flex w-full flex-col items-center justify-center gap-3 bg-gradient-to-br ${branch.accent} p-6 text-center transition-transform duration-300 group-hover:scale-[1.01] ${
                       branch.wide ? "aspect-16/9 xl:aspect-21/9" : "aspect-16/10"
                     }`}
-                  />
+                  >
+                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border/70 bg-surface text-primary shadow-sm">
+                      <i className={`${branch.icon} text-xl`} />
+                    </span>
+                    <span className="text-xs font-medium uppercase tracking-wider text-muted">
+                      {branch.title} Media Placeholder
+                    </span>
+                  </div>
                   <span className="absolute start-3 top-3 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-medium text-white backdrop-blur-xs">
                     {branch.badge}
                   </span>

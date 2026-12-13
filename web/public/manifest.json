@@ -1,13 +1,7 @@
 {
   "short_name": "Niro",
   "name": "Niro Education Platform",
-  "icons": [
-    {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    }
-  ],
+  "icons": [],
   "start_url": ".",
   "display": "standalone",
   "theme_color": "#1d4ed8",

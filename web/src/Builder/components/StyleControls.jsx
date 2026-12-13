@@ -549,7 +549,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
             <input
               type="text"
               value={styles.backgroundImage || ""}
-              placeholder="https://... or /images/..."
+              placeholder="https://..."
               onChange={(e) => onChange?.({ backgroundImage: e.target.value })}
               className={DARK_INPUT_CLS}
             />

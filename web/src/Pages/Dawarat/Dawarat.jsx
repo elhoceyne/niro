@@ -8,7 +8,6 @@ import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
 import { ActionButton, CardGridSkeleton, SafeBoundary } from "@/Components/Resilience";
-import dawaratImg from "@/assets/img/dawarat.jpg";
 
 const NAVBAR_CLASS =
   "z-50 w-full flex flex-wrap items-center justify-between bg-[#0b1f3a] text-white px-4 sm:px-8 lg:px-12 py-3 border-b border-white/10";
@@ -102,11 +101,14 @@ export function Dawarat() {
           </div>
           <div className="lg:col-span-5">
             <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/5 p-2 shadow-xl">
-              <img
-                src={dawaratImg}
-                alt="Niro Dawarat amphitheater workshop"
-                className="aspect-16/10 w-full rounded-xl object-cover"
-              />
+              <div className="flex aspect-16/10 w-full flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-gradient-to-br from-white/10 via-sky-500/10 to-amber-400/10 p-6 text-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-amber-300">
+                  <i className="fa-solid fa-chalkboard-user text-xl" />
+                </span>
+                <span className="text-sm font-medium text-slate-200">
+                  Niro Dawarat Amphitheater Showcase
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -188,7 +190,7 @@ export function Dawarat() {
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filtered.map((item) => {
                 const coverPath = item.photos?.[0]?.url;
-                const coverUrl = coverPath ? getFileUrl(coverPath) : dawaratImg;
+                const coverUrl = coverPath ? getFileUrl(coverPath) : "";
                 const teacherName = getTeacherName(item.teacher);
                 const firstSession = item.sessions?.[0];
                 const sessionDate = firstSession?.starts_at
@@ -207,11 +209,22 @@ export function Dawarat() {
                   >
                     <div>
                       <div className="relative overflow-hidden">
-                        <img
-                          src={coverUrl}
-                          alt={item.module || item.name || "Dawarat workshop"}
-                          className="aspect-16/10 w-full object-cover"
-                        />
+                        {coverUrl ? (
+                          <img
+                            src={coverUrl}
+                            alt={item.module || item.name || "Dawarat workshop"}
+                            className="aspect-16/10 w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex aspect-16/10 w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-amber-500/10 via-slate-100 to-blue-500/10 p-4 text-center">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/70 bg-surface text-primary shadow-xs">
+                              <i className="fa-solid fa-chalkboard-user text-base" />
+                            </span>
+                            <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                              {item.module || "Workshop"}
+                            </span>
+                          </div>
+                        )}
                         <span className="absolute start-3 top-3 rounded-full bg-slate-950/75 px-3 py-1 text-xs font-medium text-white">
                           {formatLevel(item.level)}
                         </span>

@@ -240,7 +240,7 @@ export const WIDGET_REGISTRY = {
     description: "Responsive image with aspect ratio, caption, and link",
     keywords: ["photo", "picture", "media", "banner"],
     defaultSettings: {
-      src: "/images/campus-hero.jpg",
+      src: "",
       alt: "Campus learning environment",
       caption: "",
       aspectRatio: "4:3",
@@ -251,7 +251,7 @@ export const WIDGET_REGISTRY = {
       borderRadius: "16px",
     },
     controls: [
-      { name: "src", label: "Image URL", type: "url", placeholder: "/images/campus-hero.jpg" },
+      { name: "src", label: "Image URL", type: "url", placeholder: "https://..." },
       { name: "alt", label: "Alt Text", type: "text", placeholder: "Describe the image" },
       { name: "caption", label: "Caption", type: "text", placeholder: "Optional caption" },
       { name: "aspectRatio", label: "Aspect Ratio", type: "select", options: ASPECT_RATIO_OPTIONS },
@@ -491,7 +491,7 @@ export const WIDGET_REGISTRY = {
     description: "Content card combining an image, badge, title, and copy",
     keywords: ["media card", "photo card", "feature"],
     defaultSettings: {
-      src: "/images/campus-hero.jpg",
+      src: "",
       alt: "Campus classroom",
       badge: "Program Highlight",
       title: "Interactive Study Labs",
@@ -950,9 +950,9 @@ export const WIDGET_REGISTRY = {
       aspectRatio: "4:3",
       lightbox: true,
       items: [
-        { src: "/images/campus-hero.jpg", alt: "Main Campus Hall", caption: "Main Study Hall" },
-        { src: "/images/campus-hero.jpg", alt: "Language Lab", caption: "Language Immersion Lab" },
-        { src: "/images/campus-hero.jpg", alt: "Academic Library", caption: "Campus Bookstore & Library" },
+        { src: "", alt: "Main Campus Hall", caption: "Main Study Hall" },
+        { src: "", alt: "Language Lab", caption: "Language Immersion Lab" },
+        { src: "", alt: "Academic Library", caption: "Campus Bookstore & Library" },
       ],
     },
     defaultStyles: {},
@@ -965,7 +965,7 @@ export const WIDGET_REGISTRY = {
         name: "items",
         label: "Gallery Images",
         type: "repeater",
-        defaultItem: { src: "/images/campus-hero.jpg", alt: "Campus photo", caption: "" },
+        defaultItem: { src: "", alt: "Campus photo", caption: "" },
         itemFields: [
           { name: "src", label: "Image URL", type: "url" },
           { name: "alt", label: "Alt Text", type: "text" },

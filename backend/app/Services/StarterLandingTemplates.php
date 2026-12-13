@@ -113,7 +113,7 @@ class StarterLandingTemplates
             'name' => 'School Complex Home',
             'category' => 'school',
             'description' => 'Complete flagship landing page for an education complex with hero, counters, live departments, testimonials, pricing, FAQ, and contact form.',
-            'thumbnail' => '/images/templates/school-complex.png',
+            'thumbnail' => null,
             'global_styles' => self::globalStylesDefaults(),
             'schema' => [
                 self::section('sec-hero', [
@@ -133,7 +133,7 @@ class StarterLandingTemplates
                     ]),
                     self::column('col-hero-right', 40, [
                         self::widget('w-hero-media', 'image', [
-                            'src' => '/images/campus-hero.jpg',
+                            'src' => '',
                             'alt' => 'Students collaborating in modern campus classrooms',
                             'caption' => 'Smart classrooms, amphitheaters, and student progress tracking.',
                             'aspectRatio' => '4:3',
@@ -350,7 +350,7 @@ class StarterLandingTemplates
             'name' => 'Language Academy',
             'category' => 'academy',
             'description' => 'Modern language institute page featuring CEFR levels, immersion workshops, student outcomes, and inquiry form.',
-            'thumbnail' => '/images/templates/language-academy.png',
+            'thumbnail' => null,
             'global_styles' => $styles,
             'schema' => [
                 self::section('sec-lang-hero', [
@@ -476,7 +476,7 @@ class StarterLandingTemplates
             'name' => 'Vocational & Career Institute',
             'category' => 'profession',
             'description' => 'Skills-focused institute template highlighting practical labs, portfolio projects, and industry certifications.',
-            'thumbnail' => '/images/templates/vocational-institute.png',
+            'thumbnail' => null,
             'global_styles' => $styles,
             'schema' => [
                 self::section('sec-voc-hero', [
@@ -584,7 +584,7 @@ class StarterLandingTemplates
             'name' => 'Dawarat & Intensive Workshops',
             'category' => 'dawarat',
             'description' => 'Event-ready landing page showcasing live dawarat sessions, amphitheater seating, schedules, and registration.',
-            'thumbnail' => '/images/templates/dawarat-workshops.png',
+            'thumbnail' => null,
             'global_styles' => $styles,
             'schema' => [
                 self::section('sec-daw-hero', [
@@ -683,7 +683,7 @@ class StarterLandingTemplates
             'name' => 'Academic Library & Bookstore',
             'category' => 'library',
             'description' => 'Bookstore and study-resource landing page with live catalog integration, level filters, and order inquiries.',
-            'thumbnail' => '/images/templates/academic-library.png',
+            'thumbnail' => null,
             'global_styles' => $styles,
             'schema' => [
                 self::section('sec-lib-hero', [

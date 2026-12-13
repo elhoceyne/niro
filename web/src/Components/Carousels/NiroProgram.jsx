@@ -2,27 +2,24 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
-import schoolImg from "@/assets/img/school.jpg";
-import academyImg from "@/assets/img/academy.jpg";
-import dawaratImg from "@/assets/img/dawarat.jpg";
 
 const SLIDES = [
   {
-    image: schoolImg,
+    icon: "fa-solid fa-calendar-days",
     alt: "Structured weekly study groups",
     badge: "Weekly Timetable",
     ctaLabel: "Browse Educators",
     ctaTo: "/our-teachers",
   },
   {
-    image: academyImg,
+    icon: "fa-solid fa-language",
     alt: "Language and communication sessions",
     badge: "Small Cohorts",
     ctaLabel: "Explore Dawarat",
     ctaTo: "/dawarat",
   },
   {
-    image: dawaratImg,
+    icon: "fa-solid fa-bolt",
     alt: "Intensive revision sessions",
     badge: "Live Schedules",
     ctaLabel: "Create Account",
@@ -92,11 +89,12 @@ export function NiroProgram() {
 
         <div className="lg:col-span-6">
           <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/5 p-2 shadow-xl">
-            <img
-              src={active.image}
-              alt={active.alt}
-              className="aspect-16/10 w-full rounded-xl object-cover"
-            />
+            <div className="flex aspect-16/10 w-full flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-gradient-to-br from-white/10 via-sky-500/15 to-amber-400/10 p-6 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-sky-200">
+                <i className={`${active.icon} text-xl`} />
+              </span>
+              <span className="text-sm font-medium text-slate-200">{active.alt}</span>
+            </div>
           </div>
         </div>
       </div>

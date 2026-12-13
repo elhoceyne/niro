@@ -1,7 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
-import professionImg from "@/assets/img/profession.jpg";
 
 export function NiroProfession({ t }) {
   return (
@@ -35,11 +34,14 @@ export function NiroProfession({ t }) {
 
       <div className="lg:col-span-6">
         <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/5 p-2 shadow-2xl">
-          <img
-            src={professionImg}
-            alt="Niro Profession practical training workshops"
-            className="aspect-16/10 w-full rounded-xl object-cover"
-          />
+          <div className="flex aspect-16/10 w-full flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-gradient-to-br from-white/10 via-emerald-500/15 to-teal-400/10 p-6 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-emerald-200">
+              <i className="fa-solid fa-briefcase text-xl" />
+            </span>
+            <span className="text-sm font-medium text-slate-200">
+              Niro Profession Applied Workshops
+            </span>
+          </div>
         </div>
       </div>
     </div>

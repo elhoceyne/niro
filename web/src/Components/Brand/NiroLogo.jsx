@@ -39,24 +39,10 @@ export function NiroLogo({
   return (
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <span
-        className={`inline-flex shrink-0 items-center justify-center rounded-xl ${s.box} ${markBg}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-xl ${s.box} ${markBg} font-display font-bold tracking-tight`}
         aria-hidden="true"
       >
-        <svg
-          viewBox="0 0 36 36"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="h-[62%] w-[62%]"
-        >
-          <path
-            d="M7 28V8L18 21.5V8M29 8V28L18 14.5"
-            stroke="currentColor"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="29" cy="8" r="2.2" fill="#F59E0B" />
-        </svg>
+        N
       </span>
       {showText && (
         <span className="flex flex-col leading-none">

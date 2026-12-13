@@ -2,23 +2,20 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
-import academyImg from "@/assets/img/academy.jpg";
-import schoolImg from "@/assets/img/school.jpg";
-import professionImg from "@/assets/img/profession.jpg";
 
 const SLIDES = [
   {
-    image: academyImg,
+    icon: "fa-solid fa-chalkboard-user",
     alt: "Niro educators mentoring students",
     tag: "Faculty Directory",
   },
   {
-    image: schoolImg,
+    icon: "fa-solid fa-graduation-cap",
     alt: "Classroom instruction at Niro School",
     tag: "Academic Support",
   },
   {
-    image: professionImg,
+    icon: "fa-solid fa-briefcase",
     alt: "Applied vocational coaching",
     tag: "Practical Mentorship",
   },
@@ -86,11 +83,12 @@ export function NiroTeachers() {
 
         <div className="lg:col-span-6">
           <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/5 p-2 shadow-xl">
-            <img
-              src={active.image}
-              alt={active.alt}
-              className="aspect-16/10 w-full rounded-xl object-cover"
-            />
+            <div className="flex aspect-16/10 w-full flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-gradient-to-br from-white/10 via-sky-500/15 to-amber-400/10 p-6 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-sky-200">
+                <i className={`${active.icon} text-xl`} />
+              </span>
+              <span className="text-sm font-medium text-slate-200">{active.alt}</span>
+            </div>
           </div>
         </div>
       </div>

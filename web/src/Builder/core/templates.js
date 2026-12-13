@@ -41,7 +41,7 @@ function buildHeroSplitSection() {
         createColumn(40, [
           createWidget("image", {
             settings: {
-              src: "/images/campus-hero.jpg",
+              src: "",
               alt: "Students collaborating in modern campus classrooms",
               caption: "Smart classrooms, amphitheaters, and student progress tracking.",
               aspectRatio: "4:3",

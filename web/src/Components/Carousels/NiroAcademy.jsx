@@ -1,7 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
-import academyImg from "@/assets/img/academy.jpg";
 
 export function NiroAcademy({ t }) {
   return (
@@ -35,11 +34,14 @@ export function NiroAcademy({ t }) {
 
       <div className="lg:col-span-6">
         <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/5 p-2 shadow-2xl">
-          <img
-            src={academyImg}
-            alt="Niro Academy language and communication sessions"
-            className="aspect-16/10 w-full rounded-xl object-cover"
-          />
+          <div className="flex aspect-16/10 w-full flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-gradient-to-br from-white/10 via-cyan-500/15 to-indigo-400/10 p-6 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-cyan-200">
+              <i className="fa-solid fa-language text-xl" />
+            </span>
+            <span className="text-sm font-medium text-slate-200">
+              Niro Academy Language Studios
+            </span>
+          </div>
         </div>
       </div>
     </div>
