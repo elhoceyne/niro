@@ -26,7 +26,7 @@ Options:
   --domain <domain>           Base frontend domain (default: niro.kodotiq.com)
   --frontend-domain <host>    Explicit frontend hostname (default: niro.kodotiq.com)
   --backend-domain <host>     Explicit backend API hostname (default: niro.api.kodotiq.com)
-  --reverb-domain <host>      Explicit Reverb WS hostname (default: ws.niro.level-up-org.com)
+  --reverb-domain <host>      Explicit Reverb WS hostname (default: niro.reverb.kodotiq.com)
   --project <name>            Compose PROJECT_NAME (default: niro)
   --output <path>             Target env file (default: .env.production.local)
   --load-from <path>          Optional additional env file to pull external secrets from
@@ -251,7 +251,7 @@ fi
 if [[ -n "$REVERB_DOMAIN_OVERRIDE" ]]; then
   REVERB_DOMAIN="$REVERB_DOMAIN_OVERRIDE"
 elif [[ "$DOMAIN" == "niro.kodotiq.com" ]]; then
-  REVERB_DOMAIN="ws.niro.level-up-org.com"
+  REVERB_DOMAIN="niro.reverb.kodotiq.com"
 else
   REVERB_DOMAIN="ws.${DOMAIN}"
 fi
