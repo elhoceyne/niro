@@ -87,6 +87,7 @@ export function KpiCard({
     <Wrapper
       type={onClick ? "button" : undefined}
       onClick={onClick}
+      data-label={typeof label === "string" ? label : undefined}
       className={`w-full rounded-xl border border-border bg-surface p-5 text-start transition-colors ${
         onClick
           ? "hover:border-primary/50 hover:bg-surface-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
@@ -127,6 +128,7 @@ export function SegmentedTabs({
             type="button"
             role="tab"
             aria-selected={active}
+            data-label={item.dataLabel || item.id}
             onClick={() => onChange?.(item.id)}
             className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium leading-none whitespace-nowrap transition-colors ${
               active
@@ -223,6 +225,8 @@ export function IconButton({
   className = "",
   title,
   "aria-label": ariaLabel,
+  dataLabel,
+  "data-label": dataLabelAttr,
   onClick,
   ...rest
 }) {
@@ -244,6 +248,7 @@ export function IconButton({
       disabled={isDisabled}
       aria-busy={loading ? "true" : undefined}
       aria-label={ariaLabel || title}
+      data-label={dataLabelAttr || dataLabel || ariaLabel || title || undefined}
       title={title}
       onClick={handleClick}
       className={`inline-flex shrink-0 items-center justify-center border leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${sizeCls} ${toneCls} ${className}`}
@@ -494,6 +499,8 @@ export function SearchInput({
   className = "",
   inputClassName = "",
   ariaLabel,
+  dataLabel,
+  "data-label": dataLabelAttr,
 }) {
   return (
     <div
@@ -505,6 +512,7 @@ export function SearchInput({
         type="text"
         value={value}
         aria-label={ariaLabel || placeholder}
+        data-label={dataLabelAttr || dataLabel || ariaLabel || placeholder}
         placeholder={placeholder}
         onChange={(event) => onChange?.(event.target.value, event)}
         className={`w-full min-w-0 bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none ${inputClassName}`}
@@ -513,6 +521,7 @@ export function SearchInput({
         <button
           type="button"
           aria-label="Clear search"
+          data-label="clear-search"
           onClick={() => onChange?.("")}
           className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
         >

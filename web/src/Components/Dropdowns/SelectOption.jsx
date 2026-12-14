@@ -31,7 +31,10 @@ export const SelectOption = ({
   lastPage = 1,
   setSearch,
   disabled = false,
+  dataLabel,
+  "data-label": dataLabelAttr,
 }) => {
+  const baseLabel = dataLabelAttr || dataLabel || placeholder;
   const [internalValue, setInternalValue] = useState({});
   const [localSearch, setLocalSearch] = useState("");
   const [showMenu, setShowMenu] = useState(false);
@@ -93,12 +96,17 @@ export const SelectOption = ({
   }, [showMenu]);
 
   return (
-    <div className="relative flex w-full overflow-visible" ref={menuRef}>
+    <div
+      className="relative flex w-full overflow-visible"
+      data-label={baseLabel}
+      ref={menuRef}
+    >
       <button
         type="button"
         role="combobox"
         aria-expanded={showMenu}
         aria-haspopup="listbox"
+        data-label={`${baseLabel}-trigger`}
         disabled={disabled}
         onClick={(event) => {
           event.preventDefault();
@@ -118,6 +126,7 @@ export const SelectOption = ({
       {showMenu && (
         <div
           role="listbox"
+          data-label={`${baseLabel}-menu`}
           className="absolute start-0 top-full z-50 mt-1.5 flex w-full min-w-[220px] flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-xl"
         >
           <div>
@@ -127,6 +136,7 @@ export const SelectOption = ({
                 type="text"
                 value={localSearch}
                 aria-label="Search options"
+                data-label={`${baseLabel}-search`}
                 placeholder="Search..."
                 onChange={(event) => {
                   const val = event.target.value;
@@ -168,6 +178,7 @@ export const SelectOption = ({
                   type="button"
                   role="option"
                   aria-selected={active}
+                  data-label={optionLabel(option)}
                   key={option.id ?? idx}
                   onClick={() => onItemClick(option)}
                   className={`inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${

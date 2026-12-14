@@ -16,6 +16,7 @@ import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import {
   ActionButton,
   DetailSkeleton,
@@ -439,5 +440,52 @@ describe("UI, Brand, Resilience, Theme, and OTP components", () => {
     );
     expect(screen.getByText("Teacher A")).toBeInTheDocument();
     expect(screen.getByText("Sami")).toBeInTheDocument();
+  });
+
+  it("emits predictable data-label attributes on Dialog, DataTable, SelectOption, ActionButton, and IconButton", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <div>
+        <Dialog open={true} onClose={() => {}} title="Test Modal">
+          <div>Body</div>
+        </Dialog>
+        <DataTable
+          title="Students Ledger"
+          dataLabel="students-table"
+          columns={[{ key: "name", header: "Student", accessor: "name" }]}
+          data={[{ id: "r1", name: "Karim" }]}
+          search=""
+          onSearchChange={() => {}}
+        />
+        <SelectOption
+          dataLabel="group-teacher"
+          placeholder="Select teacher..."
+          data={[{ id: "t1", label: "Yasmine Mansouri" }]}
+          onChange={() => {}}
+        />
+        <ActionButton>Create</ActionButton>
+        <IconButton aria-label="Edit row" />
+      </div>
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Test Modal" });
+    expect(dialog).toHaveAttribute("data-label", "Test Modal");
+    expect(dialog.querySelector('[data-label="dialog-close"]')).not.toBeNull();
+
+    const tableRoot = container.querySelector('[data-label="students-table"]');
+    expect(tableRoot).not.toBeNull();
+    expect(tableRoot.querySelector('tr[data-row-key="r1"]')).not.toBeNull();
+    expect(tableRoot.querySelector('th[data-label="Student"]')).not.toBeNull();
+    expect(tableRoot.querySelector('td[data-label="Student"]')).not.toBeNull();
+    expect(tableRoot.querySelector('input[data-label="students-table-search"]')).not.toBeNull();
+
+    const trigger = container.querySelector('[data-label="group-teacher-trigger"]');
+    expect(trigger).not.toBeNull();
+    await user.click(trigger);
+    expect(container.querySelector('[data-label="group-teacher-menu"]')).not.toBeNull();
+    expect(container.querySelector('[data-label="Yasmine Mansouri"]')).not.toBeNull();
+
+    expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute("data-label", "Create");
+    expect(screen.getByRole("button", { name: "Edit row" })).toHaveAttribute("data-label", "Edit row");
   });
 });

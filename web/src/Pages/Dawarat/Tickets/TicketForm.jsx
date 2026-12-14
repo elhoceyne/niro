@@ -219,6 +219,7 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 						Dawarat
 					</label>
 					<SelectOption
+						dataLabel="ticket-dawarat"
 						value={dawarat}
 						onChange={(option) => {
 							setDawarat(option || {});
@@ -240,6 +241,7 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 					<div className="flex flex-row items-center gap-2">
 						<div className="min-w-0 flex-1">
 							<SelectOption
+								dataLabel="ticket-student"
 								value={student_id}
 								onChange={(option) => {
 									setStudentId(option?.id || "");
@@ -321,6 +323,7 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 				<div className="flex justify-end pt-2">
 					<ActionButton
 						type="submit"
+						dataLabel="ticket-save"
 						loading={isPending}
 						loadingText="Saving..."
 						className="w-full"

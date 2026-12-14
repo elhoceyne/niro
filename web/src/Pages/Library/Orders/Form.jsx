@@ -173,6 +173,7 @@ export function Form({ hide }) {
 						<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
 							<div className="flex-1">
 								<SelectOption
+									dataLabel="order-client"
 									data={clients}
 									value={client}
 									placeholder="Select client..."
@@ -221,6 +222,7 @@ export function Form({ hide }) {
 									<div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12">
 										<div className="sm:col-span-6">
 											<SelectOption
+												dataLabel={`order-product-${index + 1}`}
 												data={availableProducts}
 												value={product.id}
 												placeholder="Select product..."
@@ -237,6 +239,7 @@ export function Form({ hide }) {
 												onWheel={(e) => e.target.blur()}
 												className={inputCls}
 												aria-label={`Product ${index + 1} price`}
+												data-label={`order-product-price-${index + 1}`}
 												placeholder="Price"
 												value={product.price}
 												onChange={(e) => handleInputChange(index, "price", e.target.value)}
@@ -249,6 +252,7 @@ export function Form({ hide }) {
 												onWheel={(e) => e.target.blur()}
 												className={inputCls}
 												aria-label={`Product ${index + 1} quantity`}
+												data-label={`order-product-qty-${index + 1}`}
 												placeholder="Qty"
 												value={product.qte}
 												onChange={(e) => handleInputChange(index, "qte", e.target.value)}
@@ -289,6 +293,7 @@ export function Form({ hide }) {
 				<div>
 					<ActionButton
 						type="submit"
+						dataLabel="order-save"
 						size="lg"
 						loading={isPending}
 						loadingText="Saving..."

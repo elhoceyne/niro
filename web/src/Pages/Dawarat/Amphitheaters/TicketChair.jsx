@@ -10,6 +10,8 @@ export const TicketChair = ({ onClick, row, col, chairs }) => {
 			size="lg"
 			aria-label={`Row ${row + 1} Seat ${col + 1}`}
 			aria-pressed={Boolean(cell.selecting)}
+			dataLabel={`seat-r${row + 1}-c${col + 1}`}
+			data-available={cell.selected ? "true" : "false"}
 			title={`Row ${row + 1}, Seat ${col + 1}`}
 			disabled={!cell.selected}
 			onClick={() => onClick(row, col)}

@@ -328,6 +328,7 @@ export function StudentForm({ action, hide, data }) {
 					</label>
 					<div className="mt-1.5">
 						<SelectOption
+							dataLabel="student-level"
 							disabled={levelsLoading}
 							placeholder={levelsLoading ? "Loading levels..." : "Select level..."}
 							value={level_id}
@@ -351,6 +352,7 @@ export function StudentForm({ action, hide, data }) {
 								<input
 									type="tel"
 									aria-label={`Phone number ${index + 1}`}
+									data-label={`student-phone-${index + 1}`}
 									className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
 									placeholder="Phone number"
 									value={phoneNumber}
@@ -387,6 +389,7 @@ export function StudentForm({ action, hide, data }) {
 			<div className="flex w-full justify-end pt-1">
 				<ActionButton
 					type="submit"
+					dataLabel="student-save"
 					loading={isPending}
 					className="w-full"
 				>

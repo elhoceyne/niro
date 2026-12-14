@@ -12,6 +12,7 @@ export const Chair = ({ onMouseDown, onMouseUp, onMouseEnter, onClick, row, col,
 			size="lg"
 			aria-label={`Row ${row + 1} Seat ${col + 1}`}
 			aria-pressed={Boolean(cell.selected || cell.selecting)}
+			dataLabel={`chair-r${row + 1}-c${col + 1}`}
 			title={`Row ${row + 1}, Seat ${col + 1}`}
 			onMouseUp={() => onMouseUp(row, col)}
 			onClick={() => onClick(row, col)}

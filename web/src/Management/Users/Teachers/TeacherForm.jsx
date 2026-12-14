@@ -387,6 +387,7 @@ export function TeacherForm({ action, data, hide }) {
 										className={inlineInputCls}
 										placeholder="Phone number"
 										aria-label={`Phone number ${index + 1}`}
+										data-label={`teacher-phone-${index + 1}`}
 										value={phoneNumber}
 										onChange={(event) => updatePhoneNumber(index, event.target.value)}
 									/>
@@ -501,6 +502,7 @@ export function TeacherForm({ action, data, hide }) {
 						</label>
 						<div className="mt-1.5 w-full">
 							<SelectOption
+								dataLabel="teacher-module"
 								placeholder="Select module..."
 								onChange={(option) => {
 									setModuleList((prev) =>

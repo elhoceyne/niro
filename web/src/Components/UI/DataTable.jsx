@@ -78,7 +78,11 @@ export function DataTable({
   className = "",
   tableClassName = "",
   tableWrapperClassName = "",
+  dataLabel,
+  "data-label": dataLabelAttr,
 }) {
+  const resolvedTableLabel =
+    dataLabelAttr || dataLabel || (typeof title === "string" && title.trim() ? title : "data-table");
   const visibleColumns = columns.filter((col) => !col.hidden);
   const colSpan = Math.max(1, visibleColumns.length);
   const cellPad = compact ? "px-3.5 py-2.5" : "px-4 py-3";
@@ -111,6 +115,7 @@ export function DataTable({
     return (
       <tr
         key={key}
+        data-row-key={String(key)}
         onClick={clickable ? () => onRowClick(row, idx, group) : undefined}
         className={`transition-colors ${toneCls} ${
           clickable ? "cursor-pointer" : ""
@@ -118,12 +123,14 @@ export function DataTable({
       >
         {visibleColumns.map((col) => {
           const alignCls = resolveAlignClass(col);
+          const colDataLabel = typeof col.header === "string" ? col.header : col.key;
           if (col.type === "actions") {
             const justifyCls =
               col.align === "start" ? "justify-start" : "justify-end";
             return (
               <td
                 key={col.key}
+                data-label={colDataLabel}
                 className={`${actionPad} align-middle whitespace-nowrap ${alignCls} ${
                   col.cellClassName || ""
                 }`}
@@ -139,6 +146,7 @@ export function DataTable({
           return (
             <td
               key={col.key}
+              data-label={colDataLabel}
               className={`${cellPad} align-middle text-sm text-foreground ${
                 nowrap ? "whitespace-nowrap" : ""
               } ${col.mono ? "font-mono-num" : ""} ${alignCls} ${
@@ -214,6 +222,7 @@ export function DataTable({
             return (
               <th
                 key={col.key}
+                data-label={typeof col.header === "string" ? col.header : col.key}
                 className={`px-4 py-3 align-middle font-semibold ${alignCls} ${
                   col.headerClassName || ""
                 }`}
@@ -334,6 +343,11 @@ export function DataTable({
                 value={search || ""}
                 onChange={onSearchChange}
                 placeholder={searchPlaceholder}
+                dataLabel={
+                  dataLabelAttr || dataLabel
+                    ? `${dataLabelAttr || dataLabel}-search`
+                    : "table-search"
+                }
               />
             </div>
           ) : null}
@@ -367,11 +381,16 @@ export function DataTable({
   );
 
   if (bare) {
-    return <div className={`w-full ${className}`}>{shellContent}</div>;
+    return (
+      <div data-label={resolvedTableLabel} className={`w-full ${className}`}>
+        {shellContent}
+      </div>
+    );
   }
 
   return (
     <div
+      data-label={resolvedTableLabel}
       className={`w-full overflow-hidden rounded-xl border border-border bg-surface shadow-2xs ${className}`}
     >
       {shellContent}

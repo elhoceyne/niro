@@ -262,6 +262,7 @@ export function GroupForm({
               <div>
                 <label className={LABEL_CLASS}>Teacher</label>
                 <SelectOption
+                  dataLabel="group-teacher"
                   value={formData.teacher_id}
                   onChange={(option) => {
                     handleInputChange("teacher_id", option.id ?? "");
@@ -289,6 +290,7 @@ export function GroupForm({
               <div>
                 <label className={LABEL_CLASS}>Module</label>
                 <SelectOption
+                  dataLabel="group-module"
                   value={formData.module}
                   onChange={(option) => handleInputChange("module", option.id ?? "")}
                   data={formData.modules}
@@ -298,6 +300,7 @@ export function GroupForm({
               <div>
                 <label className={LABEL_CLASS}>Level</label>
                 <SelectOption
+                  dataLabel="group-level"
                   value={formData.level}
                   onChange={(option) => {
                     handleInputChange("level", option);
@@ -387,6 +390,7 @@ export function GroupForm({
           <div className="flex w-full justify-end pt-2">
             <ActionButton
               type="submit"
+              dataLabel="group-next"
               loading={isPending}
               loadingText="Saving..."
               className="w-full"
@@ -400,6 +404,7 @@ export function GroupForm({
           <div className="flex w-full justify-end">
             <ActionButton
               type="button"
+              dataLabel="group-save"
               onClick={() => {
                 getGroups?.();
                 hide();

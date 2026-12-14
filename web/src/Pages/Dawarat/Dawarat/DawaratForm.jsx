@@ -330,6 +330,7 @@ export function DawaratForm({ action, data, hide }) {
 						<div className="w-full sm:col-span-2">
 							<label className="mb-1.5 block text-xs font-medium text-foreground">Amphitheater</label>
 							<SelectOption
+								dataLabel="dawarat-amphi"
 								value={formData.amphi}
 								onChange={(option) => handleInputChange("amphi", option?.id ? option : null)}
 								data={amphitheaters}
@@ -344,6 +345,7 @@ export function DawaratForm({ action, data, hide }) {
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground">Level</label>
 							<SelectOption
+								dataLabel="dawarat-level"
 								value={formData.level}
 								onChange={(option) => {
 									handleInputChange("level", option || {});
@@ -361,6 +363,7 @@ export function DawaratForm({ action, data, hide }) {
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground">Teacher</label>
 							<SelectOption
+								dataLabel="dawarat-teacher"
 								value={formData.teacher_id}
 								onChange={(option) => {
 									handleInputChange("teacher_id", option?.id ?? "");
@@ -389,6 +392,7 @@ export function DawaratForm({ action, data, hide }) {
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground">Module</label>
 							<SelectOption
+								dataLabel="dawarat-module"
 								value={formData.module}
 								onChange={(option) => handleInputChange("module", option?.id ?? "")}
 								data={formData.modules}
@@ -533,6 +537,7 @@ export function DawaratForm({ action, data, hide }) {
 					<div className="flex justify-end pt-2">
 						<ActionButton
 							type="submit"
+							dataLabel="dawarat-next"
 							variant="primary"
 							size="md"
 							loading={isPending}
@@ -552,6 +557,7 @@ export function DawaratForm({ action, data, hide }) {
 						</p>
 						<ActionButton
 							type="button"
+							dataLabel="dawarat-save"
 							variant="primary"
 							size="md"
 							onClick={hide}

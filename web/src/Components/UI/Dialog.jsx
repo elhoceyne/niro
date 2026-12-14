@@ -51,6 +51,8 @@ export function Dialog({
   height,
   bodyClassName = "",
   className = "",
+  dataLabel,
+  "data-label": dataLabelAttr,
 }) {
   const dialogRef = useRef(null);
   const handleClose = useCallback(() => {
@@ -153,6 +155,7 @@ export function Dialog({
       role="dialog"
       aria-modal="true"
       aria-label={accessibleLabel}
+      data-label={dataLabelAttr || dataLabel || accessibleLabel}
       data-variant={variant}
       onCancel={(event) => {
         event.preventDefault();
@@ -196,6 +199,7 @@ export function Dialog({
                 type="button"
                 onClick={handleClose}
                 aria-label={closeLabel}
+                data-label="dialog-close"
                 className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${closeBtnClass}`}
               >
                 <X className="h-4 w-4" aria-hidden="true" />

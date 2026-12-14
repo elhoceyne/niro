@@ -39,6 +39,8 @@ export function ActionButton({
   size = "md",
   className = "",
   loadingText,
+  dataLabel,
+  "data-label": dataLabelAttr,
   onClick,
   ...rest
 }) {
@@ -46,6 +48,13 @@ export function ActionButton({
   const variantCls = VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary;
   const sizeCls = SIZE_CLASSES[size] || SIZE_CLASSES.md;
   const isIconSize = String(size).startsWith("icon");
+  const resolvedDataLabel =
+    dataLabelAttr ||
+    dataLabel ||
+    (typeof children === "string" && children.trim() ? children.trim() : undefined) ||
+    rest["aria-label"] ||
+    rest.title ||
+    undefined;
 
   const handleClick = (event) => {
     if (isDisabled) {
@@ -60,6 +69,7 @@ export function ActionButton({
       type={type}
       disabled={isDisabled}
       aria-busy={loading ? "true" : undefined}
+      data-label={resolvedDataLabel}
       onClick={handleClick}
       className={`inline-flex items-center justify-center leading-none font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 ${sizeCls} ${variantCls} ${className}`}
       {...rest}

@@ -214,6 +214,7 @@ export function Form({ action, data, hide, onSuccess }) {
 						</label>
 						<input
 							id={`${formId}-name`}
+							data-label="product-name"
 							type="text"
 							aria-invalid={fieldErrors.name ? "true" : undefined}
 							className={getInputCls(fieldErrors.name)}
@@ -232,6 +233,7 @@ export function Form({ action, data, hide, onSuccess }) {
 						</label>
 						<input
 							id={`${formId}-purchase-price`}
+							data-label="product-purchase-price"
 							type="number"
 							min={0}
 							aria-invalid={fieldErrors.purchase_price ? "true" : undefined}
@@ -252,6 +254,7 @@ export function Form({ action, data, hide, onSuccess }) {
 						</label>
 						<input
 							id={`${formId}-purchase-date`}
+							data-label="product-purchase-date"
 							type="date"
 							aria-invalid={fieldErrors.purchase_date ? "true" : undefined}
 							className={getInputCls(fieldErrors.purchase_date)}
@@ -266,6 +269,7 @@ export function Form({ action, data, hide, onSuccess }) {
 						</label>
 						<input
 							id={`${formId}-price`}
+							data-label="product-price"
 							type="number"
 							min={0}
 							aria-invalid={fieldErrors.price ? "true" : undefined}
@@ -286,6 +290,7 @@ export function Form({ action, data, hide, onSuccess }) {
 						</label>
 						<input
 							id={`${formId}-qte`}
+							data-label="product-qte"
 							type="number"
 							min={0}
 							aria-invalid={fieldErrors.qte ? "true" : undefined}
@@ -332,6 +337,7 @@ export function Form({ action, data, hide, onSuccess }) {
 						</label>
 						<textarea
 							id={`${formId}-description`}
+							data-label="product-description"
 							className={`${getInputCls(false)} h-24 resize-y`}
 							placeholder="Description"
 							onChange={(e) => setDescription(e.target.value)}
@@ -415,6 +421,7 @@ export function Form({ action, data, hide, onSuccess }) {
 				<div className="pt-1">
 					<ActionButton
 						type="submit"
+						dataLabel="product-save"
 						variant="primary"
 						size="lg"
 						loading={isPending}

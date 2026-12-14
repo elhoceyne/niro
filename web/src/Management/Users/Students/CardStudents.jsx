@@ -160,7 +160,7 @@ export function CardStudents() {
 
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 				<h2 className="font-display text-lg font-semibold text-foreground">Students</h2>
-				<ActionButton type="button" size="sm" onClick={showForm}>
+				<ActionButton type="button" size="sm" dataLabel="student-register" onClick={showForm}>
 					<i className="fa-solid fa-plus" aria-hidden="true" />
 					<span>Register</span>
 				</ActionButton>
@@ -195,7 +195,7 @@ export function CardStudents() {
 							<>
 								<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
 									<h3 className="font-display text-sm font-semibold text-foreground">Groups</h3>
-									<ActionButton type="button" size="sm" onClick={showInfo}>
+									<ActionButton type="button" size="sm" dataLabel="student-register-group" onClick={showInfo}>
 										<i className="fa-solid fa-plus" aria-hidden="true" />
 										<span>Register new group</span>
 									</ActionButton>
@@ -216,6 +216,7 @@ export function CardStudents() {
 				<div className="rounded-xl border border-border bg-surface p-4 shadow-2xs">
 					<div className="mb-3 flex flex-col">
 						<SelectOption
+							dataLabel="student-selector"
 							placeholder={usersLoading ? "Loading students..." : "Select student..."}
 							onChange={(opt) => {
 								setAvatarError(false);
@@ -264,6 +265,7 @@ export function CardStudents() {
 														size="md"
 														title="Pay the inscription fee"
 														aria-label="Pay the inscription fee"
+														dataLabel="student-pay-inscription-fee"
 														onClick={() => setInfo("fees")}
 													>
 														<i className="fa-solid fa-dollar" aria-hidden="true" />
