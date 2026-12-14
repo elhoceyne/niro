@@ -30,6 +30,15 @@ const editClientSchema = z.object({
 	gender: z.string().refine((v) => v === "male" || v === "female", "Please select a gender"),
 });
 
+function formatPhoneValue(raw) {
+	if (Array.isArray(raw)) {
+		return raw
+			.map((p) => (typeof p === "string" ? p : p?.value ?? ""))
+			.filter(Boolean)[0] ?? "";
+	}
+	return raw ? String(raw) : "";
+}
+
 export function ClientForm({ action, data, hide }) {
 	const [name, setName] = useState("");
 	const [firstName, setFirstName] = useState("");
@@ -51,9 +60,13 @@ export function ClientForm({ action, data, hide }) {
 
 	useEffect(() => {
 		if (action === "edit" && data) {
-			setName(data.name ?? "");
+			const fullName =
+				[data.firstname, data.lastname].filter(Boolean).join(" ").trim() ||
+				data.name ||
+				"";
+			setName(fullName);
 			setGender(data.gender ?? "male");
-			setPhones(data.phone_numbers ?? "");
+			setPhones(formatPhoneValue(data.phone_numbers));
 			setEmail(data.email ?? "");
 			setWilaya(data.address?.wilaya ?? "");
 			setCity(data.address?.city ?? "");
@@ -108,13 +121,28 @@ export function ClientForm({ action, data, hide }) {
 
 		setClientErrors({});
 		setClientBanner("");
+		const trimmedCity = city.trim();
+		const trimmedWilaya = wilaya.trim();
+		const nameParts = name.trim().split(/\s+/).filter(Boolean);
+		const payloadFirstname =
+			action === "add" ? firstName.trim() : nameParts[0] || "";
+		const payloadLastname =
+			action === "add"
+				? lastName.trim()
+				: nameParts.slice(1).join(" ") || payloadFirstname;
+
 		await dispatch({
 			email: email.trim(),
-			name: action === "add" ? `${lastName.trim()} ${firstName.trim()}`.trim() : name.trim(),
-			phone_numbers: String(phone_numbers).trim(),
+			firstname: payloadFirstname,
+			lastname: payloadLastname,
+			role: "client",
+			phone_numbers: [String(phone_numbers).trim()],
 			gender,
-			city,
-			wilaya,
+			address: [trimmedCity, trimmedWilaya].filter(Boolean).join(", ") || "N/A",
+			birthdate: data?.birthdate || "2000-01-01",
+			birthplace: data?.birthplace || trimmedWilaya || trimmedCity || "N/A",
+			city: trimmedCity,
+			wilaya: trimmedWilaya,
 		});
 	};
 

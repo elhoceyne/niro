@@ -20,6 +20,25 @@ function getStatusTone(status) {
 	return "neutral";
 }
 
+function formatOrderClientName(o) {
+	return (
+		[o.client?.user?.firstname, o.client?.user?.lastname].filter(Boolean).join(" ") ||
+		o.client?.name ||
+		"—"
+	);
+}
+
+function formatOrderPhones(o) {
+	const raw = o.client?.user?.phone_numbers ?? o.client?.user?.phone_num;
+	if (Array.isArray(raw)) {
+		return raw
+			.map((p) => (typeof p === "string" ? p : p?.value))
+			.filter(Boolean)
+			.join(", ");
+	}
+	return raw ? String(raw) : "";
+}
+
 function OrdersTable({ displayOrders = [], isLoading = false, error = null, onReload }) {
 	const [form, setForm] = useState(false);
 	const [receiptForm, setReceiptForm] = useState(false);
@@ -139,8 +158,8 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 		const term = search.trim().toLowerCase();
 		if (!term) return displayOrders;
 		return displayOrders.filter((o) => {
-			const name = (o.client?.user?.firstname || o.client?.name || "").toLowerCase();
-			const phone = String(o.client?.user?.phone_numbers ?? o.client?.user?.phone_num ?? "").toLowerCase();
+			const name = formatOrderClientName(o).toLowerCase();
+			const phone = formatOrderPhones(o).toLowerCase();
 			const status = (o.status ?? "").toLowerCase();
 			const total = String(o.total ?? "").toLowerCase();
 			return name.includes(term) || phone.includes(term) || status.includes(term) || total.includes(term);
@@ -153,14 +172,14 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				key: "client",
 				header: "Client name",
 				cellClassName: "font-semibold",
-				render: (o) => o.client?.user?.firstname || o.client?.name || "—",
+				render: (o) => formatOrderClientName(o),
 			},
 			{
 				key: "phone",
 				header: "Phone number",
 				mono: true,
 				cellClassName: "text-muted",
-				render: (o) => o.client?.user?.phone_numbers ?? o.client?.user?.phone_num ?? "—",
+				render: (o) => formatOrderPhones(o) || "—",
 			},
 			{
 				key: "total",

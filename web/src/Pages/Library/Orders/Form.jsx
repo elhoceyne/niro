@@ -54,7 +54,16 @@ export function Form({ hide }) {
 	const loadClients = useCallback(() => {
 		fetchClients({ page: clientPage })
 			.then((res) => {
-				setClients((res?.data ?? []).map((c) => ({ ...c, label: c.name })));
+				setClients(
+					(res?.data ?? []).map((c) => ({
+						...c,
+						label:
+							[c.firstname, c.lastname].filter(Boolean).join(" ") ||
+							c.name ||
+							c.email ||
+							"Client",
+					}))
+				);
 				setLastClientPage(res?.last_page ?? 1);
 			})
 			.catch(() => {});

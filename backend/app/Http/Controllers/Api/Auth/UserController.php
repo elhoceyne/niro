@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\GuestOrderUserRequest;
 use App\Http\Requests\Auth\StoreUserRequest;
 use App\Http\Requests\Auth\UpdateUserRequest;
 use App\Mail\WelcomeEmail;
+use App\Models\Client;
 use App\Models\Level;
 use App\Models\Student;
 use App\Models\Supervisor;
@@ -75,7 +76,7 @@ class UserController extends Controller
             return $query->where('role', $role);
         });
 
-        return $usersQuery->orderBy($sortBy, $sortDirection)->paginate($perPage);
+        return $usersQuery->with(['phone_numbers'])->orderBy($sortBy, $sortDirection)->paginate($perPage);
     }
 
     public function show(Request $request, $id = null)
@@ -446,6 +447,8 @@ class UserController extends Controller
                 return Student::with(['user', 'level'])->find($student->id);
             } elseif (in_array($user->role, ['supervisor', 'parent'], true)) {
                 $user->supervisor()->save(new Supervisor());
+            } elseif ($user->role === 'client') {
+                $user->client()->save(new Client());
             }
 
             return response()->json($user->load(['profile_picture', 'phone_numbers']), $statusCode);

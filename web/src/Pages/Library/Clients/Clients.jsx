@@ -57,7 +57,7 @@ export function Clients() {
 				header: "Name",
 				sortable: true,
 				cellClassName: "font-semibold",
-				render: (c) => c.name || "—",
+				render: (c) => [c.firstname, c.lastname].filter(Boolean).join(" ") || c.name || "—",
 			},
 			{
 				key: "email",
@@ -72,7 +72,17 @@ export function Clients() {
 				sortable: true,
 				mono: true,
 				cellClassName: "text-muted",
-				render: (c) => c.phone_numbers || "—",
+				render: (c) => {
+					if (Array.isArray(c.phone_numbers)) {
+						return (
+							c.phone_numbers
+								.map((p) => (typeof p === "string" ? p : p?.value))
+								.filter(Boolean)
+								.join(", ") || "—"
+						);
+					}
+					return c.phone_numbers || "—";
+				},
 			},
 			{
 				key: "actions",

@@ -1,7 +1,9 @@
 import api from "@/config/axios.js";
 
 export async function fetchClients(params = {}) {
-  const { data } = await api.get("/clients", { params });
+  const { data } = await api.get("/clients", {
+    params: { role: "client", ...params },
+  });
   return data;
 }
 
