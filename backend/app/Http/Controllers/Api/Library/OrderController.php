@@ -117,8 +117,8 @@ class OrderController extends Controller
     {
         $validated = $request->validated();
 
-        return DB::transaction(function () use ($validated, $id) {
-            $order = Order::find($id);
+        return DB::transaction(function () use ($validated, $id, $request) {
+            $order = Order::with(['client'])->find($id);
 
             if (!$order) {
                 return response()->json(['message' => 'Order not found'], 404);
@@ -140,16 +140,16 @@ class OrderController extends Controller
             }
 
             $order->status = "paid";
-            $order->save();
 
-            $receipt = new Receipt([
+            $receipt = Receipt::create([
                 'total' => $validated['total'] ?? $order->total,
-                'date' => now(),
+                'type' => 'order',
+                'user_id' => $order->client?->user_id,
+                'employee_id' => auth('api')->id() ?? $request->user()?->id,
             ]);
 
-            $receipt->order()->associate($order);
-
-            $receipt->save();
+            $order->receipt()->associate($receipt);
+            $order->save();
             $order->load(["products", "client.user"]);
             return response()->json(['receipt' => $receipt, 'order' => $order], 200);
         });

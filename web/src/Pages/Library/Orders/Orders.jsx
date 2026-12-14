@@ -66,7 +66,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 			setActioningId(o.id);
 			try {
 				const res = await payOrder(o.id, { total: o.total });
-				setReceipt(res?.order ?? {});
+				setReceipt(res?.receipt ?? res?.order ?? {});
 				setOrder(res?.order ?? {});
 				setReceiptForm(true);
 				notifySuccess("Order paid successfully");
