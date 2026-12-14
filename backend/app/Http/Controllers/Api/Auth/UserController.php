@@ -364,6 +364,10 @@ class UserController extends Controller
     {
         return DB::transaction(function () use ($validated, $allowTeacherAndPermissions, $statusCode) {
             $password = Str::upper(Str::random(6));
+            $authUser = auth('api')->user() ?? request()->user();
+            $activeSchoolId = app(TenantContext::class)->schoolId() ?? $authUser?->school_id;
+            $activeDepartmentId = app(TenantContext::class)->departmentId();
+
             $user = User::create([
                 'email' => $validated['email'],
                 'firstname' => $validated['firstname'],
@@ -373,8 +377,20 @@ class UserController extends Controller
                 'birthdate' => $validated['birthdate'],
                 'role' => $validated['role'],
                 'gender' => $validated['gender'],
+                'school_id' => $activeSchoolId,
+                'department_id' => $activeDepartmentId,
                 'password' => Hash::make($password),
             ]);
+
+            if ($activeSchoolId) {
+                $user->schools()->syncWithoutDetaching([
+                    $activeSchoolId => [
+                        'department_id' => $activeDepartmentId,
+                        'role' => $validated['role'],
+                        'is_default' => true,
+                    ],
+                ]);
+            }
 
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(
