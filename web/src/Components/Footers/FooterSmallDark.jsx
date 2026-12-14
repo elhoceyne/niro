@@ -11,39 +11,59 @@ export function FooterSmallDark() {
     <footer className="relative z-20 w-full border-t border-border bg-surface text-muted">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-4 sm:flex-row sm:px-6">
         <div className="flex items-center gap-3">
-          <Link to="/" className="inline-flex items-center">
+          <Link
+            to="/"
+            className="inline-flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
             <NiroLogo size="sm" />
           </Link>
           <span className="font-mono-num text-xs text-muted">© {year}</span>
         </div>
 
-        <ul className="flex flex-wrap items-center justify-center gap-5 text-xs font-medium">
-          <li>
-            <Link to="/" className="transition-colors hover:text-foreground">
-              {t("home")}
-            </Link>
-          </li>
-          <li>
-            <Link to="/about" className="transition-colors hover:text-foreground">
-              {t("about")}
-            </Link>
-          </li>
-          <li>
-            <Link to="/library" className="transition-colors hover:text-foreground">
-              {t("library")}
-            </Link>
-          </li>
-          <li>
-            <Link to="/dawarat" className="transition-colors hover:text-foreground">
-              {t("dawarat")}
-            </Link>
-          </li>
-          <li>
-            <Link to="/contact" className="transition-colors hover:text-foreground">
-              {t("contact")}
-            </Link>
-          </li>
-        </ul>
+        <nav aria-label="Footer navigation">
+          <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium">
+            <li>
+              <Link
+                to="/"
+                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {t("home")}
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/about"
+                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {t("about")}
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/library"
+                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {t("library")}
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/dawarat"
+                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {t("dawarat")}
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/contact"
+                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {t("contact")}
+              </Link>
+            </li>
+          </ul>
+        </nav>
       </div>
     </footer>
   );

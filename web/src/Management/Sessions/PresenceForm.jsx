@@ -18,9 +18,13 @@ const FullCalendar = lazy(() => import("@fullcalendar/react"));
 
 function renderEventContent(eventInfo) {
   return (
-    <div className="flex p-2 flex-col h-[inherit] overflow-auto transition-all ease-linear duration-200">
-      <b>{eventInfo.timeText}</b>
-      <i>{eventInfo.event.title}</i>
+    <div className="flex h-[inherit] flex-col gap-0.5 overflow-auto p-2 transition-all duration-200 ease-linear">
+      <span className="font-mono-num text-xs font-semibold leading-tight">
+        {eventInfo.timeText}
+      </span>
+      <span className="text-xs leading-snug opacity-95">
+        {eventInfo.event.title}
+      </span>
     </div>
   );
 }
@@ -33,8 +37,12 @@ function calculateDuration(start, end) {
 }
 
 const CLASSROOM_COLORS = {
-  A1: "#104e84", A2: "#1631c4", S1: "#0f5bdd",
-  S2: "#1290d4", CC: "#1ec3c0", OPTIONAL: "#b3b3b3",
+  A1: "#104e84",
+  A2: "#1631c4",
+  S1: "#0f5bdd",
+  S2: "#1290d4",
+  CC: "#1ec3c0",
+  OPTIONAL: "#64748b",
 };
 
 const resources = Object.entries(CLASSROOM_COLORS).map(([id, eventColor]) => ({
@@ -119,71 +127,71 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
       fallback={<CalendarSkeleton />}
       onReset={reload}
     >
-      <div className="w-full flex gap-4 flex-col">
+      <div className="flex w-full flex-col gap-4">
         {error && (
-          <div className="flex flex-col gap-2">
-            <FormErrorBanner message={error} />
-            <div>
-              <ActionButton variant="secondary" onClick={reload}>
-                Retry
-              </ActionButton>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3">
+            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <ActionButton variant="secondary" size="sm" onClick={reload}>
+              Retry
+            </ActionButton>
           </div>
         )}
         {isLoading ? (
           <CalendarSkeleton />
         ) : (
-          <FullCalendar
-            schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
-            ref={calendarRef}
-            aspectRatio={1}
-            navLinks={true}
-            navLinkDayClick="resourceTimeline"
-            plugins={[
-              resourceTimelinePlugin,
-              listPlugin,
-              timeGridPlugin,
-              resourceTimeGridPlugin,
-              rrulePlugin,
-            ]}
-            slotDuration="00:30:00"
-            slotMinTime="06:00:00"
-            slotMaxTime="22:00:00"
-            headerToolbar={{
-              left: "prev,next today",
-              center: "title",
-              right: "resourceTimeline,timeLineWeek,timeGridWeek,listDay",
-            }}
-            eventClassNames={isPending ? "pointer-events-none opacity-60" : "hover:cursor-pointer"}
-            eventContent={renderEventContent}
-            titleFormat={{ weekday: "long" }}
-            dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
-            initialView="timeGridWeek"
-            views={{
-              timeLineWeek: {
-                type: "resourceTimelineWeek",
-                slotDuration: { days: 1 },
-                slotLabelFormat: [{ weekday: "long" }],
-              },
-            }}
-            resources={resources}
-            resourceAreaHeaderContent="Classrooms"
-            events={sessions}
-            resourceAreaWidth="10%"
-            contentHeight="auto"
-            allDaySlot={false}
-            height="80vh"
-            timeZone="UTC"
-            buttonText={{
-              today: "Today",
-              week: "Week",
-              resourceTimeline: "Day",
-              list: "List",
-              resourceTimeGrid: "Time Line",
-              timeLineWeek: "Week Time Line",
-            }}
-            eventClick={createPresenceSheet}
-          />
+          <div className="w-full max-w-full overflow-x-auto rounded-xl border border-border bg-surface p-3">
+            <FullCalendar
+              schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
+              ref={calendarRef}
+              aspectRatio={1}
+              navLinks={true}
+              navLinkDayClick="resourceTimeline"
+              plugins={[
+                resourceTimelinePlugin,
+                listPlugin,
+                timeGridPlugin,
+                resourceTimeGridPlugin,
+                rrulePlugin,
+              ]}
+              slotDuration="00:30:00"
+              slotMinTime="06:00:00"
+              slotMaxTime="22:00:00"
+              headerToolbar={{
+                left: "prev,next today",
+                center: "title",
+                right: "resourceTimeline,timeLineWeek,timeGridWeek,listDay",
+              }}
+              eventClassNames={isPending ? "pointer-events-none opacity-60" : "hover:cursor-pointer"}
+              eventContent={renderEventContent}
+              titleFormat={{ weekday: "long" }}
+              dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
+              initialView="timeGridWeek"
+              views={{
+                timeLineWeek: {
+                  type: "resourceTimelineWeek",
+                  slotDuration: { days: 1 },
+                  slotLabelFormat: [{ weekday: "long" }],
+                },
+              }}
+              resources={resources}
+              resourceAreaHeaderContent="Classrooms"
+              events={sessions}
+              resourceAreaWidth="10%"
+              contentHeight="auto"
+              allDaySlot={false}
+              height="80vh"
+              timeZone="UTC"
+              buttonText={{
+                today: "Today",
+                week: "Week",
+                resourceTimeline: "Day",
+                list: "List",
+                resourceTimeGrid: "Time Line",
+                timeLineWeek: "Week Time Line",
+              }}
+              eventClick={createPresenceSheet}
+            />
+          </div>
         )}
       </div>
     </SafeBoundary>

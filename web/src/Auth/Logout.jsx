@@ -44,10 +44,21 @@ export function Logout() {
     });
   }, [navigate, setBootstrap, setUser]);
 
+  const statusLabel = t("loading", "Signing out...");
+
   return (
-    <div className="flex h-screen w-full items-center justify-center gap-3 bg-canvas text-foreground">
-      <InlineSpinner className="h-6 w-6 text-primary" />
-      <h1 className="text-lg font-medium text-foreground">{t("loading", "Signing out...")}</h1>
+    <div className="flex min-h-screen w-full items-center justify-center bg-canvas px-4 py-12 text-foreground">
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        className="flex w-full max-w-sm flex-col items-center gap-4 rounded-xl border border-border bg-surface p-8 text-center shadow-2xs"
+      >
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 leading-none text-primary">
+          <InlineSpinner className="h-6 w-6" label={statusLabel} />
+        </div>
+        <h1 className="font-display text-lg font-semibold text-foreground">{statusLabel}</h1>
+      </div>
     </div>
   );
 }

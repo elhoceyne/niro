@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { Settings } from "lucide-react";
 import { z } from "zod";
 import {
 	ActionButton,
 	FieldError,
 	FormErrorBanner,
 } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useClientMutation } from "@/hooks/useClients.js";
 import {
 	emailSchema,
@@ -120,19 +122,26 @@ export function ClientForm({ action, data, hide }) {
 	const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors ?? {};
 	const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
 
+	const inputCls =
+		"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+	const labelCls = "mb-1.5 block text-xs font-medium text-muted";
+
 	return (
-		<form className="w-fit" onSubmit={handleSave} noValidate>
-			<div className="w-full flex flex-row flex-wrap gap-4 justify-center">
-				<div className="w-full">
+		<form className="w-full" onSubmit={handleSave} noValidate>
+			<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+				<div className="sm:col-span-2">
 					<FormErrorBanner message={bannerError} />
 				</div>
 				{action === "edit" ? (
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Name</label>
+					<div className="sm:col-span-2">
+						<label htmlFor="client-name" className={labelCls}>
+							Name
+						</label>
 						<input
+							id="client-name"
 							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Full Name"
+							className={inputCls}
+							placeholder="Full name"
 							onChange={(e) => {
 								setName(e.target.value);
 								clearFieldError("name");
@@ -143,12 +152,15 @@ export function ClientForm({ action, data, hide }) {
 					</div>
 				) : (
 					<>
-						<div className="flex-1 min-w-[140px]">
-							<label className="block uppercase text-foreground font-bold">Last Name</label>
+						<div>
+							<label htmlFor="client-last-name" className={labelCls}>
+								Last name
+							</label>
 							<input
+								id="client-last-name"
 								type="text"
-								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-								placeholder="Last Name"
+								className={inputCls}
+								placeholder="Last name"
 								onChange={(e) => {
 									setLastName(e.target.value);
 									clearFieldError("lastName");
@@ -157,12 +169,15 @@ export function ClientForm({ action, data, hide }) {
 							/>
 							<FieldError error={fieldErrors.lastName || fieldErrors.lastname} />
 						</div>
-						<div className="flex-1 min-w-[140px]">
-							<label className="block uppercase text-foreground font-bold">First Name</label>
+						<div>
+							<label htmlFor="client-first-name" className={labelCls}>
+								First name
+							</label>
 							<input
+								id="client-first-name"
 								type="text"
-								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-								placeholder="First Name"
+								className={inputCls}
+								placeholder="First name"
 								onChange={(e) => {
 									setFirstName(e.target.value);
 									clearFieldError("firstName");
@@ -173,12 +188,15 @@ export function ClientForm({ action, data, hide }) {
 						</div>
 					</>
 				)}
-				<div className="w-full">
-					<label className="block uppercase text-foreground font-bold">Phone Number</label>
+				<div className="sm:col-span-2">
+					<label htmlFor="client-phone" className={labelCls}>
+						Phone number
+					</label>
 					<input
+						id="client-phone"
 						type="tel"
 						inputMode="tel"
-						className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+						className={inputCls}
 						placeholder="Phone number"
 						value={phone_numbers}
 						onChange={(e) => {
@@ -188,12 +206,15 @@ export function ClientForm({ action, data, hide }) {
 					/>
 					<FieldError error={fieldErrors.phone_numbers} />
 				</div>
-				<div className="w-full">
-					<label className="block uppercase text-foreground font-bold">Email address</label>
-					<div className="flex my-2 gap-4">
+				<div className="sm:col-span-2">
+					<label htmlFor="client-email" className={labelCls}>
+						Email address
+					</label>
+					<div className="flex items-center gap-2">
 						<input
+							id="client-email"
 							type="email"
-							className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Email"
 							onChange={(e) => {
 								setEmail(e.target.value);
@@ -201,20 +222,25 @@ export function ClientForm({ action, data, hide }) {
 							}}
 							value={email}
 						/>
-						<button
-							type="button"
-							className="bg-canvas rounded-lg shadow p-2 flex items-center justify-center"
+						<IconButton
+							tone="neutral"
+							size="lg"
 							onClick={generateEmail}
+							aria-label="Generate email"
+							title="Generate email"
 						>
-							<i className="fa-solid fa-gear" />
-						</button>
+							<Settings className="h-4 w-4" aria-hidden="true" />
+						</IconButton>
 					</div>
 					<FieldError error={fieldErrors.email} />
 				</div>
-				<div className="w-full">
-					<label className="block uppercase text-foreground font-bold">Gender</label>
+				<div className="sm:col-span-2">
+					<label htmlFor="client-gender" className={labelCls}>
+						Gender
+					</label>
 					<select
-						className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+						id="client-gender"
+						className={inputCls}
 						onChange={(e) => {
 							setGender(e.target.value);
 							clearFieldError("gender");
@@ -227,34 +253,41 @@ export function ClientForm({ action, data, hide }) {
 					</select>
 					<FieldError error={fieldErrors.gender} />
 				</div>
-				<div className="w-full">
-					<label className="block uppercase text-foreground font-bold">Wilaya</label>
+				<div>
+					<label htmlFor="client-wilaya" className={labelCls}>
+						Wilaya
+					</label>
 					<input
+						id="client-wilaya"
 						type="text"
-						className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+						className={inputCls}
 						placeholder="Wilaya"
 						onChange={(e) => setWilaya(e.target.value)}
 						value={wilaya}
 					/>
 				</div>
-				<div className="w-full">
-					<label className="block uppercase text-foreground font-bold">City</label>
+				<div>
+					<label htmlFor="client-city" className={labelCls}>
+						City
+					</label>
 					<input
+						id="client-city"
 						type="text"
-						className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+						className={inputCls}
 						placeholder="City"
 						onChange={(e) => setCity(e.target.value)}
 						value={city}
 					/>
 				</div>
-				<div className="flex justify-center w-full my-4">
+				<div className="pt-2 sm:col-span-2">
 					<ActionButton
 						type="submit"
+						size="lg"
 						loading={isPending}
 						loadingText="Saving..."
-						className="w-full py-2.5 whitespace-nowrap font-bold uppercase shadow hover:shadow-md"
+						className="w-full"
 					>
-						Register now
+						{action === "edit" ? "Save changes" : "Register now"}
 					</ActionButton>
 				</div>
 			</div>

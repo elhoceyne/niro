@@ -24,11 +24,12 @@ export function GoogleSignInButton({
       <ActionButton
         type="button"
         variant="secondary"
+        size="lg"
         loading={loading}
         disabled={disabled}
         loadingText={t("authConnectingGoogle")}
         onClick={onClick}
-        className="w-full py-2.5 font-semibold"
+        className="w-full font-semibold"
       >
         <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path

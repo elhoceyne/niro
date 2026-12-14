@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { IconButton } from "@/Components/UI/Primitives";
 
 function getNodeLabel(node, fallback) {
   return (
@@ -111,60 +112,72 @@ export function NavigatorPanel({
   };
 
   return (
-    <aside className="flex h-full w-72 shrink-0 flex-col border-l border-[#2d313d] bg-[#1e2128] text-slate-200 select-none">
+    <aside className="flex h-full w-72 shrink-0 flex-col border-s border-[#2d313d] bg-[#1e2128] text-slate-200 select-none">
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3 py-2.5">
         <div className="flex items-center gap-2">
-          <i className="fa-solid fa-layer-group text-xs text-indigo-400" />
-          <span className="text-xs font-bold uppercase tracking-wider">Navigator</span>
+          <i className="fa-solid fa-layer-group text-xs text-indigo-400" aria-hidden="true" />
+          <span className="text-xs font-semibold text-slate-100">Navigator</span>
         </div>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            tone="neutral"
             onClick={() => toggleExpandAll(false)}
             title="Expand all"
-            className="rounded p-1 text-[10px] text-slate-400 hover:bg-[#2c303b] hover:text-slate-100"
+            aria-label="Expand all"
+            className="h-6! w-6! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
-            <i className="fa-solid fa-angles-down" />
-          </button>
-          <button
-            type="button"
+            <i className="fa-solid fa-angles-down" aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            size="sm"
+            tone="neutral"
             onClick={() => toggleExpandAll(true)}
             title="Collapse all"
-            className="rounded p-1 text-[10px] text-slate-400 hover:bg-[#2c303b] hover:text-slate-100"
+            aria-label="Collapse all"
+            className="h-6! w-6! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
-            <i className="fa-solid fa-angles-up" />
-          </button>
+            <i className="fa-solid fa-angles-up" aria-hidden="true" />
+          </IconButton>
           {onClose && (
-            <button
-              type="button"
+            <IconButton
+              size="sm"
+              tone="neutral"
               onClick={onClose}
               title="Close Navigator"
-              className="rounded p-1 text-slate-400 hover:bg-[#2c303b] hover:text-slate-100"
+              aria-label="Close Navigator"
+              className="h-6! w-6! border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
             >
-              <i className="fa-solid fa-xmark text-xs" />
-            </button>
+              <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
+            </IconButton>
           )}
         </div>
       </div>
 
       <div className="border-b border-[#2d313d] p-2">
         <div className="relative">
-          <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500" />
+          <i
+            className="fa-solid fa-magnifying-glass pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500"
+            aria-hidden="true"
+          />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter tree..."
-            className="w-full rounded border border-[#353945] bg-[#16181e] py-1 pl-7 pr-6 text-[11px] text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+            aria-label="Filter navigator tree"
+            className="w-full rounded border border-[#353945] bg-[#16181e] py-1 ps-7 pe-6 text-[11px] text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
           />
           {search && (
-            <button
-              type="button"
+            <IconButton
+              size="sm"
+              tone="neutral"
               onClick={() => setSearch("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+              aria-label="Clear filter"
+              className="absolute! end-1 top-1/2 -translate-y-1/2 h-5! w-5! border-transparent! bg-transparent! text-slate-400! hover:text-slate-200!"
             >
-              <i className="fa-solid fa-xmark text-[10px]" />
-            </button>
+              <i className="fa-solid fa-xmark text-[10px]" aria-hidden="true" />
+            </IconButton>
           )}
         </div>
       </div>
@@ -194,21 +207,25 @@ export function NavigatorPanel({
                     } ${secHidden ? "opacity-45" : ""}`}
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                      <button
-                        type="button"
+                      <IconButton
+                        size="sm"
+                        tone="neutral"
                         onClick={(e) => {
                           e.stopPropagation();
                           setCollapsed((p) => ({ ...p, [section.id]: !p[section.id] }));
                         }}
-                        className="w-4 text-center text-[9px] text-slate-400"
+                        aria-label={secCollapsed ? "Expand section" : "Collapse section"}
+                        aria-expanded={!secCollapsed}
+                        className="h-4! w-4! border-transparent! bg-transparent! text-[9px]! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                       >
                         <i
                           className={`fa-solid ${
-                            secCollapsed ? "fa-caret-right" : "fa-caret-down"
+                            secCollapsed ? "fa-caret-right rtl:rotate-180" : "fa-caret-down"
                           }`}
+                          aria-hidden="true"
                         />
-                      </button>
-                      <i className="fa-regular fa-square text-[10px] text-indigo-400" />
+                      </IconButton>
+                      <i className="fa-regular fa-square text-[10px] text-indigo-400" aria-hidden="true" />
                       {editingId === section.id ? (
                         <input
                           autoFocus
@@ -227,35 +244,42 @@ export function NavigatorPanel({
                       )}
                     </div>
                     <div
-                      className="hidden items-center gap-1 group-hover:flex"
+                      className="hidden items-center gap-0.5 group-hover:flex group-focus-within:flex"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <button
-                        type="button"
+                      <IconButton
+                        size="sm"
+                        tone="neutral"
                         onClick={() => onToggleVisibility?.(section.id, "section")}
                         title={secHidden ? "Show" : "Hide"}
-                        className="p-0.5 text-[10px] text-slate-400 hover:text-white"
+                        aria-label={secHidden ? "Show section" : "Hide section"}
+                        className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                       >
                         <i
                           className={`fa-regular ${secHidden ? "fa-eye-slash" : "fa-eye"}`}
+                          aria-hidden="true"
                         />
-                      </button>
-                      <button
-                        type="button"
+                      </IconButton>
+                      <IconButton
+                        size="sm"
+                        tone="neutral"
                         onClick={() => onDuplicate?.(section.id, "section")}
                         title="Duplicate"
-                        className="p-0.5 text-[10px] text-slate-400 hover:text-white"
+                        aria-label="Duplicate section"
+                        className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                       >
-                        <i className="fa-regular fa-copy" />
-                      </button>
-                      <button
-                        type="button"
+                        <i className="fa-regular fa-copy" aria-hidden="true" />
+                      </IconButton>
+                      <IconButton
+                        size="sm"
+                        tone="danger"
                         onClick={() => onDelete?.(section.id, "section")}
                         title="Delete"
-                        className="p-0.5 text-[10px] text-rose-400 hover:text-rose-300"
+                        aria-label="Delete section"
+                        className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-rose-400! hover:bg-rose-500/15! hover:text-rose-300!"
                       >
-                        <i className="fa-solid fa-trash" />
-                      </button>
+                        <i className="fa-solid fa-trash" aria-hidden="true" />
+                      </IconButton>
                     </div>
                   </div>
 
@@ -282,21 +306,25 @@ export function NavigatorPanel({
                               } ${colHidden ? "opacity-45" : ""}`}
                             >
                               <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                                <button
-                                  type="button"
+                                <IconButton
+                                  size="sm"
+                                  tone="neutral"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setCollapsed((p) => ({ ...p, [col.id]: !p[col.id] }));
                                   }}
-                                  className="w-3.5 text-center text-[9px] text-slate-500"
+                                  aria-label={colCollapsed ? "Expand column" : "Collapse column"}
+                                  aria-expanded={!colCollapsed}
+                                  className="h-4! w-4! border-transparent! bg-transparent! text-[9px]! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                 >
                                   <i
                                     className={`fa-solid ${
-                                      colCollapsed ? "fa-caret-right" : "fa-caret-down"
+                                      colCollapsed ? "fa-caret-right rtl:rotate-180" : "fa-caret-down"
                                     }`}
+                                    aria-hidden="true"
                                   />
-                                </button>
-                                <i className="fa-solid fa-table-columns text-[10px] text-slate-400" />
+                                </IconButton>
+                                <i className="fa-solid fa-table-columns text-[10px] text-slate-400" aria-hidden="true" />
                                 {editingId === col.id ? (
                                   <input
                                     autoFocus
@@ -315,33 +343,40 @@ export function NavigatorPanel({
                                 )}
                               </div>
                               <div
-                                className="hidden items-center gap-1 group-hover:flex"
+                                className="hidden items-center gap-0.5 group-hover:flex group-focus-within:flex"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                <button
-                                  type="button"
+                                <IconButton
+                                  size="sm"
+                                  tone="neutral"
                                   onClick={() => onToggleVisibility?.(col.id, "column")}
-                                  className="p-0.5 text-[10px] text-slate-400 hover:text-white"
+                                  title={colHidden ? "Show" : "Hide"}
+                                  aria-label={colHidden ? "Show column" : "Hide column"}
+                                  className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                 >
                                   <i
                                     className={`fa-regular ${
                                       colHidden ? "fa-eye-slash" : "fa-eye"
                                     }`}
+                                    aria-hidden="true"
                                   />
-                                </button>
-                                <button
-                                  type="button"
+                                </IconButton>
+                                <IconButton
+                                  size="sm"
+                                  tone="danger"
                                   onClick={() => onDelete?.(col.id, "column")}
-                                  className="p-0.5 text-[10px] text-rose-400 hover:text-rose-300"
+                                  title="Delete"
+                                  aria-label="Delete column"
+                                  className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-rose-400! hover:bg-rose-500/15! hover:text-rose-300!"
                                 >
-                                  <i className="fa-solid fa-trash" />
-                                </button>
+                                  <i className="fa-solid fa-trash" aria-hidden="true" />
+                                </IconButton>
                               </div>
                             </div>
 
                             {/* Widgets */}
                             {!colCollapsed && (
-                              <div className="ml-4 space-y-0.5 border-l border-[#353945] pl-1.5">
+                              <div className="ms-4 space-y-0.5 border-s border-[#353945] ps-1.5">
                                 {(col.widgets || []).map((w) => {
                                   const wName = getNodeLabel(w, w.type);
                                   const wHidden = isNodeHidden(w);
@@ -377,34 +412,44 @@ export function NavigatorPanel({
                                         )}
                                       </div>
                                       <div
-                                        className="hidden items-center gap-1 group-hover:flex"
+                                        className="hidden items-center gap-0.5 group-hover:flex group-focus-within:flex"
                                         onClick={(e) => e.stopPropagation()}
                                       >
-                                        <button
-                                          type="button"
+                                        <IconButton
+                                          size="sm"
+                                          tone="neutral"
                                           onClick={() => onToggleVisibility?.(w.id, "widget")}
-                                          className="p-0.5 text-[10px] text-slate-400 hover:text-white"
+                                          title={wHidden ? "Show" : "Hide"}
+                                          aria-label={wHidden ? "Show widget" : "Hide widget"}
+                                          className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                         >
                                           <i
                                             className={`fa-regular ${
                                               wHidden ? "fa-eye-slash" : "fa-eye"
                                             }`}
+                                            aria-hidden="true"
                                           />
-                                        </button>
-                                        <button
-                                          type="button"
+                                        </IconButton>
+                                        <IconButton
+                                          size="sm"
+                                          tone="neutral"
                                           onClick={() => onDuplicate?.(w.id, "widget")}
-                                          className="p-0.5 text-[10px] text-slate-400 hover:text-white"
+                                          title="Duplicate"
+                                          aria-label="Duplicate widget"
+                                          className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                         >
-                                          <i className="fa-regular fa-copy" />
-                                        </button>
-                                        <button
-                                          type="button"
+                                          <i className="fa-regular fa-copy" aria-hidden="true" />
+                                        </IconButton>
+                                        <IconButton
+                                          size="sm"
+                                          tone="danger"
                                           onClick={() => onDelete?.(w.id, "widget")}
-                                          className="p-0.5 text-[10px] text-rose-400 hover:text-rose-300"
+                                          title="Delete"
+                                          aria-label="Delete widget"
+                                          className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-rose-400! hover:bg-rose-500/15! hover:text-rose-300!"
                                         >
-                                          <i className="fa-solid fa-trash" />
-                                        </button>
+                                          <i className="fa-solid fa-trash" aria-hidden="true" />
+                                        </IconButton>
                                       </div>
                                     </div>
                                   );

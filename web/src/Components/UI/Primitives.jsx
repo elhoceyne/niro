@@ -1,5 +1,9 @@
 import React, { useState } from "react";
-import { Building2 } from "lucide-react";
+import { Building2, Search, X } from "lucide-react";
+import { ActionButton } from "@/Components/Resilience/ActionButton";
+import { InlineSpinner } from "@/Components/Resilience/Skeletons";
+export { DataTable } from "@/Components/UI/DataTable";
+export { Dialog } from "@/Components/UI/Dialog";
 
 const DETAIL_TONES = {
   neutral: "text-muted",
@@ -16,6 +20,35 @@ const BADGE_TONES = {
   warning: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
   danger: "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400",
   info: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-400",
+};
+
+const ICON_BUTTON_TONES = {
+  neutral:
+    "border-border bg-surface-elevated/80 text-foreground hover:border-border-strong hover:bg-accent",
+  primary:
+    "border-primary/30 bg-primary/10 text-primary hover:border-primary/50 hover:bg-primary/20",
+  info: "border-info/30 bg-info/10 text-info hover:border-info/50 hover:bg-info/20",
+  warning:
+    "border-warning/30 bg-warning/10 text-warning hover:border-warning/50 hover:bg-warning/20",
+  danger:
+    "border-danger/30 bg-danger/10 text-danger hover:border-danger/50 hover:bg-danger/20",
+  success:
+    "border-success/30 bg-success/10 text-success hover:border-success/50 hover:bg-success/20",
+};
+
+const ICON_BUTTON_SIZES = {
+  sm: "h-7 w-7 text-xs rounded-md",
+  md: "h-8 w-8 text-xs rounded-lg",
+  lg: "h-9 w-9 text-sm rounded-lg",
+};
+
+const ROW_TONES = {
+  default: "bg-surface hover:bg-surface-elevated/50",
+  selected: "bg-primary/10 hover:bg-primary/15",
+  danger: "bg-danger/10 hover:bg-danger/15",
+  warning: "bg-warning/10 hover:bg-warning/15",
+  success: "bg-success/10 hover:bg-success/15",
+  group: "bg-surface-elevated/80 font-semibold hover:bg-accent/70",
 };
 
 export function SectionHeader({ title, subtitle, action, className = "" }) {
@@ -54,9 +87,9 @@ export function KpiCard({
     <Wrapper
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`w-full rounded-lg border border-border bg-surface p-5 text-start transition-colors ${
+      className={`w-full rounded-xl border border-border bg-surface p-5 text-start transition-colors ${
         onClick
-          ? "hover:border-primary/50 hover:bg-surface-elevated/40 focus-visible:outline-2 focus-visible:outline-primary"
+          ? "hover:border-primary/50 hover:bg-surface-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
           : ""
       } ${className}`}
     >
@@ -83,7 +116,7 @@ export function SegmentedTabs({
   return (
     <div
       role="tablist"
-      className={`inline-flex flex-wrap items-center gap-1 rounded-md bg-surface-elevated p-1 ${className}`}
+      className={`inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-surface-elevated p-1 ${className}`}
     >
       {items.map((item) => {
         const active = item.id === activeId;
@@ -95,7 +128,7 @@ export function SegmentedTabs({
             role="tab"
             aria-selected={active}
             onClick={() => onChange?.(item.id)}
-            className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium leading-none whitespace-nowrap transition-colors ${
               active
                 ? "bg-surface text-foreground shadow-2xs"
                 : "text-muted hover:text-foreground"
@@ -151,18 +184,18 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`rounded-lg border border-dashed border-border bg-surface-elevated/40 px-6 py-12 text-center ${className}`}
+      className={`rounded-xl border border-dashed border-border bg-surface-elevated/40 px-6 py-12 text-center ${className}`}
     >
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       <p className="mx-auto mt-1 max-w-md text-xs text-muted">{description}</p>
       {actionLabel && onAction ? (
-        <button
+        <ActionButton
           type="button"
           onClick={onAction}
-          className="mt-4 rounded-md bg-primary px-4 py-2 text-xs font-medium text-on-primary whitespace-nowrap transition-colors hover:bg-primary-hover"
+          className="mt-4"
         >
           {actionLabel}
-        </button>
+        </ActionButton>
       ) : null}
     </div>
   );
@@ -172,9 +205,320 @@ export function StatusBadge({ tone = "neutral", children, className = "" }) {
   const cls = BADGE_TONES[tone] || BADGE_TONES.neutral;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${cls} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${cls} ${className}`}
     >
       {children}
     </span>
+  );
+}
+
+export function IconButton({
+  icon,
+  children,
+  tone = "neutral",
+  size = "md",
+  loading = false,
+  disabled = false,
+  type = "button",
+  className = "",
+  title,
+  "aria-label": ariaLabel,
+  onClick,
+  ...rest
+}) {
+  const isDisabled = Boolean(disabled || loading);
+  const toneCls = ICON_BUTTON_TONES[tone] || ICON_BUTTON_TONES.neutral;
+  const sizeCls = ICON_BUTTON_SIZES[size] || ICON_BUTTON_SIZES.md;
+
+  const handleClick = (event) => {
+    if (isDisabled) {
+      event.preventDefault();
+      return;
+    }
+    onClick?.(event);
+  };
+
+  return (
+    <button
+      type={type}
+      disabled={isDisabled}
+      aria-busy={loading ? "true" : undefined}
+      aria-label={ariaLabel || title}
+      title={title}
+      onClick={handleClick}
+      className={`inline-flex shrink-0 items-center justify-center border leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${sizeCls} ${toneCls} ${className}`}
+      {...rest}
+    >
+      {loading ? (
+        <InlineSpinner className="h-3.5 w-3.5" />
+      ) : (
+        children ?? icon
+      )}
+    </button>
+  );
+}
+
+export function DataTableShell({
+  header,
+  toolbar,
+  footer,
+  children,
+  className = "",
+  tableWrapperClassName = "",
+}) {
+  return (
+    <div
+      className={`w-full overflow-hidden rounded-xl border border-border bg-surface shadow-2xs ${className}`}
+    >
+      {header ? (
+        <div className="border-b border-border px-4 py-3.5 sm:px-5">
+          {header}
+        </div>
+      ) : null}
+      {toolbar ? (
+        <div className="border-b border-border bg-surface-elevated/35 px-4 py-3 sm:px-5">
+          {toolbar}
+        </div>
+      ) : null}
+      <div className={`w-full overflow-x-auto ${tableWrapperClassName}`}>
+        {children}
+      </div>
+      {footer ? (
+        <div className="border-t border-border bg-surface-elevated/30 px-4 py-3 sm:px-5">
+          {footer}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function Table({ children, className = "", ...rest }) {
+  return (
+    <table
+      className={`w-full border-collapse text-start text-sm ${className}`}
+      {...rest}
+    >
+      {children}
+    </table>
+  );
+}
+
+export function TableHead({ children, className = "", ...rest }) {
+  return (
+    <thead
+      className={`border-b border-border bg-surface-elevated/75 text-xs font-semibold uppercase tracking-wide text-muted whitespace-nowrap ${className}`}
+      {...rest}
+    >
+      {children}
+    </thead>
+  );
+}
+
+export function TableHeaderCell({
+  children,
+  align = "start",
+  sortable = false,
+  active = false,
+  sortDirection = "asc",
+  onSort,
+  className = "",
+  ...rest
+}) {
+  const alignCls =
+    align === "end"
+      ? "text-end"
+      : align === "center"
+        ? "text-center"
+        : "text-start";
+
+  return (
+    <th
+      className={`px-4 py-3 align-middle font-semibold ${alignCls} ${className}`}
+      {...rest}
+    >
+      {sortable && onSort ? (
+        <button
+          type="button"
+          onClick={onSort}
+          className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide text-muted transition-colors hover:text-foreground"
+        >
+          <span>{children}</span>
+          <i
+            className={
+              active
+                ? sortDirection === "asc"
+                  ? "fa-solid fa-arrow-up-short-wide text-primary"
+                  : "fa-solid fa-arrow-down-wide-short text-primary"
+                : "fa-solid fa-sort text-[11px] opacity-60"
+            }
+            aria-hidden="true"
+          />
+        </button>
+      ) : (
+        children
+      )}
+    </th>
+  );
+}
+
+export function TableBody({ children, className = "", ...rest }) {
+  return (
+    <tbody className={`divide-y divide-border ${className}`} {...rest}>
+      {children}
+    </tbody>
+  );
+}
+
+export function TableRow({
+  children,
+  tone = "default",
+  className = "",
+  ...rest
+}) {
+  const toneCls = ROW_TONES[tone] || ROW_TONES.default;
+  return (
+    <tr className={`transition-colors ${toneCls} ${className}`} {...rest}>
+      {children}
+    </tr>
+  );
+}
+
+export function TableCell({
+  children,
+  align = "start",
+  nowrap = true,
+  className = "",
+  ...rest
+}) {
+  const alignCls =
+    align === "end"
+      ? "text-end"
+      : align === "center"
+        ? "text-center"
+        : "text-start";
+  return (
+    <td
+      className={`px-4 py-3 align-middle text-sm text-foreground ${
+        nowrap ? "whitespace-nowrap" : ""
+      } ${alignCls} ${className}`}
+      {...rest}
+    >
+      {children}
+    </td>
+  );
+}
+
+export function TableActionsCell({
+  children,
+  align = "end",
+  className = "",
+  ...rest
+}) {
+  const alignCls = align === "start" ? "text-start" : "text-end";
+  const flexJustify = align === "start" ? "justify-start" : "justify-end";
+  return (
+    <td
+      className={`px-4 py-2.5 align-middle whitespace-nowrap ${alignCls} ${className}`}
+      {...rest}
+    >
+      <div className={`inline-flex items-center gap-1.5 ${flexJustify}`}>
+        {children}
+      </div>
+    </td>
+  );
+}
+
+export function TableEmptyRow({ colSpan = 1, children, className = "" }) {
+  return (
+    <tr>
+      <td
+        colSpan={colSpan}
+        className={`px-4 py-10 text-center text-sm text-muted ${className}`}
+      >
+        {children}
+      </td>
+    </tr>
+  );
+}
+
+export function TablePagination({
+  currentPage = 1,
+  totalPages = 1,
+  onPageChange,
+  disabled = false,
+  className = "",
+  prevLabel = "Previous",
+  nextLabel = "Next",
+}) {
+  const safeTotal = Math.max(1, Number(totalPages) || 1);
+  const safePage = Math.max(1, Number(currentPage) || 1);
+
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 ${className}`}
+    >
+      <span className="font-mono-num text-xs text-muted">
+        Page {safePage} / {safeTotal}
+      </span>
+      <div className="inline-flex items-center gap-2">
+        <ActionButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={disabled || safePage <= 1}
+          onClick={() => onPageChange?.(safePage - 1)}
+        >
+          <i className="fa-solid fa-chevron-left text-[11px] rtl:rotate-180" aria-hidden="true" />
+          <span>{prevLabel}</span>
+        </ActionButton>
+        <ActionButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={disabled || safePage >= safeTotal}
+          onClick={() => onPageChange?.(safePage + 1)}
+        >
+          <span>{nextLabel}</span>
+          <i className="fa-solid fa-chevron-right text-[11px] rtl:rotate-180" aria-hidden="true" />
+        </ActionButton>
+      </div>
+    </div>
+  );
+}
+
+export function SearchInput({
+  id,
+  value = "",
+  onChange,
+  placeholder = "Search...",
+  className = "",
+  inputClassName = "",
+  ariaLabel,
+}) {
+  return (
+    <div
+      className={`flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 ${className}`}
+    >
+      <Search className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+      <input
+        id={id}
+        type="text"
+        value={value}
+        aria-label={ariaLabel || placeholder}
+        placeholder={placeholder}
+        onChange={(event) => onChange?.(event.target.value, event)}
+        className={`w-full min-w-0 bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none ${inputClassName}`}
+      />
+      {value ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => onChange?.("")}
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      ) : null}
+    </div>
   );
 }

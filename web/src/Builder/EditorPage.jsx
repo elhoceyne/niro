@@ -402,7 +402,10 @@ export function EditorPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#14161b]">
+      <div
+        data-theme="dark"
+        className="flex h-screen w-screen items-center justify-center bg-[#14161b] text-slate-200"
+      >
         <PageLoader label="Loading Elementor Studio..." />
       </div>
     );
@@ -410,17 +413,21 @@ export function EditorPage() {
 
   if (error || !landingPage) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-[#14161b] p-6 text-slate-200">
+      <div
+        data-theme="dark"
+        className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-[#14161b] p-6 text-slate-200"
+      >
         <div className="w-full max-w-md space-y-4 rounded-xl border border-[#353945] bg-[#1e2128] p-6">
           <FormErrorBanner message={error || "Landing page not found."} />
           <div className="flex items-center justify-between gap-2">
             <Link
               to="/saas/pages"
-              className="rounded-lg border border-[#353945] bg-[#262932] px-4 py-2 text-xs font-medium text-slate-200 hover:bg-[#2d313d]"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#353945] bg-[#262932] px-4 text-xs font-medium leading-none text-slate-200 transition-colors hover:border-slate-500 hover:bg-[#2d313d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              Back to Pages
+              <i className="fa-solid fa-arrow-left text-[11px] rtl:rotate-180" aria-hidden="true" />
+              <span>Back to Pages</span>
             </Link>
-            <ActionButton variant="primary" onClick={reload} className="text-xs">
+            <ActionButton variant="primary" size="md" onClick={reload}>
               Retry
             </ActionButton>
           </div>
@@ -433,7 +440,10 @@ export function EditorPage() {
     leftMode === "inspector" && !selectedNode ? "elements" : leftMode;
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#14161b] text-slate-100">
+    <div
+      data-theme="dark"
+      className="flex h-screen w-screen flex-col overflow-hidden bg-[#14161b] text-slate-100"
+    >
       <BuilderToolbar
         schoolName={landingPage.school?.name || publicSchool?.name}
         departmentName={landingPage.department?.name}
@@ -471,26 +481,36 @@ export function EditorPage() {
         {/* Left Studio Drawer */}
         <aside className="flex h-full w-[310px] shrink-0 flex-col border-e border-[#2d313d] bg-[#1e2128]">
           {/* Quick Mode Switcher */}
-          <div className="grid grid-cols-3 border-b border-[#2d313d] bg-[#16181e] p-1">
+          <div
+            role="tablist"
+            aria-label="Studio panel mode"
+            className="grid grid-cols-3 gap-1 border-b border-[#2d313d] bg-[#16181e] p-1"
+          >
             {[
               { id: "elements", label: "Elements", icon: "fa-solid fa-grip" },
               { id: "inspector", label: "Inspector", icon: "fa-solid fa-sliders" },
               { id: "global", label: "Site", icon: "fa-solid fa-palette" },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setLeftMode(item.id)}
-                className={`flex items-center justify-center gap-1.5 rounded py-1.5 text-[11px] font-semibold transition-colors ${
-                  effectiveLeftMode === item.id
-                    ? "bg-[#262932] text-indigo-300 shadow-xs"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                <i className={`${item.icon} text-[10px]`} />
-                <span>{item.label}</span>
-              </button>
-            ))}
+            ].map((item) => {
+              const isActive = effectiveLeftMode === item.id;
+              return (
+                <ActionButton
+                  key={item.id}
+                  role="tab"
+                  aria-selected={isActive}
+                  variant={isActive ? "secondary" : "ghost"}
+                  size="xs"
+                  onClick={() => setLeftMode(item.id)}
+                  className={
+                    isActive
+                      ? "border-[#353945]! bg-[#262932]! text-indigo-300! shadow-xs"
+                      : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#222630]! hover:text-slate-100!"
+                  }
+                >
+                  <i className={`${item.icon} text-[10px]`} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </ActionButton>
+              );
+            })}
           </div>
 
           <div className="min-h-0 flex-1">

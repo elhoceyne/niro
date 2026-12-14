@@ -1,16 +1,25 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import moment from "moment";
+import { Printer, SlidersHorizontal } from "lucide-react";
 import { ReactToPrint } from "@/Components/ReactToPrint";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { FeesFilter } from "@/Components/Filters/FeesFilter";
-import {
-	ActionButton,
-	FormErrorBanner,
-	SafeBoundary,
-	TableSkeleton,
-} from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useInscriptionFees } from "@/hooks/useFinancials.js";
 import { notifySuccess } from "@/utils/feedback.js";
+
+function formatCurrency(value) {
+	const num = Number(value ?? 0);
+	return Number.isFinite(num) ? `${num.toFixed(2)} DA` : `${value ?? 0}.00 DA`;
+}
+
+function formatStudentName(student) {
+	const user = student?.user;
+	const fullName = [user?.firstname, user?.lastname].filter(Boolean).join(" ").trim();
+	return fullName || "—";
+}
 
 export function InscriptionFees() {
 	const [group_id, setGroupId] = useState("");
@@ -42,17 +51,80 @@ export function InscriptionFees() {
 
 	const ComponentRef = useRef(null);
 
-	const toggleSort = () => {
+	const handleSort = (colKey) => {
+		if (colKey !== "date") return;
 		setSortBy("date");
 		setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 	};
 
-	const hasActiveFilters = Boolean(group_id || student_id || start_date || end_date || type !== "all");
+	const clearAllFilters = () => {
+		setSearch("");
+		setGroupId("");
+		setStudentId("");
+		setStartDate("");
+		setEndDate("");
+		setType("all");
+	};
+
+	const activeFilterCount = [
+		Boolean(group_id),
+		Boolean(student_id),
+		Boolean(start_date || end_date),
+		type !== "all",
+	].filter(Boolean).length;
+
+	const hasActiveFilters = activeFilterCount > 0;
+
+	const columns = useMemo(
+		() => [
+			{
+				key: "date",
+				header: "Date",
+				sortable: true,
+				cellClassName: "font-semibold",
+				render: (fee) => (fee.date ? moment(fee.date).format("DD-MMMM hh:mm") : "—"),
+			},
+			{
+				key: "pay_date",
+				header: "Pay date",
+				cellClassName: "text-muted",
+				render: (fee) => (fee.pay_date ? moment(fee.pay_date).format("DD-MMMM hh:mm") : "N/A"),
+			},
+			{
+				key: "total",
+				header: "Price",
+				mono: true,
+				cellClassName: "font-medium",
+				render: (fee) => formatCurrency(fee.total),
+			},
+			{
+				key: "student",
+				header: "Student",
+				render: (fee) => formatStudentName(fee.student),
+			},
+			{
+				key: "status",
+				header: "Status",
+				render: (fee) => (
+					<StatusBadge tone={fee.paid ? "success" : "danger"}>
+						{fee.paid ? "Paid" : "Unpaid"}
+					</StatusBadge>
+				),
+			},
+		],
+		[]
+	);
 
 	return (
 		<div className="space-y-4">
-			{filter && (
-				<FormModal hide={() => openFilter(false)} title="Inscription Fees Filter">
+			<Dialog
+				open={filter}
+				onClose={() => openFilter(false)}
+				title="Filter inscription fees"
+				subtitle="Narrow records by period, group, student, or date range"
+				size="md"
+			>
+				{filter ? (
 					<FeesFilter
 						setInscriptionFees={setInscriptionFees}
 						group_id={group_id}
@@ -73,8 +145,8 @@ export function InscriptionFees() {
 						setStartDate={setStartDate}
 						hide={() => openFilter(false)}
 					/>
-				</FormModal>
-			)}
+				) : null}
+			</Dialog>
 
 			<div className="hidden print:block">
 				<div ref={ComponentRef} className="print-surface p-4">
@@ -82,10 +154,11 @@ export function InscriptionFees() {
 					<table className="w-full border-collapse text-sm">
 						<thead>
 							<tr className="border-b border-slate-300">
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Date</th>
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Pay Date</th>
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Price</th>
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Student</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Date</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Pay date</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Price</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Student</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Status</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-slate-200">
@@ -97,8 +170,9 @@ export function InscriptionFees() {
 									<td className="whitespace-nowrap py-2">
 										{fee.pay_date ? moment(fee.pay_date).format("DD-MMMM hh:mm") : "N/A"}
 									</td>
-									<td className="whitespace-nowrap py-2">{fee.total ?? 0}.00 DA</td>
-									<td className="whitespace-nowrap py-2">{fee.student?.user?.firstname || "—"}</td>
+									<td className="whitespace-nowrap py-2">{formatCurrency(fee.total)}</td>
+									<td className="whitespace-nowrap py-2">{formatStudentName(fee.student)}</td>
+									<td className="whitespace-nowrap py-2">{fee.paid ? "Paid" : "Unpaid"}</td>
 								</tr>
 							))}
 						</tbody>
@@ -106,118 +180,82 @@ export function InscriptionFees() {
 				</div>
 			</div>
 
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h4 className="text-lg font-bold text-foreground">Inscription Fees</h4>
-				<div className="flex flex-wrap items-center gap-3">
-					<div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
-						<input
-							className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
-							type="text"
-							value={search}
-							onChange={(e) => setSearch(e.target.value)}
-							placeholder="Search fees..."
-						/>
-						<i className="fa-solid fa-search text-xs text-muted" />
-					</div>
-					<ActionButton
-						type="button"
-						variant={hasActiveFilters ? "primary" : "secondary"}
-						onClick={() => openFilter(true)}
-					>
-						<i className="fa-solid fa-sliders" />
-						<span>Filters</span>
-					</ActionButton>
-					<ReactToPrint
-						trigger={() => (
-							<button
+			<SafeBoundary variant="section" title="Unable to render inscription fees table">
+				<DataTable
+					title="Inscription Fees"
+					subtitle={
+						!isLoading && !error
+							? `${fees.length} ${fees.length === 1 ? "record" : "records"}`
+							: undefined
+					}
+					search={search}
+					onSearchChange={setSearch}
+					searchPlaceholder="Search fees..."
+					searchId="inscription-fees-search"
+					headerActions={
+						<>
+							<ActionButton
 								type="button"
-								aria-label="Print inscription fees"
-								className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface text-foreground shadow-sm transition-colors hover:bg-surface-elevated"
+								variant={hasActiveFilters ? "primary" : "secondary"}
+								size="sm"
+								onClick={() => openFilter(true)}
 							>
-								<i className="fa-solid fa-print" />
-							</button>
-						)}
-						onAfterPrint={() => notifySuccess("Printing completed successfully")}
-						content={() => ComponentRef}
-					/>
-				</div>
-			</div>
-
-			{error && !isLoading ? (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
-					<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
-					<ActionButton variant="secondary" onClick={reload}>
-						Retry
-					</ActionButton>
-				</div>
-			) : null}
-
-			<SafeBoundary
-				variant="section"
-				title="Unable to render inscription fees table"
-				fallback={<TableSkeleton rows={6} columns={4} />}
-			>
-				{isLoading ? (
-					<TableSkeleton rows={6} columns={4} />
-				) : (
-					<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
-						<table className="w-full border-collapse text-sm">
-							<thead className="sticky top-0 bg-surface-elevated whitespace-nowrap">
-								<tr>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										<button
-											type="button"
-											onClick={toggleSort}
-											aria-label="Sort by date"
-											className="me-1.5 inline-flex items-center text-muted hover:text-foreground"
-										>
-											<i className="fa-solid fa-filter" />
-										</button>
-										Date
-									</th>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										Pay Date
-									</th>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										Price
-									</th>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										Student
-									</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
-								{fees.length ? (
-									fees.map((fee, idx) => (
-										<tr
-											key={fee.id ?? idx}
-											className={fee.paid ? "bg-surface hover:bg-surface-elevated" : "bg-danger/10"}
-										>
-											<th className="whitespace-nowrap px-4 py-3 text-start font-semibold text-foreground">
-												{fee.date ? moment(fee.date).format("DD-MMMM hh:mm") : "—"}
-											</th>
-											<td className="whitespace-nowrap px-4 py-3 text-start text-muted">
-												{fee.pay_date ? moment(fee.pay_date).format("DD-MMMM hh:mm") : "N/A"}
-											</td>
-											<td className="whitespace-nowrap px-4 py-3 text-start font-medium text-foreground">
-												{fee.total ?? 0}.00 DA
-											</td>
-											<td className="whitespace-nowrap px-4 py-3 text-start text-foreground">
-												{fee.student?.user?.firstname || "—"}
-											</td>
-										</tr>
-									))
-								) : (
-									<tr>
-										<td colSpan={4} className="px-4 py-8 text-center text-muted">
-											No inscription fees found.
-										</td>
-									</tr>
+								<SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>Filters</span>
+								{hasActiveFilters ? (
+									<span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-on-primary/20 px-1 text-[10px] font-semibold leading-none">
+										{activeFilterCount}
+									</span>
+								) : null}
+							</ActionButton>
+							<ReactToPrint
+								trigger={() => (
+									<IconButton
+										tone="neutral"
+										size="md"
+										aria-label="Print inscription fees"
+										title="Print inscription fees"
+									>
+										<Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
+									</IconButton>
 								)}
-							</tbody>
-						</table>
-					</div>
-				)}
+								onAfterPrint={() => notifySuccess("Printing completed successfully")}
+								content={() => ComponentRef}
+							/>
+						</>
+					}
+					toolbar={
+						hasActiveFilters ? (
+							<div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+								<span>
+									{activeFilterCount} active {activeFilterCount === 1 ? "filter" : "filters"}
+								</span>
+								<ActionButton type="button" variant="ghost" size="xs" onClick={clearAllFilters}>
+									Clear all
+								</ActionButton>
+							</div>
+						) : undefined
+					}
+					error={error}
+					onRetry={reload}
+					loading={isLoading}
+					skeletonRows={6}
+					columns={columns}
+					data={fees}
+					rowKey={(fee, idx) => fee.id ?? idx}
+					getRowTone={(fee) => (fee.paid ? "default" : "danger")}
+					sortBy={sortBy === "created_at" ? "date" : sortBy}
+					sortDirection={sortDirection}
+					onSort={handleSort}
+					emptyTitle="No inscription fees found"
+					emptyDescription={
+						hasActiveFilters || search
+							? "Try adjusting your search query or clearing active filters."
+							: "Recorded student inscription fee payments will appear here."
+					}
+					emptyActionLabel={hasActiveFilters || search ? "Clear filters" : undefined}
+					onEmptyAction={hasActiveFilters || search ? clearAllFilters : undefined}
+				/>
 			</SafeBoundary>
 		</div>
 	);

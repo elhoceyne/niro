@@ -1,4 +1,4 @@
-import { lazy, useCallback, useEffect, useState } from "react";
+import { lazy, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CardLink } from "./CardLink";
 import {
@@ -8,8 +8,8 @@ import {
   SafeBoundary,
   SectionLoader,
 } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
 import { useDashboardStats } from "@/hooks/useStats.js";
-import { X } from "lucide-react";
 
 const lazyNamed = (loader, exportName) =>
   lazy(() => loader().then((m) => ({ default: m[exportName] ?? m.default })));
@@ -29,14 +29,41 @@ const MODAL_COMPONENTS = {
   library: lazyNamed(() => import("@/Pages/Library/Library"), "Library"),
 };
 
+const SUMMARY_CARDS = [
+  {
+    key: "financials",
+    subtitleKey: "kpiFinancialBalance",
+    statKey: "financials",
+    iconName: "fa-solid fa-hand-holding-dollar",
+  },
+  {
+    key: "students",
+    subtitleKey: "kpiActiveStudents",
+    statKey: "students",
+    iconName: "fa-solid fa-users",
+  },
+  {
+    key: "teachers",
+    subtitleKey: "navTeachers",
+    statKey: "teachers",
+    iconName: "fa-solid fa-chalkboard-user",
+  },
+  {
+    key: "groups",
+    subtitleKey: "navGroups",
+    statKey: "groups",
+    iconName: "fa-solid fa-user-group",
+  },
+];
+
 export function FinancialCards() {
   const { t } = useTranslation();
   const [modalIsOpen, setModalIsOpen] = useState(false);
   const [title, setTitle] = useState("financials");
   const { stats, isLoading, error, reload } = useDashboardStats();
 
-  const open = (t) => {
-    setTitle(t);
+  const open = (moduleKey) => {
+    setTitle(moduleKey);
     setModalIsOpen(true);
   };
 
@@ -45,99 +72,53 @@ export function FinancialCards() {
     setModalIsOpen(false);
   }, [reload]);
 
-  useEffect(() => {
-    if (!modalIsOpen) return;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [modalIsOpen, close]);
-
+  const activeCard = SUMMARY_CARDS.find((card) => card.key === title);
+  const dialogTitle = activeCard ? t(activeCard.subtitleKey) : title;
   const ActiveModal = MODAL_COMPONENTS[title] || null;
 
   return (
     <>
-      {modalIsOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-xs sm:px-10"
-          onClick={(event) => {
-            if (event.currentTarget === event.target) close();
-          }}
+      <Dialog
+        open={modalIsOpen}
+        onClose={close}
+        title={dialogTitle}
+        size="full"
+        fixedHeight
+        closeLabel={t("close")}
+      >
+        <SafeBoundary
+          variant="section"
+          title={`Unable to load ${dialogTitle}`}
+          fallback={<SectionLoader label={`Loading ${dialogTitle}...`} />}
+          resetKeys={[title, modalIsOpen]}
         >
-          <div className="flex h-[calc(100vh-3rem)] w-full max-w-7xl flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border bg-canvas/70 px-5 py-3.5">
-              <h6 className="font-display text-sm font-semibold capitalize text-foreground">
-                {title}
-              </h6>
-              <button
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
-                type="button"
-                aria-label={t("close")}
-                onClick={close}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-auto p-5">
-              <SafeBoundary
-                variant="section"
-                title={`Unable to load ${title}`}
-                fallback={<SectionLoader label={`Loading ${title}...`} />}
-                resetKeys={[title, modalIsOpen]}
-              >
-                {ActiveModal ? <ActiveModal /> : null}
-              </SafeBoundary>
-            </div>
-          </div>
-        </div>
-      ) : null}
+          {ActiveModal ? <ActiveModal /> : null}
+        </SafeBoundary>
+      </Dialog>
 
       <div className="flex flex-col gap-4">
         {error && !isLoading ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
             <FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
-            <ActionButton variant="secondary" onClick={reload}>
+            <ActionButton variant="secondary" size="sm" onClick={reload}>
               {t("retry")}
             </ActionButton>
           </div>
         ) : null}
 
         {isLoading ? (
-          <CardGridSkeleton count={4} />
+          <CardGridSkeleton count={4} columns={4} />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <button type="button" className="text-start" onClick={() => open("financials")}>
+            {SUMMARY_CARDS.map((card) => (
               <CardLink
-                statSubtitle={t("kpiFinancialBalance")}
-                statTitle={stats.financials}
-                statIconName="fa-solid fa-hand-holding-dollar"
+                key={card.key}
+                onClick={() => open(card.key)}
+                statSubtitle={t(card.subtitleKey)}
+                statTitle={stats[card.statKey]}
+                statIconName={card.iconName}
               />
-            </button>
-            <button type="button" className="text-start" onClick={() => open("students")}>
-              <CardLink
-                statSubtitle={t("kpiActiveStudents")}
-                statTitle={stats.students}
-                statIconName="fa-solid fa-users"
-              />
-            </button>
-            <button type="button" className="text-start" onClick={() => open("teachers")}>
-              <CardLink
-                statSubtitle={t("navTeachers")}
-                statTitle={stats.teachers}
-                statIconName="fa-solid fa-chalkboard-user"
-              />
-            </button>
-            <button type="button" className="text-start" onClick={() => open("groups")}>
-              <CardLink
-                statSubtitle={t("navGroups")}
-                statTitle={stats.groups}
-                statIconName="fa-solid fa-user-group"
-              />
-            </button>
+            ))}
           </div>
         )}
       </div>

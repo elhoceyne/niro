@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ActionButton } from "@/Components/Resilience";
 
 export function ContextMenu({
   position,
@@ -126,41 +127,48 @@ export function ContextMenu({
   return (
     <div
       ref={menuRef}
+      role="menu"
+      aria-label={`${typeLabel} Actions`}
       style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
       onContextMenu={(e) => e.preventDefault()}
       className="fixed z-[90] min-w-[210px] rounded-lg border border-[#353945] bg-[#1e2128] py-1.5 text-xs text-slate-200 shadow-2xl"
     >
-      <div className="mb-1 border-b border-[#2d313d] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+      <div className="mb-1 border-b border-[#2d313d] px-3 py-1 text-[11px] font-semibold text-slate-400">
         {typeLabel} Actions
       </div>
       {items.map((item, idx) => {
         if (item.divider) {
-          return <div key={`div-${idx}`} className="my-1 border-t border-[#2d313d]" />;
+          return <div key={`div-${idx}`} role="separator" className="my-1 border-t border-[#2d313d]" />;
         }
         return (
-          <button
+          <ActionButton
             key={item.label}
-            type="button"
+            role="menuitem"
+            variant="ghost"
+            size="xs"
             disabled={item.disabled}
             onClick={() => {
               if (item.disabled) return;
               item.onClick?.();
               onClose?.();
             }}
-            className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`h-auto! w-full justify-between! gap-3 rounded-none! border-0! px-3! py-1.5! text-start font-normal! disabled:opacity-40 ${
               item.danger
-                ? "text-rose-400 hover:bg-rose-500/15"
-                : "text-slate-200 hover:bg-[#2c303b]"
+                ? "text-rose-400! hover:bg-rose-500/15!"
+                : "text-slate-200! hover:bg-[#2c303b]!"
             }`}
           >
-            <span className="flex items-center gap-2.5">
-              <i className={`${item.icon} w-3.5 text-center text-[11px]`} />
+            <span className="inline-flex items-center gap-2.5 leading-none">
+              <i
+                className={`${item.icon} inline-flex w-3.5 items-center justify-center text-[11px]`}
+                aria-hidden="true"
+              />
               <span>{item.label}</span>
             </span>
             {item.shortcut && (
-              <span className="text-[10px] text-slate-500">{item.shortcut}</span>
+              <span className="text-[10px] text-slate-400">{item.shortcut}</span>
             )}
-          </button>
+          </ActionButton>
         );
       })}
     </div>

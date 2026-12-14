@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useParentMutation } from "@/hooks/useParents.js";
 import {
 	dateSchema,
@@ -18,8 +19,10 @@ const extractFirstPhone = (raw) => {
 	return raw ?? "";
 };
 
+const labelCls = "block text-xs font-medium text-foreground";
+
 const inputCls =
-	"my-2 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+	"mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function ParentForm({ action, data, hide }) {
 	const [email, setEmail] = useState("");
@@ -128,18 +131,18 @@ export function ParentForm({ action, data, hide }) {
 	};
 
 	return (
-		<form onSubmit={handleSubmit} noValidate className="p-2">
-			<FormErrorBanner message={bannerMessage} className="mb-4" />
+		<form onSubmit={handleSubmit} noValidate className="w-full space-y-5">
+			<FormErrorBanner message={bannerMessage} />
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<div>
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="parent-lastname">
-						Last Name
+					<label className={labelCls} htmlFor="parent-lastname">
+						Last name
 					</label>
 					<input
 						id="parent-lastname"
 						type="text"
 						className={inputCls}
-						placeholder="Last Name"
+						placeholder="Last name"
 						onChange={(event) => {
 							setLastName(event.target.value);
 							if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
@@ -150,14 +153,14 @@ export function ParentForm({ action, data, hide }) {
 				</div>
 
 				<div>
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="parent-firstname">
-						First Name
+					<label className={labelCls} htmlFor="parent-firstname">
+						First name
 					</label>
 					<input
 						id="parent-firstname"
 						type="text"
 						className={inputCls}
-						placeholder="First Name"
+						placeholder="First name"
 						onChange={(event) => {
 							setFirstName(event.target.value);
 							if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
@@ -168,7 +171,7 @@ export function ParentForm({ action, data, hide }) {
 				</div>
 
 				<div>
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="parent-birthdate">
+					<label className={labelCls} htmlFor="parent-birthdate">
 						Birthdate
 					</label>
 					<input
@@ -185,7 +188,7 @@ export function ParentForm({ action, data, hide }) {
 				</div>
 
 				<div>
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="parent-birthplace">
+					<label className={labelCls} htmlFor="parent-birthplace">
 						Birthplace
 					</label>
 					<input
@@ -203,7 +206,7 @@ export function ParentForm({ action, data, hide }) {
 				</div>
 
 				<div className="md:col-span-2">
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="parent-address">
+					<label className={labelCls} htmlFor="parent-address">
 						Address
 					</label>
 					<input
@@ -221,7 +224,7 @@ export function ParentForm({ action, data, hide }) {
 				</div>
 
 				<div>
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="parent-gender">
+					<label className={labelCls} htmlFor="parent-gender">
 						Gender
 					</label>
 					<select
@@ -237,14 +240,14 @@ export function ParentForm({ action, data, hide }) {
 				</div>
 
 				<div>
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="parent-phone">
-						Phone Number
+					<label className={labelCls} htmlFor="parent-phone">
+						Phone number
 					</label>
 					<input
 						id="parent-phone"
 						type="tel"
 						className={inputCls}
-						placeholder="Phone Number"
+						placeholder="Phone number"
 						value={phone_numbers}
 						onChange={(event) => {
 							setPhoneNumbers(event.target.value);
@@ -255,15 +258,15 @@ export function ParentForm({ action, data, hide }) {
 				</div>
 
 				<div className="md:col-span-2">
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="parent-email">
+					<label className={labelCls} htmlFor="parent-email">
 						Email address
 					</label>
-					<div className="my-2 flex gap-2">
+					<div className="mt-1.5 flex items-center gap-2">
 						<input
 							id="parent-email"
 							type="email"
-							className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-							placeholder="Email"
+							className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
+							placeholder="Email address"
 							disabled={action === "edit"}
 							onChange={(event) => {
 								setEmail(event.target.value);
@@ -272,25 +275,27 @@ export function ParentForm({ action, data, hide }) {
 							value={email}
 						/>
 						{action === "add" ? (
-							<button
-								type="button"
+							<IconButton
+								tone="neutral"
+								size="lg"
 								title="Generate email"
-								className="flex items-center justify-center rounded-lg border border-border bg-surface-elevated px-3 text-foreground transition-colors hover:bg-accent"
+								aria-label="Generate email"
 								onClick={generateEmail}
+								className="h-[42px] w-[42px]"
 							>
-								<i className="fa-solid fa-gear" />
-							</button>
+								<i className="fa-solid fa-gear" aria-hidden="true" />
+							</IconButton>
 						) : null}
 					</div>
 					<FieldError error={mergedErrors.email} />
 				</div>
 			</div>
 
-			<div className="my-4 flex w-full justify-center">
+			<div className="flex w-full justify-end pt-1">
 				<ActionButton
 					type="submit"
 					loading={isPending}
-					className="w-full font-bold uppercase"
+					className="w-full"
 				>
 					Save
 				</ActionButton>

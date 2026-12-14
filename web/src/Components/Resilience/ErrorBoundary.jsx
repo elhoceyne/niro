@@ -1,4 +1,6 @@
 import React from "react";
+import { AlertCircle, AlertTriangle, Home, RotateCw } from "lucide-react";
+import { ActionButton } from "./ActionButton";
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -58,14 +60,18 @@ export class ErrorBoundary extends React.Component {
           role="alert"
           className="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
         >
-          <span className="truncate">{title}</span>
-          <button
+          <span className="flex min-w-0 items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{title}</span>
+          </span>
+          <ActionButton
             type="button"
+            variant="danger"
+            size="xs"
             onClick={this.reset}
-            className="shrink-0 rounded-md bg-danger px-2.5 py-1 text-xs font-medium text-white hover:bg-danger-hover"
           >
             Try again
-          </button>
+          </ActionButton>
         </div>
       );
     }
@@ -74,29 +80,34 @@ export class ErrorBoundary extends React.Component {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 py-12 text-foreground">
           <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-danger/10 text-danger">
-              <i className="fa-solid fa-triangle-exclamation text-2xl" />
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-danger/25 bg-danger/10 text-danger leading-none">
+              <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden="true" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">{title}</h1>
-            <p className="mt-2 text-sm text-muted">{description}</p>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+              {title}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button
+              <ActionButton
                 type="button"
+                variant="primary"
+                size="lg"
                 onClick={this.reset}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-on-primary hover:bg-primary-hover"
               >
-                <i className="fa-solid fa-rotate-right" />
-                Try again
-              </button>
-              <button
+                <RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Try again</span>
+              </ActionButton>
+              <ActionButton
                 type="button"
+                variant="secondary"
+                size="lg"
                 onClick={() => {
                   window.location.href = "/";
                 }}
-                className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent"
               >
-                Go home
-              </button>
+                <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Go home</span>
+              </ActionButton>
             </div>
           </div>
         </div>
@@ -108,19 +119,21 @@ export class ErrorBoundary extends React.Component {
         role="alert"
         className="flex flex-col items-center justify-center rounded-xl border border-danger/25 bg-surface p-6 text-center shadow-sm"
       >
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-danger/10 text-danger">
-          <i className="fa-solid fa-circle-exclamation text-lg" />
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-danger/25 bg-danger/10 text-danger leading-none">
+          <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
         </div>
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        <p className="mt-1 max-w-md text-sm text-muted">{description}</p>
-        <button
+        <h3 className="font-display text-base font-semibold text-foreground">{title}</h3>
+        <p className="mt-1 max-w-md text-sm leading-relaxed text-muted">{description}</p>
+        <ActionButton
           type="button"
+          variant="primary"
+          size="md"
           onClick={this.reset}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
+          className="mt-4"
         >
-          <i className="fa-solid fa-rotate-right" />
-          Reload section
-        </button>
+          <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Reload section</span>
+        </ActionButton>
       </div>
     );
   }

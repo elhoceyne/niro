@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import { ActionButton } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { COLUMN_PRESETS } from "../core/schema";
 import { WIDGET_REGISTRY } from "../core/widgetRegistry";
 import {
@@ -73,14 +75,17 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
           type="button"
           role="switch"
           aria-checked={Boolean(currentVal)}
+          aria-label={label}
           onClick={() => onChange(key, !currentVal)}
-          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-            currentVal ? "bg-indigo-600" : "bg-[#353945]"
+          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
+            currentVal
+              ? "border-indigo-500 bg-indigo-600"
+              : "border-[#454a59] bg-[#2a2e39]"
           }`}
         >
           <span
             className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-              currentVal ? "translate-x-4.5" : "translate-x-1"
+              currentVal ? "translate-x-4.5" : "translate-x-0.5"
             }`}
           />
         </button>
@@ -126,19 +131,24 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
         <div className="grid grid-cols-3 gap-1">
           {options.map((opt) => {
             const optVal = typeof opt === "object" ? opt.value : opt;
+            const active = currentVal === optVal;
             return (
-              <button
+              <IconButton
                 key={optVal}
-                type="button"
+                size="sm"
+                tone={active ? "primary" : "neutral"}
+                aria-label={`Align ${optVal}`}
+                aria-pressed={active}
+                title={`Align ${optVal}`}
                 onClick={() => onChange(key, optVal)}
-                className={`flex h-7 items-center justify-center rounded border text-xs transition-colors ${
-                  currentVal === optVal
-                    ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
-                    : "border-[#353945] bg-[#16181e] text-slate-400 hover:text-slate-200"
+                className={`w-full! ${
+                  active
+                    ? "border-indigo-500! bg-indigo-600/20! text-indigo-300!"
+                    : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
                 }`}
               >
-                <i className={`fa-solid ${iconMap[optVal] || "fa-align-left"}`} />
-              </button>
+                <i className={`fa-solid ${iconMap[optVal] || "fa-align-left"}`} aria-hidden="true" />
+              </IconButton>
             );
           })}
         </div>
@@ -299,13 +309,14 @@ export function InspectorPanel({
           Click any section, column, or widget on the canvas to inspect and customize it.
         </p>
         {onBackToElements && (
-          <button
-            type="button"
+          <ActionButton
+            variant="primary"
+            size="sm"
             onClick={onBackToElements}
-            className="mt-4 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+            className="mt-4 border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
           >
             Browse Elements
-          </button>
+          </ActionButton>
         )}
       </div>
     );
@@ -355,56 +366,69 @@ export function InspectorPanel({
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           {onBackToElements && (
-            <button
-              type="button"
+            <IconButton
+              size="sm"
+              tone="neutral"
               onClick={onBackToElements}
               title="Back to Elements"
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-[#2c303b] hover:text-white"
+              aria-label="Back to Elements"
+              className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
             >
-              <i className="fa-solid fa-grip text-xs" />
-            </button>
+              <i className="fa-solid fa-grip text-xs" aria-hidden="true" />
+            </IconButton>
           )}
           <span className="truncate text-xs font-bold text-white">{headerTitle}</span>
         </div>
 
         <div className="flex items-center gap-1">
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            tone="neutral"
             onClick={() => onDuplicate?.(selectedNode.id, selectedType)}
             title="Duplicate"
-            className="rounded p-1.5 text-[11px] text-slate-400 hover:bg-[#2c303b] hover:text-white"
+            aria-label="Duplicate"
+            className="border-transparent! bg-transparent! text-[11px]! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
           >
-            <i className="fa-regular fa-copy" />
-          </button>
-          <button
-            type="button"
+            <i className="fa-regular fa-copy" aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            size="sm"
+            tone="danger"
             onClick={() => onDelete?.(selectedNode.id, selectedType)}
             title="Delete"
-            className="rounded p-1.5 text-[11px] text-rose-400 hover:bg-rose-500/15"
+            aria-label="Delete"
+            className="border-transparent! bg-transparent! text-[11px]! text-rose-400! hover:border-rose-500/30! hover:bg-rose-500/15! hover:text-rose-300!"
           >
-            <i className="fa-solid fa-trash" />
-          </button>
+            <i className="fa-solid fa-trash" aria-hidden="true" />
+          </IconButton>
         </div>
       </div>
 
       {/* 3 Elementor Tabs */}
-      <div className="grid grid-cols-3 border-b border-[#2d313d] bg-[#16181e]">
+      <div
+        role="tablist"
+        aria-label="Inspector sections"
+        className="grid grid-cols-3 border-b border-[#2d313d] bg-[#16181e]"
+      >
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
-            <button
+            <ActionButton
               key={tab.id}
-              type="button"
+              role="tab"
+              aria-selected={active}
+              variant="ghost"
+              size="xs"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center justify-center gap-1 border-b-2 py-2 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+              className={`h-auto! flex-col! gap-1! rounded-none! border-0! border-b-2! py-2! text-[11px]! font-semibold transition-colors ${
                 active
-                  ? "border-indigo-500 bg-[#1e2128] text-indigo-300"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
+                  ? "border-indigo-500! bg-[#1e2128]! text-indigo-300!"
+                  : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#222630]! hover:text-slate-200!"
               }`}
             >
-              <i className={`${tab.icon} text-xs`} />
+              <i className={`${tab.icon} text-xs`} aria-hidden="true" />
               <span>{tab.label}</span>
-            </button>
+            </ActionButton>
           );
         })}
       </div>
@@ -443,14 +467,16 @@ export function InspectorPanel({
                 <ControlSection title="Column Structure" icon="fa-solid fa-table-columns">
                   <div className="grid grid-cols-4 gap-1.5">
                     {columnPresets.map((preset) => (
-                      <button
+                      <ActionButton
                         key={preset.id}
-                        type="button"
+                        variant="secondary"
+                        size="sm"
                         title={preset.label}
+                        aria-label={`Column layout ${preset.label}`}
                         onClick={() =>
                           onApplyColumnPreset?.(selectedNode.id, preset.widths)
                         }
-                        className="flex h-8 items-center gap-0.5 rounded border border-[#353945] bg-[#16181e] p-1 transition-colors hover:border-indigo-500 hover:bg-[#262932]"
+                        className="w-full gap-0.5! border-[#353945]! bg-[#16181e]! p-1! hover:border-indigo-500! hover:bg-[#262932]!"
                       >
                         {preset.widths.map((w, i) => (
                           <span
@@ -459,7 +485,7 @@ export function InspectorPanel({
                             className="h-full rounded-[2px] bg-slate-500/70"
                           />
                         ))}
-                      </button>
+                      </ActionButton>
                     ))}
                   </div>
                 </ControlSection>

@@ -1,15 +1,34 @@
-import { useState } from "react";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { useCallback, useMemo, useState } from "react";
 import { TicketForm } from "./TicketForm";
 import { TicketReceipt } from "./TicketReceipt";
 import { useTickets, useDeleteTicket, usePayTicket, useCancelTicket } from "@/hooks/useTickets.js";
-import { FormErrorBanner, InlineSpinner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
+
+const TICKET_STATUS_TONES = {
+	paid: "success",
+	waiting: "warning",
+	canceled: "danger",
+};
+
+function formatDawaratLabel(ticket) {
+	const parts = [
+		ticket?.dawarat?.module,
+		ticket?.dawarat?.teacher?.user?.firstname,
+		ticket?.dawarat?.level?.year,
+		ticket?.dawarat?.level?.specialty,
+		ticket?.dawarat?.level?.education,
+	].filter(Boolean);
+	return parts.length > 0 ? parts.join(" ") : ticket?.title || "—";
+}
 
 export function Tickets() {
 	const [ticket, setTicket] = useState(null);
-	const [sortBy] = useState("created_at");
-	const [sortDirection] = useState("desc");
-	const [search] = useState("");
+	const [sortBy, setSortBy] = useState("created_at");
+	const [sortDirection, setSortDirection] = useState("desc");
+	const [search, setSearch] = useState("");
 	const [group_id] = useState("");
 	const [student_id] = useState("");
 
@@ -22,131 +41,228 @@ export function Tickets() {
 	const [form, setForm] = useState(false);
 	const [printTicket, setPrintTicket] = useState(false);
 
-	const showForm = (action, data = null) => {
+	const showForm = useCallback((action, data = null) => {
 		setMethod(action);
 		setTicket(data);
 		setForm(true);
-	};
-	const hide = () => setForm(false);
+	}, []);
+
+	const hide = useCallback(() => setForm(false), []);
+
+	const handleSort = useCallback(
+		(colKey) => {
+			if (sortBy === colKey) {
+				setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+				return;
+			}
+			setSortBy(colKey);
+			setSortDirection("asc");
+		},
+		[sortBy]
+	);
 
 	const isAnyActioning = Boolean(pay.actioningId || cancel.actioningId || deletingId);
 
+	const columns = useMemo(
+		() => [
+			{
+				key: "dawarat",
+				header: "Dawarat",
+				nowrap: false,
+				cellClassName: "font-medium",
+				render: (t) => formatDawaratLabel(t),
+			},
+			{
+				key: "student",
+				header: "Student",
+				render: (t) =>
+					[t?.student?.user?.firstname, t?.student?.user?.lastname]
+						.filter(Boolean)
+						.join(" ") || "—",
+			},
+			{
+				key: "status",
+				header: "Status",
+				sortable: true,
+				render: (t) => (
+					<StatusBadge tone={TICKET_STATUS_TONES[t.status] || "neutral"}>
+						{t.status || "—"}
+					</StatusBadge>
+				),
+			},
+			{
+				key: "price",
+				header: "Price",
+				sortable: true,
+				mono: true,
+				render: (t) => `${t.price ?? 0}.00 DA`,
+			},
+			{
+				key: "discount",
+				header: "Discount",
+				sortable: true,
+				mono: true,
+				render: (t) => `${t.discount ?? 0}.00 DA`,
+			},
+			{
+				key: "actions",
+				header: "Actions",
+				type: "actions",
+				align: "end",
+				skeletonActions: 3,
+				render: (t) => {
+					const isPaying = pay.actioningId === t.id;
+					const isCanceling = cancel.actioningId === t.id;
+					const isDeleting = deletingId === t.id;
+					return (
+						<>
+							{t.status === "waiting" && (
+								<IconButton
+									tone="success"
+									size="md"
+									aria-label="Pay ticket"
+									title="Pay"
+									loading={isPaying}
+									disabled={isAnyActioning}
+									onClick={() => pay(t)}
+								>
+									<i className="fa-solid fa-check inline-flex items-center justify-center leading-none" aria-hidden="true" />
+								</IconButton>
+							)}
+							{(t.status === "waiting" || t.status === "paid") && (
+								<IconButton
+									tone="danger"
+									size="md"
+									aria-label="Cancel ticket"
+									title="Cancel"
+									loading={isCanceling}
+									disabled={isAnyActioning}
+									onClick={() => cancel(t)}
+								>
+									<i className="fa-solid fa-xmark inline-flex items-center justify-center leading-none" aria-hidden="true" />
+								</IconButton>
+							)}
+							{t.status === "waiting" && (
+								<IconButton
+									tone="warning"
+									size="md"
+									aria-label="Edit ticket"
+									title="Edit"
+									disabled={isAnyActioning}
+									onClick={() => showForm("edit", t)}
+								>
+									<i className="fa-solid fa-pen-to-square inline-flex items-center justify-center leading-none" aria-hidden="true" />
+								</IconButton>
+							)}
+							{t.status === "canceled" && (
+								<IconButton
+									tone="danger"
+									size="md"
+									aria-label="Delete ticket"
+									title="Delete"
+									loading={isDeleting}
+									disabled={isAnyActioning}
+									onClick={() => deleteTicket(t.id)}
+								>
+									<i className="fa-solid fa-trash inline-flex items-center justify-center leading-none" aria-hidden="true" />
+								</IconButton>
+							)}
+							{t.status === "paid" && (
+								<IconButton
+									tone="neutral"
+									size="md"
+									aria-label="Print ticket"
+									title="Print"
+									disabled={isAnyActioning}
+									onClick={() => {
+										setTicket(t);
+										setPrintTicket(true);
+									}}
+								>
+									<i className="fa-solid fa-print inline-flex items-center justify-center leading-none" aria-hidden="true" />
+								</IconButton>
+							)}
+						</>
+					);
+				},
+			},
+		],
+		[pay, cancel, deleteTicket, deletingId, isAnyActioning, showForm]
+	);
+
+	const editSubtitle = ticket
+		? [ticket?.dawarat?.module, ticket?.student?.user?.firstname].filter(Boolean).join(" — ") || undefined
+		: undefined;
+
 	return (
 		<SafeBoundary variant="section" title="Tickets error">
-			{form && (
-				<FormModal hide={hide} title="Ticket Form">
-					<TicketForm action={method} data={ticket} hide={hide} />
-				</FormModal>
-			)}
-			{printTicket && (
-				<FormModal hide={() => setPrintTicket(false)} title="Print Ticket">
-					<TicketReceipt ticket={ticket} hide={() => setPrintTicket(false)} />
-				</FormModal>
-			)}
-			<h4 className="font-bold">Tickets</h4>
-			<FormErrorBanner message={ticketsQuery.error} className="my-2" />
-			<div className="break-words my-4 w-full shadow-lg h-fit overflow-auto border-0">
-				{ticketsQuery.isLoading && optimisticTickets.length === 0 ? (
-					<TableSkeleton rows={6} columns={6} />
-				) : (
-					<div className="w-full">
-						<table className="w-full border-collapse">
-							<thead className="sticky top-0 whitespace-nowrap">
-								<tr>
-									<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">dawarat</th>
-									<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">student</th>
-									<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">status</th>
-									<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">price</th>
-									<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">discount</th>
-									<th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground">
-										<button
-											type="button"
-											className="w-full ease-linear"
-											onClick={() => showForm("add")}
-										>
-											Add <i className="fa-solid fa-plus" />
-										</button>
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{optimisticTickets?.map((t) => {
-									const isPaying = pay.actioningId === t.id;
-									const isCanceling = cancel.actioningId === t.id;
-									const isDeleting = deletingId === t.id;
-									return (
-										<tr key={t.id} className="bg-canvas bg-surface">
-											<td className="whitespace-nowrap border-accent text-left align-middle">
-												{t.dawarat?.module} {t.dawarat?.teacher?.user?.firstname} {t.dawarat?.level?.year}{" "}
-												{t.dawarat?.level?.specialty} {t.dawarat?.level?.education}
-											</td>
-											<td className="whitespace-nowrap border-accent text-left align-middle">{t?.student?.user?.firstname}</td>
-											<td className="whitespace-nowrap border-accent text-left align-middle">{t.status}</td>
-											<td className="whitespace-nowrap border-accent text-left align-middle">{t.price}.00 DA</td>
-											<td className="whitespace-nowrap border-accent text-left align-middle">{t.discount}.00 DA</td>
-											<td className="whitespace-nowrap border-accent text-left items-center flex justify-evenly gap-2">
-												{t.status === "waiting" && (
-													<button
-														type="button"
-														disabled={isAnyActioning}
-														onClick={() => pay(t)}
-														className="hover:text-success transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-													>
-														{isPaying ? <InlineSpinner className="h-3.5 w-3.5" /> : <i className="fa-solid fa-check" />}
-													</button>
-												)}
-												{(t.status === "waiting" || t.status === "paid") && (
-													<button
-														type="button"
-														disabled={isAnyActioning}
-														onClick={() => cancel(t)}
-														className="text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-													>
-														{isCanceling ? <InlineSpinner className="h-3.5 w-3.5" /> : <i className="fa-solid fa-close" />}
-													</button>
-												)}
-												{t.status === "waiting" && (
-													<button
-														type="button"
-														disabled={isAnyActioning}
-														onClick={() => showForm("edit", t)}
-														className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-													>
-														<i className="fa-solid fa-pen-to-square" />
-													</button>
-												)}
-												{t.status === "canceled" && (
-													<button
-														type="button"
-														disabled={isAnyActioning}
-														onClick={() => deleteTicket(t.id)}
-														className="text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-													>
-														{isDeleting ? <InlineSpinner className="h-3.5 w-3.5" /> : <i className="fa-solid fa-trash" />}
-													</button>
-												)}
-												{t.status === "paid" && (
-													<button
-														type="button"
-														disabled={isAnyActioning}
-														onClick={() => {
-															setTicket(t);
-															setPrintTicket(true);
-														}}
-														className="hover:text-secondary-hover transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-													>
-														<i className="fa-solid fa-print" />
-													</button>
-												)}
-											</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				)}
-			</div>
+			<Dialog
+				open={form}
+				size="lg"
+				title={method === "edit" ? "Edit ticket" : "Add ticket"}
+				subtitle={
+					method === "edit"
+						? editSubtitle
+						: "Select a dawarat, assign a student, and choose an available seat."
+				}
+				onClose={hide}
+			>
+				<TicketForm action={method} data={ticket} hide={hide} />
+			</Dialog>
+
+			<Dialog
+				open={printTicket}
+				size="md"
+				title="Print ticket"
+				subtitle={ticket?.student?.user?.firstname || undefined}
+				onClose={() => setPrintTicket(false)}
+			>
+				<TicketReceipt ticket={ticket} hide={() => setPrintTicket(false)} />
+			</Dialog>
+
+			<DataTable
+				title="Tickets"
+				subtitle="Manage dawarat enrollments, payment statuses, discounts, and printable receipts."
+				headerActions={
+					<ActionButton
+						variant="primary"
+						size="sm"
+						onClick={() => showForm("add")}
+					>
+						<i className="fa-solid fa-plus inline-flex items-center justify-center leading-none" aria-hidden="true" />
+						<span>Add ticket</span>
+					</ActionButton>
+				}
+				search={search}
+				onSearchChange={setSearch}
+				searchPlaceholder="Search by title or status..."
+				searchId="tickets-search"
+				columns={columns}
+				data={optimisticTickets ?? []}
+				rowKey={(t, idx) => t.id ?? idx}
+				getRowTone={(t) =>
+					t.status === "waiting"
+						? "warning"
+						: t.status === "canceled"
+							? "danger"
+							: "default"
+				}
+				loading={ticketsQuery.isLoading && optimisticTickets.length === 0}
+				skeletonRows={6}
+				error={ticketsQuery.error}
+				onRetry={ticketsQuery.reload}
+				sortBy={sortBy}
+				sortDirection={sortDirection}
+				onSort={handleSort}
+				emptyTitle="No tickets found"
+				emptyDescription={
+					search
+						? "No tickets match your current search filter."
+						: "Create a ticket to enroll a student in a dawarat and assign a seat."
+				}
+				emptyActionLabel={search ? undefined : "Add ticket"}
+				onEmptyAction={search ? undefined : () => showForm("add")}
+			/>
 		</SafeBoundary>
 	);
 }

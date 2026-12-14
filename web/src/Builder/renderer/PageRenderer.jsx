@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { Layers } from "lucide-react";
 import { DEFAULT_GLOBAL_STYLES } from "../core/schema";
 import { buildResponsiveCss } from "../core/styleCompiler";
 import { SafeBoundary } from "@/Components/Resilience";
@@ -64,13 +65,15 @@ export function PageRenderer({
 
       {visibleSections.length === 0 ? (
         <div className="mx-auto max-w-3xl px-6 py-20 text-center">
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white/80 p-10">
-            <i className="fa-solid fa-layer-group mb-3 text-2xl text-slate-400" />
-            <h2 className="text-lg font-bold text-slate-800">
+          <div className="rounded-2xl border border-dashed border-border bg-surface-elevated/50 p-10 text-foreground">
+            <div className="mx-auto mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-muted shadow-2xs">
+              <Layers className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="font-display text-lg font-semibold text-foreground">
               This page has no published sections yet
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Add sections and widgets in the Elementor Builder to showcase your campus.
+            <p className="mt-1.5 text-sm text-muted">
+              Add sections and widgets in the Builder to showcase your campus.
             </p>
           </div>
         </div>

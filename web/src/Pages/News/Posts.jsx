@@ -1,14 +1,49 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import moment from "moment/moment";
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
-import { ActionButton, CardGridSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
-import { EmptyState, SectionHeader } from "@/Components/UI/Primitives";
+import { ArrowRight, Pencil, Plus, Trash2, User } from "lucide-react";
+import { ActionButton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
+import { EmptyState, IconButton, SectionHeader } from "@/Components/UI/Primitives";
 import { usePosts, useDeletePost } from "@/hooks/usePosts.js";
 import { getFileUrl } from "@/services/files.js";
 import { PostForm } from "./PostForm";
+
+function PostFeedSkeleton({ count = 3 }) {
+  return (
+    <div className="space-y-4" role="status" aria-label="Loading posts">
+      {Array.from({ length: count }).map((_, idx) => (
+        <div
+          key={idx}
+          className="animate-pulse space-y-4 rounded-xl border border-border bg-surface p-5"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="h-5 w-2/5 rounded bg-skeleton" />
+              <div className="h-3.5 w-44 rounded bg-skeleton" />
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <div className="h-7 w-7 rounded-md bg-skeleton" />
+              <div className="h-7 w-7 rounded-md bg-skeleton" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <div className="h-3.5 w-full rounded bg-skeleton" />
+            <div className="h-3.5 w-4/5 rounded bg-skeleton" />
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+            <div className="flex items-center gap-2.5">
+              <div className="h-7 w-7 rounded-md bg-skeleton" />
+              <div className="h-3.5 w-28 rounded bg-skeleton" />
+            </div>
+            <div className="h-7 w-20 rounded-md bg-skeleton" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function Posts() {
   const { t } = useTranslation();
@@ -30,30 +65,38 @@ export function Posts() {
 
   return (
     <div className="space-y-6">
-      {form ? (
-        <FormModal hide={hide} title={method === "edit" ? "Edit Campus Post" : "Publish Campus Post"}>
-          <PostForm action={method} data={post} hide={hide} />
-        </FormModal>
-      ) : null}
+      <Dialog
+        open={form}
+        onClose={hide}
+        size="md"
+        title={method === "edit" ? "Edit campus post" : "Publish campus post"}
+      >
+        <PostForm action={method} data={post} hide={hide} />
+      </Dialog>
 
       <SectionHeader
         title={t("navNews")}
         subtitle={t("contactSub")}
         action={
-          <ActionButton type="button" onClick={() => showForm("add", {})}>
-            <Plus className="h-3.5 w-3.5" />
-            <span>Create New Post</span>
+          <ActionButton
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={() => showForm("add", {})}
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Create new post</span>
           </ActionButton>
         }
       />
 
       <SafeBoundary title="Unable to display news posts" onReset={reload}>
         {isLoading ? (
-          <CardGridSkeleton count={6} />
+          <PostFeedSkeleton count={3} />
         ) : error ? (
-          <div className="space-y-3 rounded-lg border border-danger/30 bg-danger/5 p-4">
+          <div className="space-y-3 rounded-xl border border-danger/30 bg-danger/5 p-4">
             <FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
-            <ActionButton type="button" variant="secondary" onClick={reload}>
+            <ActionButton type="button" variant="secondary" size="sm" onClick={reload}>
               Retry
             </ActionButton>
           </div>
@@ -61,7 +104,7 @@ export function Posts() {
           <EmptyState
             title="No posts published yet"
             description="Create your first campus announcement or news update."
-            actionLabel="Create New Post"
+            actionLabel="Create new post"
             onAction={() => showForm("add", {})}
           />
         ) : (
@@ -70,52 +113,55 @@ export function Posts() {
               const imgUrl = item.user?.profile_picture?.url
                 ? getFileUrl(item.user.profile_picture.url)
                 : null;
+              const isOwner = Boolean(user_id) && String(user_id) === String(item.user_id);
 
               return (
                 <article
                   key={item.id}
-                  className="rounded-lg border border-border bg-surface p-5 space-y-4"
+                  className="space-y-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 space-y-1">
-                      <button
-                        type="button"
-                        onClick={() => navigate("/posts/" + item.id)}
-                        className="text-start font-display text-base font-semibold text-foreground hover:text-primary"
+                      <Link
+                        to={`/posts/${item.id}`}
+                        className="inline-block rounded-sm text-start font-display text-base font-semibold text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         {item.title}
-                      </button>
-                      <div className="font-mono-num text-[11px] text-muted">
+                      </Link>
+                      <div className="font-mono-num text-xs text-muted">
                         {item.user?.firstname || "Campus Staff"} ·{" "}
                         {moment(item.updated_at).format("YYYY-MM-DD HH:mm")}
                       </div>
                     </div>
 
-                    {user_id == item.user_id ? (
+                    {isOwner ? (
                       <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
+                        <IconButton
+                          tone="neutral"
+                          size="sm"
                           onClick={() => showForm("edit", item)}
                           aria-label="Edit post"
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
+                          title="Edit post"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        </IconButton>
+                        <IconButton
+                          tone="danger"
+                          size="sm"
+                          loading={deletingId === item.id}
                           disabled={deletingId === item.id}
                           onClick={() => deletePost(item.id)}
                           aria-label="Delete post"
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-danger transition-colors hover:bg-danger/10 disabled:opacity-50"
+                          title="Delete post"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </IconButton>
                       </div>
                     ) : null}
                   </div>
 
                   {item.content ? (
-                    <p className="text-xs leading-relaxed text-muted whitespace-pre-line">
+                    <p className="text-sm leading-relaxed text-muted whitespace-pre-line">
                       {item.content}
                     </p>
                   ) : null}
@@ -125,7 +171,7 @@ export function Posts() {
                       {item.photos.map((photo, index) => (
                         <img
                           key={photo.id ?? index}
-                          className="h-32 w-52 shrink-0 rounded-md border border-border object-cover"
+                          className="h-32 w-52 shrink-0 rounded-lg border border-border object-cover"
                           src={getFileUrl(photo.url)}
                           alt={item.title || `Post photo ${index + 1}`}
                         />
@@ -133,17 +179,33 @@ export function Posts() {
                     </div>
                   ) : null}
 
-                  <div className="flex items-center gap-3 border-t border-border pt-3 text-xs text-muted">
-                    {imgUrl ? (
-                      <img
-                        className="h-7 w-7 rounded-md border border-border object-cover"
-                        src={imgUrl}
-                        alt={item.user?.firstname || "Author"}
-                      />
-                    ) : null}
-                    <span className="font-medium text-foreground">
-                      {item.user?.firstname || "Administration"}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted">
+                    <div className="flex items-center gap-2.5">
+                      {imgUrl ? (
+                        <img
+                          className="h-7 w-7 rounded-md border border-border object-cover"
+                          src={imgUrl}
+                          alt={item.user?.firstname || "Author"}
+                        />
+                      ) : (
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface-elevated text-muted leading-none">
+                          <User className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                      )}
+                      <span className="font-medium text-foreground">
+                        {item.user?.firstname || "Administration"}
+                      </span>
+                    </div>
+
+                    <ActionButton
+                      type="button"
+                      variant="secondary"
+                      size="xs"
+                      onClick={() => navigate(`/posts/${item.id}`)}
+                    >
+                      <span>Read more</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                    </ActionButton>
                   </div>
                 </article>
               );

@@ -480,6 +480,7 @@
 
   "usersTitle": "المستخدمون",
   "usersAddUser": "إضافة مستخدم",
+  "usersFormDialog": "استمارة المستخدم",
   "usersFormModal": "استمارة المستخدم",
   "usersRoleFilter": "تصفية حسب الدور:",
   "usersSearchPlaceholder": "ابحث عن مستخدم...",

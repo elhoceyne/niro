@@ -1,6 +1,10 @@
-import React from "react";
+import { SafeBoundary } from "@/Components/Resilience";
 import { CardLevels } from "./CardLevels";
 
 export function Levels() {
-  return <CardLevels data-title="All levels" />;
+  return (
+    <SafeBoundary title="Unable to load levels">
+      <CardLevels data-title="All levels" />
+    </SafeBoundary>
+  );
 }

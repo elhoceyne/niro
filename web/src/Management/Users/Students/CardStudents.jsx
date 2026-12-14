@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { WalletReceipt } from "@/Components/Receipts/WalletReceipt";
 import {
@@ -9,8 +8,9 @@ import {
 	DetailSkeleton,
 	FormErrorBanner,
 	SafeBoundary,
-	TableSkeleton,
 } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
+import { EmptyState, IconButton } from "@/Components/UI/Primitives";
 import { useDeleteUser, useUserDetail, useUsersQuery } from "@/hooks/useUsers.js";
 import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
 import { StudentForm } from "@/Management/Users/Students/StudentForm";
@@ -96,71 +96,86 @@ export function CardStudents() {
 
 	return (
 		<SafeBoundary>
-			{info === "fees" ? (
-				<FormModal
+			<Dialog
+				open={info === "fees"}
+				size="md"
+				title="Inscription Fee"
+				onClose={() => {
+					reloadUser();
+					setInfo("none");
+				}}
+			>
+				<Fees
+					student={user?.student}
 					hide={() => {
 						reloadUser();
 						setInfo("none");
 					}}
-				>
-					<Fees
-						student={user?.student}
-						hide={() => {
-							reloadUser();
-							setInfo("none");
-						}}
-					/>
-				</FormModal>
-			) : null}
+				/>
+			</Dialog>
 
-			{form ? (
-				<FormModal hide={hide} title="Student Form">
-					<StudentForm action="add" data={user?.student} hide={hide} />
-				</FormModal>
-			) : null}
+			<Dialog
+				open={form}
+				size="md"
+				title="Student Form"
+				subtitle="Register a new student account"
+				onClose={() => hide()}
+			>
+				<StudentForm action="add" data={user?.student} hide={hide} />
+			</Dialog>
 
-			{option !== "" ? (
-				<FormModal
+			<Dialog
+				open={option !== ""}
+				size="md"
+				title={option === "deposit" ? "Wallet Deposit" : "Wallet Withdraw"}
+				onClose={() => {
+					reloadUser();
+					setOption("");
+				}}
+			>
+				<WalletReceipt
+					user={user}
 					hide={() => {
 						reloadUser();
 						setOption("");
 					}}
-				>
-					<WalletReceipt
-						user={user}
-						hide={() => {
-							reloadUser();
-							setOption("");
-						}}
-						option={option}
-					/>
-				</FormModal>
-			) : null}
+					option={option}
+				/>
+			</Dialog>
 
-			{step ? (
-				<FormModal hide={hideInfo} title="Student's Info">
-					<InfoStudent
-						student={user?.student}
-						hide={hideInfo}
-						step={step}
-						setStep={setStep}
-					/>
-				</FormModal>
-			) : null}
+			<Dialog
+				open={Boolean(step)}
+				size="xl"
+				fixedHeight
+				title="Student's Info"
+				onClose={hideInfo}
+			>
+				<InfoStudent
+					student={user?.student}
+					hide={hideInfo}
+					step={step}
+					setStep={setStep}
+				/>
+			</Dialog>
 
-			<div className="mb-4 flex flex-row items-center justify-between">
-				<h5 className="font-semibold text-foreground">Students</h5>
-				<ActionButton type="button" onClick={showForm} className="font-bold uppercase">
-					Register
+			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+				<h2 className="font-display text-lg font-semibold text-foreground">Students</h2>
+				<ActionButton type="button" size="sm" onClick={showForm}>
+					<i className="fa-solid fa-plus" aria-hidden="true" />
+					<span>Register</span>
 				</ActionButton>
 			</div>
 
-			{(usersError || userError) ? (
-				<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-					<FormErrorBanner message={usersError || userError} className="flex-1" />
+			{usersError || userError ? (
+				<div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3">
+					<FormErrorBanner
+						message={usersError || userError}
+						className="flex-1 border-0 bg-transparent p-0"
+					/>
 					<ActionButton
 						type="button"
 						variant="secondary"
+						size="sm"
 						onClick={() => {
 							if (usersError) reloadUsers();
 							if (userError && selectedUserId) reloadUser();
@@ -172,20 +187,17 @@ export function CardStudents() {
 			) : null}
 
 			<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
-				<div className="rounded-xl border border-border bg-surface p-4 shadow-sm md:col-span-2">
+				<div className="rounded-xl border border-border bg-surface p-4 shadow-2xs md:col-span-2">
 					{selectedUserId ? (
 						userLoading && !user?.id ? (
-							<TableSkeleton rows={4} columns={4} />
+							<DetailSkeleton variant="modal" />
 						) : (
 							<>
-								<div className="mb-4 flex flex-row items-center justify-between gap-2">
-									<h6 className="font-semibold text-foreground">Groups</h6>
-									<ActionButton
-										type="button"
-										onClick={showInfo}
-										className="font-bold uppercase"
-									>
-										Register New Group
+								<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+									<h3 className="font-display text-sm font-semibold text-foreground">Groups</h3>
+									<ActionButton type="button" size="sm" onClick={showInfo}>
+										<i className="fa-solid fa-plus" aria-hidden="true" />
+										<span>Register new group</span>
 									</ActionButton>
 								</div>
 								<SafeBoundary>
@@ -193,17 +205,16 @@ export function CardStudents() {
 								</SafeBoundary>
 							</>
 						)
-					) : usersLoading ? (
-						<TableSkeleton rows={5} columns={4} />
 					) : (
-						<p className="py-10 text-center text-sm text-muted">
-							Select a student from the right panel to manage groups and checkouts.
-						</p>
+						<EmptyState
+							title="No student selected"
+							description="Select a student from the right panel to manage groups and checkouts."
+						/>
 					)}
 				</div>
 
-				<div className="rounded-xl border border-border bg-surface p-3 shadow-sm">
-					<div className="my-2 flex flex-col">
+				<div className="rounded-xl border border-border bg-surface p-4 shadow-2xs">
+					<div className="mb-3 flex flex-col">
 						<SelectOption
 							placeholder={usersLoading ? "Loading students..." : "Select student..."}
 							onChange={(opt) => {
@@ -219,14 +230,14 @@ export function CardStudents() {
 						/>
 					</div>
 
-					<div className="sticky top-0 rounded-lg p-2">
+					<div className="sticky top-0 rounded-lg">
 						{selectedUserId && userLoading && !user?.id ? (
-							<DetailSkeleton />
+							<DetailSkeleton variant="sidebar" />
 						) : selectedUserId && user?.id ? (
 							<>
 								<div className="flex w-full flex-col gap-4">
 									<div className="flex w-full flex-col items-center gap-4">
-										<div className="relative aspect-square w-28 overflow-hidden rounded-lg border border-border bg-surface-elevated shadow-sm">
+										<div className="relative aspect-square w-28 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-2xs">
 											{avatarUrl && !avatarError ? (
 												<img
 													className="h-full w-full object-cover"
@@ -236,72 +247,80 @@ export function CardStudents() {
 												/>
 											) : (
 												<div className="flex h-full w-full items-center justify-center text-muted">
-													<i className="fa-solid fa-user text-3xl" />
+													<i className="fa-solid fa-user text-3xl" aria-hidden="true" />
 												</div>
 											)}
 										</div>
 
 										<div className="flex w-full flex-col gap-1.5 text-sm text-foreground">
-											<div className="flex flex-row items-center gap-2 font-mono font-medium capitalize">
-												<h6 className="flex-1 text-base font-semibold">
+											<div className="flex flex-row items-center gap-2">
+												<h3 className="font-display min-w-0 flex-1 truncate text-base font-semibold capitalize text-foreground">
 													{user.firstname} {user.lastname}
-												</h6>
+												</h3>
 												{!user.student?.fee_inscription ||
 												!user.student?.fee_inscription?.paid ? (
-													<button
-														type="button"
+													<IconButton
+														tone="danger"
+														size="md"
 														title="Pay the inscription fee"
+														aria-label="Pay the inscription fee"
 														onClick={() => setInfo("fees")}
-														className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-danger shadow-sm transition-shadow hover:shadow-md"
 													>
-														<i className="fa-solid fa-dollar" />
-													</button>
+														<i className="fa-solid fa-dollar" aria-hidden="true" />
+													</IconButton>
 												) : (
-													<div
+													<span
 														title="Inscription fee is paid"
-														className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-success shadow-sm"
+														aria-label="Inscription fee is paid"
+														className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-success/30 bg-success/10 leading-none text-success"
 													>
-														<i className="fa-solid fa-check" />
-													</div>
+														<i className="fa-solid fa-check" aria-hidden="true" />
+													</span>
 												)}
-												<ActionButton
-													type="button"
-													variant="ghost"
+												<IconButton
+													tone="danger"
+													size="md"
 													loading={deletingId === user.id}
 													disabled={deletingId === user.id}
 													onClick={handleDeleteSelected}
 													title="Delete student"
 													aria-label="Delete student"
-													className="h-8 w-8 rounded-full p-0 text-danger hover:bg-danger/10"
 												>
-													<i className="fa-solid fa-trash" />
-												</ActionButton>
+													<i className="fa-solid fa-trash" aria-hidden="true" />
+												</IconButton>
 											</div>
-											<p className="text-muted">
-												<i className="fa-solid fa-envelope me-2" />
-												{user.email}
+											<p className="flex items-center gap-2 truncate text-xs text-muted">
+												<i className="fa-solid fa-envelope w-3.5 shrink-0 text-center" aria-hidden="true" />
+												<span className="truncate">{user.email}</span>
 											</p>
 											{phoneDisplay ? (
-												<p className="text-muted">
-													<i className="fa-solid fa-phone me-2" />
-													{phoneDisplay}
+												<p className="flex items-center gap-2 text-xs text-muted">
+													<i className="fa-solid fa-phone w-3.5 shrink-0 text-center" aria-hidden="true" />
+													<span className="font-mono-num">{phoneDisplay}</span>
 												</p>
 											) : null}
 											{user.role === "student" ? (
-												<p className="text-muted">
-													<i className="fa-solid fa-layer-group me-2" />
-													{user.student?.level?.year} {user.student?.level?.education}{" "}
-													{user.student?.level?.specialty}
+												<p className="flex items-center gap-2 text-xs text-muted">
+													<i className="fa-solid fa-layer-group w-3.5 shrink-0 text-center" aria-hidden="true" />
+													<span>
+														{[
+															user.student?.level?.year,
+															user.student?.level?.education,
+															user.student?.level?.specialty,
+														]
+															.filter(Boolean)
+															.join(" ")}
+													</span>
 												</p>
 											) : null}
 										</div>
 									</div>
 
-									<div className="flex w-full flex-row items-center justify-between rounded-lg border border-border bg-surface-elevated p-3">
+									<div className="flex w-full flex-row items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated p-3">
 										<div>
-											<h6 className="text-xs text-muted">To Be Paid Price:</h6>
-											<h6
-												className={`font-display font-bold ${
+											<p className="text-xs font-medium text-muted">To be paid price</p>
+											<p
+												className={`font-mono-num mt-0.5 text-base font-bold ${
 													(user.wallet?.balance ?? 0) > 0
 														? "text-success"
 														: (user.wallet?.balance ?? 0) === 0
@@ -310,26 +329,28 @@ export function CardStudents() {
 												}`}
 											>
 												{user.wallet?.balance ?? 0}.00 DA
-											</h6>
+											</p>
 										</div>
 										{(user.wallet?.balance ?? 0) >= 0 ? (
-											<div className="flex w-fit flex-col gap-2">
-												<button
-													type="button"
+											<div className="flex shrink-0 flex-col gap-1.5">
+												<IconButton
+													tone="primary"
+													size="md"
+													title="Deposit"
 													aria-label="Deposit"
 													onClick={() => setOption("deposit")}
-													className="rounded-lg border border-border bg-surface p-2 text-foreground shadow-sm hover:bg-accent"
 												>
-													<i className="fa-solid fa-plus" />
-												</button>
-												<button
-													type="button"
+													<i className="fa-solid fa-plus" aria-hidden="true" />
+												</IconButton>
+												<IconButton
+													tone="warning"
+													size="md"
+													title="Withdraw"
 													aria-label="Withdraw"
 													onClick={() => setOption("withdraw")}
-													className="rounded-lg border border-border bg-surface p-2 text-foreground shadow-sm hover:bg-accent"
 												>
-													<i className="fa-solid fa-minus" />
-												</button>
+													<i className="fa-solid fa-minus" aria-hidden="true" />
+												</IconButton>
 											</div>
 										) : null}
 									</div>
@@ -342,7 +363,7 @@ export function CardStudents() {
 								</div>
 							</>
 						) : (
-							<p className="py-4 text-center text-sm text-muted">No user selected</p>
+							<p className="py-6 text-center text-sm text-muted">No user selected</p>
 						)}
 					</div>
 				</div>

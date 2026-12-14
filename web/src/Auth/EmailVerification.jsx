@@ -1,6 +1,7 @@
 import { startTransition, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
@@ -13,8 +14,10 @@ const verifySchema = z.object({
   code: requiredString("Verification code").min(6, "Enter the 6-digit code"),
 });
 
+const LABEL_CLASS = "mb-1.5 block text-start text-sm font-medium text-foreground";
+
 const inputClass = (hasError) =>
-  `w-full rounded-md border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `w-full rounded-lg border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
       : "border-border focus:border-primary focus:ring-primary/20"
@@ -72,7 +75,7 @@ export function EmailVerification() {
         <FormErrorBanner message={bannerError} />
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="verify-email">
+          <label className={LABEL_CLASS} htmlFor="verify-email">
             {t("authEmailLabel")}
           </label>
           <input
@@ -80,6 +83,7 @@ export function EmailVerification() {
             name="email"
             type="email"
             autoComplete="email"
+            aria-invalid={Boolean(fieldErrors.email) || undefined}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -92,7 +96,7 @@ export function EmailVerification() {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="verify-code">
+          <label className={LABEL_CLASS} htmlFor="verify-code">
             Verification code
           </label>
           <OtpCodeInput
@@ -109,19 +113,28 @@ export function EmailVerification() {
 
         <ActionButton
           type="submit"
+          variant="primary"
+          size="lg"
           loading={isPending}
-          loadingText={t("authSigningIn")}
-          className="w-full py-2.5 text-sm font-semibold"
+          loadingText="Verifying email..."
+          className="w-full font-semibold"
         >
           {t("authVerifyTitle")}
         </ActionButton>
       </form>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs">
-        <Link to="/login" className="font-medium text-muted hover:text-foreground hover:underline">
-          {t("login")}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs">
+        <Link
+          to="/login"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xs font-medium leading-none text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+          <span>{t("login")}</span>
         </Link>
-        <Link to="/email.resent.code" className="font-medium text-primary hover:underline">
+        <Link
+          to="/email.resent.code"
+          className="rounded-xs font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-blue-400"
+        >
           {t("authResendTitle")}
         </Link>
       </div>

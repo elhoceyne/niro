@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import chroma from "chroma-js";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { Dialog } from "@/Components/UI/Dialog";
 import { StudentForm } from "@/Management/Users/Students/StudentForm";
 import { TicketChair } from "../Amphitheaters/TicketChair";
 import { useTicketMutation } from "@/hooks/useTickets.js";
@@ -194,128 +194,141 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 
 	return (
 		<>
-			{studentForm && (
-				<FormModal
+			<Dialog
+				open={studentForm}
+				size="lg"
+				title="Student Form"
+				onClose={() => {
+					setStudentForm(false);
+					loadStudents();
+				}}
+			>
+				<StudentForm
 					hide={() => {
 						setStudentForm(false);
 						loadStudents();
 					}}
-					title="Student Form"
-				>
-					<StudentForm
-						hide={() => {
-							setStudentForm(false);
-							loadStudents();
+					action="add"
+				/>
+			</Dialog>
+			<form onSubmit={handleSubmit} noValidate className="w-full space-y-4">
+				<FormErrorBanner message={bannerError} />
+
+				<div>
+					<label className="mb-1.5 block text-xs font-medium text-foreground">
+						Dawarat
+					</label>
+					<SelectOption
+						value={dawarat}
+						onChange={(option) => {
+							setDawarat(option || {});
+							clearFieldError("dawarat_id");
 						}}
-						action="add"
+						data={groups}
+						page={groupPage}
+						setPage={setGroupPage}
+						withPagination
+						lastPage={lastGroupPage}
 					/>
-				</FormModal>
-			)}
-			<div className="flex-auto p-4">
-				<form onSubmit={handleSubmit} noValidate>
-					<FormErrorBanner message={bannerError} className="mb-3" />
-					<div className="flex flex-wrap">
-						<div className="w-full my-2">
-							<label className="block uppercase text-foreground font-bold">Dawarat</label>
+					<FieldError error={fieldErrors.dawarat_id} />
+				</div>
+
+				<div>
+					<label className="mb-1.5 block text-xs font-medium text-foreground">
+						Student
+					</label>
+					<div className="flex flex-row items-center gap-2">
+						<div className="min-w-0 flex-1">
 							<SelectOption
-								value={dawarat}
+								value={student_id}
 								onChange={(option) => {
-									setDawarat(option || {});
-									clearFieldError("dawarat_id");
+									setStudentId(option?.id || "");
+									clearFieldError("student_id");
 								}}
-								data={groups}
-								page={groupPage}
-								setPage={setGroupPage}
+								data={students}
+								page={studentPage}
+								setPage={setStudentPage}
 								withPagination
-								lastPage={lastGroupPage}
+								lastPage={lastStudentPage}
 							/>
-							<FieldError error={fieldErrors.dawarat_id} />
 						</div>
-
-						<div className="w-full my-2">
-							<label className="block uppercase text-foreground font-bold">Student</label>
-							<div className="flex flex-row gap-4 items-center">
-								<SelectOption
-									value={student_id}
-									onChange={(option) => {
-										setStudentId(option?.id || "");
-										clearFieldError("student_id");
-									}}
-									data={students}
-									page={studentPage}
-									setPage={setStudentPage}
-									withPagination
-									lastPage={lastStudentPage}
-								/>
-								<button
-									className="w-fit px-4 py-2 items-center text-foreground bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
-									type="button"
-									onClick={() => setStudentForm(true)}
-								>
-									Add
-								</button>
-							</div>
-							<FieldError error={fieldErrors.student_id} />
-						</div>
-
-						<div className="w-full my-2">
-							<label className="block uppercase text-foreground font-bold" htmlFor="ticket-discount">
-								Discount | {dawarat?.price_per_month ? `(NB: The Price: ${dawarat.price_per_month}.00 DA)` : ""}
-							</label>
-							<input
-								id="ticket-discount"
-								placeholder="Discount"
-								className="my-2 p-2 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-								value={discount}
-								onChange={(e) => {
-									setDiscount(e.target.value);
-									clearFieldError("discount");
-								}}
-								type="number"
-								min="0"
-								onWheel={(e) => e.target.blur()}
-							/>
-							<FieldError error={fieldErrors.discount} />
-						</div>
-
-						{dawarat?.amphi && (
-							<div className="w-full my-2">
-								<label className="block uppercase text-foreground font-bold">Amphi</label>
-								<SafeBoundary variant="section" title="Seating preview error">
-									<div className="overflow-auto w-full my-4 h-full">
-										<div className="flex scroll-auto m-auto flex-col flex-nowrap overflow-auto w-fit">
-											{chairs?.map((rows, rowIndex) => (
-												<div key={rowIndex} className="flex">
-													{rows.map((_, colIndex) => (
-														<TicketChair
-															key={colIndex}
-															row={rowIndex}
-															col={colIndex}
-															onClick={handleClick}
-															chairs={chairs}
-														/>
-													))}
-												</div>
-											))}
-										</div>
-									</div>
-								</SafeBoundary>
-								<FieldError error={fieldErrors.row || fieldErrors.seat} />
-							</div>
-						)}
-					</div>
-					<div className="flex justify-center w-full my-4">
 						<ActionButton
-							type="submit"
-							loading={isPending}
-							loadingText="Saving..."
-							className="w-full py-2.5 font-bold uppercase"
+							type="button"
+							variant="primary"
+							size="md"
+							onClick={() => setStudentForm(true)}
 						>
-							Save
+							<i className="fa-solid fa-plus inline-flex items-center justify-center leading-none" aria-hidden="true" />
+							<span>Add</span>
 						</ActionButton>
 					</div>
-				</form>
-			</div>
+					<FieldError error={fieldErrors.student_id} />
+				</div>
+
+				<div>
+					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="ticket-discount">
+						Discount
+						{dawarat?.price_per_month ? (
+							<span className="ms-1.5 font-normal text-muted">
+								(Price: {dawarat.price_per_month}.00 DA)
+							</span>
+						) : null}
+					</label>
+					<input
+						id="ticket-discount"
+						placeholder="Discount"
+						className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						value={discount}
+						onChange={(e) => {
+							setDiscount(e.target.value);
+							clearFieldError("discount");
+						}}
+						type="number"
+						min="0"
+						onWheel={(e) => e.target.blur()}
+					/>
+					<FieldError error={fieldErrors.discount} />
+				</div>
+
+				{dawarat?.amphi && (
+					<div>
+						<label className="mb-1.5 block text-xs font-medium text-foreground">
+							Amphi
+						</label>
+						<SafeBoundary variant="section" title="Seating preview error">
+							<div className="w-full overflow-auto rounded-xl border border-border bg-surface-elevated/40 p-3 text-center">
+								<div className="inline-flex flex-col flex-nowrap">
+									{chairs?.map((rows, rowIndex) => (
+										<div key={rowIndex} className="flex">
+											{rows.map((_, colIndex) => (
+												<TicketChair
+													key={colIndex}
+													row={rowIndex}
+													col={colIndex}
+													onClick={handleClick}
+													chairs={chairs}
+												/>
+											))}
+										</div>
+									))}
+								</div>
+							</div>
+						</SafeBoundary>
+						<FieldError error={fieldErrors.row || fieldErrors.seat} />
+					</div>
+				)}
+
+				<div className="flex justify-end pt-2">
+					<ActionButton
+						type="submit"
+						loading={isPending}
+						loadingText="Saving..."
+						className="w-full"
+					>
+						Save
+					</ActionButton>
+				</div>
+			</form>
 		</>
 	);
 }

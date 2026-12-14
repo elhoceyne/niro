@@ -82,12 +82,15 @@ export function AuthLayout({
             <div className="flex items-center gap-3">
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground whitespace-nowrap transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
                 <span>{t("home")}</span>
               </Link>
-              <Link to="/" className="lg:hidden">
+              <Link
+                to="/"
+                className="inline-flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:hidden"
+              >
                 <NiroLogo size="sm" />
               </Link>
             </div>
@@ -116,15 +119,24 @@ export function AuthLayout({
           </div>
 
           <div className="mx-auto w-full max-w-lg text-center text-xs text-muted">
-            <Link to="/program" className="hover:text-foreground hover:underline">
+            <Link
+              to="/program"
+              className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
               {t("program")}
             </Link>
-            <span className="mx-2 text-border">·</span>
-            <Link to="/dawarat" className="hover:text-foreground hover:underline">
+            <span className="mx-2 text-border" aria-hidden="true">·</span>
+            <Link
+              to="/dawarat"
+              className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
               {t("dawarat")}
             </Link>
-            <span className="mx-2 text-border">·</span>
-            <Link to="/library" className="hover:text-foreground hover:underline">
+            <span className="mx-2 text-border" aria-hidden="true">·</span>
+            <Link
+              to="/library"
+              className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
               {t("library")}
             </Link>
           </div>

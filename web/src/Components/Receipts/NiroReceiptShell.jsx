@@ -64,7 +64,7 @@ export function NiroReceiptShell({
           <NiroLogo variant="mono" size="sm" subBrand={subBrand} />
           <div className="text-end">
             {title ? (
-              <h3 className="font-display text-sm font-bold uppercase tracking-wide text-slate-900">
+              <h3 className="font-display text-sm font-bold text-slate-900">
                 {title}
               </h3>
             ) : null}
@@ -148,11 +148,12 @@ export function NiroReceiptShell({
           {showPrintButton ? (
             <ActionButton
               type="button"
+              size="md"
               loading={printLoading}
               disabled={printDisabled}
               onClick={onPrintClick || triggerPrint}
             >
-              <Printer className="h-3.5 w-3.5" />
+              <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{printLabel}</span>
             </ActionButton>
           ) : null}

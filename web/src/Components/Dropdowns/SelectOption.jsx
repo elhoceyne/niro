@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { IconButton } from "@/Components/UI/Primitives";
 
 const optionLabel = (option) => {
   if (!option) return "";
@@ -73,49 +75,84 @@ export const SelectOption = ({
   };
 
   useEffect(() => {
+    if (!showMenu) return undefined;
     const handleClickOutside = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
         setShowMenu(false);
       }
     };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setShowMenu(false);
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showMenu]);
 
   return (
     <div className="relative flex w-full overflow-visible" ref={menuRef}>
       <button
         type="button"
+        role="combobox"
+        aria-expanded={showMenu}
+        aria-haspopup="listbox"
         disabled={disabled}
         onClick={(event) => {
           event.preventDefault();
           if (!disabled) setShowMenu((prev) => !prev);
         }}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-start text-sm text-foreground transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 text-start text-sm leading-none text-foreground transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <span className={!selectedOption?.id ? "text-placeholder" : "text-foreground"}>
+        <span className={`truncate ${!selectedOption?.id ? "text-muted" : "text-foreground"}`}>
           {!selectedOption?.id ? placeholder : optionLabel(selectedOption)}
         </span>
-        <i className={`fa-solid fa-chevron-down text-xs text-muted transition-transform ${showMenu ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${showMenu ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
       </button>
 
       {showMenu && (
-        <div className="absolute start-0 top-full z-50 mt-1.5 flex w-full min-w-[220px] flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-xl">
+        <div
+          role="listbox"
+          className="absolute start-0 top-full z-50 mt-1.5 flex w-full min-w-[220px] flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-xl"
+        >
           <div>
-            <input
-              type="text"
-              value={localSearch}
-              placeholder="Search..."
-              onChange={(event) => {
-                const val = event.target.value;
-                setLocalSearch(val);
-                if (withPagination) {
-                  setSearch?.(val);
-                }
-              }}
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-1.5 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
-              autoFocus
-            />
+            <div className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-canvas px-3 text-sm text-foreground transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+              <Search className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+              <input
+                type="text"
+                value={localSearch}
+                aria-label="Search options"
+                placeholder="Search..."
+                onChange={(event) => {
+                  const val = event.target.value;
+                  setLocalSearch(val);
+                  if (withPagination) {
+                    setSearch?.(val);
+                  }
+                }}
+                className="w-full min-w-0 bg-transparent text-sm text-foreground placeholder:text-muted focus:outline-none"
+                autoFocus
+              />
+              {localSearch ? (
+                <IconButton
+                  tone="neutral"
+                  size="sm"
+                  aria-label="Clear search"
+                  className="h-5! w-5! border-0! bg-transparent!"
+                  onClick={() => {
+                    setLocalSearch("");
+                    if (withPagination) setSearch?.("");
+                  }}
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </IconButton>
+              ) : null}
+            </div>
             {filteredOptions.length === 0 && (
               <div className="px-2 py-3 text-center text-xs text-muted">
                 No results found
@@ -129,15 +166,18 @@ export const SelectOption = ({
               return (
                 <button
                   type="button"
+                  role="option"
+                  aria-selected={active}
                   key={option.id ?? idx}
                   onClick={() => onItemClick(option)}
-                  className={`w-full cursor-pointer rounded-lg px-3 py-2 text-start text-sm transition-colors ${
+                  className={`inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
                     active
                       ? "bg-primary font-medium text-on-primary"
                       : "bg-transparent text-foreground hover:bg-surface-elevated"
                   }`}
                 >
-                  {optionLabel(option)}
+                  <span className="truncate">{optionLabel(option)}</span>
+                  {active ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
                 </button>
               );
             })}
@@ -145,32 +185,34 @@ export const SelectOption = ({
 
           {withPagination && setPage && (
             <div className="flex items-center justify-between gap-3 border-t border-border pt-2 text-xs text-muted">
-              <span>
+              <span className="font-mono-num">
                 Page {page} / {lastPage || 1}
               </span>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
+              <div className="flex items-center gap-1.5">
+                <IconButton
+                  tone="neutral"
+                  size="sm"
+                  aria-label="Previous page"
+                  disabled={page <= 1}
                   onClick={(event) => {
                     event.preventDefault();
                     setPage((prev) => Math.max(1, prev - 1));
                   }}
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-canvas text-foreground hover:bg-accent disabled:opacity-40"
-                  disabled={page <= 1}
                 >
-                  <i className="fa-solid fa-chevron-left text-[10px]" />
-                </button>
-                <button
-                  type="button"
+                  <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+                </IconButton>
+                <IconButton
+                  tone="neutral"
+                  size="sm"
+                  aria-label="Next page"
+                  disabled={page >= lastPage}
                   onClick={(event) => {
                     event.preventDefault();
                     setPage((prev) => prev + 1);
                   }}
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-canvas text-foreground hover:bg-accent disabled:opacity-40"
-                  disabled={page >= lastPage}
                 >
-                  <i className="fa-solid fa-chevron-right text-[10px]" />
-                </button>
+                  <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+                </IconButton>
               </div>
             </div>
           )}

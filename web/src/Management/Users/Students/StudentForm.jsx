@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useSchoolOptions } from "@/hooks/useSchoolOptions.js";
 import { useStudentMutation } from "@/hooks/useStudents.js";
 import { notifySuccess } from "@/utils/feedback.js";
@@ -29,8 +30,10 @@ const normalizePhonesList = (user) => {
 	return [""];
 };
 
+const labelCls = "block text-xs font-medium text-foreground";
+
 const inputCls =
-	"my-2 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+	"mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function StudentForm({ action, hide, data }) {
 	const [email, setEmail] = useState("");
@@ -178,210 +181,218 @@ export function StudentForm({ action, hide, data }) {
 	};
 
 	return (
-		<div className="p-4">
-			<form onSubmit={handleSubmit} noValidate>
-				<FormErrorBanner message={bannerMessage} className="mb-4" />
-				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-lastname">
-							Last Name
-						</label>
+		<form onSubmit={handleSubmit} noValidate className="w-full space-y-5">
+			<FormErrorBanner message={bannerMessage} />
+			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+				<div>
+					<label className={labelCls} htmlFor="student-lastname">
+						Last name
+					</label>
+					<input
+						id="student-lastname"
+						type="text"
+						className={inputCls}
+						placeholder="Last name"
+						onChange={(event) => {
+							setLastName(event.target.value);
+							if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
+						}}
+						value={lastname}
+					/>
+					<FieldError error={mergedErrors.lastname} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="student-firstname">
+						First name
+					</label>
+					<input
+						id="student-firstname"
+						type="text"
+						className={inputCls}
+						placeholder="First name"
+						onChange={(event) => {
+							setFirstName(event.target.value);
+							if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
+						}}
+						value={firstname}
+					/>
+					<FieldError error={mergedErrors.firstname} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="student-birthplace">
+						Birthplace
+					</label>
+					<input
+						id="student-birthplace"
+						type="text"
+						className={inputCls}
+						placeholder="Birthplace"
+						onChange={(event) => {
+							setBirthplace(event.target.value);
+							if (mergedErrors.birthplace) setLocalErrors((prev) => ({ ...prev, birthplace: undefined }));
+						}}
+						value={birthplace}
+					/>
+					<FieldError error={mergedErrors.birthplace} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="student-address">
+						Address
+					</label>
+					<input
+						id="student-address"
+						type="text"
+						className={inputCls}
+						placeholder="Address"
+						onChange={(event) => {
+							setAddress(event.target.value);
+							if (mergedErrors.address) setLocalErrors((prev) => ({ ...prev, address: undefined }));
+						}}
+						value={address}
+					/>
+					<FieldError error={mergedErrors.address} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="student-birthdate">
+						Birthdate
+					</label>
+					<input
+						id="student-birthdate"
+						type="date"
+						className={inputCls}
+						onChange={(event) => {
+							setBirthdate(event.target.value);
+							if (mergedErrors.birthdate) setLocalErrors((prev) => ({ ...prev, birthdate: undefined }));
+						}}
+						value={birthdate}
+					/>
+					<FieldError error={mergedErrors.birthdate} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="student-gender">
+						Gender
+					</label>
+					<select
+						id="student-gender"
+						className={inputCls}
+						value={gender}
+						onChange={(event) => setGender(event.target.value)}
+					>
+						<option value="male">Male</option>
+						<option value="female">Female</option>
+					</select>
+					<FieldError error={mergedErrors.gender} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="student-email">
+						Email address
+					</label>
+					<div className="mt-1.5 flex items-center gap-2">
 						<input
-							id="student-lastname"
-							type="text"
-							className={inputCls}
-							placeholder="Last Name"
+							id="student-email"
+							type="email"
+							className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
+							placeholder="Email address"
+							disabled={action === "edit"}
 							onChange={(event) => {
-								setLastName(event.target.value);
-								if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
+								setEmail(event.target.value);
+								if (mergedErrors.email) setLocalErrors((prev) => ({ ...prev, email: undefined }));
 							}}
-							value={lastname}
+							value={email}
 						/>
-						<FieldError error={mergedErrors.lastname} />
+						{action === "add" ? (
+							<IconButton
+								tone="neutral"
+								size="lg"
+								title="Generate email"
+								aria-label="Generate email"
+								onClick={generateEmail}
+								className="h-[42px] w-[42px]"
+							>
+								<i className="fa-solid fa-gear" aria-hidden="true" />
+							</IconButton>
+						) : null}
 					</div>
+					<FieldError error={mergedErrors.email} />
+				</div>
 
-					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-firstname">
-							First Name
-						</label>
-						<input
-							id="student-firstname"
-							type="text"
-							className={inputCls}
-							placeholder="First Name"
-							onChange={(event) => {
-								setFirstName(event.target.value);
-								if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
+				<div>
+					<label className={labelCls}>
+						Level
+					</label>
+					<div className="mt-1.5">
+						<SelectOption
+							disabled={levelsLoading}
+							placeholder={levelsLoading ? "Loading levels..." : "Select level..."}
+							value={level_id}
+							onChange={(option) => {
+								setLevelId(option?.id ?? "");
+								if (mergedErrors.level_id) setLocalErrors((prev) => ({ ...prev, level_id: undefined }));
 							}}
-							value={firstname}
+							data={levels}
 						/>
-						<FieldError error={mergedErrors.firstname} />
 					</div>
+					<FieldError error={mergedErrors.level_id} />
+				</div>
 
-					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-birthplace">
-							Birthplace
-						</label>
-						<input
-							id="student-birthplace"
-							type="text"
-							className={inputCls}
-							placeholder="Birthplace"
-							onChange={(event) => {
-								setBirthplace(event.target.value);
-								if (mergedErrors.birthplace) setLocalErrors((prev) => ({ ...prev, birthplace: undefined }));
-							}}
-							value={birthplace}
-						/>
-						<FieldError error={mergedErrors.birthplace} />
-					</div>
-
-					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-address">
-							Address
-						</label>
-						<input
-							id="student-address"
-							type="text"
-							className={inputCls}
-							placeholder="Address"
-							onChange={(event) => {
-								setAddress(event.target.value);
-								if (mergedErrors.address) setLocalErrors((prev) => ({ ...prev, address: undefined }));
-							}}
-							value={address}
-						/>
-						<FieldError error={mergedErrors.address} />
-					</div>
-
-					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-birthdate">
-							Birthdate
-						</label>
-						<input
-							id="student-birthdate"
-							type="date"
-							className={inputCls}
-							onChange={(event) => {
-								setBirthdate(event.target.value);
-								if (mergedErrors.birthdate) setLocalErrors((prev) => ({ ...prev, birthdate: undefined }));
-							}}
-							value={birthdate}
-						/>
-						<FieldError error={mergedErrors.birthdate} />
-					</div>
-
-					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-gender">
-							Gender
-						</label>
-						<select
-							id="student-gender"
-							className={inputCls}
-							value={gender}
-							onChange={(event) => setGender(event.target.value)}
-						>
-							<option value="male">Male</option>
-							<option value="female">Female</option>
-						</select>
-						<FieldError error={mergedErrors.gender} />
-					</div>
-
-					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-email">
-							Email address
-						</label>
-						<div className="my-2 flex gap-2">
-							<input
-								id="student-email"
-								type="email"
-								className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-								placeholder="Email"
-								disabled={action === "edit"}
-								onChange={(event) => {
-									setEmail(event.target.value);
-									if (mergedErrors.email) setLocalErrors((prev) => ({ ...prev, email: undefined }));
-								}}
-								value={email}
-							/>
-							{action === "add" ? (
-								<button
-									type="button"
-									title="Generate email"
-									className="flex items-center justify-center rounded-lg border border-border bg-surface-elevated px-3 text-foreground transition-colors hover:bg-accent"
-									onClick={generateEmail}
-								>
-									<i className="fa-solid fa-gear" />
-								</button>
-							) : null}
-						</div>
-						<FieldError error={mergedErrors.email} />
-					</div>
-
-					<div>
-						<label className="block text-xs font-bold uppercase text-foreground">
-							Levels
-						</label>
-						<div className="my-2">
-							<SelectOption
-								disabled={levelsLoading}
-								placeholder={levelsLoading ? "Loading levels..." : "Select level..."}
-								value={level_id}
-								onChange={(option) => {
-									setLevelId(option?.id ?? "");
-									if (mergedErrors.level_id) setLocalErrors((prev) => ({ ...prev, level_id: undefined }));
-								}}
-								data={levels}
-							/>
-						</div>
-						<FieldError error={mergedErrors.level_id} />
-					</div>
-
-					<div className="md:col-span-2">
-						<label className="block text-xs font-bold uppercase text-foreground">
-							Phone Numbers
-						</label>
+				<div className="md:col-span-2">
+					<label className={labelCls}>
+						Phone numbers
+					</label>
+					<div className="mt-1.5 space-y-2">
 						{phoneNumbers.map((phoneNumber, index) => (
-							<div className="my-2 flex gap-2" key={index}>
+							<div className="flex items-center gap-2" key={index}>
 								<input
 									type="tel"
-									className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-									placeholder="Phone Number"
+									aria-label={`Phone number ${index + 1}`}
+									className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+									placeholder="Phone number"
 									value={phoneNumber}
 									onChange={(event) => updatePhoneNumber(index, event.target.value)}
 								/>
-								<button
-									type="button"
-									className="rounded-lg border border-border bg-surface-elevated px-3 text-foreground transition-colors hover:bg-accent disabled:opacity-40"
+								<IconButton
+									tone="danger"
+									size="lg"
+									title="Remove phone"
+									aria-label="Remove phone"
 									onClick={() => removePhoneNumber(index)}
 									disabled={phoneNumbers.length === 1}
+									className="h-[42px] w-[42px]"
 								>
-									<i className="fa-solid fa-minus" />
-								</button>
+									<i className="fa-solid fa-minus" aria-hidden="true" />
+								</IconButton>
 							</div>
 						))}
-						<button
-							type="button"
-							className="mt-1 inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-							onClick={addPhoneNumber}
-						>
-							<i className="fa-solid fa-plus" />
-							Add Phone
-						</button>
-						<FieldError error={mergedErrors.phone_numbers || mergedErrors["phone_numbers.0"]} />
 					</div>
-				</div>
-
-				<div className="my-4 flex w-full justify-center">
 					<ActionButton
-						type="submit"
-						loading={isPending}
-						className="w-full font-bold uppercase"
+						type="button"
+						variant="secondary"
+						size="sm"
+						onClick={addPhoneNumber}
+						className="mt-2"
 					>
-						Save
+						<i className="fa-solid fa-plus" aria-hidden="true" />
+						<span>Add phone</span>
 					</ActionButton>
+					<FieldError error={mergedErrors.phone_numbers || mergedErrors["phone_numbers.0"]} />
 				</div>
-			</form>
-		</div>
+			</div>
+
+			<div className="flex w-full justify-end pt-1">
+				<ActionButton
+					type="submit"
+					loading={isPending}
+					className="w-full"
+				>
+					Save
+				</ActionButton>
+			</div>
+		</form>
 	);
 }

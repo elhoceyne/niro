@@ -1,11 +1,10 @@
+import { SafeBoundary } from "@/Components/Resilience";
 import { CardParents } from "./CardParents";
-
-// components
 
 export function Parents() {
 	return (
-		<>
-			<CardParents data-title="All parents" />
-		</>
+		<SafeBoundary title="Unable to load parents">
+			<CardParents />
+		</SafeBoundary>
 	);
 }

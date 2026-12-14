@@ -1,16 +1,30 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
+import {
+	ArrowUpRight,
+	Camera,
+	Eye,
+	EyeOff,
+	KeyRound,
+	Mail,
+	Phone,
+	RotateCw,
+	User,
+	UserCog,
+} from "lucide-react";
 import { z } from "zod";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import {
 	ActionButton,
-	DetailSkeleton,
 	FieldError,
 	FormErrorBanner,
 	InlineSpinner,
 	SafeBoundary,
 } from "@/Components/Resilience";
+import { IconButton, SectionHeader, StatusBadge } from "@/Components/UI/Primitives";
 import { useChangePassword, useProfile } from "@/hooks/useProfile.js";
 import { useChangePhoto, useUpdateProfile } from "@/hooks/useUsers.js";
 import { getFileUrl } from "@/services/files.js";
@@ -61,10 +75,130 @@ const passwordFormSchema = z
 		message: "Passwords do not match",
 	});
 
-const inputCls =
-	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+const INPUT_BASE =
+	"w-full rounded-lg border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+
+const inputClass = (hasError) =>
+	`${INPUT_BASE} ${
+		hasError
+			? "border-danger focus:border-danger focus:ring-danger/20"
+			: "border-border focus:border-primary focus:ring-primary/20"
+	}`;
+
+const LABEL_CLS = "mb-1.5 block text-xs font-medium text-foreground";
+
+function SettingsSkeleton() {
+	return (
+		<div
+			className="flex w-full animate-pulse flex-col gap-6"
+			aria-busy="true"
+			aria-label="Loading settings"
+		>
+			<div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
+				<div className="space-y-2">
+					<div className="h-7 w-36 rounded-lg bg-skeleton" />
+					<div className="h-4 w-72 max-w-full rounded bg-skeleton" />
+				</div>
+				<div className="h-9 w-28 rounded-lg bg-skeleton" />
+			</div>
+
+			<div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-5 sm:flex-row sm:items-center">
+				<div className="flex items-center gap-4">
+					<div className="h-24 w-24 shrink-0 rounded-xl bg-skeleton sm:h-28 sm:w-28" />
+					<div className="space-y-2.5">
+						<div className="h-5 w-44 rounded bg-skeleton" />
+						<div className="h-3.5 w-52 rounded bg-skeleton" />
+						<div className="h-5 w-20 rounded-md bg-skeleton" />
+					</div>
+				</div>
+				<div className="h-24 w-24 shrink-0 rounded-xl bg-skeleton sm:h-28 sm:w-28" />
+			</div>
+
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+				<div className="rounded-xl border border-border bg-surface lg:col-span-7">
+					<div className="border-b border-border px-5 py-4">
+						<div className="h-5 w-40 rounded bg-skeleton" />
+					</div>
+					<div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
+						{Array.from({ length: 6 }).map((_, idx) => (
+							<div key={idx} className="space-y-2">
+								<div className="h-3.5 w-24 rounded bg-skeleton" />
+								<div className="h-9 w-full rounded-lg bg-skeleton" />
+							</div>
+						))}
+					</div>
+				</div>
+
+				<div className="rounded-xl border border-border bg-surface lg:col-span-5">
+					<div className="border-b border-border px-5 py-4">
+						<div className="h-5 w-36 rounded bg-skeleton" />
+					</div>
+					<div className="space-y-4 p-5">
+						{Array.from({ length: 3 }).map((_, idx) => (
+							<div key={idx} className="space-y-2">
+								<div className="h-3.5 w-28 rounded bg-skeleton" />
+								<div className="h-9 w-full rounded-lg bg-skeleton" />
+							</div>
+						))}
+					</div>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function PasswordInput({
+	id,
+	name,
+	label,
+	value,
+	onChange,
+	error,
+	autoComplete,
+	showLabel,
+	hideLabel,
+}) {
+	const [visible, setVisible] = useState(false);
+
+	return (
+		<div>
+			<label htmlFor={id} className={LABEL_CLS}>
+				{label}
+			</label>
+			<div className="relative">
+				<input
+					type={visible ? "text" : "password"}
+					name={name}
+					id={id}
+					autoComplete={autoComplete}
+					aria-invalid={Boolean(error) || undefined}
+					className={`${inputClass(error)} pe-11`}
+					placeholder="••••••••"
+					value={value}
+					onChange={onChange}
+				/>
+				<IconButton
+					tone="neutral"
+					size="sm"
+					onClick={() => setVisible((prev) => !prev)}
+					aria-label={visible ? hideLabel : showLabel}
+					aria-pressed={visible}
+					className="absolute end-2 top-1/2 -translate-y-1/2"
+				>
+					{visible ? (
+						<EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+					) : (
+						<Eye className="h-3.5 w-3.5" aria-hidden="true" />
+					)}
+				</IconButton>
+			</div>
+			<FieldError error={error} />
+		</div>
+	);
+}
 
 export function Settings() {
+	const { t } = useTranslation();
 	const authUser = useAtomValue(userAtom);
 	const { user: remoteUser, isLoading, error, reload } = useProfile({ include: "full" });
 	const user = remoteUser?.id ? remoteUser : authUser?.id ? authUser : remoteUser;
@@ -74,7 +208,11 @@ export function Settings() {
 		error: profileError,
 		fieldErrors: profileHookErrors,
 	} = useUpdateProfile(reload);
-	const { dispatch: photoDispatch, isPending: changingPhoto } = useChangePhoto(reload);
+	const {
+		dispatch: photoDispatch,
+		isPending: changingPhoto,
+		error: photoError,
+	} = useChangePhoto(reload);
 	const {
 		dispatch: passwordDispatch,
 		isPending: changingPassword,
@@ -147,7 +285,7 @@ export function Settings() {
 	}, [user]);
 
 	if (isLoading && !user?.id) {
-		return <DetailSkeleton />;
+		return <SettingsSkeleton />;
 	}
 
 	const avatarUrl =
@@ -155,6 +293,7 @@ export function Settings() {
 		window.localStorage.getItem("profile_picture_url") ||
 		"";
 	const phoneDisplay = formatPhones(user?.phone_numbers);
+	const fullName = [user?.firstname, user?.lastname].filter(Boolean).join(" ") || "Account";
 
 	const activeProfileHookErrors = Object.fromEntries(
 		Object.entries(profileHookErrors ?? {}).filter(([k]) => !clearedProfileHookFields[k])
@@ -225,43 +364,81 @@ export function Settings() {
 	};
 
 	return (
-		<div className="flex w-full flex-col gap-4">
+		<div className="flex w-full flex-col gap-6">
+			<SectionHeader
+				title={t("settings")}
+				subtitle="Manage your personal information, profile photo, and account password."
+				action={
+					<Link
+						to="/profile"
+						className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none whitespace-nowrap text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+					>
+						<span>{t("profile")}</span>
+						<ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+					</Link>
+				}
+			/>
+
 			{error ? (
-				<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+				<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
 					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
-					<ActionButton type="button" variant="secondary" onClick={reload} className="shrink-0">
-						Retry
+					<ActionButton
+						type="button"
+						variant="secondary"
+						size="sm"
+						onClick={reload}
+						className="shrink-0"
+					>
+						<RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+						<span>Retry</span>
 					</ActionButton>
 				</div>
 			) : null}
 
-			<div className="flex w-full flex-col-reverse items-center justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm md:flex-row">
-				<div className="flex min-w-0 w-full flex-col gap-4 sm:flex-row md:w-auto">
-					<div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-32">
+			{photoError ? <FormErrorBanner message={photoError} /> : null}
+
+			<section className="flex w-full flex-col justify-between gap-5 rounded-xl border border-border bg-surface p-5 shadow-2xs sm:flex-row sm:items-center">
+				<div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
+					<div className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated focus-within:ring-2 focus-within:ring-primary sm:h-28 sm:w-28">
 						{avatarUrl && !avatarError ? (
 							<img
-								className="h-full w-full cursor-pointer object-cover"
+								className="h-full w-full object-cover"
 								src={avatarUrl}
 								alt={user?.firstname || "Profile picture"}
 								onError={() => setAvatarError(true)}
 							/>
 						) : (
 							<div className="flex h-full w-full items-center justify-center text-muted">
-								<i className="fa-solid fa-user text-3xl" />
+								<User className="h-9 w-9" aria-hidden="true" />
 							</div>
 						)}
-						<div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/45 opacity-0 transition-opacity hover:opacity-100">
+
+						<div
+							className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-slate-950/55 text-white transition-opacity ${
+								changingPhoto
+									? "opacity-100"
+									: "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+							}`}
+						>
 							{changingPhoto ? (
-								<InlineSpinner className="h-6 w-6 text-white" />
+								<InlineSpinner className="h-5 w-5 text-white" label="Uploading photo" />
 							) : (
-								<i className="fa-solid fa-camera text-white" />
+								<span className="inline-flex items-center gap-1 rounded-md border border-white/25 bg-slate-950/70 px-2 py-1 text-[11px] font-medium">
+									<Camera className="h-3 w-3 shrink-0" aria-hidden="true" />
+									<span>Change</span>
+								</span>
 							)}
 						</div>
-						{changingPhoto ? (
-							<div className="absolute inset-0 z-10 flex items-center justify-center bg-black/55">
-								<InlineSpinner className="h-6 w-6 text-white" />
-							</div>
+
+						{!changingPhoto ? (
+							<span
+								aria-hidden="true"
+								className="pointer-events-none absolute end-1.5 bottom-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface-elevated text-foreground shadow-2xs transition-opacity group-hover:opacity-0"
+							>
+								<Camera className="h-3 w-3" />
+							</span>
 						) : null}
+
 						<input
 							type="file"
 							accept="image/*"
@@ -269,237 +446,308 @@ export function Settings() {
 							onChange={(event) => {
 								const file = event.target.files?.[0];
 								if (file) photoDispatch(file);
+								event.target.value = "";
 							}}
 							disabled={changingPhoto}
-							className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
+							className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
 						/>
 					</div>
 
-					<div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-foreground">
-						<h5 className="font-mono text-lg font-medium capitalize text-foreground">
-							{user?.firstname} {user?.lastname}
-						</h5>
-						<p className="break-all text-sm text-muted">
-							{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
+					<div className="min-w-0 flex-1 space-y-1.5 text-start">
+						<div className="flex flex-wrap items-center gap-2">
+							<h2 className="font-display truncate text-lg font-semibold capitalize text-foreground">
+								{fullName}
+							</h2>
+							{user?.role ? (
+								<StatusBadge tone="primary" className="capitalize">
+									{user.role}
+								</StatusBadge>
+							) : null}
+						</div>
+
+						<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+							{user?.email ? (
+								<span className="inline-flex min-w-0 items-center gap-1.5">
+									<Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+									<span className="break-all">{user.email}</span>
+								</span>
+							) : null}
+							{phoneDisplay ? (
+								<span className="font-mono-num inline-flex items-center gap-1.5">
+									<Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+									<span>{phoneDisplay}</span>
+								</span>
+							) : null}
+						</div>
+
+						<p className="text-xs text-muted">
+							Click your photo to upload a new profile picture.
 						</p>
-						<p className="text-sm capitalize text-foreground">{user?.role}</p>
 					</div>
 				</div>
 
 				{user?.id ? (
 					<SafeBoundary variant="inline" fallback={null}>
-						<div className="aspect-square w-32 shrink-0 rounded-lg border border-border bg-white p-1.5">
-							<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
+						<div className="flex shrink-0 flex-col items-center gap-1.5 self-start sm:self-center">
+							<div
+								aria-label={`Account QR code for ID ${user.id}`}
+								className="h-24 w-24 rounded-xl border border-border bg-white p-2 shadow-2xs sm:h-28 sm:w-28"
+							>
+								<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
+							</div>
+							<span className="font-mono-num text-[11px] text-muted">ID #{user.id}</span>
 						</div>
 					</SafeBoundary>
 				) : null}
-			</div>
+			</section>
 
-			<div className="flex flex-col rounded-xl border border-border bg-surface p-4 shadow-sm">
-				<h4 className="mb-3 font-semibold text-foreground">General information</h4>
-				<form onSubmit={handleProfileSubmit} noValidate>
-					<FormErrorBanner message={profileBanner} className="mb-4" />
-					<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-						<div>
-							<label htmlFor="settings-firstname" className="block text-sm font-medium text-foreground">
-								First Name
-							</label>
-							<input
-								type="text"
-								id="settings-firstname"
-								className={inputCls}
-								placeholder="First Name"
-								value={firstname}
-								onChange={(event) => {
-									setFirstname(event.target.value);
-									clearProfileFieldError("firstname");
-								}}
-							/>
-							<FieldError error={mergedProfileErrors.firstname} />
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+				<section className="overflow-hidden rounded-xl border border-border bg-surface shadow-2xs lg:col-span-7">
+					<div className="flex items-center gap-3 border-b border-border px-5 py-4">
+						<span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-foreground">
+							<UserCog className="h-4 w-4" aria-hidden="true" />
+						</span>
+						<div className="min-w-0">
+							<h2 className="font-display text-base font-semibold text-foreground">
+								General information
+							</h2>
+							<p className="text-xs text-muted">
+								Update your personal profile and contact details.
+							</p>
+						</div>
+					</div>
+
+					<form onSubmit={handleProfileSubmit} noValidate className="space-y-5 p-5">
+						<FormErrorBanner message={profileBanner} />
+
+						<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+							<div>
+								<label htmlFor="settings-firstname" className={LABEL_CLS}>
+									First name
+								</label>
+								<input
+									type="text"
+									id="settings-firstname"
+									autoComplete="given-name"
+									aria-invalid={Boolean(mergedProfileErrors.firstname) || undefined}
+									className={inputClass(mergedProfileErrors.firstname)}
+									placeholder="First name"
+									value={firstname}
+									onChange={(event) => {
+										setFirstname(event.target.value);
+										clearProfileFieldError("firstname");
+									}}
+								/>
+								<FieldError error={mergedProfileErrors.firstname} />
+							</div>
+
+							<div>
+								<label htmlFor="settings-lastname" className={LABEL_CLS}>
+									Last name
+								</label>
+								<input
+									type="text"
+									id="settings-lastname"
+									autoComplete="family-name"
+									aria-invalid={Boolean(mergedProfileErrors.lastname) || undefined}
+									className={inputClass(mergedProfileErrors.lastname)}
+									placeholder="Last name"
+									value={lastname}
+									onChange={(event) => {
+										setLastname(event.target.value);
+										clearProfileFieldError("lastname");
+									}}
+								/>
+								<FieldError error={mergedProfileErrors.lastname} />
+							</div>
+
+							<div>
+								<label htmlFor="settings-birthdate" className={LABEL_CLS}>
+									Birthdate
+								</label>
+								<input
+									type="date"
+									id="settings-birthdate"
+									autoComplete="bday"
+									aria-invalid={Boolean(mergedProfileErrors.birthdate) || undefined}
+									className={inputClass(mergedProfileErrors.birthdate)}
+									value={birthdate}
+									onChange={(event) => {
+										setBirthdate(event.target.value);
+										clearProfileFieldError("birthdate");
+									}}
+								/>
+								<FieldError error={mergedProfileErrors.birthdate} />
+							</div>
+
+							<div>
+								<label htmlFor="settings-birthplace" className={LABEL_CLS}>
+									Birthplace
+								</label>
+								<input
+									type="text"
+									id="settings-birthplace"
+									aria-invalid={Boolean(mergedProfileErrors.birthplace) || undefined}
+									className={inputClass(mergedProfileErrors.birthplace)}
+									placeholder="Birthplace"
+									value={birthplace}
+									onChange={(event) => {
+										setBirthplace(event.target.value);
+										clearProfileFieldError("birthplace");
+									}}
+								/>
+								<FieldError error={mergedProfileErrors.birthplace} />
+							</div>
+
+							<div className="md:col-span-2">
+								<label htmlFor="settings-address" className={LABEL_CLS}>
+									Address
+								</label>
+								<input
+									type="text"
+									id="settings-address"
+									autoComplete="street-address"
+									aria-invalid={Boolean(mergedProfileErrors.address) || undefined}
+									className={inputClass(mergedProfileErrors.address)}
+									placeholder="Address"
+									value={address}
+									onChange={(event) => {
+										setAddress(event.target.value);
+										clearProfileFieldError("address");
+									}}
+								/>
+								<FieldError error={mergedProfileErrors.address} />
+							</div>
+
+							<div>
+								<label htmlFor="settings-gender" className={LABEL_CLS}>
+									Gender
+								</label>
+								<select
+									id="settings-gender"
+									aria-invalid={Boolean(mergedProfileErrors.gender) || undefined}
+									className={inputClass(mergedProfileErrors.gender)}
+									value={gender}
+									onChange={(event) => {
+										setGender(event.target.value);
+										clearProfileFieldError("gender");
+									}}
+								>
+									<option value="male">Male</option>
+									<option value="female">Female</option>
+								</select>
+								<FieldError error={mergedProfileErrors.gender} />
+							</div>
+
+							<div>
+								<label htmlFor="settings-phone" className={LABEL_CLS}>
+									Phone number
+								</label>
+								<input
+									type="tel"
+									id="settings-phone"
+									autoComplete="tel"
+									aria-invalid={Boolean(mergedProfileErrors.phone_numbers) || undefined}
+									className={inputClass(mergedProfileErrors.phone_numbers)}
+									placeholder="Phone number"
+									value={phone_numbers}
+									onChange={(event) => {
+										setPhoneNumbers(event.target.value);
+										clearProfileFieldError("phone_numbers");
+									}}
+								/>
+								<FieldError error={mergedProfileErrors.phone_numbers} />
+							</div>
 						</div>
 
-						<div>
-							<label htmlFor="settings-lastname" className="block text-sm font-medium text-foreground">
-								Last Name
-							</label>
-							<input
-								type="text"
-								id="settings-lastname"
-								className={inputCls}
-								placeholder="Last Name"
-								value={lastname}
-								onChange={(event) => {
-									setLastname(event.target.value);
-									clearProfileFieldError("lastname");
-								}}
-							/>
-							<FieldError error={mergedProfileErrors.lastname} />
-						</div>
-
-						<div>
-							<label htmlFor="settings-birthdate" className="block text-sm font-medium text-foreground">
-								Birthdate
-							</label>
-							<input
-								type="date"
-								id="settings-birthdate"
-								className={inputCls}
-								value={birthdate}
-								onChange={(event) => {
-									setBirthdate(event.target.value);
-									clearProfileFieldError("birthdate");
-								}}
-							/>
-							<FieldError error={mergedProfileErrors.birthdate} />
-						</div>
-
-						<div>
-							<label htmlFor="settings-birthplace" className="block text-sm font-medium text-foreground">
-								Birthplace
-							</label>
-							<input
-								type="text"
-								id="settings-birthplace"
-								className={inputCls}
-								placeholder="Birthplace"
-								value={birthplace}
-								onChange={(event) => {
-									setBirthplace(event.target.value);
-									clearProfileFieldError("birthplace");
-								}}
-							/>
-							<FieldError error={mergedProfileErrors.birthplace} />
-						</div>
-
-						<div className="md:col-span-2">
-							<label htmlFor="settings-address" className="block text-sm font-medium text-foreground">
-								Address
-							</label>
-							<input
-								type="text"
-								id="settings-address"
-								className={inputCls}
-								placeholder="Address"
-								value={address}
-								onChange={(event) => {
-									setAddress(event.target.value);
-									clearProfileFieldError("address");
-								}}
-							/>
-							<FieldError error={mergedProfileErrors.address} />
-						</div>
-
-						<div>
-							<label htmlFor="settings-gender" className="block text-sm font-medium text-foreground">
-								Gender
-							</label>
-							<select
-								id="settings-gender"
-								className={inputCls}
-								value={gender}
-								onChange={(event) => setGender(event.target.value)}
+						<div className="flex items-center justify-end border-t border-border pt-4">
+							<ActionButton
+								type="submit"
+								variant="primary"
+								loading={updatingProfile}
+								loadingText="Saving..."
 							>
-								<option value="male">Male</option>
-								<option value="female">Female</option>
-							</select>
-							<FieldError error={mergedProfileErrors.gender} />
-						</div>
-
-						<div>
-							<label htmlFor="settings-phone" className="block text-sm font-medium text-foreground">
-								Phone Number
-							</label>
-							<input
-								type="tel"
-								id="settings-phone"
-								className={inputCls}
-								placeholder="Phone number"
-								value={phone_numbers}
-								onChange={(event) => {
-									setPhoneNumbers(event.target.value);
-									clearProfileFieldError("phone_numbers");
-								}}
-							/>
-							<FieldError error={mergedProfileErrors.phone_numbers} />
-						</div>
-					</div>
-
-					<div className="mt-4 flex w-full items-center justify-center">
-						<ActionButton type="submit" loading={updatingProfile}>
-							Submit
-						</ActionButton>
-					</div>
-				</form>
-			</div>
-
-			<div className="flex flex-col rounded-xl border border-border bg-surface p-4 shadow-sm">
-				<h4 className="mb-3 font-semibold text-foreground">Password information</h4>
-				<form onSubmit={handlePasswordSubmit} noValidate>
-					<FormErrorBanner message={passwordBanner} className="mb-4" />
-					<div className="flex flex-col gap-4">
-						<div>
-							<label htmlFor="old_password" className="block text-sm font-medium text-foreground">
-								Current password
-							</label>
-							<input
-								type="password"
-								name="old_password"
-								id="old_password"
-								className={inputCls}
-								placeholder="••••••••"
-								value={old_password}
-								onChange={(event) => {
-									setOldPassword(event.target.value);
-									clearPasswordFieldError("old_password");
-								}}
-							/>
-							<FieldError error={mergedPasswordErrors.old_password} />
-						</div>
-
-						<div>
-							<label htmlFor="password" className="block text-sm font-medium text-foreground">
-								New password
-							</label>
-							<input
-								type="password"
-								id="password"
-								className={inputCls}
-								placeholder="••••••••"
-								value={password}
-								onChange={(event) => {
-									setPassword(event.target.value);
-									clearPasswordFieldError("password");
-								}}
-							/>
-							<FieldError error={mergedPasswordErrors.password} />
-						</div>
-
-						<div>
-							<label htmlFor="password_confirmation" className="block text-sm font-medium text-foreground">
-								Confirm password
-							</label>
-							<input
-								type="password"
-								name="password_confirmation"
-								id="password_confirmation"
-								className={inputCls}
-								placeholder="••••••••"
-								value={password_confirmation}
-								onChange={(event) => {
-									setPasswordConfirmation(event.target.value);
-									clearPasswordFieldError("password_confirmation");
-								}}
-							/>
-							<FieldError error={mergedPasswordErrors.password_confirmation} />
-						</div>
-
-						<div className="flex w-full items-center justify-center">
-							<ActionButton type="submit" loading={changingPassword}>
-								Submit
+								Save changes
 							</ActionButton>
 						</div>
+					</form>
+				</section>
+
+				<section className="overflow-hidden rounded-xl border border-border bg-surface shadow-2xs lg:col-span-5">
+					<div className="flex items-center gap-3 border-b border-border px-5 py-4">
+						<span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-foreground">
+							<KeyRound className="h-4 w-4" aria-hidden="true" />
+						</span>
+						<div className="min-w-0">
+							<h2 className="font-display text-base font-semibold text-foreground">
+								Password information
+							</h2>
+							<p className="text-xs text-muted">
+								Choose a strong password of at least 6 characters.
+							</p>
+						</div>
 					</div>
-				</form>
+
+					<form onSubmit={handlePasswordSubmit} noValidate className="space-y-4 p-5">
+						<FormErrorBanner message={passwordBanner} />
+
+						<PasswordInput
+							id="old_password"
+							name="old_password"
+							label="Current password"
+							autoComplete="current-password"
+							value={old_password}
+							onChange={(event) => {
+								setOldPassword(event.target.value);
+								clearPasswordFieldError("old_password");
+							}}
+							error={mergedPasswordErrors.old_password}
+							showLabel={t("authShowPassword")}
+							hideLabel={t("authHidePassword")}
+						/>
+
+						<PasswordInput
+							id="password"
+							name="password"
+							label="New password"
+							autoComplete="new-password"
+							value={password}
+							onChange={(event) => {
+								setPassword(event.target.value);
+								clearPasswordFieldError("password");
+							}}
+							error={mergedPasswordErrors.password}
+							showLabel={t("authShowPassword")}
+							hideLabel={t("authHidePassword")}
+						/>
+
+						<PasswordInput
+							id="password_confirmation"
+							name="password_confirmation"
+							label="Confirm password"
+							autoComplete="new-password"
+							value={password_confirmation}
+							onChange={(event) => {
+								setPasswordConfirmation(event.target.value);
+								clearPasswordFieldError("password_confirmation");
+							}}
+							error={mergedPasswordErrors.password_confirmation}
+							showLabel={t("authShowPassword")}
+							hideLabel={t("authHidePassword")}
+						/>
+
+						<div className="flex items-center justify-end border-t border-border pt-4">
+							<ActionButton
+								type="submit"
+								variant="primary"
+								loading={changingPassword}
+								loadingText="Updating..."
+							>
+								Update password
+							</ActionButton>
+						</div>
+					</form>
+				</section>
 			</div>
 		</div>
 	);

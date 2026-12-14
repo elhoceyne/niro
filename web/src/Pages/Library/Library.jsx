@@ -1,13 +1,19 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, Info, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Info, Pencil, Plus, Trash2 } from "lucide-react";
 import { Orders } from "./Orders/Orders";
 import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
 import { Form } from "./Products/Form";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
-import { ActionButton, CardGridSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
-import { EmptyState, SectionHeader } from "@/Components/UI/Primitives";
+import { ActionButton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
+import {
+	EmptyState,
+	IconButton,
+	SearchInput,
+	SectionHeader,
+	TablePagination,
+} from "@/Components/UI/Primitives";
 import { useDeleteProduct, useProducts } from "@/hooks/useProducts.js";
 
 export function Library() {
@@ -32,21 +38,26 @@ export function Library() {
     (p.name ?? "").toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const hasSearch = searchQuery.trim().length > 0;
+
   return (
     <div className="space-y-8">
-      {form ? (
-        <FormModal hide={hide} title={method === "edit" ? "Edit Product" : "Add Product"}>
-          <Form action={method} data={product} hide={hide} />
-        </FormModal>
-      ) : null}
+      <Dialog
+        open={form}
+        onClose={hide}
+        size="md"
+        title={method === "edit" ? "Edit product" : "Add product"}
+      >
+        <Form action={method} data={product} hide={hide} />
+      </Dialog>
 
       <SectionHeader
         title={t("navLibraryStore")}
         subtitle={t("libraryDetail")}
         action={
           <ActionButton type="button" onClick={() => showForm("add", {})}>
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Product</span>
+            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Add product</span>
           </ActionButton>
         }
       />
@@ -57,40 +68,75 @@ export function Library() {
 
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h4 className="font-display text-base font-semibold text-foreground">
+          <h2 className="font-display text-base font-semibold text-foreground">
             {t("libraryCatalogTitle")}
-          </h4>
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-            <input
-              type="text"
-              placeholder={t("searchPlaceholder")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-md border border-border bg-surface py-2 pe-3 ps-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
-            />
-          </div>
+          </h2>
+          <SearchInput
+            value={searchQuery}
+            onChange={(val) => setSearchQuery(val)}
+            placeholder={t("searchPlaceholder")}
+            className="w-full sm:max-w-xs"
+          />
         </div>
 
         <SafeBoundary title="Unable to display products" onReset={productsQuery.reload}>
           {productsQuery.error ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-4">
               <FormErrorBanner message={productsQuery.error} className="flex-1" />
-              <ActionButton variant="secondary" onClick={productsQuery.reload}>
+              <ActionButton variant="secondary" size="sm" onClick={productsQuery.reload}>
                 Retry
               </ActionButton>
             </div>
           ) : null}
 
           {productsQuery.isLoading ? (
-            <CardGridSkeleton count={8} />
+            <div
+              className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
+              aria-busy="true"
+              aria-label="Loading products"
+            >
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="flex animate-pulse flex-col overflow-hidden rounded-lg border border-border bg-surface"
+                >
+                  <div className="border-b border-border bg-canvas p-3">
+                    <div className="aspect-square w-full rounded-lg bg-skeleton" />
+                  </div>
+                  <div className="space-y-2.5 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="h-4 w-2/3 rounded bg-skeleton" />
+                      <div className="h-4 w-16 rounded bg-skeleton" />
+                    </div>
+                    <div className="flex gap-1">
+                      <div className="h-4 w-12 rounded-sm bg-skeleton" />
+                      <div className="h-4 w-14 rounded-sm bg-skeleton" />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-1.5 border-t border-border px-4 py-2.5">
+                    <div className="h-7 w-7 rounded-md bg-skeleton" />
+                    <div className="h-7 w-7 rounded-md bg-skeleton" />
+                    <div className="h-7 w-7 rounded-md bg-skeleton" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : !productsQuery.error && filteredProducts.length === 0 ? (
-            <EmptyState
-              title="No products in catalog"
-              description="Add your first textbook, study guide, or kit to the institutional bookstore."
-              actionLabel="Add Product"
-              onAction={() => showForm("add", {})}
-            />
+            hasSearch ? (
+              <EmptyState
+                title="No matching products"
+                description="No products matched your search query."
+                actionLabel="Clear search"
+                onAction={() => setSearchQuery("")}
+              />
+            ) : (
+              <EmptyState
+                title="No products in catalog"
+                description="Add your first textbook, study guide, or kit to the institutional bookstore."
+                actionLabel="Add product"
+                onAction={() => showForm("add", {})}
+              />
+            )
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {filteredProducts.map((p) => (
@@ -113,7 +159,9 @@ export function Library() {
                           {p.name}
                         </Link>
                         <span className="font-mono-num shrink-0 text-xs font-bold text-primary">
-                          {p.price}.00 DA
+                          {Number.isFinite(Number(p.price))
+                            ? `${Number(p.price).toFixed(2)} DA`
+                            : `${p.price ?? 0}.00 DA`}
                         </span>
                       </div>
 
@@ -126,7 +174,7 @@ export function Library() {
                             .map((tag, i) => (
                               <span
                                 key={i}
-                                className="rounded-sm border border-border bg-canvas px-1.5 py-0.5 text-[10px] text-muted"
+                                className="rounded-sm border border-border bg-surface-elevated px-1.5 py-0.5 text-[10px] text-muted"
                               >
                                 {tag}
                               </span>
@@ -140,27 +188,31 @@ export function Library() {
                     <Link
                       to={`/library/products/${p.id}`}
                       aria-label="Product details"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
+                      title="Product details"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-info/30 bg-info/10 text-info leading-none transition-colors hover:border-info/50 hover:bg-info/20"
                     >
-                      <Info className="h-3.5 w-3.5" />
+                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
-                    <button
-                      type="button"
+                    <IconButton
+                      tone="warning"
+                      size="sm"
                       onClick={() => showForm("edit", p)}
                       aria-label="Edit product"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
+                      title="Edit product"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      tone="danger"
+                      size="sm"
+                      loading={destroy.deletingId === p.id}
                       disabled={destroy.deletingId === p.id}
                       onClick={() => destroy(p.id)}
                       aria-label="Delete product"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-danger transition-colors hover:bg-danger/10 disabled:opacity-50"
+                      title="Delete product"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </IconButton>
                   </div>
                 </div>
               ))}
@@ -168,24 +220,15 @@ export function Library() {
           )}
         </SafeBoundary>
 
-        <div className="flex items-center justify-center gap-2 pt-2">
-          <ActionButton
-            variant="secondary"
-            disabled={currentPage <= 1 || productsQuery.isLoading}
-            onClick={() => setCurrentPage((p) => p - 1)}
-          >
-            <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
-            <span>Previous</span>
-          </ActionButton>
-          <ActionButton
-            variant="secondary"
-            disabled={currentPage >= (productsQuery.totalPages || 1) || productsQuery.isLoading}
-            onClick={() => setCurrentPage((p) => p + 1)}
-          >
-            <span>Next</span>
-            <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
-          </ActionButton>
-        </div>
+        {!productsQuery.error && (filteredProducts.length > 0 || currentPage > 1) ? (
+          <TablePagination
+            currentPage={currentPage}
+            totalPages={productsQuery.totalPages || 1}
+            onPageChange={setCurrentPage}
+            disabled={productsQuery.isLoading}
+            className="pt-2"
+          />
+        ) : null}
       </div>
     </div>
   );

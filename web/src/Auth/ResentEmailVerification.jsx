@@ -1,6 +1,7 @@
 import { startTransition, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ArrowLeft, Mail } from "lucide-react";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
@@ -11,8 +12,10 @@ const resendSchema = z.object({
   email: emailSchema,
 });
 
+const LABEL_CLASS = "mb-1.5 block text-start text-sm font-medium text-foreground";
+
 const inputClass = (hasError) =>
-  `w-full rounded-md border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `w-full rounded-lg border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
       : "border-border focus:border-primary focus:ring-primary/20"
@@ -30,6 +33,19 @@ export function ResentEmailVerification() {
   const hasClientErrors = Object.keys(clientErrors).length > 0;
   const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors;
   const bannerError = clientErrorMessage || (!hasClientErrors ? serverError : "");
+
+  const clearFieldError = (field) => {
+    if (clientErrors[field]) {
+      setClientErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+    if (clientErrorMessage) {
+      setClientErrorMessage("");
+    }
+  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -52,17 +68,24 @@ export function ResentEmailVerification() {
   return (
     <AuthLayout
       title={t("authResendTitle")}
-      subtitle={
-        senderHint
-          ? `${t("authVerifySub")} (${senderHint})`
-          : t("authVerifySub")
-      }
+      subtitle={t("authVerifySub")}
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormErrorBanner message={bannerError} />
 
+        {senderHint ? (
+          <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-start text-xs text-muted">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-foreground leading-none">
+              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1 break-all font-medium text-foreground">
+              {senderHint}
+            </span>
+          </div>
+        ) : null}
+
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="resend-email">
+          <label className={LABEL_CLASS} htmlFor="resend-email">
             {t("authEmailLabel")}
           </label>
           <input
@@ -70,13 +93,11 @@ export function ResentEmailVerification() {
             name="email"
             type="email"
             autoComplete="email"
+            aria-invalid={Boolean(fieldErrors.email) || undefined}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
-              if (clientErrors.email) {
-                setClientErrors({});
-                setClientErrorMessage("");
-              }
+              clearFieldError("email");
             }}
             className={inputClass(fieldErrors.email)}
             placeholder="you@example.com"
@@ -86,19 +107,28 @@ export function ResentEmailVerification() {
 
         <ActionButton
           type="submit"
+          variant="primary"
+          size="lg"
           loading={isPending}
           loadingText="Sending code..."
-          className="w-full py-2.5 text-sm font-semibold"
+          className="w-full font-semibold"
         >
           Send verification code
         </ActionButton>
       </form>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs">
-        <Link to="/login" className="font-medium text-muted hover:text-foreground hover:underline">
-          {t("login")}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs">
+        <Link
+          to="/login"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xs font-medium leading-none text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+          <span>{t("login")}</span>
         </Link>
-        <Link to="/email.verify" className="font-medium text-primary hover:underline">
+        <Link
+          to="/email.verify"
+          className="rounded-xs font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-blue-400"
+        >
           {t("authVerifyTitle")}
         </Link>
       </div>

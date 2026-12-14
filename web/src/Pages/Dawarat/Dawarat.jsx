@@ -2,14 +2,68 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
-import { ArrowRight, Building2, Clock, Search, Ticket } from "lucide-react";
+import { ArrowRight, Building2, Clock, Ticket } from "lucide-react";
 import api, { extractApiErrors } from "@/config/axios.js";
 import { getFileUrl } from "@/services/files.js";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
-import { ActionButton, CardGridSkeleton, SafeBoundary } from "@/Components/Resilience";
-import { SafeImage } from "@/Components/UI/Primitives";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { EmptyState, SafeImage, SearchInput, StatusBadge } from "@/Components/UI/Primitives";
 import { amphiWorkshop } from "@/assets/images";
+
+function DawaratGridSkeleton({ count = 6 }) {
+  return (
+    <div
+      className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+      aria-busy="true"
+      aria-label="Loading Dawarat workshops"
+    >
+      {Array.from({ length: count }).map((_, idx) => (
+        <div
+          key={idx}
+          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface shadow-2xs"
+        >
+          <div>
+            <div className="relative border-b border-border bg-surface-elevated/40">
+              <div className="aspect-16/10 w-full bg-skeleton" />
+              <div className="absolute start-3 top-3 h-5 w-24 rounded-md bg-skeleton/80" />
+            </div>
+
+            <div className="space-y-3 p-5">
+              <div className="space-y-1.5">
+                <div className="h-4 w-3/4 rounded bg-skeleton" />
+                <div className="h-3 w-1/2 rounded bg-skeleton" />
+              </div>
+
+              <div className="space-y-2 pt-0.5">
+                <div className="flex items-center gap-2">
+                  <div className="h-3.5 w-3.5 shrink-0 rounded bg-skeleton" />
+                  <div className="h-3 w-36 rounded bg-skeleton" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-3.5 w-3.5 shrink-0 rounded bg-skeleton" />
+                  <div className="h-3 w-32 rounded bg-skeleton" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-3.5 w-3.5 shrink-0 rounded bg-skeleton" />
+                  <div className="h-3 w-28 rounded bg-skeleton" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-border bg-surface-elevated/25 px-5 py-3.5">
+            <div className="space-y-1.5">
+              <div className="h-2.5 w-14 rounded bg-skeleton" />
+              <div className="h-4 w-20 rounded bg-skeleton" />
+            </div>
+            <div className="h-8 w-24 rounded-lg bg-skeleton" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function formatLevel(level) {
   if (!level) return "All levels";
@@ -83,15 +137,18 @@ export function Dawarat() {
     });
   }, [dawarats, search, selectedLevel]);
 
+  const hasActiveFilters = Boolean(search || selectedLevel !== "all");
+
   return (
-    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
       <IndexNavbar />
 
       <section className="border-b border-border bg-surface py-12 sm:py-14">
         <div className="mx-auto grid max-w-6xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="flex flex-col justify-center space-y-5 lg:col-span-6">
-            <div className="text-xs font-medium text-muted">
-              {t("dawarat")} · {t("dawaratSubLabel")}
+          <div className="flex flex-col justify-center space-y-5 text-start lg:col-span-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge tone="primary">{t("dawarat")}</StatusBadge>
+              <span className="text-xs font-medium text-muted">{t("dawaratSubLabel")}</span>
             </div>
             <h1 className="font-display text-3xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
               {t("dawaratHeadline")}
@@ -102,14 +159,14 @@ export function Dawarat() {
             <div className="flex flex-wrap gap-3 pt-1">
               <a
                 href="#dawarat-catalog"
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-sm font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <span>{t("browseWorkshops")}</span>
-                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
               </a>
               <Link
                 to="/program"
-                className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-elevated"
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface-elevated px-4 text-sm font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("weeklyProgram")}
               </Link>
@@ -117,7 +174,7 @@ export function Dawarat() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-lg border border-border bg-canvas">
+            <div className="overflow-hidden rounded-xl border border-border bg-canvas shadow-2xs">
               <SafeImage
                 src={amphiWorkshop}
                 alt="Niro Dawarat Amphitheater Workshop"
@@ -129,15 +186,14 @@ export function Dawarat() {
       </section>
 
       <main id="dawarat-catalog" className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-        <div className="mb-8 grid grid-cols-1 gap-3 rounded-lg border border-border bg-canvas/60 p-4 md:grid-cols-12">
-          <div className="relative md:col-span-8">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-            <input
-              type="text"
+        <div className="mb-8 grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-4 shadow-2xs md:grid-cols-12">
+          <div className="md:col-span-8">
+            <SearchInput
+              id="dawarat-search"
               placeholder={t("dawaratSearchPlaceholder")}
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-md border border-border bg-surface py-2 pe-3 ps-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
+              onChange={setSearch}
+              ariaLabel={t("dawaratSearchPlaceholder")}
             />
           </div>
           <div className="md:col-span-4">
@@ -145,7 +201,7 @@ export function Dawarat() {
               aria-label="Filter workshops by level"
               value={selectedLevel}
               onChange={(e) => setSelectedLevel(e.target.value)}
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
+              className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">{t("commonAllLevels")}</option>
               {levels.map((lvl) => (
@@ -159,44 +215,40 @@ export function Dawarat() {
 
         <SafeBoundary title="Unable to display Dawarat catalog" onReset={loadDawarats}>
           {isLoading ? (
-            <CardGridSkeleton count={6} />
+            <DawaratGridSkeleton count={6} />
           ) : error ? (
-            <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center">
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+            >
               <div className="space-y-1">
                 <h2 className="font-display text-base font-semibold text-foreground">
                   {t("dawaratLoadError")}
                 </h2>
                 <p className="text-xs text-muted">{error}</p>
               </div>
-              <ActionButton onClick={loadDawarats} variant="secondary">
+              <ActionButton onClick={loadDawarats} variant="secondary" size="sm">
                 {t("commonRetry")}
               </ActionButton>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-canvas/40 p-12 text-center">
-              <Ticket className="h-7 w-7 text-muted" />
-              <div className="space-y-1">
-                <h2 className="font-display text-sm font-semibold text-foreground">
-                  {t("dawaratEmptyTitle")}
-                </h2>
-                <p className="text-xs text-muted">
-                  {search || selectedLevel !== "all"
-                    ? t("dawaratEmptyFilteredSub")
-                    : t("dawaratEmptySub")}
-                </p>
-              </div>
-              {search || selectedLevel !== "all" ? (
-                <ActionButton
-                  variant="secondary"
-                  onClick={() => {
-                    setSearch("");
-                    setSelectedLevel("all");
-                  }}
-                >
-                  {t("commonResetFilters")}
-                </ActionButton>
-              ) : null}
-            </div>
+            <EmptyState
+              title={t("dawaratEmptyTitle")}
+              description={
+                hasActiveFilters
+                  ? t("dawaratEmptyFilteredSub")
+                  : t("dawaratEmptySub")
+              }
+              actionLabel={hasActiveFilters ? t("commonResetFilters") : undefined}
+              onAction={
+                hasActiveFilters
+                  ? () => {
+                      setSearch("");
+                      setSelectedLevel("all");
+                    }
+                  : undefined
+              }
+            />
           ) : (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filtered.map((item) => {
@@ -216,7 +268,7 @@ export function Dawarat() {
                 return (
                   <article
                     key={item.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface"
+                    className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface text-start shadow-2xs transition-colors hover:border-border-strong"
                   >
                     <div>
                       <div className="relative overflow-hidden border-b border-border bg-canvas">
@@ -225,7 +277,7 @@ export function Dawarat() {
                           alt={item.module || item.name || "Dawarat workshop"}
                           className="aspect-16/10 w-full object-cover"
                         />
-                        <span className="absolute start-3 top-3 rounded-sm bg-slate-950/80 px-2.5 py-0.5 text-[11px] font-medium text-white">
+                        <span className="absolute start-3 top-3 rounded-md border border-white/15 bg-slate-950/85 px-2.5 py-1 text-[11px] font-medium leading-none text-white backdrop-blur-xs">
                           {item.level ? formatLevel(item.level) : t("commonAllLevels")}
                         </span>
                       </div>
@@ -240,16 +292,16 @@ export function Dawarat() {
 
                         <div className="space-y-1.5 text-xs text-muted">
                           <p className="flex items-center gap-2">
-                            <Clock className="h-3.5 w-3.5 text-primary" />
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                             <span>{sessionDate}</span>
                           </p>
                           <p className="flex items-center gap-2">
-                            <Building2 className="h-3.5 w-3.5 text-primary" />
+                            <Building2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                             <span>{item.amphi?.name || item.annex || t("dawaratMainAmphi")}</span>
                           </p>
                           {remaining !== null ? (
                             <p className="font-mono-num flex items-center gap-2">
-                              <Ticket className="h-3.5 w-3.5 text-primary" />
+                              <Ticket className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                               <span>
                                 {remaining > 0 ? t("dawaratSeatsRemaining", { count: remaining }) : t("dawaratWaitlist")}
                               </span>
@@ -259,7 +311,7 @@ export function Dawarat() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3.5">
+                    <div className="flex items-center justify-between gap-3 border-t border-border bg-surface-elevated/25 px-5 py-3.5">
                       <div>
                         <span className="block text-[11px] text-muted">{t("ticketFee")}</span>
                         <span className="font-mono-num text-sm font-bold text-foreground">
@@ -268,7 +320,7 @@ export function Dawarat() {
                       </div>
                       <Link
                         to={`/dawarat/${item.id}/register`}
-                        className="inline-flex items-center justify-center rounded-md bg-primary px-3.5 py-2 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none whitespace-nowrap text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         {t("reserveSeat")}
                       </Link>

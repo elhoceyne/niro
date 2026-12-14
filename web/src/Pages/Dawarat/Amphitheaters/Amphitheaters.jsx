@@ -1,17 +1,25 @@
-import { useState } from "react";
-import FormModal from "@/Components/Dropdowns/FormModal";
+import { useMemo, useState } from "react";
 import { AmphiForm } from "./AmphiForm";
 import { useAmphitheaters, useDeleteAmphitheater } from "@/hooks/useAmphitheaters.js";
-import { FormErrorBanner, InlineSpinner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton } from "@/Components/UI/Primitives";
 
 export function Amphitheaters() {
-	const [sortBy] = useState("created_at");
-	const [sortDirection] = useState("desc");
-	const [search] = useState("");
+	const [sortBy, setSortBy] = useState("created_at");
+	const [sortDirection, setSortDirection] = useState("desc");
+	const [search, setSearch] = useState("");
 	const [group_id] = useState("");
 	const [student_id] = useState("");
 
-	const { isLoading, error } = useAmphitheaters({ sortBy, sortDirection, search, group_id, student_id });
+	const { isLoading, error, reload } = useAmphitheaters({
+		sortBy,
+		sortDirection,
+		search,
+		group_id,
+		student_id,
+	});
 	const { optimisticAmphitheaters, deleteAmphitheater, deletingId } = useDeleteAmphitheater();
 
 	const [method, setMethod] = useState("add");
@@ -25,72 +33,129 @@ export function Amphitheaters() {
 	};
 	const hide = () => setForm(false);
 
+	const handleSort = (colKey) => {
+		if (sortBy === colKey) {
+			setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+			return;
+		}
+		setSortBy(colKey);
+		setSortDirection("asc");
+	};
+
+	const columns = useMemo(
+		() => [
+			{
+				key: "name",
+				header: "Name",
+				sortable: true,
+				cellClassName: "font-medium",
+				render: (amphi) => amphi.name || "—",
+			},
+			{
+				key: "capacity",
+				header: "Capacity",
+				sortable: true,
+				mono: true,
+				render: (amphi) => amphi.capacity ?? "—",
+			},
+			{
+				key: "location",
+				header: "Location",
+				sortable: true,
+				cellClassName: "text-muted",
+				render: (amphi) => amphi.location || "—",
+			},
+			{
+				key: "actions",
+				header: "Actions",
+				type: "actions",
+				align: "end",
+				skeletonActions: 2,
+				render: (amphi) => {
+					const isDeleting = deletingId === amphi.id;
+					return (
+						<>
+							<IconButton
+								tone="warning"
+								size="md"
+								aria-label="Edit amphitheater"
+								title="Edit"
+								disabled={deletingId !== null}
+								onClick={() => showForm("edit", amphi)}
+							>
+								<i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+							</IconButton>
+							<IconButton
+								tone="danger"
+								size="md"
+								aria-label="Delete amphitheater"
+								title="Delete"
+								loading={isDeleting}
+								disabled={deletingId !== null}
+								onClick={() => deleteAmphitheater(amphi.id)}
+							>
+								<i className="fa-solid fa-trash" aria-hidden="true" />
+							</IconButton>
+						</>
+					);
+				},
+			},
+		],
+		[deletingId, deleteAmphitheater]
+	);
+
 	return (
 		<SafeBoundary variant="section" title="Amphitheaters error">
-			{form && (
-				<FormModal hide={hide} title="Amphitheater Form">
-					<AmphiForm action={method} data={selected} hide={hide} />
-				</FormModal>
-			)}
-			<h4 className="font-bold">Amphitheaters</h4>
-			<FormErrorBanner message={error} className="my-2" />
+			<Dialog
+				open={form}
+				size="lg"
+				title={method === "edit" ? "Edit amphitheater" : "Add amphitheater"}
+				subtitle={
+					method === "edit"
+						? selected?.name || undefined
+						: "Set venue details and drag across the grid to map seating sections."
+				}
+				onClose={hide}
+			>
+				<AmphiForm action={method} data={selected} hide={hide} />
+			</Dialog>
 
-			<div className="break-words my-4 w-full shadow-lg h-fit overflow-auto border-0">
-				{isLoading && optimisticAmphitheaters.length === 0 ? (
-					<TableSkeleton rows={5} columns={4} />
-				) : (
-					<div className="w-full">
-						<table className="w-full border-collapse">
-							<thead className="sticky top-0 whitespace-nowrap">
-								<tr>
-									<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">name</th>
-									<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">capacity</th>
-									<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">location</th>
-									<th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground">
-										<button
-											type="button"
-											className="w-full ease-linear"
-											onClick={() => showForm("add")}
-										>
-											Add <i className="fa-solid fa-plus" />
-										</button>
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{optimisticAmphitheaters?.map((amphi) => {
-									const isDeleting = deletingId === amphi.id;
-									return (
-										<tr key={amphi.id} className="bg-canvas bg-surface">
-											<td className="whitespace-nowrap border-accent text-left align-middle">{amphi.name}</td>
-											<td className="whitespace-nowrap border-accent text-left align-middle">{amphi.capacity}</td>
-											<td className="whitespace-nowrap border-accent text-left align-middle">{amphi.location}</td>
-											<td className="whitespace-nowrap border-accent text-left items-center flex justify-evenly gap-2">
-												<button
-													type="button"
-													disabled={deletingId !== null}
-													onClick={() => showForm("edit", amphi)}
-													className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center disabled:opacity-50"
-												>
-													<i className="fa-solid fa-pen-to-square" />
-												</button>
-												<button
-													type="button"
-													disabled={deletingId !== null}
-													onClick={() => deleteAmphitheater(amphi.id)}
-													className="text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-												>
-													{isDeleting ? <InlineSpinner className="h-3.5 w-3.5" /> : <i className="fa-solid fa-trash" />}
-												</button>
-											</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</div>
-				)}
-			</div>
+			<DataTable
+				title="Amphitheaters"
+				subtitle="Manage lecture halls, seating capacities, and floor section layouts."
+				headerActions={
+					<ActionButton
+						variant="primary"
+						size="sm"
+						onClick={() => showForm("add")}
+					>
+						<i className="fa-solid fa-plus" aria-hidden="true" />
+						<span>Add amphitheater</span>
+					</ActionButton>
+				}
+				search={search}
+				onSearchChange={setSearch}
+				searchPlaceholder="Search by name or location..."
+				searchId="amphitheaters-search"
+				columns={columns}
+				data={optimisticAmphitheaters ?? []}
+				rowKey={(amphi, idx) => amphi.id ?? idx}
+				loading={isLoading && optimisticAmphitheaters.length === 0}
+				skeletonRows={5}
+				error={error}
+				onRetry={reload}
+				sortBy={sortBy}
+				sortDirection={sortDirection}
+				onSort={handleSort}
+				emptyTitle="No amphitheaters found"
+				emptyDescription={
+					search
+						? "No amphitheaters match your current search filter."
+						: "Add your first amphitheater to start assigning seating sections."
+				}
+				emptyActionLabel={search ? undefined : "Add amphitheater"}
+				onEmptyAction={search ? undefined : () => showForm("add")}
+			/>
 		</SafeBoundary>
 	);
 }

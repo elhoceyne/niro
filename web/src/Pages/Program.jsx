@@ -4,13 +4,21 @@ import { useTranslation } from "react-i18next";
 import moment from "moment";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { Building2, Calendar as CalendarIcon, Search, Users, X } from "lucide-react";
+import { Building2, Calendar as CalendarIcon, Users, X } from "lucide-react";
 import api, { extractApiErrors } from "@/config/axios.js";
 import { getFileUrl } from "@/services/files.js";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { NiroProgram } from "@/Components/Carousels/NiroProgram";
-import { ActionButton, CardGridSkeleton, SafeBoundary } from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import {
+  EmptyState,
+  IconButton,
+  SearchInput,
+  StatusBadge,
+} from "@/Components/UI/Primitives";
 
 function formatLevel(level) {
   if (!level) return "General";
@@ -96,6 +104,39 @@ export function Program() {
     return Array.from(map.entries()).map(([id, label]) => ({ id, label }));
   }, [groups]);
 
+  const sessionColumns = useMemo(
+    () => [
+      {
+        key: "day",
+        header: t("programDay"),
+        accessor: (row) => row.day,
+        skeletonWidth: "w-20",
+      },
+      {
+        key: "date",
+        header: t("programSchedule"),
+        accessor: (row) => row.date,
+        cellClassName: "text-muted",
+        skeletonWidth: "w-24",
+      },
+      {
+        key: "startTime",
+        header: t("programStart"),
+        accessor: (row) => row.startTime,
+        mono: true,
+        skeletonWidth: "w-14",
+      },
+      {
+        key: "endTime",
+        header: t("programEnd"),
+        accessor: (row) => row.endTime,
+        mono: true,
+        skeletonWidth: "w-14",
+      },
+    ],
+    [t]
+  );
+
   const selectedIso = selectedDate ? moment(selectedDate).format("YYYY-MM-DD") : "";
   const selectedWeekday = selectedDate ? moment(selectedDate).day() : null;
 
@@ -132,6 +173,8 @@ export function Program() {
     });
   }, [groups, selectedLevel, teacherSearch, selectedDate, selectedIso, selectedWeekday]);
 
+  const hasActiveFilters = Boolean(teacherSearch || selectedLevel !== "all" || selectedDate);
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
       <IndexNavbar />
@@ -142,16 +185,13 @@ export function Program() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
         {/* Filter bar */}
-        <div className="mb-8 rounded-lg border border-border bg-canvas/60 p-4">
+        <div className="mb-8 rounded-xl border border-border bg-canvas/60 p-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
-            <div className="relative md:col-span-5">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-              <input
-                type="text"
-                placeholder={t("programSearchPlaceholder")}
+            <div className="md:col-span-5">
+              <SearchInput
                 value={teacherSearch}
-                onChange={(e) => setTeacherSearch(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface py-2 pe-3 ps-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
+                onChange={setTeacherSearch}
+                placeholder={t("programSearchPlaceholder")}
               />
             </div>
 
@@ -160,7 +200,7 @@ export function Program() {
                 aria-label="Filter by academic level"
                 value={selectedLevel}
                 onChange={(e) => setSelectedLevel(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
+                className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">{t("commonAllLevels")}</option>
                 {uniqueLevels.map((lvl) => (
@@ -172,25 +212,27 @@ export function Program() {
             </div>
 
             <div className="flex items-center gap-2 md:col-span-3">
-              <button
-                type="button"
+              <ActionButton
+                variant="outline"
+                size="md"
                 onClick={() => setIsDatePickerVisible(true)}
-                className="flex flex-1 items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground transition-colors hover:bg-surface-elevated"
+                className="min-w-0 flex-1 justify-between font-normal"
               >
                 <span className="truncate">
                   {selectedDate ? moment(selectedDate).format("ddd, MMM D") : t("programFilterByDate")}
                 </span>
-                <CalendarIcon className="h-3.5 w-3.5 text-primary" />
-              </button>
+                <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              </ActionButton>
               {selectedDate ? (
-                <button
-                  type="button"
+                <IconButton
+                  tone="neutral"
+                  size="lg"
                   onClick={() => setSelectedDate(null)}
                   aria-label={t("programClearDate")}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:bg-surface-elevated hover:text-foreground"
+                  title={t("programClearDate")}
                 >
-                  <X className="h-3.5 w-3.5" />
-                </button>
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </IconButton>
               ) : null}
             </div>
           </div>
@@ -198,43 +240,65 @@ export function Program() {
 
         <SafeBoundary title="Unable to render schedule" onReset={loadGroups}>
           {isLoading ? (
-            <CardGridSkeleton count={6} />
+            <div className="grid gap-6 lg:grid-cols-2" aria-busy="true" aria-label="Loading weekly schedules">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-2xs"
+                >
+                  <div>
+                    <div className="flex animate-pulse items-start justify-between gap-4 border-b border-border pb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-11 w-11 shrink-0 rounded-md bg-skeleton" />
+                        <div className="space-y-2">
+                          <div className="h-4 w-36 rounded bg-skeleton" />
+                          <div className="h-3 w-24 rounded bg-skeleton" />
+                        </div>
+                      </div>
+                      <div className="h-5 w-20 rounded-md bg-skeleton" />
+                    </div>
+                    <div className="mt-4 space-y-2">
+                      <div className="h-3.5 w-24 animate-pulse rounded bg-skeleton" />
+                      <DataTable columns={sessionColumns} loading skeletonRows={3} compact />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex animate-pulse items-center justify-between gap-3 border-t border-border pt-4">
+                    <div className="h-3.5 w-28 rounded bg-skeleton" />
+                    <div className="h-8 w-24 rounded-lg bg-skeleton" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : error ? (
-            <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center">
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+            >
               <div className="space-y-1">
                 <h2 className="font-display text-base font-semibold text-foreground">
                   {t("programLoadError")}
                 </h2>
                 <p className="text-xs text-muted">{error}</p>
               </div>
-              <ActionButton onClick={loadGroups} variant="secondary">
+              <ActionButton onClick={loadGroups} variant="secondary" size="sm">
                 {t("commonRetry")}
               </ActionButton>
             </div>
           ) : filteredGroups.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-canvas/40 p-12 text-center">
-              <CalendarIcon className="h-7 w-7 text-muted" />
-              <div className="space-y-1">
-                <h2 className="font-display text-sm font-semibold text-foreground">
-                  {t("programEmptyTitle")}
-                </h2>
-                <p className="text-xs text-muted">
-                  {t("programEmptySub")}
-                </p>
-              </div>
-              {teacherSearch || selectedLevel !== "all" || selectedDate ? (
-                <ActionButton
-                  variant="secondary"
-                  onClick={() => {
-                    setTeacherSearch("");
-                    setSelectedLevel("all");
-                    setSelectedDate(null);
-                  }}
-                >
-                  {t("commonResetFilters")}
-                </ActionButton>
-              ) : null}
-            </div>
+            <EmptyState
+              title={t("programEmptyTitle")}
+              description={t("programEmptySub")}
+              actionLabel={hasActiveFilters ? t("commonResetFilters") : undefined}
+              onAction={
+                hasActiveFilters
+                  ? () => {
+                      setTeacherSearch("");
+                      setSelectedLevel("all");
+                      setSelectedDate(null);
+                    }
+                  : undefined
+              }
+            />
           ) : (
             <div className="grid gap-6 lg:grid-cols-2">
               {filteredGroups.map((group) => {
@@ -243,11 +307,24 @@ export function Program() {
                   ? getFileUrl(group.teacher.user.profile_picture.url)
                   : "";
                 const sessions = Array.isArray(group.sessions) ? group.sessions : [];
+                const formattedSessions = sessions.slice(0, 5).map((session, idx) => {
+                  const row = formatSessionRow(session);
+                  const highlighted = Boolean(
+                    selectedDate &&
+                      ((session.repeating === "weekly" && row.weekday === selectedWeekday) ||
+                        row.isoDate === selectedIso)
+                  );
+                  return {
+                    ...row,
+                    id: session.id ?? idx,
+                    highlighted,
+                  };
+                });
 
                 return (
                   <article
                     key={group.id}
-                    className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5"
+                    className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-2xs"
                   >
                     <div>
                       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
@@ -256,14 +333,14 @@ export function Program() {
                             <img
                               src={avatarUrl}
                               alt={teacherName}
-                              className="h-11 w-11 rounded-md border border-border object-cover"
+                              className="h-11 w-11 shrink-0 rounded-md border border-border object-cover"
                             />
                           ) : (
                             <span className="font-mono-num flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-canvas text-xs font-bold text-primary">
                               {teacherName.slice(0, 2).toUpperCase()}
                             </span>
                           )}
-                          <div>
+                          <div className="min-w-0">
                             <h2 className="font-display text-base font-semibold text-foreground">
                               {group.module || group.name || "Study Group"}
                             </h2>
@@ -272,56 +349,32 @@ export function Program() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-sm border border-border bg-canvas px-2 py-0.5 text-[11px] font-medium text-foreground">
+                          <StatusBadge tone="neutral">
                             {formatLevel(group.level)}
-                          </span>
+                          </StatusBadge>
                           {group.type ? (
-                            <span className="rounded-sm bg-primary/10 px-2 py-0.5 text-[11px] font-semibold capitalize text-primary">
+                            <StatusBadge tone="primary" className="capitalize">
                               {group.type}
-                            </span>
+                            </StatusBadge>
                           ) : null}
                         </div>
                       </div>
 
                       <div className="mt-4">
-                        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                        <h3 className="mb-2 text-xs font-medium text-muted">
                           {t("programSessionsCount", { count: sessions.length })}
                         </h3>
-                        {sessions.length > 0 ? (
-                          <div className="overflow-x-auto rounded-md border border-border">
-                            <table className="w-full text-start text-xs">
-                              <thead className="border-b border-border bg-canvas/60 text-muted">
-                                <tr>
-                                  <th className="px-3 py-2 text-start font-medium">{t("programDay")}</th>
-                                  <th className="px-3 py-2 text-start font-medium">{t("programSchedule")}</th>
-                                  <th className="px-3 py-2 text-start font-medium">{t("programStart")}</th>
-                                  <th className="px-3 py-2 text-start font-medium">{t("programEnd")}</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-border">
-                                {sessions.slice(0, 5).map((session, idx) => {
-                                  const row = formatSessionRow(session);
-                                  const highlighted =
-                                    selectedDate &&
-                                    ((session.repeating === "weekly" && row.weekday === selectedWeekday) ||
-                                      row.isoDate === selectedIso);
-                                  return (
-                                    <tr
-                                      key={session.id ?? idx}
-                                      className={highlighted ? "bg-primary/10 font-medium" : ""}
-                                    >
-                                      <td className="px-3 py-2 text-foreground">{row.day}</td>
-                                      <td className="px-3 py-2 text-muted">{row.date}</td>
-                                      <td className="font-mono-num px-3 py-2 text-foreground">{row.startTime}</td>
-                                      <td className="font-mono-num px-3 py-2 text-foreground">{row.endTime}</td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
-                          </div>
+                        {formattedSessions.length > 0 ? (
+                          <DataTable
+                            columns={sessionColumns}
+                            data={formattedSessions}
+                            rowKey={(row, idx) => row.id ?? idx}
+                            getRowTone={(row) => (row.highlighted ? "selected" : "default")}
+                            getRowClassName={(row) => (row.highlighted ? "font-medium" : "")}
+                            compact
+                          />
                         ) : (
-                          <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted">
+                          <p className="rounded-lg border border-dashed border-border bg-canvas/40 px-3 py-4 text-center text-xs text-muted">
                             {t("programSessionsSoon")}
                           </p>
                         )}
@@ -331,14 +384,14 @@ export function Program() {
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                       <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
                         {group.annex ? (
-                          <span className="inline-flex items-center gap-1">
-                            <Building2 className="h-3.5 w-3.5 text-primary" />
+                          <span className="inline-flex items-center gap-1.5">
+                            <Building2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                             <span>{group.annex}</span>
                           </span>
                         ) : null}
                         {group.capacity ? (
-                          <span className="font-mono-num inline-flex items-center gap-1">
-                            <Users className="h-3.5 w-3.5 text-primary" />
+                          <span className="font-mono-num inline-flex items-center gap-1.5">
+                            <Users className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                             <span>{t("programSeatsCount", { count: group.capacity })}</span>
                           </span>
                         ) : null}
@@ -346,7 +399,7 @@ export function Program() {
                       <Link
                         to={`/group/${group.id}`}
                         state={{ group, teacher: group.teacher }}
-                        className="inline-flex items-center justify-center rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                        className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none whitespace-nowrap text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         {t("commonViewDetails")}
                       </Link>
@@ -359,26 +412,38 @@ export function Program() {
         </SafeBoundary>
       </main>
 
-      {isDatePickerVisible ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
-          onClick={() => setIsDatePickerVisible(false)}
-        >
-          <div
-            className="rounded-lg border border-border bg-surface p-4 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <DatePicker
-              selected={selectedDate}
-              onChange={(date) => {
-                setSelectedDate(date);
+      <Dialog
+        open={isDatePickerVisible}
+        onClose={() => setIsDatePickerVisible(false)}
+        title={t("programFilterByDate")}
+        size="sm"
+        closeLabel={t("close")}
+        footer={
+          selectedDate ? (
+            <ActionButton
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSelectedDate(null);
                 setIsDatePickerVisible(false);
               }}
-              inline
-            />
-          </div>
+            >
+              {t("programClearDate")}
+            </ActionButton>
+          ) : null
+        }
+      >
+        <div className="flex w-full justify-center">
+          <DatePicker
+            selected={selectedDate}
+            onChange={(date) => {
+              setSelectedDate(date);
+              setIsDatePickerVisible(false);
+            }}
+            inline
+          />
         </div>
-      ) : null}
+      </Dialog>
 
       <Footer />
     </div>

@@ -1,31 +1,105 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useNavigate, useParams } from "react-router-dom";
-import moment from "moment/moment";
-import momentDurationFormatSetup from "moment-duration-format";
-import Swal from "sweetalert2";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock,
+  FileText,
+  Layers,
+} from "lucide-react";
 import warningSound from "@/assets/audio/warning.wav";
 import {
   ActionButton,
-  DetailSkeleton,
   FormErrorBanner,
   SafeBoundary,
 } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
+import {
+  EmptyState,
+  IconButton,
+  StatusBadge,
+} from "@/Components/UI/Primitives";
 import { useExamRaw, useSubmitExam } from "@/hooks/useExams.js";
 import { getFileUrl } from "@/services/files.js";
-import { confirmAction } from "@/utils/feedback.js";
+
+const INITIAL_MAX_TAB_SWITCHES = 5;
+
+function formatRemainingTime(totalSeconds) {
+  const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+
+  if (hours > 0) {
+    return `${hours}:${pad(minutes)}:${pad(seconds)}`;
+  }
+  return `${minutes}:${pad(seconds)}`;
+}
+
+function ExamLoadingSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading exam"
+      className="mx-auto flex w-full max-w-3xl animate-pulse flex-col gap-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3">
+        <div className="flex items-center gap-1.5">
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <div key={idx} className="h-8 w-8 rounded-lg bg-skeleton" />
+          ))}
+        </div>
+        <div className="h-4 w-24 rounded bg-skeleton" />
+      </div>
+
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <div className="h-4 w-28 rounded bg-skeleton" />
+          <div className="h-5 w-20 rounded-md bg-skeleton" />
+        </div>
+        <div className="space-y-2">
+          <div className="h-5 w-11/12 rounded bg-skeleton" />
+          <div className="h-5 w-2/3 rounded bg-skeleton" />
+        </div>
+        <div className="space-y-2.5 pt-2">
+          <div className="h-3.5 w-16 rounded bg-skeleton" />
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-11 w-full rounded-lg border border-border bg-surface-elevated/50"
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between pt-1">
+        <div className="h-9 w-28 rounded-lg bg-skeleton" />
+        <div className="h-9 w-28 rounded-lg bg-skeleton" />
+      </div>
+    </div>
+  );
+}
 
 export function TakeExam() {
-  const [maxTabSwitch, setMaxTabSwitch] = useState(5);
-  const [viewAll, setView] = useState(false);
+  const [maxTabSwitch, setMaxTabSwitch] = useState(INITIAL_MAX_TAB_SWITCHES);
+  const [viewAll, setViewAll] = useState(false);
   const [examLoaded, setExamLoaded] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const [current_question, setCurrentQuestion] = useState(0);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState([]);
   const [remainingTime, setRemainingTime] = useState(0);
+  const [tabSwitchWarningOpen, setTabSwitchWarningOpen] = useState(false);
+  const [confirmFinishOpen, setConfirmFinishOpen] = useState(false);
 
   const answersRef = useRef([]);
   const allowLeaveRef = useRef(false);
   const autoSubmittedRef = useRef(false);
+  const maxTabSwitchRef = useRef(INITIAL_MAX_TAB_SWITCHES);
+  const questionRefs = useRef([]);
 
   const { exam_id } = useParams();
   const navigate = useNavigate();
@@ -34,29 +108,37 @@ export function TakeExam() {
   const { dispatch, isPending, error: submitError } = useSubmitExam(exam_id, () => {
     allowLeaveRef.current = true;
     setBlocked(false);
+    setConfirmFinishOpen(false);
+    setTabSwitchWarningOpen(false);
     document.title = "Niro";
     navigate("/exams");
   });
+
+  const questions = useMemo(
+    () => (Array.isArray(rawExam.questions) ? rawExam.questions : []),
+    [rawExam.questions],
+  );
+  const totalQuestions = questions.length || parseInt(rawExam.nb_question, 10) || 0;
+  const answeredCount = useMemo(
+    () =>
+      answers.filter(
+        (a) => a?.answer !== "" && a?.answer !== undefined && a?.answer !== null,
+      ).length,
+    [answers],
+  );
+  const unansweredCount = Math.max(0, totalQuestions - answeredCount);
 
   const submitAnswersNow = useCallback(
     () => dispatch({ answers: answersRef.current }),
     [dispatch],
   );
 
-  const handleFinish = async () => {
-    const currentAnswers = answersRef.current;
-    const unansweredCount = currentAnswers.filter((a) => !a?.answer).length;
+  const handleFinish = () => {
     if (unansweredCount > 0) {
-      const confirmed = await confirmAction({
-        title: "Unanswered Questions",
-        text: `You have ${unansweredCount} unanswered question${unansweredCount > 1 ? "s" : ""}. Submit anyway?`,
-        confirmText: "Submit Exam",
-        cancelText: "Keep Answering",
-        confirmButtonColor: "#3085d6",
-      });
-      if (!confirmed) return;
+      setConfirmFinishOpen(true);
+      return;
     }
-    await submitAnswersNow();
+    submitAnswersNow();
   };
 
   const shouldBlock = useCallback(
@@ -67,7 +149,6 @@ export function TakeExam() {
   const blocker = useBlocker(shouldBlock);
 
   useEffect(() => {
-    momentDurationFormatSetup(moment);
     return () => {
       document.title = "Niro";
     };
@@ -78,18 +159,23 @@ export function TakeExam() {
   }, [answers]);
 
   useEffect(() => {
-    if (!rawExam.nb_question) return;
-    const initialAnswers = Array.from(
-      { length: parseInt(rawExam.nb_question, 10) },
-      (_, index) => ({
-        answer: "",
-        question_id: rawExam.questions?.[index]?.id,
-        score: 0,
-      }),
-    );
+    const count =
+      (Array.isArray(rawExam.questions) ? rawExam.questions.length : 0) ||
+      parseInt(rawExam.nb_question, 10) ||
+      0;
+    if (!count) return;
+
+    const initialAnswers = Array.from({ length: count }, (_, index) => ({
+      answer: "",
+      question_id: rawExam.questions?.[index]?.id,
+      score: 0,
+    }));
     answersRef.current = initialAnswers;
     setAnswers(initialAnswers);
+    setCurrentQuestion(0);
     setRemainingTime((rawExam.duration || 0) * 60);
+    maxTabSwitchRef.current = INITIAL_MAX_TAB_SWITCHES;
+    setMaxTabSwitch(INITIAL_MAX_TAB_SWITCHES);
     autoSubmittedRef.current = false;
     allowLeaveRef.current = false;
     setExamLoaded(true);
@@ -97,25 +183,7 @@ export function TakeExam() {
   }, [rawExam]);
 
   useEffect(() => {
-    if (blocker.state === "blocked" && blocked) {
-      Swal.fire({
-        text: "You Cannot take this exam again. Are you sure you want to leave?",
-        title: "",
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, leave",
-        cancelButtonText: "Cancel",
-      }).then((result) => {
-        if (result.isConfirmed) {
-          document.title = "Niro";
-          blocker.proceed?.();
-        } else {
-          blocker.reset?.();
-        }
-      });
-    } else if (blocker.state === "blocked") {
+    if (blocker.state === "blocked" && !blocked) {
       blocker.proceed?.();
     }
   }, [blocker, blocked]);
@@ -123,34 +191,26 @@ export function TakeExam() {
   useEffect(() => {
     const handleVisibilityChange = async () => {
       if (document.visibilityState === "hidden") {
-        if (maxTabSwitch === 0) {
+        if (maxTabSwitchRef.current <= 0) {
           allowLeaveRef.current = true;
           setBlocked(false);
+          setTabSwitchWarningOpen(false);
           document.title = "Niro";
-          Swal.close();
           await submitAnswersNow();
           return;
         }
-        setMaxTabSwitch((prev) => prev - 1);
-        document.title = "⚠️ Attention: Exam in Progress";
+        const nextRemaining = maxTabSwitchRef.current - 1;
+        maxTabSwitchRef.current = nextRemaining;
+        setMaxTabSwitch(nextRemaining);
+        document.title = "Attention: Exam in Progress";
+
         try {
-          const audioContext = new (window.AudioContext || window.webkitAudioContext)();
           const audioElement = new Audio(warningSound);
-          audioElement.addEventListener("canplaythrough", () => {
-            const audioSource = audioContext.createMediaElementSource(audioElement);
-            audioSource.connect(audioContext.destination);
-            audioElement.play().catch(() => {});
-          });
+          audioElement.play().catch(() => {});
         } catch {
-          // Ignore AudioContext restrictions
+          // Ignore audio playback restrictions
         }
-        Swal.fire({
-          text: "Switching tabs during the exam is not allowed. Please focus on the exam.",
-          title: "",
-          icon: "warning",
-          confirmButtonColor: "#3085d6",
-          cancelButtonColor: "#d33",
-        });
+        setTabSwitchWarningOpen(true);
       } else {
         document.title = "Niro";
       }
@@ -179,7 +239,7 @@ export function TakeExam() {
         window.removeEventListener("beforeunload", handleBeforeUnload);
       };
     }
-  }, [maxTabSwitch, examLoaded, navigate, submitAnswersNow]);
+  }, [examLoaded, submitAnswersNow]);
 
   useEffect(() => {
     if (!examLoaded || !(rawExam.duration > 0)) return;
@@ -201,147 +261,392 @@ export function TakeExam() {
     }
   }, [examLoaded, rawExam.duration, remainingTime, submitAnswersNow]);
 
+  const timerToneClass =
+    remainingTime <= 60
+      ? "border-danger/40 bg-danger/10 text-danger"
+      : remainingTime <= 300
+        ? "border-warning/40 bg-warning/10 text-warning"
+        : "border-border bg-surface-elevated text-foreground";
+
+  const handleSelectQuestion = (index) => {
+    setCurrentQuestion(index);
+    if (viewAll) {
+      questionRefs.current[index]?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  };
+
   return (
     <SafeBoundary title="Unable to load exam" onReset={rawExam.reload}>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap flex-row justify-between items-center gap-3">
-          <button
+      <Dialog
+        open={blocker.state === "blocked" && blocked}
+        onClose={() => blocker.reset?.()}
+        title="Leave exam?"
+        subtitle={rawExam.title || undefined}
+        size="sm"
+        footer={
+          <>
+            <ActionButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => blocker.reset?.()}
+            >
+              Stay on exam
+            </ActionButton>
+            <ActionButton
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                allowLeaveRef.current = true;
+                setBlocked(false);
+                document.title = "Niro";
+                blocker.proceed?.();
+              }}
+            >
+              Yes, leave
+            </ActionButton>
+          </>
+        }
+      >
+        <div className="flex w-full items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-start text-sm text-foreground">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+          <p className="leading-relaxed">
+            You cannot take this exam again once you leave. Are you sure you want to exit?
+          </p>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={tabSwitchWarningOpen}
+        onClose={() => setTabSwitchWarningOpen(false)}
+        title="Tab switching not allowed"
+        subtitle={rawExam.title || undefined}
+        size="sm"
+        footer={
+          <ActionButton
             type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => setTabSwitchWarningOpen(false)}
+          >
+            Continue exam
+          </ActionButton>
+        }
+      >
+        <div className="flex w-full flex-col gap-3 text-start text-sm text-foreground">
+          <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+            <p className="leading-relaxed">
+              Switching tabs during the exam is not allowed. Please stay focused on this window.
+            </p>
+          </div>
+          <p className="text-xs text-muted">
+            Remaining warnings before automatic submission:{" "}
+            <span className="font-mono-num font-semibold text-foreground">{maxTabSwitch}</span>
+          </p>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={confirmFinishOpen}
+        onClose={() => {
+          if (!isPending) setConfirmFinishOpen(false);
+        }}
+        title="Submit exam?"
+        subtitle={rawExam.title || undefined}
+        size="sm"
+        footer={
+          <>
+            <ActionButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={isPending}
+              onClick={() => setConfirmFinishOpen(false)}
+            >
+              Keep answering
+            </ActionButton>
+            <ActionButton
+              type="button"
+              variant="primary"
+              size="sm"
+              loading={isPending}
+              loadingText="Submitting..."
+              onClick={async () => {
+                const res = await submitAnswersNow();
+                if (res && !res.success) {
+                  setConfirmFinishOpen(false);
+                }
+              }}
+            >
+              Submit exam
+            </ActionButton>
+          </>
+        }
+      >
+        <div className="flex w-full flex-col gap-3 text-start text-sm text-foreground">
+          <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+            <p className="leading-relaxed">
+              You have{" "}
+              <span className="font-mono-num font-semibold">{unansweredCount}</span>{" "}
+              unanswered question{unansweredCount === 1 ? "" : "s"}. Do you want to submit anyway?
+            </p>
+          </div>
+        </div>
+      </Dialog>
+
+      <div className="flex w-full flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <ActionButton
+            variant="secondary"
+            size="sm"
             onClick={(e) => {
               e.stopPropagation();
               navigate("/exams");
             }}
-            className="text-on-primary bg-primary hover:bg-primary-hover rounded-lg px-4 py-2 flex items-center gap-2 text-sm font-medium transition-colors"
           >
-            <i className="fa-solid fa-arrow-left rtl:rotate-180" />
-            <span>Return to Exams</span>
-          </button>
-          {remainingTime > 0 && (
-            <h4 className="font-light text-foreground">
-              {moment.duration(remainingTime, "seconds").format("h:mm:ss")}
-            </h4>
-          )}
-          <div className="flex items-center gap-2 font-bold text-foreground">
-            <span>{rawExam.title}</span>
-            <button
-              type="button"
-              onClick={() => setView((prev) => !prev)}
-              aria-label={viewAll ? "Switch to single question view" : "Switch to all questions view"}
-              title={viewAll ? "Click to see one question at a time" : "Click to see all questions"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:bg-surface-elevated"
-            >
-              <i className={`fa-solid ${viewAll ? "fa-file" : "fa-layer-group"} text-base`} />
-            </button>
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <span>Return to exams</span>
+          </ActionButton>
+
+          <div className="min-w-0 flex-1 text-center sm:flex-initial">
+            <h1 className="truncate font-display text-lg font-semibold text-foreground">
+              {rawExam.title || "Exam"}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {remainingTime > 0 && (
+              <div
+                aria-label="Remaining time"
+                className={`font-mono-num inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold ${timerToneClass}`}
+              >
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{formatRemainingTime(remainingTime)}</span>
+              </div>
+            )}
+            {totalQuestions > 1 && (
+              <IconButton
+                tone={viewAll ? "primary" : "neutral"}
+                size="lg"
+                onClick={() => setViewAll((prev) => !prev)}
+                aria-pressed={viewAll}
+                aria-label={viewAll ? "Switch to single question view" : "Switch to all questions view"}
+                title={viewAll ? "View one question at a time" : "View all questions"}
+              >
+                {viewAll ? (
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Layers className="h-4 w-4" aria-hidden="true" />
+                )}
+              </IconButton>
+            )}
           </div>
         </div>
 
         {submitError && <FormErrorBanner message={submitError} />}
 
-        {rawExam.error && (
-          <div className="flex flex-col gap-2">
-            <FormErrorBanner message={rawExam.error} />
-            <div>
-              <ActionButton variant="secondary" onClick={rawExam.reload}>
-                Retry
-              </ActionButton>
-            </div>
+        {rawExam.error && !rawExam.isLoading && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3">
+            <FormErrorBanner message={rawExam.error} className="flex-1 border-0 bg-transparent p-0" />
+            <ActionButton variant="secondary" size="sm" onClick={rawExam.reload}>
+              Retry
+            </ActionButton>
           </div>
         )}
 
         {rawExam.isLoading ? (
-          <DetailSkeleton />
-        ) : !rawExam.error && (!rawExam.questions || rawExam.questions.length === 0) ? (
-          <div className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-muted">
-            No questions available for this exam.
-          </div>
+          <ExamLoadingSkeleton />
+        ) : rawExam.error ? null : questions.length === 0 ? (
+          <EmptyState
+            title="No questions available"
+            description="There are no questions configured for this exam yet."
+            actionLabel="Return to exams"
+            onAction={() => navigate("/exams")}
+          />
         ) : (
-          <div className="flex-auto">
-            <form onSubmit={(e) => e.preventDefault()}>
-              <div className="flex flex-col w-full gap-4 my-4">
-                {rawExam.questions?.map((question, index) => (
-                  <div
-                    key={question.id ?? index}
-                    className={
-                      viewAll || current_question === index
-                        ? "w-full flex flex-col gap-4 rounded-xl border border-border bg-surface text-foreground shadow-sm p-4"
-                        : "hidden"
-                    }
-                  >
-                    <h5 className="font-bold">Question {index + 1}</h5>
-                    <div className="w-full text-lg capitalize">{question.content}</div>
-                    {question.audio?.url && (
-                      <div className="w-full">
-                        <audio controls className="w-full" src={getFileUrl(question.audio.url)}>
-                          Your browser does not support the audio element.
-                        </audio>
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+            {totalQuestions > 1 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-2xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {questions.map((question, idx) => {
+                    const isCurrent = !viewAll && currentQuestion === idx;
+                    const isAnswered =
+                      answers[idx]?.answer !== "" &&
+                      answers[idx]?.answer !== undefined &&
+                      answers[idx]?.answer !== null;
+
+                    return (
+                      <button
+                        key={question.id ?? idx}
+                        type="button"
+                        onClick={() => handleSelectQuestion(idx)}
+                        aria-label={`Question ${idx + 1}${isAnswered ? ", answered" : ""}`}
+                        aria-current={isCurrent ? "step" : undefined}
+                        className={`font-mono-num inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-semibold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                          isCurrent
+                            ? "border-primary bg-primary text-on-primary"
+                            : isAnswered
+                              ? "border-primary/35 bg-primary/10 text-primary hover:bg-primary/20"
+                              : "border-border bg-surface-elevated/70 text-muted hover:border-border-strong hover:text-foreground"
+                        }`}
+                      >
+                        {idx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="font-mono-num text-xs font-medium text-muted">
+                  {answeredCount} / {totalQuestions} answered
+                </span>
+              </div>
+            )}
+
+            <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-4">
+              <div className="flex w-full flex-col gap-4">
+                {questions.map((question, index) => {
+                  const isVisible = viewAll || currentQuestion === index;
+                  const selectedAnswer = answers[index]?.answer;
+                  const hasAnswer =
+                    selectedAnswer !== "" &&
+                    selectedAnswer !== undefined &&
+                    selectedAnswer !== null;
+
+                  return (
+                    <div
+                      key={question.id ?? index}
+                      ref={(el) => {
+                        questionRefs.current[index] = el;
+                      }}
+                      className={
+                        isVisible
+                          ? "flex w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 text-start text-foreground shadow-2xs sm:p-6"
+                          : "hidden"
+                      }
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="font-display text-sm font-semibold text-muted">
+                          Question{" "}
+                          <span className="font-mono-num text-foreground">
+                            {index + 1}
+                          </span>{" "}
+                          <span className="font-mono-num">of {totalQuestions}</span>
+                        </h2>
+                        <StatusBadge tone={hasAnswer ? "success" : "neutral"}>
+                          {hasAnswer ? "Answered" : "Unanswered"}
+                        </StatusBadge>
                       </div>
-                    )}
-                    <label className="block underline uppercase text-foreground font-bold">
-                      Choices :
-                    </label>
-                    {question.choices?.map((choice, id) => (
-                      <div key={choice.id ?? id} className="flex flex-row gap-4 items-center capitalize px-4">
-                        <input
-                          type="radio"
-                          name={`question-${index}`}
-                          value={choice.content}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              const newAnswers = [...answersRef.current];
-                              newAnswers[index] = {
-                                answer: id + 1,
-                                question_id: question.id,
-                                score: question.answer == id + 1 ? 1 : 0,
-                              };
-                              answersRef.current = newAnswers;
-                              setAnswers(newAnswers);
-                            }
-                          }}
-                          className="scale-150 cursor-pointer"
-                          checked={answers[index]?.answer == id + 1}
-                        />
-                        <h6 className="font-light">{choice.content}</h6>
+
+                      <div className="w-full text-base leading-relaxed font-medium text-foreground">
+                        {question.content}
                       </div>
-                    ))}
-                  </div>
-                ))}
+
+                      {question.audio?.url && (
+                        <div className="w-full rounded-lg border border-border bg-surface-elevated/50 p-2.5">
+                          <audio controls className="w-full" src={getFileUrl(question.audio.url)}>
+                            Your browser does not support the audio element.
+                          </audio>
+                        </div>
+                      )}
+
+                      <div className="space-y-2.5">
+                        <span className="block text-xs font-medium text-muted">
+                          Choices
+                        </span>
+                        <div className="space-y-2">
+                          {question.choices?.map((choice, id) => {
+                            const optionNumber = id + 1;
+                            const isSelected = selectedAnswer == optionNumber;
+
+                            return (
+                              <label
+                                key={choice.id ?? id}
+                                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/35 ${
+                                  isSelected
+                                    ? "border-primary bg-primary/10 font-medium text-foreground"
+                                    : "border-border bg-surface-elevated/40 text-foreground hover:border-border-strong hover:bg-surface-elevated"
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`question-${index}`}
+                                  value={choice.content}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      const newAnswers = [...answersRef.current];
+                                      newAnswers[index] = {
+                                        answer: optionNumber,
+                                        question_id: question.id,
+                                        score: question.answer == optionNumber ? 1 : 0,
+                                      };
+                                      answersRef.current = newAnswers;
+                                      setAnswers(newAnswers);
+                                    }
+                                  }}
+                                  className="h-4 w-4 shrink-0 cursor-pointer accent-primary focus:outline-none"
+                                  checked={isSelected}
+                                />
+                                <span className="min-w-0 flex-1 leading-snug">
+                                  {choice.content}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
-              <div className="flex justify-center gap-4 items-center">
-                {!viewAll && current_question > 0 && (
-                  <ActionButton
-                    type="button"
-                    variant="primary"
-                    className="font-bold uppercase"
-                    onClick={() => setCurrentQuestion((p) => (p > 0 ? p - 1 : p))}
-                  >
-                    Previous
-                  </ActionButton>
-                )}
-                {!viewAll && current_question < rawExam.nb_question - 1 && (
-                  <ActionButton
-                    type="button"
-                    variant="primary"
-                    className="font-bold uppercase"
-                    onClick={() =>
-                      setCurrentQuestion((p) => (p < rawExam.nb_question - 1 ? p + 1 : p))
-                    }
-                  >
-                    Next
-                  </ActionButton>
-                )}
-                {(viewAll || current_question === rawExam.nb_question - 1) && (
-                  <ActionButton
-                    type="button"
-                    variant="primary"
-                    loading={isPending}
-                    loadingText="Submitting..."
-                    className="font-bold uppercase"
-                    onClick={handleFinish}
-                  >
-                    Finish
-                  </ActionButton>
-                )}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-2">
+                  {!viewAll && currentQuestion > 0 && (
+                    <ActionButton
+                      type="button"
+                      variant="secondary"
+                      size="md"
+                      onClick={() => setCurrentQuestion((p) => (p > 0 ? p - 1 : p))}
+                    >
+                      <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                      <span>Previous</span>
+                    </ActionButton>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {!viewAll && currentQuestion < totalQuestions - 1 && (
+                    <ActionButton
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      onClick={() =>
+                        setCurrentQuestion((p) => (p < totalQuestions - 1 ? p + 1 : p))
+                      }
+                    >
+                      <span>Next</span>
+                      <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                    </ActionButton>
+                  )}
+                  {(viewAll || currentQuestion === totalQuestions - 1) && (
+                    <ActionButton
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      loading={isPending}
+                      loadingText="Submitting..."
+                      onClick={handleFinish}
+                    >
+                      <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Finish</span>
+                    </ActionButton>
+                  )}
+                </div>
               </div>
             </form>
           </div>

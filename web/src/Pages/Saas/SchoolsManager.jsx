@@ -10,7 +10,6 @@ import {
   useSchools,
   useSwitchSchool,
 } from "@/hooks/useSchools.js";
-import FormModal from "@/Components/Dropdowns/FormModal";
 import {
   ActionButton,
   CardGridSkeleton,
@@ -18,18 +17,25 @@ import {
   FormErrorBanner,
   SafeBoundary,
 } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
+import {
+  EmptyState,
+  SearchInput,
+  SectionHeader,
+  StatusBadge,
+} from "@/Components/UI/Primitives";
 import { requiredString, validateSchema } from "@/utils/validation.js";
 
-const PLAN_BADGE_CLASSES = {
-  starter: "border-border bg-surface-elevated text-muted",
-  pro: "border-primary/30 bg-primary/10 text-primary",
-  enterprise: "border-warning/30 bg-warning/10 text-warning",
+const PLAN_TONES = {
+  starter: "neutral",
+  pro: "primary",
+  enterprise: "warning",
 };
 
-const STATUS_BADGE_CLASSES = {
-  active: "bg-success/15 text-success",
-  trial: "bg-info/15 text-info",
-  suspended: "bg-danger/15 text-danger",
+const STATUS_TONES = {
+  active: "success",
+  trial: "info",
+  suspended: "danger",
 };
 
 const schoolFormSchema = z.object({
@@ -153,17 +159,18 @@ function SchoolForm({ action, school, onClose }) {
     await dispatch(payload);
   };
 
+  const labelClass = "block text-xs font-medium text-foreground";
   const inputClass =
-    "mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none";
+    "mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none";
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 max-w-2xl space-y-4 sm:min-w-[420px]">
+    <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 space-y-4">
       <FormErrorBanner message={bannerMessage} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label htmlFor="school-name" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            School Name <span className="text-danger">*</span>
+          <label htmlFor="school-name" className={labelClass}>
+            School name <span className="text-danger">*</span>
           </label>
           <input
             id="school-name"
@@ -177,8 +184,8 @@ function SchoolForm({ action, school, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="school-slug" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            URL Slug
+          <label htmlFor="school-slug" className={labelClass}>
+            URL slug
           </label>
           <input
             id="school-slug"
@@ -192,8 +199,8 @@ function SchoolForm({ action, school, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="school-domain" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Custom Domain
+          <label htmlFor="school-domain" className={labelClass}>
+            Custom domain
           </label>
           <input
             id="school-domain"
@@ -207,7 +214,7 @@ function SchoolForm({ action, school, onClose }) {
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="school-tagline" className="block text-xs font-semibold uppercase tracking-wide text-muted">
+          <label htmlFor="school-tagline" className={labelClass}>
             Tagline
           </label>
           <input
@@ -222,7 +229,7 @@ function SchoolForm({ action, school, onClose }) {
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="school-description" className="block text-xs font-semibold uppercase tracking-wide text-muted">
+          <label htmlFor="school-description" className={labelClass}>
             Description
           </label>
           <textarea
@@ -237,10 +244,10 @@ function SchoolForm({ action, school, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="school-primary-color" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Primary Color
+          <label htmlFor="school-primary-color" className={labelClass}>
+            Primary color
           </label>
-          <div className="mt-1 flex items-center gap-2">
+          <div className="mt-1.5 flex items-center gap-2">
             <input
               type="color"
               aria-label="Primary color picker"
@@ -254,17 +261,17 @@ function SchoolForm({ action, school, onClose }) {
               value={form.primary_color}
               onChange={(e) => updateField("primary_color", e.target.value)}
               placeholder="#1d4ed8"
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             />
           </div>
           <FieldError error={mergedFieldErrors.primary_color} />
         </div>
 
         <div>
-          <label htmlFor="school-secondary-color" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Secondary Color
+          <label htmlFor="school-secondary-color" className={labelClass}>
+            Secondary color
           </label>
-          <div className="mt-1 flex items-center gap-2">
+          <div className="mt-1.5 flex items-center gap-2">
             <input
               type="color"
               aria-label="Secondary color picker"
@@ -278,14 +285,14 @@ function SchoolForm({ action, school, onClose }) {
               value={form.secondary_color}
               onChange={(e) => updateField("secondary_color", e.target.value)}
               placeholder="#f59e0b"
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
             />
           </div>
           <FieldError error={mergedFieldErrors.secondary_color} />
         </div>
 
         <div>
-          <label htmlFor="school-plan" className="block text-xs font-semibold uppercase tracking-wide text-muted">
+          <label htmlFor="school-plan" className={labelClass}>
             Plan
           </label>
           <select
@@ -302,8 +309,8 @@ function SchoolForm({ action, school, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="school-max-departments" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Max Departments
+          <label htmlFor="school-max-departments" className={labelClass}>
+            Max departments
           </label>
           <input
             id="school-max-departments"
@@ -337,7 +344,7 @@ function SchoolForm({ action, school, onClose }) {
         </label>
       )}
 
-      <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
         <ActionButton variant="secondary" onClick={onClose} disabled={isPending}>
           Cancel
         </ActionButton>
@@ -399,94 +406,77 @@ export function SchoolsManager() {
   return (
     <SafeBoundary variant="section" title="Schools Manager error">
       <div className="space-y-6">
-        {modalState.open && (
-          <FormModal
-            hide={closeModal}
-            title={modalState.action === "edit" ? "Edit School Complex" : "New School Complex"}
-          >
-            <SchoolForm
-              action={modalState.action}
-              school={modalState.school}
-              onClose={closeModal}
-            />
-          </FormModal>
-        )}
+        <Dialog
+          open={modalState.open}
+          onClose={closeModal}
+          size="md"
+          title={modalState.action === "edit" ? "Edit School Complex" : "New School Complex"}
+          subtitle={
+            modalState.action === "edit"
+              ? "Update school branding, custom domain, and plan limits."
+              : "Configure a new multi-tenant school complex."
+          }
+        >
+          <SchoolForm
+            action={modalState.action}
+            school={modalState.school}
+            onClose={closeModal}
+          />
+        </Dialog>
 
-        <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
-          <div className="space-y-1">
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-              {t("schoolComplexes")}
-            </h1>
-            <p className="text-sm text-muted">
-              {t("noSchoolsDesc")}
-            </p>
-          </div>
-          <ActionButton onClick={openCreateModal} className="shrink-0">
-            <i className="fa-solid fa-plus text-xs" />
-            <span>New School Complex</span>
-          </ActionButton>
-        </div>
+        <SectionHeader
+          title={t("schoolComplexes")}
+          subtitle={t("noSchoolsDesc")}
+          action={
+            <ActionButton onClick={openCreateModal} className="shrink-0">
+              <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+              <span>New School Complex</span>
+            </ActionButton>
+          }
+        />
 
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1">
-            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs text-muted" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by school name, slug, domain, or plan..."
-              className="w-full rounded-md border border-border bg-canvas py-2 ps-9 pe-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
-            />
-            {search ? (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                aria-label="Clear search"
-                className="absolute end-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
-              >
-                <i className="fa-solid fa-xmark text-xs" />
-              </button>
-            ) : null}
-          </div>
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+          <SearchInput
+            id="schools-search"
+            value={search}
+            onChange={(val) => setSearch(val)}
+            placeholder="Search by school name, slug, domain, or plan..."
+            className="flex-1 bg-canvas"
+          />
           <div className="flex items-center gap-2 text-xs text-muted">
-            <span>
+            <span className="font-mono-num">
               {filteredSchools.length} of {schoolList.length} complexes
             </span>
           </div>
         </div>
 
         {pageError && (
-          <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
             <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
-            <ActionButton variant="secondary" onClick={reload} className="shrink-0">
-              <i className="fa-solid fa-rotate-right text-xs" />
+            <ActionButton variant="secondary" size="sm" onClick={reload} className="shrink-0">
+              <i className="fa-solid fa-rotate-right text-xs" aria-hidden="true" />
               <span>Retry</span>
             </ActionButton>
           </div>
         )}
 
         {isLoading && schoolList.length === 0 ? (
-          <CardGridSkeleton count={4} />
+          <CardGridSkeleton
+            count={6}
+            columns={3}
+            className="gap-5 md:grid-cols-2 xl:grid-cols-3"
+          />
         ) : filteredSchools.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <i className="fa-solid fa-school text-lg" />
-            </div>
-            <h2 className="mt-4 text-base font-semibold text-foreground">
-              {search ? "No matching school complexes" : "No school complexes yet"}
-            </h2>
-            <p className="mt-1 max-w-md text-sm text-muted">
-              {search
+          <EmptyState
+            title={search ? "No matching school complexes" : "No school complexes yet"}
+            description={
+              search
                 ? "Try adjusting your search query to find the school complex you are looking for."
-                : "Create your first school complex to organize departments and build landing pages."}
-            </p>
-            {!search && (
-              <ActionButton onClick={openCreateModal} className="mt-5">
-                <i className="fa-solid fa-plus text-xs" />
-                <span>New School Complex</span>
-              </ActionButton>
-            )}
-          </div>
+                : "Create your first school complex to organize departments and build landing pages."
+            }
+            actionLabel={!search ? "New School Complex" : undefined}
+            onAction={!search ? openCreateModal : undefined}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {filteredSchools.map((school) => {
@@ -502,7 +492,7 @@ export function SchoolsManager() {
               return (
                 <article
                   key={school.id}
-                  className={`flex flex-col overflow-hidden rounded-lg border bg-surface transition-colors ${
+                  className={`flex flex-col overflow-hidden rounded-xl border bg-surface shadow-2xs transition-colors ${
                     isActive ? "border-primary ring-1 ring-primary/30" : "border-border"
                   }`}
                 >
@@ -524,7 +514,7 @@ export function SchoolsManager() {
                           </h2>
                           {isActive && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-on-primary">
-                              <i className="fa-solid fa-check text-[9px]" />
+                              <i className="fa-solid fa-check text-[9px]" aria-hidden="true" />
                               Active
                             </span>
                           )}
@@ -536,20 +526,18 @@ export function SchoolsManager() {
                       </div>
 
                       <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
-                            PLAN_BADGE_CLASSES[planKey] || PLAN_BADGE_CLASSES.starter
-                          }`}
+                        <StatusBadge
+                          tone={PLAN_TONES[planKey] || "neutral"}
+                          className="capitalize"
                         >
                           {school.plan || "starter"}
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium capitalize ${
-                            STATUS_BADGE_CLASSES[statusKey] || STATUS_BADGE_CLASSES.active
-                          }`}
+                        </StatusBadge>
+                        <StatusBadge
+                          tone={STATUS_TONES[statusKey] || "success"}
+                          className="text-[10px] capitalize"
                         >
                           {school.status || "active"}
-                        </span>
+                        </StatusBadge>
                       </div>
                     </div>
 
@@ -558,8 +546,8 @@ export function SchoolsManager() {
                     </p>
 
                     <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-border/80 py-2.5 text-xs text-muted">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                        <i className="fa-solid fa-sitemap text-primary" />
+                      <span className="font-mono-num inline-flex items-center gap-1.5 font-medium text-foreground">
+                        <i className="fa-solid fa-sitemap text-primary" aria-hidden="true" />
                         {deptCount} {deptCount === 1 ? "Department" : "Departments"}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
@@ -571,36 +559,36 @@ export function SchoolsManager() {
                           className="h-3 w-3 rounded-full border border-border"
                           style={{ backgroundColor: school.secondary_color || "#f59e0b" }}
                         />
-                        <span>Brand Colors</span>
+                        <span>Brand colors</span>
                       </span>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                       <ActionButton
                         variant={isActive ? "secondary" : "primary"}
+                        size="sm"
                         disabled={isActive || isSwitching}
                         loading={isSwitchingThis}
                         loadingText="Switching..."
                         onClick={() => handleSwitchActive(school.id)}
-                        className="px-3 py-1.5 text-xs"
                       >
-                        <i className="fa-solid fa-right-left text-[11px]" />
+                        <i className="fa-solid fa-right-left text-[11px]" aria-hidden="true" />
                         <span>{isActive ? "Current Active" : "Switch Active"}</span>
                       </ActionButton>
 
                       <Link
                         to={`/saas/schools/${school.id}/departments`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        <i className="fa-solid fa-sitemap text-[11px] text-primary" />
+                        <i className="fa-solid fa-sitemap text-[11px] text-primary" aria-hidden="true" />
                         <span>Departments</span>
                       </Link>
 
                       <Link
                         to={`/saas/pages?school_id=${school.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        <i className="fa-solid fa-file-lines text-[11px] text-primary" />
+                        <i className="fa-solid fa-file-lines text-[11px] text-primary" aria-hidden="true" />
                         <span>Pages</span>
                       </Link>
 
@@ -608,32 +596,32 @@ export function SchoolsManager() {
                         to={`/s/${school.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <span>Live Site</span>
-                        <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" />
+                        <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" aria-hidden="true" />
                       </Link>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-end gap-2 border-t border-border/60 pt-3">
+                    <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
                       <ActionButton
-                        variant="ghost"
+                        variant="secondary"
+                        size="sm"
                         disabled={deletingId !== null}
                         onClick={() => openEditModal(school)}
-                        className="px-2.5 py-1.5 text-xs"
                       >
-                        <i className="fa-solid fa-pen-to-square text-[11px]" />
+                        <i className="fa-solid fa-pen-to-square text-[11px]" aria-hidden="true" />
                         <span>Edit</span>
                       </ActionButton>
                       <ActionButton
-                        variant="ghost"
+                        variant="danger-subtle"
+                        size="sm"
                         disabled={deletingId !== null}
                         loading={isDeleting}
                         loadingText="Deleting..."
                         onClick={() => deleteSchool(school.id)}
-                        className="px-2.5 py-1.5 text-xs text-danger hover:bg-danger/10"
                       >
-                        <i className="fa-solid fa-trash text-[11px]" />
+                        <i className="fa-solid fa-trash text-[11px]" aria-hidden="true" />
                         <span>Delete</span>
                       </ActionButton>
                     </div>

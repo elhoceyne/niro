@@ -3,6 +3,7 @@ import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { useTeacherMutation } from "@/hooks/useTeachers.js";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import {
 	dateSchema,
 	emailSchema,
@@ -50,6 +51,33 @@ const subjects = [
 	{ id: "health", label: "Health" },
 	{ id: "administration", label: "Administration" },
 ];
+
+const EDUCATION_LEVELS = [
+	"preschool",
+	"primary school",
+	"middle school",
+	"high school",
+	"higher education",
+];
+
+const labelCls = "mb-1.5 block text-xs font-medium text-muted";
+const inputCls =
+	"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
+const subjectLabel = (id) => subjects.find((s) => s.id === id)?.label ?? id;
+
+function normalizePhonesList(user) {
+	if (Array.isArray(user?.phone_numbers) && user.phone_numbers.length > 0) {
+		const items = user.phone_numbers
+			.map((p) => (typeof p === "string" ? p : p?.value ?? ""))
+			.filter(Boolean);
+		return items.length > 0 ? items : [""];
+	}
+	if (user?.phone_number) {
+		return [String(user.phone_number)];
+	}
+	return [""];
+}
 
 function buildTeacherSchema(action) {
 	return z.object({
@@ -120,20 +148,27 @@ export function TeacherForm({ action, data, hide }) {
 			setBirthdate(data.user.birthdate ?? "");
 			setBirthplace(data.user.birthplace ?? "");
 			setAddress(data.user.address ?? "");
-			setGender(data.user.gender ?? "male");
-			const normalizedPhones = data.user.phone_numbers?.length
-				? data.user.phone_numbers
-						.map((p) => (typeof p === "string" ? p : p?.value ?? ""))
-						.filter(Boolean)
-				: data.user.phone_number
-					? [data.user.phone_number]
-					: [];
-			setPhoneNumbers(normalizedPhones.length > 0 ? normalizedPhones : [""]);
+			setGender(data.user.gender || "male");
+			setPhoneNumbers(normalizePhonesList(data.user));
 			setEmail(data.user.email ?? "");
 			setPercentage(data.percentage ?? 0);
-			setModuleList(data.modules ? data.modules.split("|").filter(Boolean) : []);
-			setLevelList(data.levels ? data.levels.split("|").filter(Boolean) : []);
+			setModuleList(data.modules ? String(data.modules).split("|").filter(Boolean) : []);
+			setLevelList(data.levels ? String(data.levels).split("|").filter(Boolean) : []);
+		} else {
+			setFirstName("");
+			setLastName("");
+			setBirthdate("");
+			setBirthplace("");
+			setAddress("");
+			setGender("male");
+			setPhoneNumbers([""]);
+			setEmail("");
+			setPercentage("0");
+			setModuleList([]);
+			setLevelList([]);
 		}
+		setClientErrors({});
+		setClientBanner("");
 	}, [action, data]);
 
 	const updatePhoneNumber = (index, value) => {
@@ -194,272 +229,299 @@ export function TeacherForm({ action, data, hide }) {
 	};
 
 	return (
-		<div className="p-4">
-			<form onSubmit={handleSubmit} noValidate>
-				<FormErrorBanner message={bannerError} className="mb-3" />
+		<form onSubmit={handleSubmit} noValidate className="w-full space-y-4">
+			<FormErrorBanner message={bannerError} />
 
-				<div className="flex flex-wrap gap-4">
-					<div className="flex-1 min-w-[200px]">
-						<label className="block uppercase text-foreground font-bold" htmlFor="teacher-lastname">
-							Last Name
-						</label>
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div>
+					<label className={labelCls} htmlFor="teacher-lastname">
+						Last name
+					</label>
+					<input
+						id="teacher-lastname"
+						type="text"
+						className={inputCls}
+						placeholder="Last name"
+						onChange={(event) => {
+							setLastName(event.target.value);
+							clearFieldError("lastname");
+						}}
+						value={lastName}
+					/>
+					<FieldError error={fieldErrors.lastname} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="teacher-firstname">
+						First name
+					</label>
+					<input
+						id="teacher-firstname"
+						type="text"
+						className={inputCls}
+						placeholder="First name"
+						onChange={(event) => {
+							setFirstName(event.target.value);
+							clearFieldError("firstname");
+						}}
+						value={firstName}
+					/>
+					<FieldError error={fieldErrors.firstname} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="teacher-birthdate">
+						Birthdate
+					</label>
+					<input
+						id="teacher-birthdate"
+						type="date"
+						className={inputCls}
+						onChange={(event) => {
+							setBirthdate(event.target.value);
+							clearFieldError("birthdate");
+						}}
+						value={birthdate}
+					/>
+					<FieldError error={fieldErrors.birthdate} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="teacher-birthplace">
+						Birthplace
+					</label>
+					<input
+						id="teacher-birthplace"
+						type="text"
+						className={inputCls}
+						placeholder="Birthplace"
+						onChange={(event) => {
+							setBirthplace(event.target.value);
+							clearFieldError("birthplace");
+						}}
+						value={birthplace}
+					/>
+					<FieldError error={fieldErrors.birthplace} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="teacher-address">
+						Address
+					</label>
+					<input
+						id="teacher-address"
+						type="text"
+						className={inputCls}
+						placeholder="Address"
+						onChange={(event) => {
+							setAddress(event.target.value);
+							clearFieldError("address");
+						}}
+						value={address}
+					/>
+					<FieldError error={fieldErrors.address} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="teacher-gender">
+						Gender
+					</label>
+					<select
+						id="teacher-gender"
+						className={inputCls}
+						value={gender}
+						onChange={(event) => {
+							setGender(event.target.value);
+							clearFieldError("gender");
+						}}
+					>
+						<option value="male">Male</option>
+						<option value="female">Female</option>
+					</select>
+					<FieldError error={fieldErrors.gender} />
+				</div>
+
+				<div>
+					<label className={labelCls} htmlFor="teacher-email">
+						Email address
+					</label>
+					<div className="flex items-center gap-2">
 						<input
-							id="teacher-lastname"
-							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Last Name"
+							id="teacher-email"
+							type="email"
+							className={inputCls}
+							placeholder="Email address"
 							onChange={(event) => {
-								setLastName(event.target.value);
-								clearFieldError("lastname");
+								setEmail(event.target.value);
+								clearFieldError("email");
 							}}
-							value={lastName}
+							value={email}
 						/>
-						<FieldError error={fieldErrors.lastname} />
-					</div>
-
-					<div className="flex-1 min-w-[200px]">
-						<label className="block uppercase text-foreground font-bold" htmlFor="teacher-firstname">
-							First Name
-						</label>
-						<input
-							id="teacher-firstname"
-							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="First Name"
-							onChange={(event) => {
-								setFirstName(event.target.value);
-								clearFieldError("firstname");
-							}}
-							value={firstName}
-						/>
-						<FieldError error={fieldErrors.firstname} />
-					</div>
-
-					<div className="flex-1 min-w-[200px]">
-						<label className="block uppercase text-foreground font-bold" htmlFor="teacher-birthdate">
-							Birthdate
-						</label>
-						<input
-							id="teacher-birthdate"
-							type="date"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							onChange={(event) => {
-								setBirthdate(event.target.value);
-								clearFieldError("birthdate");
-							}}
-							value={birthdate}
-						/>
-						<FieldError error={fieldErrors.birthdate} />
-					</div>
-
-					<div className="flex-1 min-w-[200px]">
-						<label className="block uppercase text-foreground font-bold" htmlFor="teacher-birthplace">
-							Birthplace
-						</label>
-						<input
-							id="teacher-birthplace"
-							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Birthplace"
-							onChange={(event) => {
-								setBirthplace(event.target.value);
-								clearFieldError("birthplace");
-							}}
-							value={birthplace}
-						/>
-						<FieldError error={fieldErrors.birthplace} />
-					</div>
-
-					<div className="flex-1 min-w-[200px]">
-						<label className="block uppercase text-foreground font-bold" htmlFor="teacher-address">
-							Address
-						</label>
-						<input
-							id="teacher-address"
-							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Address"
-							onChange={(event) => {
-								setAddress(event.target.value);
-								clearFieldError("address");
-							}}
-							value={address}
-						/>
-						<FieldError error={fieldErrors.address} />
-					</div>
-
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold" htmlFor="teacher-gender">
-							Gender
-						</label>
-						<select
-							id="teacher-gender"
-							className="my-2 p-2 placeholder-primaryGray-300 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							value={gender}
-							onChange={(event) => {
-								setGender(event.target.value);
-								clearFieldError("gender");
-							}}
+						<IconButton
+							tone="neutral"
+							size="lg"
+							onClick={generateEmail}
+							aria-label="Generate @niro.edu email"
+							title="Generate @niro.edu email"
 						>
-							<option value="male">Male</option>
-							<option value="female">Female</option>
-						</select>
-						<FieldError error={fieldErrors.gender} />
+							<i className="fa-solid fa-gear" aria-hidden="true" />
+						</IconButton>
 					</div>
+					<FieldError error={fieldErrors.email} />
+				</div>
 
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Phone Numbers</label>
+				<div>
+					<label className={labelCls} htmlFor="teacher-percentage">
+						Percentage
+					</label>
+					<input
+						id="teacher-percentage"
+						type="number"
+						min="0"
+						max="100"
+						onWheel={(event) => event.target.blur()}
+						className={inputCls}
+						placeholder="Percentage"
+						onChange={(event) => {
+							setPercentage(event.target.value);
+							clearFieldError("percentage");
+						}}
+						value={percentage}
+					/>
+					<FieldError error={fieldErrors.percentage} />
+				</div>
+
+				<div className="sm:col-span-2">
+					<label className={labelCls} htmlFor="teacher-phone-0">
+						Phone numbers
+					</label>
+					<div className="space-y-2">
 						{phoneNumbers.map((phoneNumber, index) => (
-							<div className="flex my-2 gap-2" key={index}>
+							<div className="flex items-center gap-2" key={index}>
 								<input
+									id={index === 0 ? "teacher-phone-0" : undefined}
 									type="tel"
-									className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-									placeholder="Phone Number"
+									className={inputCls}
+									placeholder="Phone number"
+									aria-label={`Phone number ${index + 1}`}
 									value={phoneNumber}
 									onChange={(event) => updatePhoneNumber(index, event.target.value)}
 								/>
-								<button
-									type="button"
-									className="bg-canvas rounded-lg shadow px-3"
+								<IconButton
+									tone="danger"
+									size="lg"
+									aria-label="Remove phone number"
+									title="Remove"
 									onClick={() => removePhoneNumber(index)}
 									disabled={phoneNumbers.length === 1}
 								>
-									<i className="fa-solid fa-minus" />
-								</button>
+									<i className="fa-solid fa-minus" aria-hidden="true" />
+								</IconButton>
 							</div>
 						))}
-						<button type="button" className="bg-canvas rounded-lg shadow px-3 py-2" onClick={addPhoneNumber}>
-							<i className="fa-solid fa-plus mr-2" />
-							Add Phone
-						</button>
-						<FieldError error={fieldErrors.phone_numbers || fieldErrors["phone_numbers.0"]} />
+						<ActionButton
+							type="button"
+							variant="secondary"
+							size="sm"
+							onClick={addPhoneNumber}
+						>
+							<i className="fa-solid fa-plus" aria-hidden="true" />
+							<span>Add phone</span>
+						</ActionButton>
 					</div>
-
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold" htmlFor="teacher-email">
-							Email address
-						</label>
-						<div className="flex my-2 gap-4">
-							<input
-								id="teacher-email"
-								type="email"
-								className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-								placeholder="Email"
-								onChange={(event) => {
-									setEmail(event.target.value);
-									clearFieldError("email");
-								}}
-								value={email}
-							/>
-							<button
-								type="button"
-								className="bg-canvas rounded-lg shadow p-2 flex items-center justify-center"
-								onClick={generateEmail}
-								title="Generate @niro.edu email"
-							>
-								<i className="fa-solid fa-gear" />
-							</button>
-						</div>
-						<FieldError error={fieldErrors.email} />
-					</div>
-
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold" htmlFor="teacher-percentage">
-							Percentage
-						</label>
-						<input
-							id="teacher-percentage"
-							type="number"
-							min="0"
-							max="100"
-							onWheel={(event) => event.target.blur()}
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Percentage"
-							onChange={(event) => {
-								setPercentage(event.target.value);
-								clearFieldError("percentage");
-							}}
-							value={percentage}
-						/>
-						<FieldError error={fieldErrors.percentage} />
-					</div>
-
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Levels</label>
-						<div className="w-full flex flex-row gap-4 my-2">
-							<select
-								className="p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-								onChange={(event) => {
-									event.preventDefault();
-									const l = event.target.value;
-									if (l.trim() !== "") {
-										setLevelList((prev) => (prev.includes(l) ? prev : [...prev, l]));
-									}
-									event.target.value = "";
-								}}
-							>
-								<option value="">Select Education</option>
-								<option value="preschool">Preschool</option>
-								<option value="primary school">Primary School</option>
-								<option value="middle school">Middle School</option>
-								<option value="high school">High School</option>
-								<option value="higher education">Higher Education</option>
-							</select>
-						</div>
-						<ul className="flex flex-row gap-2 w-full flex-wrap">
-							{level_list.map((item, index) => (
-								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-canvas shadow rounded-lg">
-									{item}
-									<button
-										type="button"
-										onClick={() => setLevelList((prev) => prev.filter((_, i) => i !== index))}
-										className="text-center text-foreground bg-surface rounded-full aspect-square w-8"
-									>
-										<i className="fa-solid fa-close" />
-									</button>
-								</li>
-							))}
-						</ul>
-					</div>
-
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Module</label>
-						<div className="w-full flex flex-row gap-4 my-2">
-							<SelectOption
-								onChange={(option) => {
-									setModuleList((prev) => (!prev.includes(option.id) && option.id ? [...prev, option.id] : prev));
-								}}
-								data={subjects}
-							/>
-						</div>
-						<ul className="flex flex-row gap-2 w-full flex-wrap">
-							{module_list.map((item, index) => (
-								<li key={index} className="p-2 flex flex-row items-center gap-2 bg-canvas shadow rounded-lg">
-									{item}
-									<button
-										type="button"
-										onClick={() => setModuleList((prev) => prev.filter((_, i) => i !== index))}
-										className="text-center text-foreground bg-surface rounded-full aspect-square w-8"
-									>
-										<i className="fa-solid fa-close" />
-									</button>
-								</li>
-							))}
-						</ul>
-					</div>
+					<FieldError error={fieldErrors.phone_numbers || fieldErrors["phone_numbers.0"]} />
 				</div>
 
-				<div className="flex justify-center my-4 w-full">
-					<ActionButton
-						type="submit"
-						loading={isPending}
-						loadingText="Saving..."
-						className="w-full py-2.5 font-bold uppercase"
+				<div>
+					<label className={labelCls} htmlFor="teacher-levels">
+						Levels
+					</label>
+					<select
+						id="teacher-levels"
+						className={inputCls}
+						value=""
+						onChange={(event) => {
+							const level = event.target.value;
+							if (level.trim() !== "") {
+								setLevelList((prev) => (prev.includes(level) ? prev : [...prev, level]));
+							}
+						}}
 					>
-						Save
-					</ActionButton>
+						<option value="">Select education</option>
+						{EDUCATION_LEVELS.map((level) => (
+							<option key={level} value={level} className="capitalize">
+								{level}
+							</option>
+						))}
+					</select>
+					{level_list.length > 0 && (
+						<ul className="mt-2 flex flex-wrap gap-2">
+							{level_list.map((item) => (
+								<li
+									key={item}
+									className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium capitalize text-foreground"
+								>
+									<span>{item}</span>
+									<IconButton
+										tone="danger"
+										size="sm"
+										aria-label={`Remove ${item}`}
+										title={`Remove ${item}`}
+										onClick={() => setLevelList((prev) => prev.filter((level) => level !== item))}
+									>
+										<i className="fa-solid fa-xmark" aria-hidden="true" />
+									</IconButton>
+								</li>
+							))}
+						</ul>
+					)}
 				</div>
-			</form>
-		</div>
+
+				<div>
+					<label className={labelCls}>
+						Modules
+					</label>
+					<SelectOption
+						placeholder="Select module..."
+						onChange={(option) => {
+							setModuleList((prev) => (!prev.includes(option.id) && option.id ? [...prev, option.id] : prev));
+						}}
+						data={subjects}
+					/>
+					{module_list.length > 0 && (
+						<ul className="mt-2 flex flex-wrap gap-2">
+							{module_list.map((item) => (
+								<li
+									key={item}
+									className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium text-foreground"
+								>
+									<span>{subjectLabel(item)}</span>
+									<IconButton
+										tone="danger"
+										size="sm"
+										aria-label={`Remove ${subjectLabel(item)}`}
+										title={`Remove ${subjectLabel(item)}`}
+										onClick={() => setModuleList((prev) => prev.filter((mod) => mod !== item))}
+									>
+										<i className="fa-solid fa-xmark" aria-hidden="true" />
+									</IconButton>
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
+			</div>
+
+			<div className="flex justify-end pt-2">
+				<ActionButton
+					type="submit"
+					loading={isPending}
+					loadingText="Saving..."
+					className="w-full"
+				>
+					Save
+				</ActionButton>
+			</div>
+		</form>
 	);
 }

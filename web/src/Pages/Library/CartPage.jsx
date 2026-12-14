@@ -1,14 +1,51 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { Products } from "./Products";
 import { CartPageForm } from "./Components/CartPageForm";
-import { ActionButton, CardGridSkeleton, SafeBoundary } from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { SearchInput } from "@/Components/UI/Primitives";
 import { extractApiErrors } from "@/config/axios.js";
 import { fetchProducts } from "@/services/products.js";
+
+function ProductGridSkeleton({ count = 8 }) {
+  return (
+    <div
+      className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+      aria-busy="true"
+      aria-label="Loading products"
+    >
+      {Array.from({ length: count }).map((_, idx) => (
+        <div
+          key={idx}
+          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface shadow-2xs"
+        >
+          <div>
+            <div className="border-b border-border bg-surface-elevated/40 p-3">
+              <div className="aspect-square w-full rounded-lg bg-skeleton" />
+            </div>
+            <div className="space-y-2.5 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="h-4 w-2/3 rounded bg-skeleton" />
+                <div className="h-4 w-16 rounded bg-skeleton" />
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <div className="h-5 w-14 rounded-md bg-skeleton" />
+                <div className="h-5 w-16 rounded-md bg-skeleton" />
+              </div>
+            </div>
+          </div>
+          <div className="border-t border-border bg-surface-elevated/25 p-4 pt-3">
+            <div className="h-9 w-full rounded-lg bg-skeleton" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function CartPage() {
   const { t } = useTranslation();
@@ -49,9 +86,9 @@ export function CartPage() {
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-4 py-10 sm:px-6">
         <section className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-            <div>
+            <div className="min-w-0">
               <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-                {t("libraryCatalogTitle")}
+                {t("libraryShoppingCart")}
               </h1>
               <p className="mt-1 text-xs text-muted">
                 {t("libraryCatalogSub")}
@@ -59,14 +96,14 @@ export function CartPage() {
             </div>
             <Link
               to="/library"
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span>{t("backToLibrary")}</span>
             </Link>
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-5 sm:p-6">
+          <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs sm:p-6">
             <SafeBoundary title="Cart form unavailable">
               <CartPageForm />
             </SafeBoundary>
@@ -78,31 +115,32 @@ export function CartPage() {
             <h2 className="font-display text-xl font-bold text-foreground">
               More from Niro Library
             </h2>
-            <div className="relative w-full sm:max-w-xs">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-              <input
-                type="text"
-                placeholder={t("searchPlaceholder")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface py-2 pe-3 ps-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
-              />
-            </div>
+            <SearchInput
+              id="cart-catalog-search"
+              value={searchQuery}
+              onChange={(val) => setSearchQuery(val)}
+              placeholder={t("searchPlaceholder")}
+              ariaLabel={t("searchPlaceholder")}
+              className="w-full sm:max-w-xs"
+            />
           </div>
 
           <SafeBoundary title="Unable to display products" onReset={loadProducts}>
             {isLoading ? (
-              <CardGridSkeleton count={8} />
+              <ProductGridSkeleton count={8} />
             ) : error ? (
-              <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center">
+              <div
+                role="alert"
+                className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+              >
                 <div className="space-y-1">
                   <h3 className="font-display text-base font-semibold text-foreground">
-                    Could not load library items
+                    {t("libraryLoadError")}
                   </h3>
                   <p className="text-xs text-muted">{error}</p>
                 </div>
-                <ActionButton onClick={loadProducts} variant="secondary">
-                  Retry
+                <ActionButton onClick={loadProducts} variant="secondary" size="sm">
+                  {t("commonRetry")}
                 </ActionButton>
               </div>
             ) : (

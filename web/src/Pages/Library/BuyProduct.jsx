@@ -3,18 +3,18 @@ import { useAtom } from "jotai";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { ArrowLeft } from "lucide-react";
+import { AlertCircle, ArrowLeft, Minus, Plus, ShoppingBag } from "lucide-react";
 import { formVisibilityAtom, genderAtom, emailAtom, phoneNumAtom } from "@/Components/Atoms/CartFormAtoms";
 import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
 import { Footer } from "@/Components/Footers/Footer";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import {
   ActionButton,
-  DetailSkeleton,
   FieldError,
   FormErrorBanner,
   SafeBoundary,
 } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { extractApiErrors } from "@/config/axios.js";
 import { fetchProduct } from "@/services/products.js";
 import { createGuestOrder } from "@/services/orders.js";
@@ -36,8 +36,76 @@ const buyProductSchema = z.object({
   qte: positiveNumberSchema("Quantity"),
 });
 
-const inputCls =
-  "mt-1.5 w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none";
+const INPUT_BASE =
+  "w-full rounded-lg border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+
+const getInputCls = (hasError) =>
+  `${INPUT_BASE} ${
+    hasError
+      ? "border-danger focus:border-danger focus:ring-danger/20"
+      : "border-border focus:border-primary focus:ring-primary/20"
+  }`;
+
+const LABEL_CLS = "mb-1.5 block text-xs font-medium text-foreground";
+
+function BuyProductSkeleton() {
+  return (
+    <div
+      className="grid animate-pulse grid-cols-1 items-start gap-8 lg:grid-cols-12"
+      aria-busy="true"
+      aria-label="Loading product checkout"
+    >
+      <div className="space-y-5 rounded-xl border border-border bg-surface p-5 shadow-2xs lg:col-span-5">
+        <div className="aspect-square w-full rounded-lg bg-skeleton" />
+        <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
+          <div className="h-6 w-2/3 rounded bg-skeleton" />
+          <div className="h-6 w-24 rounded bg-skeleton" />
+        </div>
+        <div className="space-y-2">
+          <div className="h-3.5 w-16 rounded bg-skeleton" />
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-9 shrink-0 rounded-lg bg-skeleton" />
+            <div className="h-10 flex-1 rounded-lg bg-skeleton" />
+            <div className="h-9 w-9 shrink-0 rounded-lg bg-skeleton" />
+          </div>
+        </div>
+        <div className="h-24 w-full rounded-lg bg-skeleton/70" />
+      </div>
+
+      <div className="space-y-5 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:col-span-7">
+        <div className="space-y-2 border-b border-border pb-4">
+          <div className="h-6 w-44 rounded bg-skeleton" />
+          <div className="h-4 w-72 max-w-full rounded bg-skeleton" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <div className="h-3.5 w-20 rounded bg-skeleton" />
+            <div className="h-10 w-full rounded-lg bg-skeleton" />
+          </div>
+          <div className="space-y-2">
+            <div className="h-3.5 w-20 rounded bg-skeleton" />
+            <div className="h-10 w-full rounded-lg bg-skeleton" />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <div className="h-3.5 w-24 rounded bg-skeleton" />
+          <div className="h-10 w-full rounded-lg bg-skeleton" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <div className="h-3.5 w-24 rounded bg-skeleton" />
+            <div className="h-10 w-full rounded-lg bg-skeleton" />
+          </div>
+          <div className="space-y-2">
+            <div className="h-3.5 w-16 rounded bg-skeleton" />
+            <div className="h-10 w-full rounded-lg bg-skeleton" />
+          </div>
+        </div>
+        <div className="h-10 w-full rounded-lg bg-skeleton" />
+      </div>
+    </div>
+  );
+}
 
 export function BuyProduct() {
   const { t } = useTranslation();
@@ -142,26 +210,48 @@ export function BuyProduct() {
     }
   };
 
+  const updateQuantity = (nextValue) => {
+    setQte(nextValue);
+    clearFieldError("qte");
+  };
+
+  const parsedQte = Number(qte);
+  const summaryQte = Number.isFinite(parsedQte) && parsedQte > 0 ? Math.floor(parsedQte) : 0;
+  const unitPrice = Number(product?.price) || 0;
+  const totalPrice = unitPrice * summaryQte;
+  const productTags = product?.tags
+    ? product.tags
+        .split("-")
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+    : [];
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
       <IndexNavbar />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-        <div className="mb-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/library"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span>{t("backToLibrary")}</span>
           </Link>
         </div>
 
         <SafeBoundary title="Unable to load product checkout" onReset={loadProduct}>
           {isProductLoading ? (
-            <DetailSkeleton />
+            <BuyProductSkeleton />
           ) : productError || !product?.id ? (
-            <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center">
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+            >
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-danger/30 bg-danger/10 text-danger leading-none">
+                <AlertCircle className="h-5 w-5" aria-hidden="true" />
+              </div>
               <div className="space-y-1">
                 <h1 className="font-display text-lg font-bold text-foreground">
                   Product unavailable
@@ -170,13 +260,13 @@ export function BuyProduct() {
                   {productError || "We could not find the requested library item."}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3">
-                <ActionButton variant="secondary" onClick={loadProduct}>
+              <div className="flex flex-wrap justify-center gap-3">
+                <ActionButton variant="secondary" size="md" onClick={loadProduct}>
                   Retry
                 </ActionButton>
                 <Link
                   to="/library"
-                  className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-medium text-on-primary hover:bg-primary-hover"
+                  className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("backToLibrary")}
                 </Link>
@@ -184,46 +274,120 @@ export function BuyProduct() {
             </div>
           ) : (
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-              <div className="rounded-lg border border-border bg-surface p-5 space-y-4 lg:col-span-5">
-                <div className="aspect-square overflow-hidden rounded-md border border-border bg-canvas">
+              <div className="space-y-5 rounded-xl border border-border bg-surface p-5 shadow-2xs lg:col-span-5">
+                <div className="overflow-hidden rounded-lg border border-border bg-surface-elevated/40 p-2">
                   <SafeBoundary variant="inline" fallback={null}>
                     <ProductPhotos product={product} />
                   </SafeBoundary>
                 </div>
-                <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
-                  <h1 className="font-display text-lg font-semibold text-foreground">
-                    {product.name}
-                  </h1>
-                  <span className="font-mono-num shrink-0 text-base font-bold text-primary">
-                    {product.price}.00 DA
-                  </span>
+
+                <div className="space-y-3 border-t border-border pt-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0 space-y-1">
+                      <h1 className="font-display text-lg font-semibold tracking-tight text-foreground">
+                        {product.name}
+                      </h1>
+                      {product.level ? (
+                        <p className="text-xs text-muted">{product.level}</p>
+                      ) : null}
+                    </div>
+                    <span className="font-mono-num shrink-0 text-base font-bold text-primary">
+                      {unitPrice}.00 DA
+                    </span>
+                  </div>
+
+                  {product.description ? (
+                    <p className="text-xs leading-relaxed text-muted">
+                      {product.description}
+                    </p>
+                  ) : null}
+
+                  {productTags.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {productTags.map((tag, idx) => (
+                        <span
+                          key={`${tag}-${idx}`}
+                          className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-muted"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
+
                 <div>
-                  <label htmlFor="buy-product-qte" className="block text-xs font-medium text-foreground">Quantity</label>
-                  <input
-                    id="buy-product-qte"
-                    type="number"
-                    min={1}
-                    onWheel={(e) => e.target.blur()}
-                    value={qte}
-                    onChange={(e) => {
-                      setQte(e.target.value);
-                      clearFieldError("qte");
-                    }}
-                    className={inputCls}
-                  />
+                  <label htmlFor="buy-product-qte" className={LABEL_CLS}>
+                    Quantity
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <IconButton
+                      tone="neutral"
+                      size="lg"
+                      disabled={loading || summaryQte <= 1}
+                      onClick={() => updateQuantity(Math.max(1, summaryQte - 1))}
+                      aria-label="Decrease quantity"
+                      title="Decrease quantity"
+                    >
+                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </IconButton>
+                    <input
+                      id="buy-product-qte"
+                      type="number"
+                      min={1}
+                      aria-invalid={fieldErrors.qte ? "true" : undefined}
+                      onWheel={(e) => e.target.blur()}
+                      value={qte}
+                      onChange={(e) => updateQuantity(e.target.value)}
+                      className={`${getInputCls(fieldErrors.qte)} min-w-0 flex-1 font-mono-num text-center`}
+                    />
+                    <IconButton
+                      tone="neutral"
+                      size="lg"
+                      disabled={loading}
+                      onClick={() => updateQuantity(summaryQte + 1)}
+                      aria-label="Increase quantity"
+                      title="Increase quantity"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </IconButton>
+                  </div>
                   <FieldError error={fieldErrors.qte} />
+                </div>
+
+                <div className="space-y-2 rounded-lg border border-border bg-surface-elevated/50 px-3.5 py-3 text-xs">
+                  <div className="flex items-center justify-between text-muted">
+                    <span>Unit price</span>
+                    <span className="font-mono-num font-medium text-foreground">
+                      {unitPrice}.00 DA
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-muted">
+                    <span>Quantity</span>
+                    <span className="font-mono-num font-medium text-foreground">
+                      × {summaryQte}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border pt-2">
+                    <span className="font-semibold text-foreground">Estimated total</span>
+                    <span className="font-mono-num text-sm font-bold text-primary">
+                      {totalPrice}.00 DA
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-muted">
+                    Campus pickup · Payment settled upon collection
+                  </p>
                 </div>
               </div>
 
               <form
                 onSubmit={create_order}
                 noValidate
-                className="rounded-lg border border-border bg-surface p-6 space-y-4 lg:col-span-7"
+                className="space-y-5 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:col-span-7"
               >
                 <div className="border-b border-border pb-4">
-                  <h2 className="font-display text-xl font-bold text-foreground">
-                    Buy Product Now
+                  <h2 className="font-display text-xl font-bold tracking-tight text-foreground">
+                    Buy product now
                   </h2>
                   <p className="mt-1 text-xs text-muted">
                     Complete your contact details to confirm your bookstore order.
@@ -234,12 +398,18 @@ export function BuyProduct() {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="buy-product-lastname" className="block text-xs font-medium text-foreground">Last Name</label>
+                    <label htmlFor="buy-product-lastname" className={LABEL_CLS}>
+                      Last name
+                    </label>
                     <input
                       id="buy-product-lastname"
                       type="text"
-                      className={inputCls}
-                      placeholder="Last Name"
+                      autoComplete="family-name"
+                      aria-invalid={
+                        fieldErrors.lastName || fieldErrors.lastname ? "true" : undefined
+                      }
+                      className={getInputCls(fieldErrors.lastName || fieldErrors.lastname)}
+                      placeholder="Enter last name"
                       onChange={(e) => {
                         setLastName(e.target.value);
                         clearFieldError("lastName");
@@ -249,12 +419,18 @@ export function BuyProduct() {
                     <FieldError error={fieldErrors.lastName || fieldErrors.lastname} />
                   </div>
                   <div>
-                    <label htmlFor="buy-product-firstname" className="block text-xs font-medium text-foreground">First Name</label>
+                    <label htmlFor="buy-product-firstname" className={LABEL_CLS}>
+                      First name
+                    </label>
                     <input
                       id="buy-product-firstname"
                       type="text"
-                      className={inputCls}
-                      placeholder="First Name"
+                      autoComplete="given-name"
+                      aria-invalid={
+                        fieldErrors.firstName || fieldErrors.firstname ? "true" : undefined
+                      }
+                      className={getInputCls(fieldErrors.firstName || fieldErrors.firstname)}
+                      placeholder="Enter first name"
                       onChange={(e) => {
                         setFirstName(e.target.value);
                         clearFieldError("firstName");
@@ -266,12 +442,16 @@ export function BuyProduct() {
                 </div>
 
                 <div>
-                  <label htmlFor="buy-product-phone" className="block text-xs font-medium text-foreground">Phone Number</label>
+                  <label htmlFor="buy-product-phone" className={LABEL_CLS}>
+                    Phone number
+                  </label>
                   <input
                     id="buy-product-phone"
                     type="tel"
                     inputMode="tel"
-                    className={inputCls}
+                    autoComplete="tel"
+                    aria-invalid={fieldErrors.phone_numbers ? "true" : undefined}
+                    className={getInputCls(fieldErrors.phone_numbers)}
                     placeholder="0550 00 00 00"
                     value={phone_numbers}
                     onChange={(e) => {
@@ -284,11 +464,15 @@ export function BuyProduct() {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="buy-product-email" className="block text-xs font-medium text-foreground">Email Address</label>
+                    <label htmlFor="buy-product-email" className={LABEL_CLS}>
+                      Email address
+                    </label>
                     <input
                       id="buy-product-email"
                       type="email"
-                      className={inputCls}
+                      autoComplete="email"
+                      aria-invalid={fieldErrors.email ? "true" : undefined}
+                      className={getInputCls(fieldErrors.email)}
                       placeholder="you@example.com"
                       onChange={(e) => {
                         setEmail(e.target.value);
@@ -299,17 +483,20 @@ export function BuyProduct() {
                     <FieldError error={fieldErrors.email} />
                   </div>
                   <div>
-                    <label htmlFor="buy-product-gender" className="block text-xs font-medium text-foreground">Gender</label>
+                    <label htmlFor="buy-product-gender" className={LABEL_CLS}>
+                      Gender
+                    </label>
                     <select
                       id="buy-product-gender"
-                      className={inputCls}
+                      aria-invalid={fieldErrors.gender ? "true" : undefined}
+                      className={getInputCls(fieldErrors.gender)}
                       onChange={(e) => {
                         setGender(e.target.value);
                         clearFieldError("gender");
                       }}
                       value={gender}
                     >
-                      <option value="">Select Gender</option>
+                      <option value="">Select gender</option>
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                     </select>
@@ -319,11 +506,14 @@ export function BuyProduct() {
 
                 <ActionButton
                   type="submit"
+                  variant="primary"
+                  size="lg"
                   loading={loading}
                   loadingText="Ordering..."
-                  className="w-full py-2.5"
+                  className="w-full"
                 >
-                  Order Now
+                  <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Order now</span>
                 </ActionButton>
               </form>
             </div>

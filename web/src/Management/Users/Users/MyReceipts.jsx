@@ -1,71 +1,209 @@
+import { useMemo, useState } from "react";
 import moment from "moment";
-import { ActionButton, FormErrorBanner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { RefreshCw } from "lucide-react";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { SectionHeader, StatusBadge } from "@/Components/UI/Primitives";
 import { useUserReceiptsQuery } from "@/hooks/useUsers.js";
+
+function formatCurrency(value) {
+	if (value === null || value === undefined || value === "") return "—";
+	const num = Number(value);
+	return Number.isFinite(num) ? `${num.toFixed(2)} DA` : `${value}.00 DA`;
+}
+
+function formatReceiptDate(receipt) {
+	const raw = receipt?.created_at ?? receipt?.date;
+	if (!raw) return "—";
+	const parsed = moment(raw);
+	return parsed.isValid() ? parsed.format("DD MMMM, YYYY HH:mm") : String(raw);
+}
+
+function formatReceiptType(type) {
+	if (!type) return "—";
+	return String(type).replace(/_/g, " ");
+}
+
+function getReceiptTypeTone(type) {
+	const normalized = String(type || "").toLowerCase();
+	if (normalized === "deposit" || normalized === "payment" || normalized === "paid") {
+		return "success";
+	}
+	if (normalized === "withdraw" || normalized === "refund") {
+		return "warning";
+	}
+	if (
+		normalized === "fee_inscription" ||
+		normalized === "inscription" ||
+		normalized === "checkout" ||
+		normalized === "debt"
+	) {
+		return "info";
+	}
+	if (normalized === "session" || normalized === "sessions") {
+		return "primary";
+	}
+	return "neutral";
+}
+
+function getDateTimestamp(receipt) {
+	const raw = receipt?.created_at ?? receipt?.date;
+	if (!raw) return 0;
+	const parsed = moment(raw);
+	return parsed.isValid() ? parsed.valueOf() : 0;
+}
 
 export function MyReceipts() {
 	const { receipts, isLoading, error, reload } = useUserReceiptsQuery();
+	const [search, setSearch] = useState("");
+	const [sortBy, setSortBy] = useState(null);
+	const [sortDirection, setSortDirection] = useState("desc");
+
+	const handleSort = (colKey) => {
+		if (sortBy === colKey) {
+			setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+			return;
+		}
+		setSortBy(colKey);
+		setSortDirection(colKey === "created_at" ? "desc" : "asc");
+	};
+
+	const filteredReceipts = useMemo(() => {
+		const list = Array.isArray(receipts) ? receipts : [];
+		const term = search.trim().toLowerCase();
+		if (!term) return list;
+
+		return list.filter((receipt) => {
+			const amountText = formatCurrency(receipt.total).toLowerCase();
+			const rawTotal = String(receipt.total ?? "").toLowerCase();
+			const dateText = formatReceiptDate(receipt).toLowerCase();
+			const typeText = formatReceiptType(receipt.type).toLowerCase();
+			return (
+				amountText.includes(term) ||
+				rawTotal.includes(term) ||
+				dateText.includes(term) ||
+				typeText.includes(term)
+			);
+		});
+	}, [receipts, search]);
+
+	const sortedReceipts = useMemo(() => {
+		if (!sortBy) return filteredReceipts;
+		const factor = sortDirection === "asc" ? 1 : -1;
+		return [...filteredReceipts].sort((a, b) => {
+			if (sortBy === "total") {
+				const numA = Number(a?.total ?? 0);
+				const numB = Number(b?.total ?? 0);
+				if (Number.isFinite(numA) && Number.isFinite(numB)) {
+					return (numA - numB) * factor;
+				}
+				return String(a?.total ?? "").localeCompare(String(b?.total ?? "")) * factor;
+			}
+			if (sortBy === "created_at") {
+				return (getDateTimestamp(a) - getDateTimestamp(b)) * factor;
+			}
+			if (sortBy === "type") {
+				return (
+					formatReceiptType(a?.type).localeCompare(formatReceiptType(b?.type)) *
+					factor
+				);
+			}
+			return 0;
+		});
+	}, [filteredReceipts, sortBy, sortDirection]);
+
+	const columns = useMemo(
+		() => [
+			{
+				key: "total",
+				header: "Amount",
+				sortable: true,
+				mono: true,
+				skeletonWidth: "w-24",
+				render: (receipt) => (
+					<span className="font-semibold text-foreground">
+						{formatCurrency(receipt.total)}
+					</span>
+				),
+			},
+			{
+				key: "created_at",
+				header: "Date",
+				sortable: true,
+				skeletonWidth: "w-44",
+				cellClassName: "text-muted",
+				render: (receipt) => formatReceiptDate(receipt),
+			},
+			{
+				key: "type",
+				header: "Type",
+				sortable: true,
+				skeletonWidth: "w-24",
+				render: (receipt) =>
+					receipt.type ? (
+						<StatusBadge tone={getReceiptTypeTone(receipt.type)} className="capitalize">
+							{formatReceiptType(receipt.type)}
+						</StatusBadge>
+					) : (
+						<span className="text-muted">—</span>
+					),
+			},
+		],
+		[]
+	);
+
+	const hasSearch = Boolean(search.trim());
+	const countLabel = isLoading
+		? "Loading your payment records..."
+		: `${sortedReceipts.length} ${sortedReceipts.length === 1 ? "receipt" : "receipts"}`;
 
 	return (
-		<SafeBoundary>
-			<div className="flex w-full flex-col gap-4">
-				<div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
-					<h3 className="font-semibold text-foreground">Receipts</h3>
-					{error ? (
-						<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
-							<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
-							<ActionButton type="button" variant="secondary" onClick={reload} className="shrink-0">
-								Retry
-							</ActionButton>
-						</div>
-					) : null}
+		<SafeBoundary title="Unable to load receipts" onReset={reload}>
+			<div className="w-full space-y-6">
+				<SectionHeader
+					title="Receipts"
+					subtitle="Review your payment receipts, amounts, and transaction dates."
+					action={
+						<ActionButton
+							type="button"
+							variant="secondary"
+							size="sm"
+							loading={isLoading}
+							loadingText="Refreshing..."
+							onClick={reload}
+						>
+							<RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+							<span>Refresh</span>
+						</ActionButton>
+					}
+				/>
 
-					{isLoading ? (
-						<TableSkeleton rows={5} columns={3} />
-					) : (
-						<div className="w-full overflow-auto rounded-lg border border-border">
-							<table className="w-full border-collapse">
-								<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
-									<tr>
-										<th className="px-3 py-2.5 text-start text-xs font-semibold uppercase text-foreground">
-											Amount
-										</th>
-										<th className="px-3 py-2.5 text-start text-xs font-semibold uppercase text-foreground">
-											Date
-										</th>
-										<th className="px-3 py-2.5 text-start text-xs font-semibold uppercase text-foreground">
-											Type
-										</th>
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border">
-									{receipts.length === 0 ? (
-										<tr>
-											<td colSpan={3} className="px-4 py-6 text-center text-sm text-muted">
-												No receipts found.
-											</td>
-										</tr>
-									) : (
-										receipts.map((receipt, idx) => (
-											<tr key={receipt.id ?? idx} className="bg-surface hover:bg-surface-elevated">
-												<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle font-bold text-foreground">
-													{receipt.total}.00 DA
-												</td>
-												<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-foreground">
-													{receipt.created_at && moment(receipt.created_at).isValid()
-														? moment(receipt.created_at).format("DD MMMM, YYYY HH:mm")
-														: receipt.created_at || "—"}
-												</td>
-												<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm capitalize text-muted">
-													{receipt.type}
-												</td>
-											</tr>
-										))
-									)}
-								</tbody>
-							</table>
-						</div>
-					)}
-				</div>
+				<DataTable
+					title="Receipt history"
+					subtitle={countLabel}
+					search={search}
+					onSearchChange={setSearch}
+					searchPlaceholder="Search receipts..."
+					searchId="my-receipts-search"
+					columns={columns}
+					data={sortedReceipts}
+					rowKey={(receipt, idx) => receipt.id ?? idx}
+					sortBy={sortBy}
+					sortDirection={sortDirection}
+					onSort={handleSort}
+					loading={isLoading}
+					skeletonRows={5}
+					error={error}
+					onRetry={reload}
+					emptyTitle={hasSearch ? "No matching receipts" : "No receipts found."}
+					emptyDescription={
+						hasSearch
+							? "Try adjusting your search query."
+							: "Your payment receipts will appear here once recorded."
+					}
+					emptyActionLabel={hasSearch ? "Clear search" : undefined}
+					onEmptyAction={hasSearch ? () => setSearch("") : undefined}
+				/>
 			</div>
 		</SafeBoundary>
 	);

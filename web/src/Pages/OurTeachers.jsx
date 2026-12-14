@@ -2,18 +2,26 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
-import { GraduationCap, Mail, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, GraduationCap, Mail } from "lucide-react";
 import api, { extractApiErrors } from "@/config/axios.js";
 import { getFileUrl } from "@/services/files.js";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { NiroTeachers } from "@/Components/Carousels/NiroTeachers";
-import { ActionButton, CardGridSkeleton, SafeBoundary } from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { SearchInput, StatusBadge } from "@/Components/UI/Primitives";
 
 function formatLevel(level) {
   if (!level) return "General";
   if (typeof level === "string") return level;
   return [level.education, level.year, level.specialty].filter(Boolean).join(" ") || "General";
+}
+
+function formatGroupType(type) {
+  if (!type) return "Standard";
+  const text = String(type).trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function formatSessionRow(session) {
@@ -35,6 +43,89 @@ function formatSessionRow(session) {
     startTime: session?.startTime || "-",
     endTime: session?.endTime || "-",
   };
+}
+
+const SESSION_COLUMNS = [
+  {
+    key: "day",
+    header: "Day",
+    cellClassName: "font-medium",
+    render: (session) => formatSessionRow(session).day,
+  },
+  {
+    key: "date",
+    header: "Schedule",
+    cellClassName: "text-muted",
+    render: (session) => formatSessionRow(session).date,
+  },
+  {
+    key: "startTime",
+    header: "Start",
+    mono: true,
+    render: (session) => formatSessionRow(session).startTime,
+  },
+  {
+    key: "endTime",
+    header: "End",
+    mono: true,
+    render: (session) => formatSessionRow(session).endTime,
+  },
+];
+
+function TeacherDirectorySkeleton({ count = 3 }) {
+  return (
+    <div
+      className="space-y-6"
+      role="status"
+      aria-label="Loading faculty directory"
+    >
+      {Array.from({ length: count }).map((_, idx) => (
+        <div
+          key={idx}
+          className="grid animate-pulse gap-6 rounded-xl border border-border bg-surface p-6 lg:grid-cols-12"
+        >
+          <div className="flex flex-col items-start gap-4 border-b border-border pb-5 lg:col-span-4 lg:border-b-0 lg:border-e lg:pb-0 lg:pe-6">
+            <div className="flex items-center gap-3.5">
+              <div className="h-14 w-14 shrink-0 rounded-xl bg-skeleton" />
+              <div className="space-y-2">
+                <div className="h-4 w-36 rounded bg-skeleton" />
+                <div className="h-3 w-24 rounded bg-skeleton" />
+              </div>
+            </div>
+            <div className="w-full space-y-1.5">
+              <div className="h-3 w-4/5 rounded bg-skeleton" />
+              <div className="h-3 w-3/5 rounded bg-skeleton" />
+            </div>
+            <div className="h-3 w-44 rounded bg-skeleton" />
+          </div>
+
+          <div className="space-y-3 lg:col-span-8">
+            <div className="h-3.5 w-28 rounded bg-skeleton" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              {Array.from({ length: 2 }).map((__, cardIdx) => (
+                <div
+                  key={cardIdx}
+                  className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-surface-elevated/40 p-4"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="h-4 w-28 rounded bg-skeleton" />
+                      <div className="h-5 w-14 rounded-md bg-skeleton" />
+                    </div>
+                    <div className="h-3 w-24 rounded bg-skeleton" />
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border pt-2.5">
+                    <div className="h-7 w-28 rounded-md bg-skeleton" />
+                    <div className="h-4 w-12 rounded bg-skeleton" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function OurTeachers() {
@@ -91,43 +182,43 @@ export function OurTeachers() {
       </SafeBoundary>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-        <div className="mb-8 flex flex-col justify-between gap-4 rounded-lg border border-border bg-canvas/60 p-5 sm:flex-row sm:items-center">
-          <div>
+        <div className="mb-8 flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface-elevated/50 p-5 sm:flex-row sm:items-center">
+          <div className="space-y-1">
             <h2 className="font-display text-lg font-bold text-foreground">
-              Niro Faculty Directory
+              Niro faculty directory
             </h2>
             <p className="text-xs text-muted">{t("teachersSubtitle")}</p>
           </div>
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-            <input
-              type="text"
-              placeholder="Search educator or subject..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full rounded-md border border-border bg-surface py-2 pe-3 ps-9 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
-            />
-          </div>
+          <SearchInput
+            id="our-teachers-search"
+            value={searchInput}
+            onChange={setSearchInput}
+            placeholder="Search educator or subject..."
+            className="sm:max-w-xs"
+          />
         </div>
 
         <SafeBoundary title="Unable to render educators list" onReset={loadTeachers}>
           {isLoading ? (
-            <CardGridSkeleton count={4} />
+            <TeacherDirectorySkeleton count={3} />
           ) : error ? (
-            <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center">
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/10 p-10 text-center"
+            >
               <div className="space-y-1">
                 <h3 className="font-display text-base font-semibold text-foreground">
-                  Could not load Niro Teachers
+                  Could not load Niro teachers
                 </h3>
                 <p className="text-xs text-muted">{error}</p>
               </div>
-              <ActionButton onClick={loadTeachers} variant="secondary">
+              <ActionButton onClick={loadTeachers} variant="secondary" size="sm">
                 Retry
               </ActionButton>
             </div>
           ) : filteredTeachers.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-canvas/40 p-12 text-center">
-              <GraduationCap className="h-7 w-7 text-muted" />
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface-elevated/40 p-12 text-center">
+              <GraduationCap className="h-7 w-7 text-muted" aria-hidden="true" />
               <div className="space-y-1">
                 <h3 className="font-display text-sm font-semibold text-foreground">
                   No educators found
@@ -139,7 +230,11 @@ export function OurTeachers() {
                 </p>
               </div>
               {searchInput ? (
-                <ActionButton variant="secondary" onClick={() => setSearchInput("")}>
+                <ActionButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSearchInput("")}
+                >
                   Clear search
                 </ActionButton>
               ) : null}
@@ -159,7 +254,7 @@ export function OurTeachers() {
                 return (
                   <article
                     key={user.id}
-                    className="grid gap-6 rounded-lg border border-border bg-surface p-6 lg:grid-cols-12"
+                    className="grid gap-6 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:grid-cols-12"
                   >
                     <div className="flex flex-col items-start gap-4 border-b border-border pb-5 lg:col-span-4 lg:border-b-0 lg:border-e lg:pb-0 lg:pe-6">
                       <div className="flex items-center gap-3.5">
@@ -167,14 +262,14 @@ export function OurTeachers() {
                           <img
                             src={avatarUrl}
                             alt={fullName}
-                            className="h-14 w-14 rounded-lg border border-border object-cover"
+                            className="h-14 w-14 shrink-0 rounded-xl border border-border object-cover"
                           />
                         ) : (
-                          <span className="font-mono-num flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-border bg-canvas text-sm font-bold text-primary">
+                          <span className="font-mono-num flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated text-sm font-bold text-primary">
                             {fullName.slice(0, 2).toUpperCase()}
                           </span>
                         )}
-                        <div>
+                        <div className="min-w-0">
                           <h3 className="font-display text-base font-semibold text-foreground">
                             {fullName}
                           </h3>
@@ -198,28 +293,23 @@ export function OurTeachers() {
                       ) : null}
 
                       {user.email ? (
-                        <p className="inline-flex items-center gap-1.5 text-xs text-muted">
-                          <Mail className="h-3.5 w-3.5 text-primary" />
-                          <span>{user.email}</span>
+                        <p className="inline-flex max-w-full items-center gap-1.5 text-xs text-muted">
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                          <span className="break-all">{user.email}</span>
                         </p>
                       ) : null}
                     </div>
 
                     <div className="lg:col-span-8">
                       {activeGroup ? (
-                        <div className="space-y-4">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                              <h4 className="font-display text-sm font-semibold text-foreground">
-                                {activeGroup.module || activeGroup.name} — {formatLevel(activeGroup.level)}
-                              </h4>
-                              <p className="text-xs capitalize text-muted">
-                                {activeGroup.type || "Standard"} format
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2">
+                        <DataTable
+                          title={`${activeGroup.module || activeGroup.name} — ${formatLevel(activeGroup.level)}`}
+                          subtitle={`${formatGroupType(activeGroup.type)} format`}
+                          headerActions={
+                            <>
                               <ActionButton
                                 variant="secondary"
+                                size="sm"
                                 onClick={() =>
                                   setSelectedGroupMap((prev) => ({
                                     ...prev,
@@ -227,7 +317,8 @@ export function OurTeachers() {
                                   }))
                                 }
                               >
-                                Back to groups
+                                <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                                <span>Back to groups</span>
                               </ActionButton>
                               <Link
                                 to={`/group/${activeGroup.id}`}
@@ -235,48 +326,22 @@ export function OurTeachers() {
                                   group: activeGroup,
                                   teacher: { ...user.teacher, user },
                                 }}
-                                className="inline-flex items-center justify-center rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                               >
-                                Open full page
+                                <span>Open full page</span>
+                                <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
                               </Link>
-                            </div>
-                          </div>
-
-                          {Array.isArray(activeGroup.sessions) && activeGroup.sessions.length > 0 ? (
-                            <div className="overflow-x-auto rounded-md border border-border">
-                              <table className="w-full text-start text-xs">
-                                <thead className="border-b border-border bg-canvas/60 text-muted">
-                                  <tr>
-                                    <th className="px-3 py-2 text-start font-medium">Day</th>
-                                    <th className="px-3 py-2 text-start font-medium">Schedule</th>
-                                    <th className="px-3 py-2 text-start font-medium">Start</th>
-                                    <th className="px-3 py-2 text-start font-medium">End</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                  {activeGroup.sessions.map((session, idx) => {
-                                    const row = formatSessionRow(session);
-                                    return (
-                                      <tr key={session.id ?? idx}>
-                                        <td className="px-3 py-2 font-medium text-foreground">{row.day}</td>
-                                        <td className="px-3 py-2 text-muted">{row.date}</td>
-                                        <td className="font-mono-num px-3 py-2 text-foreground">{row.startTime}</td>
-                                        <td className="font-mono-num px-3 py-2 text-foreground">{row.endTime}</td>
-                                      </tr>
-                                    );
-                                  })}
-                                </tbody>
-                              </table>
-                            </div>
-                          ) : (
-                            <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted">
-                              No sessions scheduled yet for this group.
-                            </p>
-                          )}
-                        </div>
+                            </>
+                          }
+                          compact
+                          columns={SESSION_COLUMNS}
+                          data={Array.isArray(activeGroup.sessions) ? activeGroup.sessions : []}
+                          rowKey={(session, idx) => session.id ?? idx}
+                          emptyMessage="No sessions scheduled yet for this group."
+                        />
                       ) : (
                         <div className="space-y-3">
-                          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                          <h4 className="text-xs font-semibold text-muted">
                             Assigned groups
                           </h4>
                           {groups.length > 0 ? (
@@ -284,17 +349,17 @@ export function OurTeachers() {
                               {groups.map((group) => (
                                 <div
                                   key={group.id}
-                                  className="flex flex-col justify-between gap-3 rounded-md border border-border bg-canvas/60 p-4"
+                                  className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-surface-elevated/45 p-4"
                                 >
                                   <div>
-                                    <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-start justify-between gap-2">
                                       <span className="font-display text-sm font-semibold text-foreground">
                                         {group.module || group.name}
                                       </span>
                                       {group.type ? (
-                                        <span className="rounded-sm bg-primary/10 px-2 py-0.5 text-[10px] font-semibold capitalize text-primary">
+                                        <StatusBadge tone="primary" className="capitalize">
                                           {group.type}
-                                        </span>
+                                        </StatusBadge>
                                       ) : null}
                                     </div>
                                     <p className="mt-1 text-xs text-muted">
@@ -302,34 +367,37 @@ export function OurTeachers() {
                                     </p>
                                   </div>
                                   <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
-                                    <button
+                                    <ActionButton
                                       type="button"
+                                      variant="secondary"
+                                      size="xs"
                                       onClick={() =>
                                         setSelectedGroupMap((prev) => ({
                                           ...prev,
                                           [user.id]: group,
                                         }))
                                       }
-                                      className="font-medium text-primary hover:underline"
                                     >
-                                      Preview schedule
-                                    </button>
+                                      <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                      <span>Preview schedule</span>
+                                    </ActionButton>
                                     <Link
                                       to={`/group/${group.id}`}
                                       state={{
                                         group,
                                         teacher: { ...user.teacher, user },
                                       }}
-                                      className="font-medium text-muted hover:text-foreground"
+                                      className="inline-flex items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium leading-none text-primary transition-colors hover:bg-primary/10 hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                                     >
-                                      Details
+                                      <span>Details</span>
+                                      <ArrowRight className="h-3 w-3 shrink-0 rtl:rotate-180" aria-hidden="true" />
                                     </Link>
                                   </div>
                                 </div>
                               ))}
                             </div>
                           ) : (
-                            <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted">
+                            <p className="rounded-lg border border-dashed border-border bg-surface-elevated/30 p-4 text-center text-xs text-muted">
                               No public study groups assigned yet.
                             </p>
                           )}

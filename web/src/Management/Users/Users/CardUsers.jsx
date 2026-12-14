@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
-import {
-	ActionButton,
-	FormErrorBanner,
-	InlineSpinner,
-	SafeBoundary,
-	TableSkeleton,
-} from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useDeleteUser, useUsersQuery } from "@/hooks/useUsers.js";
 import { UserForm } from "./UserForm";
 
@@ -56,25 +52,112 @@ export function CardUsers() {
 	const hide = () => setForm(false);
 
 	const handlePageChange = (page) => setCurrentPage(page);
+	const handleSort = (column) => {
+		if (sortBy === column) {
+			setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
+		} else {
+			setSortBy(column);
+			setSortDirection("asc");
+		}
+	};
+
+	const columns = [
+		{
+			key: "firstname",
+			header: t("colName"),
+			sortable: true,
+			cellClassName: "font-semibold",
+			render: (u) => u.firstname,
+		},
+		{
+			key: "email",
+			header: t("colEmail"),
+			sortable: true,
+			render: (u) => u.email,
+		},
+		{
+			key: "role",
+			header: t("colRole"),
+			sortable: true,
+			cellClassName: "capitalize",
+			render: (u) => u.role,
+		},
+		{
+			key: "gender",
+			header: t("colGender"),
+			sortable: true,
+			cellClassName: "capitalize",
+			render: (u) => u.gender,
+		},
+		{
+			key: "phone_numbers",
+			header: t("colPhone"),
+			cellClassName: "text-muted",
+			render: (u) => formatPhones(u.phone_numbers),
+		},
+		{
+			key: "actions",
+			header: t("commonActions"),
+			type: "actions",
+			align: "end",
+			skeletonActions: 3,
+			render: (u) => {
+				const isDeleting = deletingId === u.id;
+				return (
+					<>
+						<IconButton
+							tone="neutral"
+							size="md"
+							title="View user"
+							aria-label="View user"
+							onClick={() => navigate(`/users/${u.id}`)}
+						>
+							<i className="fa-solid fa-info" aria-hidden="true" />
+						</IconButton>
+						<IconButton
+							tone="warning"
+							size="md"
+							title="Edit user"
+							aria-label="Edit user"
+							disabled={deletingId !== null}
+							onClick={() => showForm("edit", u)}
+						>
+							<i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+						</IconButton>
+						{u.role === "employee" ? (
+							<IconButton
+								tone="danger"
+								size="md"
+								title="Delete user"
+								aria-label="Delete user"
+								loading={isDeleting}
+								disabled={deletingId !== null}
+								onClick={() => deleteUser(u.id)}
+							>
+								<i className="fa-solid fa-trash" aria-hidden="true" />
+							</IconButton>
+						) : null}
+					</>
+				);
+			},
+		},
+	];
 
 	return (
 		<SafeBoundary>
-			{form ? (
-				<FormModal hide={hide} title={t("usersFormModal")}>
-					<UserForm action={method} data={user} hide={hide} />
-				</FormModal>
-			) : null}
+			<Dialog open={form} onClose={hide} size="md" title={t("usersFormDialog", "User Form")}>
+				<UserForm action={method} data={user} hide={hide} />
+			</Dialog>
 
-			<div className="mb-3 flex items-center justify-between">
-				<h4 className="font-bold text-foreground">{t("usersTitle")}</h4>
-				<ActionButton type="button" onClick={() => showForm("add", {})}>
-					<i className="fa-solid fa-plus" />
-					<span>{t("usersAddUser")}</span>
-				</ActionButton>
-			</div>
-
-			<div className="mb-4 flex w-full flex-wrap items-center justify-between gap-3">
-				<div className="flex flex-row gap-3">
+			<DataTable
+				title={t("usersTitle")}
+				headerActions={
+					<ActionButton type="button" variant="primary" size="sm" onClick={() => showForm("add", {})}>
+						<i className="fa-solid fa-plus" aria-hidden="true" />
+						<span>{t("usersAddUser")}</span>
+					</ActionButton>
+				}
+				toolbar={
 					<div className="flex flex-col">
 						<label className="text-xs font-medium text-muted" htmlFor="users-role-filter">
 							{t("usersRoleFilter")}
@@ -82,7 +165,7 @@ export function CardUsers() {
 						<select
 							id="users-role-filter"
 							value={role}
-							className="mt-1 rounded-lg border border-border bg-surface p-2 text-sm text-foreground shadow-sm"
+							className="mt-1 h-9 rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 							onChange={(event) => {
 								setCurrentPage(1);
 								setRole(event.target.value);
@@ -96,197 +179,33 @@ export function CardUsers() {
 							<option value="employee">{t("roleEmployee")}</option>
 						</select>
 					</div>
-				</div>
-
-				<div className="flex flex-col">
-					<label className="text-xs font-medium text-muted" htmlFor="users-search">
-						{t("commonSearch")}
-					</label>
-					<div className="mt-1 flex flex-row items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
-						<input
-							id="users-search"
-							className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
-							placeholder={t("usersSearchPlaceholder")}
-							type="text"
-							value={search}
-							onChange={(event) => {
-								setCurrentPage(1);
-								setSearch(event.target.value);
-							}}
-						/>
-						<i className="fa-solid fa-search text-muted" />
-					</div>
-				</div>
-			</div>
-
-			{error && !isLoading ? (
-				<div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
-					<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
-					<ActionButton variant="secondary" onClick={reload}>
-						{t("commonRetry")}
-					</ActionButton>
-				</div>
-			) : null}
-
-			{isLoading ? (
-				<TableSkeleton rows={5} columns={6} />
-			) : (
-				<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
-					<table className="w-full border-collapse">
-						<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
-							<tr>
-								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
-									<button
-										type="button"
-										className="me-1.5 text-muted hover:text-foreground"
-										onClick={() => {
-											setSortBy("firstname");
-											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
-										}}
-									>
-										<i className="fa-solid fa-filter" />
-									</button>
-									{t("colName")}
-								</th>
-								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
-									<button
-										type="button"
-										className="me-1.5 text-muted hover:text-foreground"
-										onClick={() => {
-											setSortBy("email");
-											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
-										}}
-									>
-										<i className="fa-solid fa-filter" />
-									</button>
-									{t("colEmail")}
-								</th>
-								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
-									<button
-										type="button"
-										className="me-1.5 text-muted hover:text-foreground"
-										onClick={() => {
-											setSortBy("role");
-											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
-										}}
-									>
-										<i className="fa-solid fa-filter" />
-									</button>
-									{t("colRole")}
-								</th>
-								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
-									<button
-										type="button"
-										className="me-1.5 text-muted hover:text-foreground"
-										onClick={() => {
-											setSortBy("gender");
-											setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
-										}}
-									>
-										<i className="fa-solid fa-filter" />
-									</button>
-									{t("colGender")}
-								</th>
-								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
-									{t("colPhone")}
-								</th>
-								<th className="px-3 py-3 text-start text-xs font-semibold uppercase text-foreground">
-									{t("commonActions")}
-								</th>
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-border">
-							{optimisticUsers.length === 0 ? (
-								<tr>
-									<td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">
-										{t("usersEmpty")}
-									</td>
-								</tr>
-							) : (
-								optimisticUsers.map((u, idx) => {
-									const isDeleting = deletingId === u.id;
-									return (
-										<tr key={u.id ?? idx} className="bg-surface hover:bg-surface-elevated">
-											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle font-bold text-foreground">
-												{u.firstname}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-foreground">
-												{u.email}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm capitalize text-foreground">
-												{u.role}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm capitalize text-foreground">
-												{u.gender}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-muted">
-												{formatPhones(u.phone_numbers)}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-start">
-												<div className="flex items-center justify-start gap-2">
-													<button
-														type="button"
-														title="View user"
-														onClick={() => navigate(`/users/${u.id}`)}
-														className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:bg-accent"
-													>
-														<i className="fa-solid fa-info" />
-													</button>
-													<button
-														type="button"
-														title="Edit user"
-														disabled={deletingId !== null}
-														onClick={() => showForm("edit", u)}
-														className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:text-warning disabled:cursor-not-allowed disabled:opacity-50"
-													>
-														<i className="fa-solid fa-pen-to-square" />
-													</button>
-													{u.role === "employee" ? (
-														<button
-															type="button"
-															title="Delete user"
-															disabled={deletingId !== null}
-															onClick={() => deleteUser(u.id)}
-															className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-danger shadow-sm transition-colors hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-50"
-														>
-															{isDeleting ? (
-																<InlineSpinner className="h-3.5 w-3.5" />
-															) : (
-																<i className="fa-solid fa-trash" />
-															)}
-														</button>
-													) : null}
-												</div>
-											</td>
-										</tr>
-									);
-								})
-							)}
-						</tbody>
-					</table>
-				</div>
-			)}
-
-			<div className="my-4 flex flex-row justify-center gap-4">
-				<ActionButton
-					type="button"
-					variant="secondary"
-					disabled={currentPage <= 1 || isLoading}
-					onClick={() => handlePageChange(currentPage - 1)}
-				>
-					<i className="fa-solid fa-backward rtl:rotate-180" />
-					<span>Previous</span>
-				</ActionButton>
-				<ActionButton
-					type="button"
-					variant="secondary"
-					disabled={currentPage >= totalPages || isLoading}
-					onClick={() => handlePageChange(currentPage + 1)}
-				>
-					<span>Next</span>
-					<i className="fa-solid fa-forward rtl:rotate-180" />
-				</ActionButton>
-			</div>
+				}
+				search={search}
+				onSearchChange={(val) => {
+					setCurrentPage(1);
+					setSearch(val);
+				}}
+				searchPlaceholder={t("usersSearchPlaceholder")}
+				searchId="users-search"
+				error={error}
+				onRetry={reload}
+				retryLabel={t("commonRetry")}
+				loading={isLoading}
+				skeletonRows={5}
+				sortBy={sortBy}
+				sortDirection={sortDirection}
+				onSort={handleSort}
+				columns={columns}
+				data={optimisticUsers}
+				rowKey={(u, idx) => u.id ?? idx}
+				emptyMessage={t("usersEmpty")}
+				pagination={{
+					currentPage,
+					totalPages,
+					disabled: isLoading,
+					onPageChange: handlePageChange,
+				}}
+			/>
 		</SafeBoundary>
 	);
 }

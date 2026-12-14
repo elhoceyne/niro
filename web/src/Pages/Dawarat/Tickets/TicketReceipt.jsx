@@ -7,7 +7,7 @@ export function TicketReceipt({ ticket, hide }) {
 	const priceAmount = Number(ticket?.price);
 
 	return (
-		<div className="p-4">
+		<div className="w-full">
 			<NiroReceiptShell
 				title="Ticket Receipt"
 				subtitle={
@@ -35,11 +35,11 @@ export function TicketReceipt({ ticket, hide }) {
 			>
 				<div className="flex items-center justify-between py-1 font-medium text-slate-800">
 					<span>Price</span>
-					<span>{ticket?.price ?? 0}.00 DA</span>
+					<span className="font-mono-num">{ticket?.price ?? 0}.00 DA</span>
 				</div>
 				<div className="flex items-center justify-between py-1 font-medium text-slate-800">
 					<span>Discount</span>
-					<span>{ticket?.discount ?? 0}.00 DA</span>
+					<span className="font-mono-num">{ticket?.discount ?? 0}.00 DA</span>
 				</div>
 			</NiroReceiptShell>
 		</div>

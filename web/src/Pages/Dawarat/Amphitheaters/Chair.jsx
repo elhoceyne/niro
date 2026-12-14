@@ -1,22 +1,35 @@
 import React, { useRef } from "react";
+import { IconButton } from "@/Components/UI/Primitives";
 
 export const Chair = ({ onMouseDown, onMouseUp, onMouseEnter, onClick, row, col, chairs }) => {
 	const chairRef = useRef(null);
+	const cell = chairs?.[row]?.[col] ?? { selected: false, selecting: false, color: null };
+
 	return (
-		<div
+		<IconButton
 			ref={chairRef}
+			tone={cell.selecting ? "primary" : "neutral"}
+			size="lg"
+			aria-label={`Row ${row + 1} Seat ${col + 1}`}
+			aria-pressed={Boolean(cell.selected || cell.selecting)}
+			title={`Row ${row + 1}, Seat ${col + 1}`}
 			onMouseUp={() => onMouseUp(row, col)}
 			onClick={() => onClick(row, col)}
 			onMouseDown={() => onMouseDown(row, col)}
 			onMouseEnter={() => onMouseEnter(row, col, chairRef)}
-			style={{
-				backgroundColor: chairs[row][col].color,
-			}}
-			className={`w-12! h-12!  text-3xl cursor-pointer rounded flex items-center justify-center select-none ${chairs[row][col].selecting ? "bg-accent" : chairs[row][col].selected ? "" : "bg-surface"
-				}`}
+			style={cell.color && !cell.selecting ? { backgroundColor: cell.color } : undefined}
+			className={`m-0.5 h-11! w-11! text-lg! select-none ${
+				cell.selecting
+					? "border-primary bg-primary/20 text-primary ring-2 ring-primary/30"
+					: cell.selected
+						? "border-black/15 text-white shadow-2xs dark:border-white/15"
+						: "border-border bg-surface text-muted/50 hover:border-primary/40 hover:bg-primary/5 hover:text-primary/70"
+			}`}
 		>
-			{chairs[row][col].selected ? <i className="fa-solid fa-chair" /> : ""}
-		</div>
+			{cell.selected || cell.selecting ? (
+				<i className="fa-solid fa-chair inline-flex items-center justify-center leading-none" aria-hidden="true" />
+			) : null}
+		</IconButton>
 	);
 };
 

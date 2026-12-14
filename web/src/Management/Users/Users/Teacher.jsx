@@ -2,12 +2,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
 import { useTranslation } from "react-i18next";
-import {
-	ActionButton,
-	FormErrorBanner,
-	SafeBoundary,
-	TableSkeleton,
-} from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useTeacherDetail } from "@/hooks/useUsers.js";
 
 function formatPhones(raw) {
@@ -20,13 +17,19 @@ function formatPhones(raw) {
 	return raw || "";
 }
 
+function getPresenceTone(status) {
+	if (status === "present") return "success";
+	if (status === "absent") return "danger";
+	return "neutral";
+}
+
 export function Teacher({ user }) {
 	const [selected_group, setSelectedGroup] = useState(null);
 	const [month, setMonth] = useState(moment().month());
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 
-	const { teacher, isLoading, error } = useTeacherDetail(user?.teacher?.id, month);
+	const { teacher, isLoading, error, reload } = useTeacherDetail(user?.teacher?.id, month);
 
 	const generateCSV = () => {
 		const groups = teacher?.groups ?? [];
@@ -131,159 +134,142 @@ export function Teacher({ user }) {
 		window.URL.revokeObjectURL(url);
 	};
 
+	const groupColumns = [
+		{
+			key: "module",
+			header: "Module",
+			cellClassName: "font-semibold",
+		},
+		{
+			key: "type",
+			header: "Type",
+			render: (group) => group.type?.name ?? group.type ?? "—",
+		},
+		{
+			key: "level",
+			header: "Level",
+			cellClassName: "text-muted",
+			render: (group) =>
+				[group.level?.year, group.level?.education, group.level?.specialty]
+					.filter(Boolean)
+					.join(" ") || "—",
+		},
+		{
+			key: "capacity",
+			header: "Capacity",
+			mono: true,
+			render: (group) => `${group.students?.length ?? 0} / ${group.capacity ?? 0}`,
+		},
+	];
+
+	const studentColumns = [
+		{
+			key: "name",
+			header: "Name",
+			cellClassName: "font-semibold",
+			render: (student) => student.user?.firstname || "—",
+		},
+		{
+			key: "phone",
+			header: "Phone number",
+			cellClassName: "text-muted",
+			mono: true,
+			render: (student) => formatPhones(student.user?.phone_numbers) || "—",
+		},
+		...(selected_group?.id
+			? (selected_group.presences ?? []).map((session, index) => ({
+					key: `presence-${session.id ?? index}`,
+					header: `${moment().month((session.month ?? 1) - 1).format("MMMM")} / ${session.session_number}`,
+					align: "center",
+					render: (student) => {
+						const presenceStatus =
+							session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status || "";
+						return presenceStatus ? (
+							<StatusBadge tone={getPresenceTone(presenceStatus)} className="capitalize">
+								{presenceStatus}
+							</StatusBadge>
+						) : (
+							<span className="text-muted">—</span>
+						);
+					},
+				}))
+			: []),
+	];
+
 	return (
 		<SafeBoundary>
 			<div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm lg:grid-cols-2">
-				<div className="flex w-full justify-center lg:col-span-2">
+				<div className="flex w-full justify-end lg:col-span-2">
 					<ActionButton
 						type="button"
+						variant="primary"
 						disabled={isLoading || !teacher?.groups?.length}
 						onClick={generateCSV}
-						className="w-full font-bold uppercase"
+						className="w-full"
 					>
-						Generate Monthly Teacher Salary (CSV)
+						<i className="fa-solid fa-file-csv" aria-hidden="true" />
+						<span>Generate monthly teacher salary (CSV)</span>
 					</ActionButton>
 				</div>
 
-				<FormErrorBanner message={error} className="lg:col-span-2" />
-
-				<div className="flex flex-col gap-3">
-					<div className="flex items-center justify-between">
-						<h6 className="font-semibold text-foreground">Groups</h6>
-						<div className="flex items-center space-x-4 px-2">
-							<button
-								type="button"
-								onClick={() => setMonth((prev) => (prev - 1 + 12) % 12)}
-								className="rounded p-1 text-foreground hover:bg-surface-elevated"
-							>
-								<i className="fa-solid fa-chevron-left text-base" />
-							</button>
-							<div className="font-display text-base font-semibold text-foreground">
-								{moment().month(month).format("MMMM")}
+				<div className="min-w-0">
+					<DataTable
+						title="Groups"
+						headerActions={
+							<div className="flex items-center gap-2">
+								<IconButton
+									tone="neutral"
+									size="sm"
+									aria-label="Previous month"
+									title="Previous month"
+									onClick={() => setMonth((prev) => (prev - 1 + 12) % 12)}
+								>
+									<i className="fa-solid fa-chevron-left rtl:rotate-180" aria-hidden="true" />
+								</IconButton>
+								<span className="font-display min-w-24 text-center text-xs font-semibold text-foreground">
+									{moment().month(month).format("MMMM")}
+								</span>
+								<IconButton
+									tone="neutral"
+									size="sm"
+									aria-label="Next month"
+									title="Next month"
+									onClick={() => setMonth((prev) => (prev + 1) % 12)}
+								>
+									<i className="fa-solid fa-chevron-right rtl:rotate-180" aria-hidden="true" />
+								</IconButton>
 							</div>
-							<button
-								type="button"
-								onClick={() => setMonth((prev) => (prev + 1) % 12)}
-								className="rounded p-1 text-foreground hover:bg-surface-elevated"
-							>
-								<i className="fa-solid fa-chevron-right text-base" />
-							</button>
-						</div>
-					</div>
-
-					{isLoading ? (
-						<TableSkeleton rows={4} columns={4} />
-					) : (
-						<div className="w-full overflow-auto rounded-lg border border-border">
-							<table className="w-full border-collapse">
-								<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
-									<tr>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-											Module
-										</th>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-											Type
-										</th>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-											Level
-										</th>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-											Capacity
-										</th>
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border">
-									{(teacher?.groups ?? []).map((group, idx) => (
-										<tr
-											onClick={() =>
-												setSelectedGroup((prev) => (prev?.id === group.id ? null : { ...group }))
-											}
-											key={group.id ?? idx}
-											className={`cursor-pointer transition-colors ${
-												selected_group?.id === group.id
-													? "bg-primary/10"
-													: "bg-surface hover:bg-surface-elevated"
-											}`}
-										>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
-												{group.module}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
-												{group.type?.name ?? group.type}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
-												{group.level?.year} {group.level?.education} {group.level?.specialty}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
-												{group.students?.length ?? 0} / {group.capacity}
-											</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
-					)}
+						}
+						loading={isLoading}
+						skeletonRows={4}
+						error={error}
+						onRetry={reload}
+						columns={groupColumns}
+						data={teacher?.groups ?? []}
+						rowKey={(group, idx) => group.id ?? idx}
+						getRowTone={(group) => (selected_group?.id === group.id ? "selected" : "default")}
+						onRowClick={(group) =>
+							setSelectedGroup((prev) => (prev?.id === group.id ? null : { ...group }))
+						}
+						emptyMessage="No groups found."
+					/>
 				</div>
 
-				<div className="flex flex-col gap-3">
-					<h6 className="font-semibold text-foreground">Students</h6>
-					{selected_group?.id ? (
-						<div className="w-full overflow-auto rounded-lg border border-border">
-							<table className="w-full border-collapse">
-								<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
-									<tr>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-											Name
-										</th>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-											Phone Number
-										</th>
-										{(selected_group.presences ?? []).map((p, index) => (
-											<th
-												key={p.id ?? index}
-												className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground"
-											>
-												{moment().month((p.month ?? 1) - 1).format("MMMM")} / {p.session_number}
-											</th>
-										))}
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border">
-									{(selected_group.students ?? []).map((student, idx) => (
-										<tr
-											onClick={() => navigate(`/users/${student.user_id}`)}
-											key={student.id ?? idx}
-											className="cursor-pointer bg-surface hover:bg-surface-elevated"
-										>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
-												{student.user?.firstname}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
-												{formatPhones(student.user?.phone_numbers)}
-											</td>
-											{(selected_group.presences ?? []).map((session, i) => {
-												const presenceStatus =
-													session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status ||
-													"";
-												return (
-													<td
-														key={session.id ?? i}
-														className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground"
-													>
-														{presenceStatus}
-													</td>
-												);
-											})}
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
-					) : (
-						<p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
-							Select a group to view its students.
-						</p>
-					)}
+				<div className="min-w-0">
+					<DataTable
+						title="Students"
+						columns={studentColumns}
+						data={selected_group?.id ? selected_group.students ?? [] : []}
+						rowKey={(student, idx) => student.id ?? idx}
+						onRowClick={
+							selected_group?.id ? (student) => navigate(`/users/${student.user_id}`) : undefined
+						}
+						emptyMessage={
+							selected_group?.id
+								? "No students found."
+								: "Select a group to view its students."
+						}
+					/>
 				</div>
 			</div>
 		</SafeBoundary>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { SearchInput } from "@/Components/UI/Primitives";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { useStudentOptions, useGroupOptions } from "@/hooks/useFilters.js";
 import { fetchCheckouts } from "@/services/financials.js";
@@ -110,51 +111,48 @@ export function CheckoutsFilter({
 	};
 
 	return (
-		<form onSubmit={handleSubmit} noValidate className="flex w-full min-w-[280px] flex-col gap-4 p-2 sm:min-w-[460px]">
+		<form onSubmit={handleSubmit} noValidate className="flex w-full flex-col gap-4">
 			<FormErrorBanner message={!Object.keys(fieldErrors).length ? error : ""} />
 
 			<div>
-				<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="checkouts-filter-search">
+				<label className="block text-xs font-medium text-foreground" htmlFor="checkouts-filter-search">
 					Search
 				</label>
-				<div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-border bg-canvas px-3 py-2 shadow-sm">
-					<input
-						id="checkouts-filter-search"
-						className="w-full bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
-						type="text"
-						placeholder="Search checkouts..."
-						value={draftSearch}
-						onChange={(event) => setDraftSearch(event.target.value)}
-					/>
-					<i className="fa-solid fa-search text-xs text-muted" />
-				</div>
+				<SearchInput
+					id="checkouts-filter-search"
+					className="mt-1.5"
+					placeholder="Search checkouts..."
+					value={draftSearch}
+					onChange={(val) => setDraftSearch(val)}
+				/>
 			</div>
 
 			<div>
-				<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="checkouts-filter-type">
-					Period ({draftType})
+				<label className="block text-xs font-medium text-foreground" htmlFor="checkouts-filter-type">
+					Period
 				</label>
 				<select
 					id="checkouts-filter-type"
-					className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none"
+					className="mt-1.5 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 					value={draftType}
 					onChange={(event) => setDraftType(event.target.value)}
 				>
-					<option value="all">all</option>
-					<option value="year">last year</option>
-					<option value="month">last month</option>
-					<option value="day">last day</option>
+					<option value="all">All</option>
+					<option value="year">Last year</option>
+					<option value="month">Last month</option>
+					<option value="day">Last day</option>
 				</select>
 			</div>
 
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div>
-					<label className="mb-1.5 block text-xs font-semibold uppercase text-foreground">
-						Group Filter
+					<label className="mb-1.5 block text-xs font-medium text-foreground">
+						Group filter
 					</label>
 					<SelectOption
 						value={draftGroupId}
 						onChange={(option) => setDraftGroupId(option?.id ?? "")}
+						placeholder="All groups"
 						data={groups}
 						page={groupPage}
 						setPage={setGroupPage}
@@ -165,12 +163,13 @@ export function CheckoutsFilter({
 				</div>
 
 				<div>
-					<label className="mb-1.5 block text-xs font-semibold uppercase text-foreground">
-						Student Filter
+					<label className="mb-1.5 block text-xs font-medium text-foreground">
+						Student filter
 					</label>
 					<SelectOption
 						value={draftStudentId}
 						onChange={(option) => setDraftStudentId(option?.id ?? "")}
+						placeholder="All students"
 						data={students}
 						page={studentPage}
 						setPage={setStudentPage}
@@ -181,12 +180,12 @@ export function CheckoutsFilter({
 				</div>
 
 				<div>
-					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="checkouts-filter-start">
-						Start Date
+					<label className="block text-xs font-medium text-foreground" htmlFor="checkouts-filter-start">
+						Start date
 					</label>
 					<input
 						id="checkouts-filter-start"
-						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none"
+						className="mt-1.5 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						type="date"
 						value={draftStartDate}
 						onChange={(event) => {
@@ -198,12 +197,12 @@ export function CheckoutsFilter({
 				</div>
 
 				<div>
-					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="checkouts-filter-end">
-						End Date
+					<label className="block text-xs font-medium text-foreground" htmlFor="checkouts-filter-end">
+						End date
 					</label>
 					<input
 						id="checkouts-filter-end"
-						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground shadow-sm focus:border-primary focus:outline-none"
+						className="mt-1.5 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						type="date"
 						value={draftEndDate}
 						onChange={(event) => {
@@ -215,17 +214,18 @@ export function CheckoutsFilter({
 				</div>
 			</div>
 
-			<div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-				<ActionButton type="button" variant="secondary" disabled={isPending} onClick={handleReset}>
+			<div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+				<ActionButton type="button" variant="secondary" size="md" disabled={isPending} onClick={handleReset}>
 					Reset
 				</ActionButton>
 				<ActionButton
 					type="submit"
+					size="md"
 					loading={isPending}
 					loadingText="Applying..."
-					className="flex-1 uppercase sm:flex-none"
+					className="flex-1 sm:flex-none"
 				>
-					Save
+					Apply filters
 				</ActionButton>
 			</div>
 		</form>

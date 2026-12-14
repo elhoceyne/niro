@@ -1,161 +1,277 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArrowUpRight, Eye, Mail, Phone, RefreshCw } from "lucide-react";
 import moment from "moment/moment";
 import QRCode from "react-qr-code";
-import { PortalWrapper } from "@/Layouts/PortalWrapper";
-import {
-  ActionButton,
-  DetailSkeleton,
-  FormErrorBanner,
-  SafeBoundary,
-  TableSkeleton,
-} from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { StudentAnswers } from "./StudentAnswers";
 import { useStudentExams } from "@/hooks/useExams.js";
 
+function formatPhones(raw) {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((p) => (typeof p === "string" ? p : p?.value))
+      .filter(Boolean)
+      .join(", ");
+  }
+  return raw || "";
+}
+
+function getExamScorePct(exam) {
+  const totalScore = (exam?.answers ?? []).reduce(
+    (total, answer) => total + (answer.score ?? 0),
+    0,
+  );
+  return exam?.nb_question
+    ? Math.min(100, Math.round((totalScore / exam.nb_question) * 1000) / 10)
+    : 0;
+}
+
 export function StudentExams() {
-  const [answers, setAnswers] = useState([]);
-  const [info, setInfo] = useState(false);
+  const [selectedExam, setSelectedExam] = useState(null);
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("date");
+  const [sortDirection, setSortDirection] = useState("desc");
   const navigate = useNavigate();
 
   const { student_id } = useParams();
   const student = useStudentExams(student_id);
 
-  const showInfo = (a) => {
-    setAnswers(a ?? []);
-    setInfo(true);
+  const fullName =
+    [student.user?.firstname, student.user?.lastname]
+      .filter(Boolean)
+      .join(" ")
+      .trim() || "Student";
+  const phoneDisplay = formatPhones(student.user?.phone_numbers);
+  const exams = useMemo(
+    () => (Array.isArray(student.exams) ? student.exams : []),
+    [student.exams],
+  );
+
+  const handleSort = (column) => {
+    if (sortBy === column) {
+      setSortDirection((dir) => (dir === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(column);
+      setSortDirection("asc");
+    }
   };
+
+  const visibleExams = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const filtered = term
+      ? exams.filter((exam) =>
+          (exam?.title || "").toLowerCase().includes(term),
+        )
+      : [...exams];
+
+    const dir = sortDirection === "asc" ? 1 : -1;
+    return filtered.sort((a, b) => {
+      if (sortBy === "nb_question") {
+        return ((a?.nb_question ?? 0) - (b?.nb_question ?? 0)) * dir;
+      }
+      if (sortBy === "score") {
+        return (getExamScorePct(a) - getExamScorePct(b)) * dir;
+      }
+      if (sortBy === "date") {
+        const timeA = a?.date ? new Date(a.date).getTime() : 0;
+        const timeB = b?.date ? new Date(b.date).getTime() : 0;
+        return (timeA - timeB) * dir;
+      }
+      return (
+        (a?.title || "").localeCompare(b?.title || "", undefined, {
+          sensitivity: "base",
+        }) * dir
+      );
+    });
+  }, [exams, search, sortBy, sortDirection]);
+
+  const columns = [
+    {
+      key: "title",
+      header: "Exam",
+      sortable: true,
+      nowrap: false,
+      cellClassName: "font-semibold text-foreground",
+      render: (exam) => exam.title || "Untitled exam",
+    },
+    {
+      key: "date",
+      header: "Date",
+      sortable: true,
+      mono: true,
+      cellClassName: "text-muted",
+      render: (exam) =>
+        exam.date ? moment(exam.date).format("DD-MMMM hh:mm") : "—",
+    },
+    {
+      key: "nb_question",
+      header: "Questions",
+      sortable: true,
+      align: "center",
+      mono: true,
+      render: (exam) => exam.nb_question ?? 0,
+    },
+    {
+      key: "score",
+      header: "Score",
+      sortable: true,
+      align: "end",
+      mono: true,
+      cellClassName: "font-semibold",
+      render: (exam) => `${getExamScorePct(exam)}%`,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      type: "actions",
+      align: "end",
+      skeletonActions: 1,
+      render: (exam) => (
+        <IconButton
+          tone="info"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            setSelectedExam(exam);
+          }}
+          aria-label="View student answers"
+          title="View student answers"
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+        </IconButton>
+      ),
+    },
+  ];
 
   return (
     <SafeBoundary title="Unable to load student exams" onReset={student.reload}>
-      {info && (
-        <PortalWrapper>
-          <div className="fixed bg-black/25 top-0 left-0 z-50 w-full h-screen flex justify-center items-center">
-            <div className="bg-surface w-full rounded-lg max-h-[calc(100vh-3rem)] h-auto flex flex-col align-middle overflow-auto scrollbar-hide gap-4">
-              <div className="flex flex-row items-center justify-between p-4 bg-canvas rounded-t-lg">
-                <h6 className="text-foreground font-bold capitalize">Student Answers</h6>
-                <button
-                  className="hover:text-foreground hover:bg-danger-hover text-secondary w-8 h-8 rounded-full hover:shadow-lg outline-none ease-linear transition-all duration-150"
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setInfo(false);
-                  }}
-                >
-                  <i className="fa-solid fa-close" />
-                </button>
+      <Dialog
+        open={Boolean(selectedExam)}
+        onClose={() => setSelectedExam(null)}
+        title="Student answers"
+        subtitle={selectedExam?.title || undefined}
+        size="xl"
+        fixedHeight
+      >
+        <StudentAnswers answers={selectedExam?.answers ?? []} />
+      </Dialog>
+
+      <div className="flex w-full flex-col gap-4">
+        {student.isLoading ? (
+          <div className="flex w-full animate-pulse flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs md:flex-row md:items-center">
+            <div className="flex flex-1 flex-col gap-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="h-5 w-44 rounded bg-skeleton" />
+                <div className="h-5 w-16 rounded-md bg-skeleton" />
               </div>
-              <div className="p-4">
-                <StudentAnswers answers={answers} />
+              <div className="flex flex-wrap gap-3">
+                <div className="h-4 w-48 rounded bg-skeleton" />
+                <div className="h-4 w-32 rounded bg-skeleton" />
+              </div>
+              <div className="pt-1">
+                <div className="h-8 w-28 rounded-md bg-skeleton" />
               </div>
             </div>
+            <div className="h-20 w-20 shrink-0 rounded-lg bg-skeleton" />
           </div>
-        </PortalWrapper>
-      )}
-
-      {student.error && (
-        <div className="my-2 flex flex-col gap-2">
-          <FormErrorBanner message={student.error} />
-          <div>
-            <ActionButton variant="secondary" onClick={student.reload}>
-              Retry
-            </ActionButton>
-          </div>
-        </div>
-      )}
-
-      {student.isLoading ? (
-        <div className="flex flex-col gap-4">
-          <DetailSkeleton />
-          <TableSkeleton rows={4} columns={4} />
-        </div>
-      ) : (
-        <>
-          <div
-            onClick={() => student.user_id && navigate("/users/" + student.user_id)}
-            className="cursor-pointer flex md:flex-row flex-col-reverse p-4 bg-canvas shadow-lg rounded-lg gap-4 w-full justify-between bg-surface transition-all duration-150"
-          >
-            <div className="flex flex-row gap-4">
-              <div className="flex flex-col font-light text-foreground">
-                <h5 className="text-foreground font-medium font-mono capitalize">
-                  {student.user?.firstname}
-                </h5>
-                <h6>
-                  {student.user?.email} / {student.user?.phone_numbers}
-                </h6>
-                <h6 className="capitalize">Student</h6>
+        ) : student.user ? (
+          <div className="flex w-full flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs md:flex-row md:items-center">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 text-start text-foreground">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="font-display text-lg font-semibold capitalize text-foreground">
+                  {fullName}
+                </h1>
+                <StatusBadge tone="primary">Student</StatusBadge>
               </div>
-            </div>
-            <div className="md:w-20 sm:h-20 w-full aspect-square">
+
+              {(student.user?.email || phoneDisplay) && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                  {student.user?.email && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{student.user.email}</span>
+                    </span>
+                  )}
+                  {phoneDisplay && (
+                    <span className="font-mono-num inline-flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{phoneDisplay}</span>
+                    </span>
+                  )}
+                </div>
+              )}
+
               {student.user_id && (
+                <div className="pt-1">
+                  <ActionButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => navigate(`/users/${student.user_id}`)}
+                  >
+                    <span>View profile</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100"
+                      aria-hidden="true"
+                    />
+                  </ActionButton>
+                </div>
+              )}
+            </div>
+
+            {student.user_id && (
+              <div className="aspect-square w-20 shrink-0 rounded-lg border border-border bg-white p-1.5">
                 <QRCode
                   value={String(student.user_id)}
                   style={{ height: "100%", width: "100%" }}
                 />
-              )}
-            </div>
+              </div>
+            )}
           </div>
+        ) : null}
 
-          <div className="break-words w-full shadow-lg overflow-auto">
-            <table className="w-full border-collapse">
-              <thead className="sticky top-0 whitespace-nowrap">
-                <tr>
-                  <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-                    Exam
-                  </th>
-                  <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-                    Date
-                  </th>
-                  <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-                    Questions
-                  </th>
-                  <th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-                    Score
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {student.exams?.map((exam, id) => {
-                  const totalScore = (exam.answers ?? []).reduce(
-                    (total, answer) => total + (answer.score ?? 0),
-                    0,
-                  );
-                  const percentage = exam.nb_question
-                    ? Math.min(100, Math.round(((totalScore / exam.nb_question) * 100) * 10) / 10)
-                    : 0;
-                  return (
-                    <tr key={exam.id ?? id} className="bg-canvas bg-surface">
-                      <th className="whitespace-nowrap  border-accent text-left align-middle flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            showInfo(exam.answers);
-                          }}
-                          aria-label="View student answers"
-                          className="hover:text-foreground transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 text-center"
-                        >
-                          <i className="fa-solid fa-info" />
-                        </button>
-                        <span className="font-bold">{exam.title}</span>
-                      </th>
-                      <td className="whitespace-nowrap  border-accent text-left align-middle">
-                        {moment(exam.date).format("DD-MMMM hh:mm")}
-                      </td>
-                      <td className="whitespace-nowrap  border-accent text-left align-middle">
-                        {exam.nb_question}
-                      </td>
-                      <td className="font-bold whitespace-nowrap  border-accent text-left align-middle">
-                        {percentage} %
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+        <DataTable
+          title="Exams"
+          subtitle="Review completed exams, question counts, scores, and recorded answers."
+          headerActions={
+            <ActionButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              loading={student.isLoading}
+              loadingText="Refreshing..."
+              onClick={student.reload}
+            >
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Refresh</span>
+            </ActionButton>
+          }
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search exams..."
+          searchId="student-exams-search"
+          error={student.error}
+          onRetry={student.reload}
+          loading={student.isLoading}
+          skeletonRows={5}
+          sortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={handleSort}
+          columns={columns}
+          data={visibleExams}
+          rowKey={(exam, idx) => exam.id ?? idx}
+          onRowClick={(exam) => setSelectedExam(exam)}
+          emptyTitle={search.trim() ? "No matching exams" : "No exams found"}
+          emptyDescription={
+            search.trim()
+              ? "Try adjusting your search query."
+              : "No exams found for this student."
+          }
+        />
+      </div>
     </SafeBoundary>
   );
 }

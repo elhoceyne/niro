@@ -1,12 +1,26 @@
-import { useState } from "react";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { useCallback, useMemo, useState } from "react";
 import { TicketReceipt } from "@/Pages/Dawarat/Tickets/TicketReceipt";
 import { DawaratSessions } from "./DawaratSessions";
 import { ProgramEditing } from "../Sessions/ProgramEditing";
 import { useDawaratDetail } from "@/hooks/useDawarat.js";
 import { useCancelTicket, useDeleteTicket, usePayTicket } from "@/hooks/useTickets.js";
 import { TicketForm } from "../Tickets/TicketForm";
-import { DetailSkeleton, FormErrorBanner, InlineSpinner, SafeBoundary } from "@/Components/Resilience";
+import { ActionButton, DetailSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton, SegmentedTabs, StatusBadge } from "@/Components/UI/Primitives";
+
+const TICKET_STATUS_TONES = {
+	paid: "success",
+	waiting: "warning",
+	canceled: "danger",
+};
+
+const DAWARAT_TABS = [
+	{ id: "tickets", label: "Dawarat Tickets" },
+	{ id: "sessions", label: "Dawarat Sessions" },
+	{ id: "editing_sessions", label: "Edit Dawarat Sessions" },
+];
 
 export function InfoDawarat({ id }) {
 	const { dawarat, isLoading, error, reload } = useDawaratDetail(id, { include: "workspace" });
@@ -20,170 +34,217 @@ export function InfoDawarat({ id }) {
 	const cancel = useCancelTicket(reload);
 	const { deleteTicket, deletingId } = useDeleteTicket();
 
-	const showForm = (action, data) => {
+	const showForm = useCallback((action, data) => {
 		setMethod(action);
 		setTicket(data);
 		setForm(true);
-	};
+	}, []);
 	const hideForm = () => setForm(false);
 
-	const handleDelete = async (ticketId) => {
-		const res = await deleteTicket(ticketId);
-		if (res?.success) {
-			await reload();
-		}
-	};
+	const handleDelete = useCallback(
+		async (ticketId) => {
+			const res = await deleteTicket(ticketId);
+			if (res?.success) {
+				await reload();
+			}
+		},
+		[deleteTicket, reload]
+	);
 
 	const isAnyActioning = Boolean(pay.actioningId || cancel.actioningId || deletingId);
 
+	const ticketColumns = useMemo(
+		() => [
+			{
+				key: "student",
+				header: "Student",
+				cellClassName: "font-medium",
+				render: (t) => t?.student?.user?.firstname || "—",
+			},
+			{
+				key: "status",
+				header: "Status",
+				render: (t) => (
+					<StatusBadge tone={TICKET_STATUS_TONES[t.status] || "neutral"}>
+						{t.status}
+					</StatusBadge>
+				),
+			},
+			{
+				key: "price",
+				header: "Price",
+				mono: true,
+				render: (t) => `${t.price ?? 0}.00 DA`,
+			},
+			{
+				key: "discount",
+				header: "Discount",
+				mono: true,
+				render: (t) => `${t.discount ?? 0}.00 DA`,
+			},
+			{
+				key: "actions",
+				header: "Actions",
+				type: "actions",
+				align: "end",
+				skeletonActions: 3,
+				render: (t) => {
+					const isPaying = pay.actioningId === t.id;
+					const isCanceling = cancel.actioningId === t.id;
+					const isDeleting = deletingId === t.id;
+					return (
+						<>
+							{t.status === "waiting" && (
+								<IconButton
+									tone="success"
+									size="md"
+									aria-label="Mark ticket paid"
+									title="Pay"
+									loading={isPaying}
+									disabled={isAnyActioning}
+									onClick={() => pay(t)}
+								>
+									<i className="fa-solid fa-check" aria-hidden="true" />
+								</IconButton>
+							)}
+							{(t.status === "waiting" || t.status === "paid") && (
+								<IconButton
+									tone="danger"
+									size="md"
+									aria-label="Cancel ticket"
+									title="Cancel"
+									loading={isCanceling}
+									disabled={isAnyActioning}
+									onClick={() => cancel(t)}
+								>
+									<i className="fa-solid fa-xmark" aria-hidden="true" />
+								</IconButton>
+							)}
+							{t.status === "waiting" && (
+								<IconButton
+									tone="warning"
+									size="md"
+									aria-label="Edit ticket"
+									title="Edit"
+									disabled={isAnyActioning}
+									onClick={() => showForm("edit", t)}
+								>
+									<i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+								</IconButton>
+							)}
+							{t.status === "canceled" && (
+								<IconButton
+									tone="danger"
+									size="md"
+									aria-label="Delete ticket"
+									title="Delete"
+									loading={isDeleting}
+									disabled={isAnyActioning}
+									onClick={() => handleDelete(t.id)}
+								>
+									<i className="fa-solid fa-trash" aria-hidden="true" />
+								</IconButton>
+							)}
+							{t.status === "paid" && (
+								<IconButton
+									tone="neutral"
+									size="md"
+									aria-label="Print ticket"
+									title="Print"
+									disabled={isAnyActioning}
+									onClick={() => {
+										setTicket(t);
+										setPrintTicket(true);
+									}}
+								>
+									<i className="fa-solid fa-print" aria-hidden="true" />
+								</IconButton>
+							)}
+						</>
+					);
+				},
+			},
+		],
+		[pay, cancel, deletingId, isAnyActioning, showForm, handleDelete]
+	);
+
 	return (
-		<SafeBoundary variant="section" title="Dawarat details error">
-			{form && (
-				<FormModal hide={hideForm} title="Ticket Form">
-					<TicketForm action={method} data={ticket} hide={hideForm} getDawarat={reload} />
-				</FormModal>
-			)}
-			{printTicket && (
-				<FormModal hide={() => setPrintTicket(false)} title="Print Ticket">
-					<TicketReceipt ticket={ticket} hide={() => setPrintTicket(false)} />
-				</FormModal>
-			)}
+		<SafeBoundary variant="section" title="Dawarat details error" onReset={reload}>
+			<Dialog
+				open={form}
+				onClose={hideForm}
+				size="lg"
+				title={method === "edit" ? "Edit Ticket" : "Ticket Form"}
+			>
+				<TicketForm action={method} data={ticket} hide={hideForm} getDawarat={reload} />
+			</Dialog>
+
+			<Dialog
+				open={printTicket}
+				onClose={() => setPrintTicket(false)}
+				size="md"
+				title="Print Ticket"
+			>
+				<TicketReceipt ticket={ticket} hide={() => setPrintTicket(false)} />
+			</Dialog>
 
 			{isLoading && !dawarat?.id ? (
-				<DetailSkeleton />
-			) : (
-				<div className="flex gap-4 w-full flex-col p-4">
+				<DetailSkeleton variant="modal" />
+			) : error && !dawarat?.id ? (
+				<div className="flex flex-col gap-3">
 					<FormErrorBanner message={error} />
-					<div className="flex flex-row items-center justify-between">
-						<div className="flex flex-row gap-4">
-							<button
-								type="button"
-								className={`ease-linear transition-all duration-150 font-bold uppercase ${
-									option === "tickets" ? "text-primary underline" : "text-foreground"
-								}`}
-								onClick={() => setOption("tickets")}
-							>
-								Dawarat Tickets
-							</button>
-							<button
-								type="button"
-								className={`ease-linear transition-all duration-150 font-bold uppercase ${
-									option === "sessions" ? "text-primary underline" : "text-foreground"
-								}`}
-								onClick={() => setOption("sessions")}
-							>
-								Dawarat Sessions
-							</button>
-							<button
-								type="button"
-								className={`ease-linear transition-all duration-150 font-bold uppercase ${
-									option === "editing_sessions" ? "text-primary underline" : "text-foreground"
-								}`}
-								onClick={() => setOption("editing_sessions")}
-							>
-								Edit Dawarat Sessions
-							</button>
-						</div>
+					<div>
+						<ActionButton variant="secondary" size="sm" onClick={reload}>
+							Retry
+						</ActionButton>
 					</div>
-					<div className="overflow-auto p-4 bg-canvas rounded-lg">
-						{option === "tickets" ? (
-							<table className="w-full border-collapse">
-								<thead className="sticky top-0 whitespace-nowrap">
-									<tr>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">student</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">status</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">price</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">discount</th>
-										<th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground">
-											<button
-												type="button"
-												className="w-full ease-linear"
-												onClick={() => showForm("add", { dawarat })}
-											>
-												Add <i className="fa-solid fa-plus" />
-											</button>
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									{dawarat.tickets?.map((t) => {
-										const isPaying = pay.actioningId === t.id;
-										const isCanceling = cancel.actioningId === t.id;
-										const isDeleting = deletingId === t.id;
-										return (
-											<tr key={t.id} className="bg-canvas bg-surface">
-												<td className="whitespace-nowrap border-accent text-left align-middle">
-													{t?.student?.user?.firstname}
-												</td>
-												<td className="whitespace-nowrap border-accent text-left align-middle">{t.status}</td>
-												<td className="whitespace-nowrap border-accent text-left align-middle">{t.price}.00 DA</td>
-												<td className="whitespace-nowrap border-accent text-left align-middle">{t.discount}.00 DA</td>
-												<td className="whitespace-nowrap border-accent text-left items-center flex justify-evenly gap-2">
-													{t.status === "waiting" && (
-														<button
-															type="button"
-															disabled={isAnyActioning}
-															onClick={() => pay(t)}
-															className="hover:text-success transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-														>
-															{isPaying ? <InlineSpinner className="h-3.5 w-3.5" /> : <i className="fa-solid fa-check" />}
-														</button>
-													)}
-													{(t.status === "waiting" || t.status === "paid") && (
-														<button
-															type="button"
-															disabled={isAnyActioning}
-															onClick={() => cancel(t)}
-															className="text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-														>
-															{isCanceling ? <InlineSpinner className="h-3.5 w-3.5" /> : <i className="fa-solid fa-close" />}
-														</button>
-													)}
-													{t.status === "waiting" && (
-														<button
-															type="button"
-															disabled={isAnyActioning}
-															onClick={() => showForm("edit", t)}
-															className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-														>
-															<i className="fa-solid fa-pen-to-square" />
-														</button>
-													)}
-													{t.status === "canceled" && (
-														<button
-															type="button"
-															disabled={isAnyActioning}
-															onClick={() => handleDelete(t.id)}
-															className="text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-														>
-															{isDeleting ? <InlineSpinner className="h-3.5 w-3.5" /> : <i className="fa-solid fa-trash" />}
-														</button>
-													)}
-													{t.status === "paid" && (
-														<button
-															type="button"
-															disabled={isAnyActioning}
-															onClick={() => {
-																setTicket(t);
-																setPrintTicket(true);
-															}}
-															className="hover:text-secondary-hover transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-														>
-															<i className="fa-solid fa-print" />
-														</button>
-													)}
-												</td>
-											</tr>
-										);
-									})}
-								</tbody>
-							</table>
-						) : option === "sessions" ? (
-							<DawaratSessions dawarat={dawarat} />
-						) : option === "editing_sessions" ? (
-							<ProgramEditing defaultGroup={dawarat} />
-						) : null}
+				</div>
+			) : (
+				<div className="flex w-full flex-col gap-4">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<SegmentedTabs
+							items={DAWARAT_TABS}
+							activeId={option}
+							onChange={setOption}
+						/>
 					</div>
+
+					{option === "tickets" ? (
+						<DataTable
+							title="Tickets"
+							headerActions={
+								<ActionButton
+									variant="primary"
+									size="sm"
+									onClick={() => showForm("add", { dawarat })}
+								>
+									<i className="fa-solid fa-plus" aria-hidden="true" />
+									<span>Add Ticket</span>
+								</ActionButton>
+							}
+							columns={ticketColumns}
+							data={dawarat?.tickets ?? []}
+							rowKey={(t, idx) => t.id ?? idx}
+							getRowTone={(t) =>
+								t.status === "paid"
+									? "default"
+									: t.status === "waiting"
+										? "warning"
+										: t.status === "canceled"
+											? "danger"
+											: "default"
+							}
+							loading={isLoading}
+							skeletonRows={5}
+							error={error}
+							onRetry={reload}
+							emptyMessage="No tickets found."
+						/>
+					) : option === "sessions" ? (
+						<DawaratSessions dawarat={dawarat} />
+					) : option === "editing_sessions" ? (
+						<ProgramEditing defaultGroup={dawarat} />
+					) : null}
 				</div>
 			)}
 		</SafeBoundary>

@@ -180,7 +180,7 @@ function DashboardLayoutInner({ children, header, links }) {
               <SafeBoundary
                 variant="section"
                 title="Overview cards unavailable"
-                fallback={<CardGridSkeleton count={4} />}
+                fallback={<CardGridSkeleton count={4} columns={4} />}
                 resetKeys={[pathname]}
               >
                 {headerNode}

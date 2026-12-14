@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
 import {
 	ActionButton,
 	FieldError,
 	FormErrorBanner,
 } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton } from "@/Components/UI/Primitives";
 import { ClientForm } from "../Clients/ClientForm";
 import { fetchClients } from "@/services/clients.js";
 import { fetchProducts } from "@/services/products.js";
@@ -135,36 +137,45 @@ export function Form({ hide }) {
 	const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors ?? {};
 	const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
 
+	const inputCls =
+		"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+	const labelCls = "block text-xs font-medium text-muted";
+	const orderTotal = products.reduce(
+		(sum, p) => sum + (Number(p.price) || 0) * (Number(p.qte) || 0),
+		0
+	);
+
 	return (
-		<div className="w-full p-4">
-			{form && (
-				<FormModal
+		<div className="w-full">
+			<Dialog
+				open={form}
+				onClose={() => {
+					setForm(false);
+					loadClients();
+				}}
+				size="md"
+				title="Add client"
+			>
+				<ClientForm
+					action="add"
+					data={{}}
 					hide={() => {
 						setForm(false);
 						loadClients();
 					}}
-					title="Client Form"
-				>
-					<ClientForm
-						action="add"
-						data={{}}
-						hide={() => {
-							setForm(false);
-							loadClients();
-						}}
-					/>
-				</FormModal>
-			)}
-			<form onSubmit={add_order} noValidate>
-				<FormErrorBanner message={bannerError} className="mb-4" />
-				<div className="w-full flex flex-wrap gap-4">
-					<div className="w-full">
-						<div className="flex flex-row gap-4 w-full">
+				/>
+			</Dialog>
+			<form onSubmit={add_order} noValidate className="space-y-5">
+				<FormErrorBanner message={bannerError} />
+				<div className="space-y-4">
+					<div>
+						<label className={`mb-1.5 ${labelCls}`}>Client</label>
+						<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
 							<div className="flex-1">
 								<SelectOption
 									data={clients}
 									value={client}
-									placeholder="Select Client..."
+									placeholder="Select client..."
 									onChange={(option) => {
 										setClient(option ?? {});
 										clearFieldError("clientId");
@@ -175,92 +186,115 @@ export function Form({ hide }) {
 									lastPage={lastClientPage}
 								/>
 							</div>
-							<button
+							<ActionButton
 								type="button"
+								variant="secondary"
+								size="md"
 								onClick={() => setForm(true)}
-								className="px-4 py-2 bg-primary hover:bg-primary-hover rounded-lg text-foreground w-fit whitespace-nowrap"
 							>
-								Add Client
-							</button>
+								<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>Add client</span>
+							</ActionButton>
 						</div>
 						<FieldError error={fieldErrors.clientId} />
 					</div>
-					<div className="w-full">
-						<div className="flex flex-row justify-between items-center">
-							<label className="block uppercase text-foreground font-bold">Products</label>
-							<button
+					<div className="space-y-3">
+						<div className="flex items-center justify-between gap-3">
+							<label className={labelCls}>Products</label>
+							<ActionButton
 								type="button"
+								variant="secondary"
+								size="sm"
 								onClick={() => {
 									setProducts((prev) => [...prev, { id: "", price: "", qte: 1 }]);
 									clearFieldError("products");
 								}}
-								className="px-4 py-2 bg-primary hover:bg-primary-hover rounded-lg text-foreground"
 							>
-								Add Product
-							</button>
+								<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>Add product</span>
+							</ActionButton>
 						</div>
 						<FieldError error={fieldErrors.products} />
-						{products.map((product, index) => (
-							<div key={index} className="my-2">
-								<div className="flex gap-4 items-center">
-									<div className="flex-1">
-										<SelectOption
-											data={availableProducts}
-											value={product.id}
-											placeholder="Select Product..."
-											onChange={(option) => handleSelectProduct(index, option)}
-											page={productPage}
-											setPage={setProductPage}
-											withPagination={true}
-											lastPage={lastProductPage}
-										/>
+						<div className="space-y-3">
+							{products.map((product, index) => (
+								<div key={index} className="rounded-lg border border-border bg-surface-elevated/40 p-3">
+									<div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12">
+										<div className="sm:col-span-6">
+											<SelectOption
+												data={availableProducts}
+												value={product.id}
+												placeholder="Select product..."
+												onChange={(option) => handleSelectProduct(index, option)}
+												page={productPage}
+												setPage={setProductPage}
+												withPagination={true}
+												lastPage={lastProductPage}
+											/>
+										</div>
+										<div className="sm:col-span-3">
+											<input
+												type="number"
+												onWheel={(e) => e.target.blur()}
+												className={inputCls}
+												aria-label={`Product ${index + 1} price`}
+												placeholder="Price"
+												value={product.price}
+												onChange={(e) => handleInputChange(index, "price", e.target.value)}
+											/>
+										</div>
+										<div className="sm:col-span-2">
+											<input
+												type="number"
+												min={1}
+												onWheel={(e) => e.target.blur()}
+												className={inputCls}
+												aria-label={`Product ${index + 1} quantity`}
+												placeholder="Qty"
+												value={product.qte}
+												onChange={(e) => handleInputChange(index, "qte", e.target.value)}
+											/>
+										</div>
+										<div className="flex justify-end sm:col-span-1">
+											<IconButton
+												tone="danger"
+												size="lg"
+												aria-label="Remove product row"
+												title="Remove product row"
+												onClick={() => {
+													setProducts((prev) => prev.filter((_, i) => i !== index));
+													clearFieldError("products");
+												}}
+											>
+												<Trash2 className="h-4 w-4" aria-hidden="true" />
+											</IconButton>
+										</div>
 									</div>
-									<input
-										type="number"
-										onWheel={(e) => e.target.blur()}
-										className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-										placeholder="Price"
-										value={product.price}
-										onChange={(e) => handleInputChange(index, "price", e.target.value)}
+									<FieldError
+										error={
+											fieldErrors[`products.${index}.id`] ||
+											fieldErrors[`products.${index}.qte`]
+										}
 									/>
-									<input
-										type="number"
-										min={1}
-										onWheel={(e) => e.target.blur()}
-										className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-										placeholder="Quantity"
-										value={product.qte}
-										onChange={(e) => handleInputChange(index, "qte", e.target.value)}
-									/>
-									<button
-										type="button"
-										className="p-2 text-danger transition duration-150 ease-in-out bg-canvas rounded-lg shadow-md hover:shadow-lg min-w-fit flex items-center"
-										onClick={() => {
-											setProducts((prev) => prev.filter((_, i) => i !== index));
-											clearFieldError("products");
-										}}
-									>
-										<i className="fa-solid fa-trash" />
-									</button>
 								</div>
-								<FieldError
-									error={
-										fieldErrors[`products.${index}.id`] ||
-										fieldErrors[`products.${index}.qte`]
-									}
-								/>
-							</div>
-						))}
+							))}
+						</div>
 					</div>
 				</div>
-				<div className="flex justify-center w-full my-4">
+				<div className="flex items-center justify-between border-t border-border pt-3">
+					<span className="text-xs font-medium text-muted">Order total</span>
+					<span className="font-mono-num text-base font-bold text-foreground">
+						{orderTotal.toFixed(2)} DA
+					</span>
+				</div>
+				<div>
 					<ActionButton
 						type="submit"
+						size="lg"
 						loading={isPending}
 						loadingText="Saving..."
-						className="w-full py-2.5 font-bold uppercase shadow hover:shadow-md"
+						className="w-full"
 					>
-						Save
+						Save order
 					</ActionButton>
 				</div>
 			</form>

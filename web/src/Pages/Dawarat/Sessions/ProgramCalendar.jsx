@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import FullCalendar from "@fullcalendar/react";
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
 import { fetchAllDawaratSessions } from "@/services/sessions.js";
 import { extractApiErrors } from "@/config/axios.js";
-import { CalendarSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
+import {
+	ActionButton,
+	CalendarSkeleton,
+	FormErrorBanner,
+	SafeBoundary,
+} from "@/Components/Resilience";
+
+const FullCalendar = lazy(() => import("@fullcalendar/react"));
 
 function calculateDuration(start, end) {
 	const durationMs = new Date(end) - new Date(start);
@@ -16,110 +22,144 @@ function calculateDuration(start, end) {
 
 function renderEventContent(eventInfo) {
 	return (
-		<div className="flex p-2 flex-col h-[inherit] overflow-auto transition-all ease-linear duration-200">
-			<b>{eventInfo.timeText}</b>
-			<i>{eventInfo.event.title}</i>
+		<div className="flex h-[inherit] flex-col gap-0.5 overflow-auto p-1.5 transition-all duration-200 ease-linear">
+			<span className="font-mono-num text-xs font-semibold leading-tight">
+				{eventInfo.timeText}
+			</span>
+			<span className="text-xs leading-snug opacity-95">
+				{eventInfo.event.title}
+			</span>
 		</div>
 	);
 }
 
 export function ProgramCalendar() {
 	const calendarRef = useRef();
-	const [sessions, setSessions] = useState([]);
+	const requestIdRef = useRef(0);
+	const [rawSessions, setRawSessions] = useState([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState("");
 
-	useEffect(() => {
-		let cancelled = false;
+	const loadSessions = useCallback(async () => {
+		const requestId = ++requestIdRef.current;
 		setIsLoading(true);
 		setError("");
-		fetchAllDawaratSessions()
-			.then((data) => {
-				if (cancelled) return;
-				const mapped = (data ?? []).map((option) => {
-					const label = [
-						option.group?.teacher?.user?.firstname,
-						option.group?.module,
-						option.group?.type,
-						option.group?.level?.education,
-						option.group?.level?.year,
-						option.group?.level?.specialty,
-					]
-						.filter(Boolean)
-						.join(" ");
-					return {
-						resourceId: option.classroom,
-						title: label,
-						extendedProps: {
-							session: { ...option, label },
-							exdate: option.repeating === "once" ? [] : (option.exceptions ?? []).map((e) => e.date),
-							rrule:
-								option.repeating === "once"
-									? null
-									: { freq: option.repeating, dtstart: `${option.starts_at}Z` },
-						},
-						duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
-						start: new Date(`${option.starts_at}Z`),
-						end: new Date(`${option.ends_at}Z`),
-						rrule:
-							option.repeating === "once"
-								? null
-								: { freq: option.repeating, dtstart: `${option.starts_at}Z` },
-						exdate: option.repeating === "once" ? [] : (option.exceptions ?? []).map((e) => e.date),
-					};
-				});
-				setSessions(mapped);
-			})
-			.catch((err) => {
-				if (!cancelled) setError(extractApiErrors(err).message);
-			})
-			.finally(() => {
-				if (!cancelled) setIsLoading(false);
-			});
-
-		return () => {
-			cancelled = true;
-		};
+		try {
+			const data = await fetchAllDawaratSessions();
+			if (requestId !== requestIdRef.current) return;
+			setRawSessions(Array.isArray(data) ? data : []);
+		} catch (err) {
+			if (requestId === requestIdRef.current) {
+				setError(extractApiErrors(err).message);
+			}
+		} finally {
+			if (requestId === requestIdRef.current) {
+				setIsLoading(false);
+			}
+		}
 	}, []);
 
+	useEffect(() => {
+		loadSessions();
+		return () => {
+			requestIdRef.current += 1;
+		};
+	}, [loadSessions]);
+
+	const sessions = useMemo(
+		() =>
+			rawSessions.map((option) => {
+				const label = [
+					option.group?.teacher?.user?.firstname,
+					option.group?.module,
+					option.group?.type,
+					option.group?.level?.education,
+					option.group?.level?.year,
+					option.group?.level?.specialty,
+				]
+					.filter(Boolean)
+					.join(" ");
+
+				const exceptions = Array.isArray(option.exceptions) ? option.exceptions : [];
+				const exdate = option.repeating === "once" ? [] : exceptions.map((e) => e.date);
+				const rrule =
+					option.repeating === "once"
+						? null
+						: { freq: option.repeating, dtstart: `${option.starts_at}Z` };
+
+				return {
+					resourceId: option.classroom,
+					title: label,
+					extendedProps: {
+						session: { ...option, label },
+						exdate,
+						rrule,
+					},
+					duration: calculateDuration(`${option.starts_at}Z`, `${option.ends_at}Z`),
+					start: new Date(`${option.starts_at}Z`),
+					end: new Date(`${option.ends_at}Z`),
+					rrule,
+					exdate,
+				};
+			}),
+		[rawSessions],
+	);
+
 	return (
-		<div className="w-full flex gap-4 flex-col bg-canvas rounded-lg">
-			<FormErrorBanner message={error} />
-			{isLoading ? (
-				<CalendarSkeleton />
-			) : (
-				<SafeBoundary variant="section" title="Calendar error" fallback={<CalendarSkeleton />}>
-					<FullCalendar
-						eventMaxStack={1}
-						viewClassNames="bg-canvas"
-						schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
-						ref={calendarRef}
-						aspectRatio={1}
-						navLinks={true}
-						navLinkDayClick="resourceTimeline"
-						plugins={[listPlugin, timeGridPlugin, rrulePlugin]}
-						slotDuration="00:30:00"
-						slotMinTime="06:00:00"
-						slotMaxTime="22:00:00"
-						headerToolbar={{
-							left: "prev,next today",
-							center: "title",
-							right: "timeGrid,timeGridWeek,listWeek",
-						}}
-						eventContent={renderEventContent}
-						titleFormat={{ weekday: "long" }}
-						dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
-						initialView="timeGridWeek"
-						events={sessions}
-						resourceAreaWidth="10%"
-						contentHeight="auto"
-						allDaySlot={false}
-						height="80vh"
-						timeZone="UTC"
-						buttonText={{ today: "Today", week: "Week", timeGrid: "Day", list: "Week List" }}
-					/>
-				</SafeBoundary>
-			)}
-		</div>
+		<SafeBoundary
+			variant="section"
+			title="Unable to load schedule"
+			fallback={<CalendarSkeleton />}
+			onReset={loadSessions}
+		>
+			<div className="flex w-full flex-col gap-4">
+				{error ? (
+					<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3">
+						<FormErrorBanner
+							message={error}
+							className="flex-1 border-0 bg-transparent p-0"
+						/>
+						<ActionButton type="button" variant="secondary" size="sm" onClick={loadSessions}>
+							Retry
+						</ActionButton>
+					</div>
+				) : null}
+				{isLoading ? (
+					<CalendarSkeleton />
+				) : (
+					<div className="w-full max-w-full overflow-x-auto rounded-xl border border-border bg-surface p-3 shadow-2xs">
+						<FullCalendar
+							eventMaxStack={1}
+							viewClassNames="bg-surface"
+							schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
+							ref={calendarRef}
+							aspectRatio={1}
+							navLinks={true}
+							navLinkDayClick="timeGrid"
+							plugins={[listPlugin, timeGridPlugin, rrulePlugin]}
+							slotDuration="00:30:00"
+							slotMinTime="06:00:00"
+							slotMaxTime="22:00:00"
+							headerToolbar={{
+								left: "prev,next today",
+								center: "title",
+								right: "timeGrid,timeGridWeek,listWeek",
+							}}
+							eventContent={renderEventContent}
+							titleFormat={{ weekday: "long" }}
+							dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
+							initialView="timeGridWeek"
+							events={sessions}
+							resourceAreaWidth="10%"
+							contentHeight="auto"
+							allDaySlot={false}
+							height="80vh"
+							timeZone="UTC"
+							buttonText={{ today: "Today", week: "Week", timeGrid: "Day", list: "Week list" }}
+						/>
+					</div>
+				)}
+			</div>
+		</SafeBoundary>
 	);
 }

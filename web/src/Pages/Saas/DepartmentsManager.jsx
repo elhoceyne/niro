@@ -11,24 +11,25 @@ import {
   useDepartments,
   useReorderDepartments,
 } from "@/hooks/useDepartments.js";
-import FormModal from "@/Components/Dropdowns/FormModal";
 import {
   ActionButton,
-  CardGridSkeleton,
   FieldError,
   FormErrorBanner,
   InlineSpinner,
   SafeBoundary,
 } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { requiredString, validateSchema } from "@/utils/validation.js";
 
 const DEPARTMENT_TYPES = [
-  { value: "school", label: "School", icon: "fa-solid fa-school", badge: "bg-primary/15 text-primary" },
-  { value: "academy", label: "Academy", icon: "fa-solid fa-graduation-cap", badge: "bg-info/15 text-info" },
-  { value: "profession", label: "Profession", icon: "fa-solid fa-briefcase", badge: "bg-success/15 text-success" },
-  { value: "dawarat", label: "Dawarat", icon: "fa-solid fa-chalkboard-user", badge: "bg-warning/15 text-warning" },
-  { value: "library", label: "Library", icon: "fa-solid fa-book", badge: "bg-secondary/15 text-foreground" },
-  { value: "custom", label: "Custom", icon: "fa-solid fa-layer-group", badge: "bg-surface-elevated text-muted border border-border" },
+  { value: "school", label: "School", icon: "fa-solid fa-school", tone: "primary" },
+  { value: "academy", label: "Academy", icon: "fa-solid fa-graduation-cap", tone: "info" },
+  { value: "profession", label: "Profession", icon: "fa-solid fa-briefcase", tone: "success" },
+  { value: "dawarat", label: "Dawarat", icon: "fa-solid fa-chalkboard-user", tone: "warning" },
+  { value: "library", label: "Library", icon: "fa-solid fa-book", tone: "neutral" },
+  { value: "custom", label: "Custom", icon: "fa-solid fa-layer-group", tone: "neutral" },
 ];
 
 const TYPE_META = Object.fromEntries(DEPARTMENT_TYPES.map((item) => [item.value, item]));
@@ -74,7 +75,10 @@ function buildInitialValues(department, fallbackColor) {
     slug: department?.slug || "",
     type: department?.type || "school",
     description: department?.description || "",
-    icon: department?.icon || TYPE_META[department?.type || "school"]?.icon || "fa-solid fa-school",
+    icon:
+      department?.icon ||
+      TYPE_META[department?.type || "school"]?.icon ||
+      "fa-solid fa-school",
     accent_color: department?.accent_color || fallbackColor || "#1d4ed8",
     is_active: department?.is_active !== undefined ? Boolean(department.is_active) : true,
     seed_landing_page: true,
@@ -158,16 +162,17 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
   };
 
   const inputClass =
-    "mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none";
+    "mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+  const labelClass = "block text-xs font-medium text-foreground";
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 max-w-xl space-y-4 sm:min-w-[360px]">
+    <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 space-y-4">
       <FormErrorBanner message={bannerMessage} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label htmlFor="dept-name" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Department Name <span className="text-danger">*</span>
+          <label htmlFor="dept-name" className={labelClass}>
+            Department name <span className="text-danger">*</span>
           </label>
           <input
             id="dept-name"
@@ -181,8 +186,8 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         </div>
 
         <div>
-          <label htmlFor="dept-slug" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            URL Slug
+          <label htmlFor="dept-slug" className={labelClass}>
+            URL slug
           </label>
           <input
             id="dept-slug"
@@ -196,8 +201,8 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         </div>
 
         <div>
-          <label htmlFor="dept-type" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Department Type
+          <label htmlFor="dept-type" className={labelClass}>
+            Department type
           </label>
           <select
             id="dept-type"
@@ -215,7 +220,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="dept-description" className="block text-xs font-semibold uppercase tracking-wide text-muted">
+          <label htmlFor="dept-description" className={labelClass}>
             Description
           </label>
           <textarea
@@ -230,16 +235,16 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         </div>
 
         <div>
-          <label htmlFor="dept-accent-color" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Accent Color
+          <label htmlFor="dept-accent-color" className={labelClass}>
+            Accent color
           </label>
-          <div className="mt-1 flex items-center gap-2">
+          <div className="mt-1.5 flex items-center gap-2">
             <input
               type="color"
               aria-label="Accent color picker"
               value={/^#[0-9A-Fa-f]{6}$/.test(form.accent_color) ? form.accent_color : "#1d4ed8"}
               onChange={(e) => updateField("accent_color", e.target.value)}
-              className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-border bg-canvas p-1"
+              className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-border bg-canvas p-1 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
             <input
               id="dept-accent-color"
@@ -247,19 +252,19 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
               value={form.accent_color}
               onChange={(e) => updateField("accent_color", e.target.value)}
               placeholder="#1d4ed8"
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <FieldError error={mergedFieldErrors.accent_color} />
         </div>
 
         <div>
-          <label htmlFor="dept-icon" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Icon Class
+          <label htmlFor="dept-icon" className={labelClass}>
+            Icon class
           </label>
-          <div className="mt-1 flex items-center gap-2">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-primary">
-              <i className={form.icon || "fa-solid fa-layer-group"} />
+          <div className="mt-1.5 flex items-center gap-2">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated leading-none text-primary">
+              <i className={form.icon || "fa-solid fa-layer-group"} aria-hidden="true" />
             </span>
             <input
               id="dept-icon"
@@ -267,31 +272,30 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
               value={form.icon}
               onChange={(e) => updateField("icon", e.target.value)}
               placeholder="fa-solid fa-school"
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <FieldError error={mergedFieldErrors.icon} />
         </div>
 
         <div className="sm:col-span-2">
-          <p className="text-[11px] font-medium text-muted">Quick icon presets:</p>
+          <p className="text-xs font-medium text-muted">Quick icon presets</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {ICON_PRESETS.map((presetIcon) => {
               const selected = form.icon === presetIcon;
               return (
-                <button
+                <ActionButton
                   key={presetIcon}
                   type="button"
-                  onClick={() => updateField("icon", presetIcon)}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs transition-colors ${
-                    selected
-                      ? "border-primary bg-primary text-on-primary"
-                      : "border-border bg-surface-elevated text-foreground hover:bg-accent"
-                  }`}
+                  size="icon"
+                  variant={selected ? "primary" : "secondary"}
+                  aria-pressed={selected}
+                  aria-label={`Select icon ${presetIcon}`}
                   title={presetIcon}
+                  onClick={() => updateField("icon", presetIcon)}
                 >
-                  <i className={presetIcon} />
-                </button>
+                  <i className={presetIcon} aria-hidden="true" />
+                </ActionButton>
               );
             })}
           </div>
@@ -299,7 +303,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
       </div>
 
       <div className="space-y-2.5 pt-1">
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface-elevated/50 px-3 py-2.5">
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface-elevated/60 px-3 py-2.5">
           <input
             type="checkbox"
             checked={Boolean(form.is_active)}
@@ -312,7 +316,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         </label>
 
         {!isEdit && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-surface-elevated/50 px-3 py-2.5">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-surface-elevated/60 px-3 py-2.5">
             <input
               type="checkbox"
               checked={Boolean(form.seed_landing_page)}
@@ -340,7 +344,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
           loading={isPending}
           loadingText={isEdit ? "Saving..." : "Creating..."}
         >
-          {isEdit ? "Save Changes" : "Create Department"}
+          {isEdit ? "Save changes" : "Create department"}
         </ActionButton>
       </div>
     </form>
@@ -373,7 +377,8 @@ export function DepartmentsManager() {
     }
   }, [routeSchoolId, activeSchoolId, schoolList]);
 
-  const effectiveSchoolId = routeSchoolId || fallbackSchoolId || activeSchoolId || schoolList[0]?.id || "";
+  const effectiveSchoolId =
+    routeSchoolId || fallbackSchoolId || activeSchoolId || schoolList[0]?.id || "";
 
   const currentSchool = useMemo(
     () => schoolList.find((s) => String(s.id) === String(effectiveSchoolId)) || null,
@@ -381,11 +386,26 @@ export function DepartmentsManager() {
   );
 
   const { departments, isLoading, error, reload } = useDepartments(effectiveSchoolId);
-  const { deleteDepartment, deletingId, error: deleteError } = useDeleteDepartment(effectiveSchoolId);
-  const { reorder, isPending: isReordering, error: reorderError } = useReorderDepartments(effectiveSchoolId);
+  const {
+    deleteDepartment,
+    deletingId,
+    error: deleteError,
+  } = useDeleteDepartment(effectiveSchoolId);
+  const {
+    reorder,
+    isPending: isReordering,
+    error: reorderError,
+  } = useReorderDepartments(effectiveSchoolId);
   const pageError = error || deleteError || reorderError;
 
-  const [modalState, setModalState] = useState({ open: false, action: "add", department: null });
+  const [modalState, setModalState] = useState({
+    open: false,
+    action: "add",
+    department: null,
+  });
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const sortedDepartments = useMemo(() => {
     const list = Array.isArray(departments) ? [...departments] : [];
@@ -396,6 +416,39 @@ export function DepartmentsManager() {
     });
   }, [departments]);
 
+  const isFiltered = Boolean(
+    search.trim() || typeFilter !== "all" || statusFilter !== "all"
+  );
+
+  const filteredDepartments = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return sortedDepartments.filter((dept) => {
+      if (typeFilter !== "all" && (dept.type || "custom") !== typeFilter) {
+        return false;
+      }
+      if (statusFilter === "active" && !dept.is_active) {
+        return false;
+      }
+      if (statusFilter === "inactive" && dept.is_active) {
+        return false;
+      }
+      if (!term) return true;
+      const haystack = [dept.name, dept.slug, dept.type, dept.description]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(term);
+    });
+  }, [sortedDepartments, search, typeFilter, statusFilter]);
+
+  const orderIndexMap = useMemo(() => {
+    const map = new Map();
+    sortedDepartments.forEach((dept, idx) => {
+      map.set(dept.id, idx);
+    });
+    return map;
+  }, [sortedDepartments]);
+
   const handleSchoolChange = (nextSchoolId) => {
     setFallbackSchoolId(nextSchoolId);
     if (routeSchoolId) {
@@ -403,10 +456,13 @@ export function DepartmentsManager() {
     }
   };
 
-  const handleMove = async (index, direction) => {
+  const handleMove = async (deptId, direction) => {
+    const index = orderIndexMap.get(deptId);
+    if (index === undefined) return;
     const targetIndex = index + direction;
     if (
       isReordering ||
+      isFiltered ||
       targetIndex < 0 ||
       targetIndex >= sortedDepartments.length
     ) {
@@ -425,31 +481,226 @@ export function DepartmentsManager() {
   const closeModal = () =>
     setModalState({ open: false, action: "add", department: null });
 
+  const columns = [
+    {
+      key: "order",
+      header: "Order",
+      align: "center",
+      skeletonWidth: "w-16",
+      render: (dept) => {
+        const orderIndex = orderIndexMap.get(dept.id) ?? 0;
+        const canMoveUp = !isReordering && !isFiltered && orderIndex > 0;
+        const canMoveDown =
+          !isReordering && !isFiltered && orderIndex < sortedDepartments.length - 1;
+        return (
+          <div className="inline-flex items-center justify-center gap-1">
+            <IconButton
+              tone="neutral"
+              size="sm"
+              disabled={!canMoveUp}
+              onClick={() => handleMove(dept.id, -1)}
+              aria-label={`Move ${dept.name} up`}
+              title={isFiltered ? "Clear filters to reorder" : `Move ${dept.name} up`}
+            >
+              <i className="fa-solid fa-chevron-up text-[10px]" aria-hidden="true" />
+            </IconButton>
+            <span className="font-mono-num min-w-[1.75rem] text-center text-xs font-semibold text-muted">
+              #{orderIndex + 1}
+            </span>
+            <IconButton
+              tone="neutral"
+              size="sm"
+              disabled={!canMoveDown}
+              onClick={() => handleMove(dept.id, 1)}
+              aria-label={`Move ${dept.name} down`}
+              title={isFiltered ? "Clear filters to reorder" : `Move ${dept.name} down`}
+            >
+              <i className="fa-solid fa-chevron-down text-[10px]" aria-hidden="true" />
+            </IconButton>
+          </div>
+        );
+      },
+    },
+    {
+      key: "name",
+      header: "Department",
+      nowrap: false,
+      skeletonWidth: "w-56",
+      render: (dept) => {
+        const typeInfo = TYPE_META[dept.type] || TYPE_META.custom;
+        const accent = dept.accent_color || currentSchool?.primary_color || "#1d4ed8";
+        return (
+          <div className="flex min-w-[220px] items-start gap-3">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border leading-none text-white shadow-2xs"
+              style={{ backgroundColor: accent }}
+            >
+              <i className={dept.icon || typeInfo.icon} aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-display text-sm font-semibold text-foreground">
+                {dept.name}
+              </div>
+              <div className="mt-0.5 truncate font-mono text-xs text-muted">
+                /{dept.slug}
+                {dept.landing_pages_count !== undefined
+                  ? ` · ${dept.landing_pages_count} ${
+                      dept.landing_pages_count === 1 ? "page" : "pages"
+                    }`
+                  : ""}
+              </div>
+              {dept.description ? (
+                <p className="mt-1 line-clamp-1 text-xs text-muted">
+                  {dept.description}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: "type",
+      header: "Type",
+      skeletonWidth: "w-20",
+      render: (dept) => {
+        const typeInfo = TYPE_META[dept.type] || TYPE_META.custom;
+        return (
+          <StatusBadge tone={typeInfo.tone}>
+            <i className={`${typeInfo.icon} text-[10px]`} aria-hidden="true" />
+            <span>{typeInfo.label}</span>
+          </StatusBadge>
+        );
+      },
+    },
+    {
+      key: "status",
+      header: "Status",
+      skeletonWidth: "w-20",
+      render: (dept) => (
+        <StatusBadge tone={dept.is_active ? "success" : "neutral"}>
+          {dept.is_active ? "Active" : "Inactive"}
+        </StatusBadge>
+      ),
+    },
+    {
+      key: "accent",
+      header: "Accent",
+      skeletonWidth: "w-24",
+      render: (dept) => {
+        const accent = dept.accent_color || currentSchool?.primary_color || "#1d4ed8";
+        return (
+          <span
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-xs text-foreground"
+            title={`Accent color: ${accent}`}
+          >
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full border border-border/50"
+              style={{ backgroundColor: accent }}
+              aria-hidden="true"
+            />
+            <span>{accent}</span>
+          </span>
+        );
+      },
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      type: "actions",
+      align: "end",
+      skeletonActions: 4,
+      render: (dept) => {
+        const isDeleting = deletingId === dept.id;
+        const editPageUrl = resolveEditPageTarget(effectiveSchoolId, dept);
+        const liveUrl =
+          currentSchool?.slug && dept.slug
+            ? `/s/${currentSchool.slug}/${dept.slug}`
+            : null;
+
+        return (
+          <>
+            <Link
+              to={editPageUrl}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-2.5 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <i className="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true" />
+              <span>Edit landing page</span>
+            </Link>
+
+            {liveUrl ? (
+              <Link
+                to={liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`View ${dept.name} live`}
+                title="View live"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated/80 text-xs leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <i className="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true" />
+              </Link>
+            ) : null}
+
+            <IconButton
+              tone="warning"
+              size="md"
+              aria-label={`Edit ${dept.name}`}
+              title="Edit"
+              disabled={deletingId !== null}
+              onClick={() => openEditModal(dept)}
+            >
+              <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+            </IconButton>
+
+            <IconButton
+              tone="danger"
+              size="md"
+              aria-label={`Delete ${dept.name}`}
+              title="Delete"
+              loading={isDeleting}
+              disabled={deletingId !== null}
+              onClick={() => deleteDepartment(dept.id)}
+            >
+              <i className="fa-solid fa-trash" aria-hidden="true" />
+            </IconButton>
+          </>
+        );
+      },
+    },
+  ];
+
+  const selectClass =
+    "h-9 rounded-lg border border-border bg-surface-elevated px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
   return (
     <SafeBoundary variant="section" title="Departments Manager error">
       <div className="space-y-6">
-        {modalState.open && effectiveSchoolId && (
-          <FormModal
-            hide={closeModal}
-            title={modalState.action === "edit" ? "Edit Department" : "New Department"}
-          >
-            <DepartmentForm
-              schoolId={effectiveSchoolId}
-              fallbackColor={currentSchool?.primary_color}
-              action={modalState.action}
-              department={modalState.department}
-              onClose={closeModal}
-            />
-          </FormModal>
-        )}
+        <Dialog
+          open={Boolean(modalState.open && effectiveSchoolId)}
+          onClose={closeModal}
+          size="md"
+          title={modalState.action === "edit" ? "Edit department" : "New department"}
+          subtitle={currentSchool?.name || undefined}
+        >
+          <DepartmentForm
+            schoolId={effectiveSchoolId}
+            fallbackColor={currentSchool?.primary_color}
+            action={modalState.action}
+            department={modalState.department}
+            onClose={closeModal}
+          />
+        </Dialog>
 
         <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 lg:flex-row lg:items-end">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <Link to="/saas/schools" className="font-medium hover:text-primary">
                 {t("schoolComplexes")}
               </Link>
-              <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" />
+              <i
+                className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180"
+                aria-hidden="true"
+              />
               <span className="font-semibold text-foreground">
                 {currentSchool?.name || t("navDepartments")}
               </span>
@@ -468,7 +719,7 @@ export function DepartmentsManager() {
                 aria-label="Select school complex"
                 value={effectiveSchoolId}
                 onChange={(e) => handleSchoolChange(e.target.value)}
-                className="h-9 rounded-md border border-border bg-surface px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+                className={selectClass}
               >
                 {schoolList.map((school) => (
                   <option key={school.id} value={school.id}>
@@ -481,38 +732,19 @@ export function DepartmentsManager() {
             {effectiveSchoolId && (
               <Link
                 to={`/saas/pages?school_id=${effectiveSchoolId}`}
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <i className="fa-solid fa-file-lines text-xs text-primary" />
-                <span>All Pages</span>
+                <i className="fa-solid fa-file-lines text-xs text-primary" aria-hidden="true" />
+                <span>All pages</span>
               </Link>
             )}
-
-            <ActionButton
-              onClick={openCreateModal}
-              disabled={!effectiveSchoolId}
-              className="h-9"
-            >
-              <i className="fa-solid fa-plus text-xs" />
-              <span>New Department</span>
-            </ActionButton>
           </div>
         </div>
 
-        {pageError && (
-          <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
-            <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
-            <ActionButton variant="secondary" onClick={reload} className="shrink-0">
-              <i className="fa-solid fa-rotate-right text-xs" />
-              <span>Retry</span>
-            </ActionButton>
-          </div>
-        )}
-
         {!effectiveSchoolId && !isLoadingSchools ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <i className="fa-solid fa-building-columns text-lg" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary">
+              <i className="fa-solid fa-building-columns text-lg" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-foreground">
               Select or create a school complex first
@@ -522,181 +754,104 @@ export function DepartmentsManager() {
             </p>
             <Link
               to="/saas/schools"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
+              className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <span>Go to School Complexes</span>
+              <span>Go to school complexes</span>
             </Link>
           </div>
-        ) : (isLoading || isLoadingSchools) && sortedDepartments.length === 0 ? (
-          <CardGridSkeleton count={4} />
-        ) : sortedDepartments.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <i className="fa-solid fa-sitemap text-lg" />
-            </div>
-            <h2 className="mt-4 text-base font-semibold text-foreground">
-              No departments yet
-            </h2>
-            <p className="mt-1 max-w-md text-sm text-muted">
-              Create your first department (School, Academy, Dawarat, Profession, or Library) for{" "}
-              {currentSchool?.name || "this complex"}.
-            </p>
-            <ActionButton onClick={openCreateModal} className="mt-5">
-              <i className="fa-solid fa-plus text-xs" />
-              <span>New Department</span>
-            </ActionButton>
-          </div>
         ) : (
-          <div className="space-y-3">
-            {isReordering && (
-              <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2 text-xs font-medium text-primary">
-                <InlineSpinner className="h-3.5 w-3.5" />
-                <span>Saving department order...</span>
-              </div>
-            )}
-
-            {sortedDepartments.map((dept, index) => {
-              const typeInfo = TYPE_META[dept.type] || TYPE_META.custom;
-              const accent = dept.accent_color || currentSchool?.primary_color || "#1d4ed8";
-              const isDeleting = deletingId === dept.id;
-              const editPageUrl = resolveEditPageTarget(effectiveSchoolId, dept);
-              const liveUrl =
-                currentSchool?.slug && dept.slug
-                  ? `/s/${currentSchool.slug}/${dept.slug}`
-                  : null;
-
-              return (
-                <div
-                  key={dept.id}
-                  className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 transition-colors hover:border-primary/40 lg:flex-row lg:items-center lg:justify-between"
+          <DataTable
+            title="Departments"
+            subtitle={
+              currentSchool?.name
+                ? `Divisions and navigation order for ${currentSchool.name}`
+                : "School complex divisions and landing page entry points"
+            }
+            headerActions={
+              <div className="flex flex-wrap items-center gap-2">
+                {isReordering && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                    <InlineSpinner className="h-3.5 w-3.5" />
+                    <span>Saving order...</span>
+                  </span>
+                )}
+                <ActionButton
+                  variant="primary"
+                  size="sm"
+                  onClick={openCreateModal}
+                  disabled={!effectiveSchoolId}
                 >
-                  <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                    <div className="flex flex-col items-center gap-1 pt-0.5">
-                      <button
-                        type="button"
-                        disabled={isReordering || index === 0}
-                        onClick={() => handleMove(index, -1)}
-                        aria-label={`Move ${dept.name} up`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface-elevated text-xs text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <i className="fa-solid fa-chevron-up text-[10px]" />
-                      </button>
-                      <span className="text-[10px] font-semibold text-muted">
-                        #{index + 1}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={isReordering || index === sortedDepartments.length - 1}
-                        onClick={() => handleMove(index, 1)}
-                        aria-label={`Move ${dept.name} down`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface-elevated text-xs text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <i className="fa-solid fa-chevron-down text-[10px]" />
-                      </button>
-                    </div>
-
-                    <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-white shadow-xs"
-                      style={{ backgroundColor: accent }}
-                    >
-                      <i className={dept.icon || typeInfo.icon} />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate font-display text-base font-bold text-foreground">
-                          {dept.name}
-                        </h2>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${typeInfo.badge}`}
-                        >
-                          {dept.type || "custom"}
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                            dept.is_active
-                              ? "bg-success/15 text-success"
-                              : "bg-surface-elevated text-muted"
-                          }`}
-                        >
-                          {dept.is_active ? "Active" : "Inactive"}
-                        </span>
-                        <span
-                          className="inline-flex items-center gap-1 rounded-full border border-border bg-canvas px-2 py-0.5 font-mono text-[10px] text-muted"
-                          title={`Accent color: ${accent}`}
-                        >
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: accent }}
-                          />
-                          {accent}
-                        </span>
-                      </div>
-
-                      <p className="mt-0.5 truncate font-mono text-xs text-muted">
-                        /{dept.slug}
-                        {dept.landing_pages_count !== undefined
-                          ? ` · ${dept.landing_pages_count} ${
-                              dept.landing_pages_count === 1 ? "page" : "pages"
-                            }`
-                          : ""}
-                      </p>
-
-                      {dept.description ? (
-                        <p className="mt-1.5 line-clamp-2 text-sm text-muted">
-                          {dept.description}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 pt-3 lg:border-t-0 lg:pt-0">
-                    <Link
-                      to={editPageUrl}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
-                    >
-                      <i className="fa-solid fa-wand-magic-sparkles text-[11px]" />
-                      <span>Edit Landing Page</span>
-                    </Link>
-
-                    {liveUrl && (
-                      <Link
-                        to={liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-                      >
-                        <span>View Live</span>
-                        <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" />
-                      </Link>
-                    )}
-
-                    <ActionButton
-                      variant="secondary"
-                      disabled={deletingId !== null}
-                      onClick={() => openEditModal(dept)}
-                      className="px-3 py-1.5 text-xs"
-                    >
-                      <i className="fa-solid fa-pen-to-square text-[11px]" />
-                      <span>Edit</span>
-                    </ActionButton>
-
-                    <ActionButton
-                      variant="ghost"
-                      disabled={deletingId !== null}
-                      loading={isDeleting}
-                      loadingText="Deleting..."
-                      onClick={() => deleteDepartment(dept.id)}
-                      className="px-3 py-1.5 text-xs text-danger hover:bg-danger/10"
-                    >
-                      <i className="fa-solid fa-trash text-[11px]" />
-                      <span>Delete</span>
-                    </ActionButton>
-                  </div>
+                  <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+                  <span>New department</span>
+                </ActionButton>
+              </div>
+            }
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search departments..."
+            searchId="departments-search"
+            toolbar={
+              <>
+                <div>
+                  <label
+                    htmlFor="departments-type-filter"
+                    className="mb-1 block text-xs font-medium text-muted"
+                  >
+                    Department type
+                  </label>
+                  <select
+                    id="departments-type-filter"
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="all">All types</option>
+                    {DEPARTMENT_TYPES.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              );
-            })}
-          </div>
+
+                <div>
+                  <label
+                    htmlFor="departments-status-filter"
+                    className="mb-1 block text-xs font-medium text-muted"
+                  >
+                    Status
+                  </label>
+                  <select
+                    id="departments-status-filter"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="all">All statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+              </>
+            }
+            error={pageError}
+            onRetry={reload}
+            loading={(isLoading || isLoadingSchools) && sortedDepartments.length === 0}
+            skeletonRows={5}
+            columns={columns}
+            data={filteredDepartments}
+            rowKey={(dept, idx) => dept.id ?? idx}
+            emptyTitle={isFiltered ? "No matching departments" : "No departments yet"}
+            emptyDescription={
+              isFiltered
+                ? "Try adjusting your search or filter criteria."
+                : `Create your first department (School, Academy, Dawarat, Profession, or Library) for ${
+                    currentSchool?.name || "this complex"
+                  }.`
+            }
+            emptyActionLabel={!isFiltered ? "New department" : undefined}
+            onEmptyAction={!isFiltered ? openCreateModal : undefined}
+          />
         )}
       </div>
     </SafeBoundary>

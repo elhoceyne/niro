@@ -21,6 +21,8 @@
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-skeleton: var(--skeleton);
 
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
@@ -54,7 +56,9 @@
   --canvas: #f8fafc;
   --surface: #ffffff;
   --surface-elevated: #f1f5f9;
-  --border: #e2e8f0;
+  --border: #d0d9e6;
+  --border-strong: #94a3b8;
+  --skeleton: #e2e8f0;
 
   --foreground: #0f172a;
   --muted: #475569;
@@ -81,13 +85,15 @@
   --secondary: #94a3b8;
   --secondary-hover: #cbd5e1;
 
-  --accent: #1e293b;
-  --accent-hover: #334155;
+  --accent: #273549;
+  --accent-hover: #364760;
 
   --canvas: #020617;
   --surface: #0f172a;
   --surface-elevated: #1e293b;
-  --border: #1e293b;
+  --border: #334155;
+  --border-strong: #475569;
+  --skeleton: #273549;
 
   --foreground: #f1f5f9;
   --muted: #94a3b8;
@@ -155,6 +161,16 @@
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
+  }
+
+  button > i[class*="fa-"],
+  a > i[class*="fa-"],
+  [role="button"] > i[class*="fa-"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    flex-shrink: 0;
   }
 }
 
@@ -301,6 +317,30 @@ input[type='number']::-webkit-inner-spin-button {
 
 input[type='number'] {
   -moz-appearance: textfield;
+}
+
+dialog.niro-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--foreground);
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  overflow: visible;
+}
+
+dialog.niro-dialog::backdrop {
+  background: rgb(2 6 23 / 0.62);
+  backdrop-filter: blur(4px);
+}
+
+dialog.niro-dialog[data-variant="drawer"] {
+  margin: 0;
+  margin-inline-start: auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100vw;
 }
 
 @media print {

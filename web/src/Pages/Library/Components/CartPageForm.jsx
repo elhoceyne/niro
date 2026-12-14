@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAtom } from "jotai";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { Trash2 } from "lucide-react";
 import { z } from "zod";
 import {
 	formVisibilityAtom,
@@ -17,6 +18,7 @@ import {
 	FormErrorBanner,
 	SafeBoundary,
 } from "@/Components/Resilience";
+import { EmptyState, IconButton } from "@/Components/UI/Primitives";
 import { extractApiErrors } from "@/config/axios.js";
 import { createGuestOrder } from "@/services/orders.js";
 import { fetchProduct } from "@/services/products.js";
@@ -45,6 +47,29 @@ const cartPageSchema = z.object({
 		.min(1, "Your cart is empty"),
 });
 
+function CartItemSkeleton() {
+	return (
+		<div
+			className="flex w-full animate-pulse flex-col gap-4 rounded-xl border border-border bg-surface-elevated/40 p-4 sm:flex-row"
+			aria-busy="true"
+			aria-label="Loading cart item"
+		>
+			<div className="aspect-square w-full shrink-0 rounded-lg bg-skeleton sm:w-32" />
+			<div className="flex flex-1 flex-col justify-between gap-3">
+				<div className="flex items-start justify-between gap-3">
+					<div className="h-4 w-48 rounded bg-skeleton" />
+					<div className="h-4 w-20 rounded bg-skeleton" />
+				</div>
+				<div className="flex items-center gap-2">
+					<div className="h-4 w-16 rounded bg-skeleton" />
+					<div className="h-9 flex-1 rounded-lg bg-skeleton" />
+					<div className="h-9 w-9 shrink-0 rounded-lg bg-skeleton" />
+				</div>
+			</div>
+		</div>
+	);
+}
+
 export function CartPageForm() {
 	const [, setForm] = useAtom(formVisibilityAtom);
 	const [, setCartCount] = useAtom(cartCountAtom);
@@ -53,6 +78,7 @@ export function CartPageForm() {
 	const [phone_numbers, setPhones] = useAtom(phoneNumAtom);
 	const [cartProducts, setCartProducts] = useAtom(cartProductsAtom);
 	const [loading, setLoading] = useState(false);
+	const [isFetchingProduct, setIsFetchingProduct] = useState(false);
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
 	const [fieldErrors, setFieldErrors] = useState({});
@@ -71,8 +97,12 @@ export function CartPageForm() {
 	};
 
 	useEffect(() => {
-		if (!productId) return;
+		if (!productId) {
+			setIsFetchingProduct(false);
+			return undefined;
+		}
 		let cancelled = false;
+		setIsFetchingProduct(true);
 		fetchProduct(productId)
 			.then((data) => {
 				if (cancelled || !data?.id) return;
@@ -85,7 +115,10 @@ export function CartPageForm() {
 				});
 				setCartCount((prev) => prev + 1);
 			})
-			.catch(() => {});
+			.catch(() => {})
+			.finally(() => {
+				if (!cancelled) setIsFetchingProduct(false);
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -156,46 +189,77 @@ export function CartPageForm() {
 		}
 	};
 
+	const inputCls =
+		"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+	const labelCls = "mb-1.5 block text-xs font-medium text-muted";
+	const orderTotal = cartProducts.reduce(
+		(sum, p) => sum + (Number(p.price) || 0) * (Number(p.qte) || 0),
+		0
+	);
+
 	return (
-		<div className="flex-col lg:flex-row flex gap-6 w-full relative items-start">
-			<div className="flex w-full flex-col lg:w-2/3 z-40 gap-6">
+		<div className="flex w-full flex-col items-start gap-6 lg:flex-row">
+			<div className="flex w-full flex-col gap-4 lg:w-2/3">
 				<FieldError error={fieldErrors.products} />
-				{cartProducts.length === 0 ? (
-					<div className="rounded-xl border border-border bg-canvas p-6 text-center text-sm text-muted">
-						Your cart is empty.
-					</div>
+				{isFetchingProduct && cartProducts.length === 0 ? (
+					<CartItemSkeleton />
+				) : cartProducts.length === 0 ? (
+					<EmptyState
+						title="Your cart is empty"
+						description="Add products from the library catalog below to place an order."
+					/>
 				) : (
-					<div className="flex flex-wrap justify-center gap-4">
+					<div className="flex flex-col gap-4">
 						{cartProducts.map((product, index) => (
-							<div className="flex w-full rounded-lg bg-canvas shadow-md hover:shadow-lg p-4 gap-4 z-50" key={product.id}>
-								<div className="flex w-64 aspect-square">
+							<div
+								className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface-elevated/40 p-4 sm:flex-row"
+								key={product.id}
+							>
+								<div className="aspect-square w-full shrink-0 overflow-hidden rounded-lg border border-border bg-canvas sm:w-32">
 									<SafeBoundary variant="inline" fallback={null}>
 										<ProductPhotos product={product} />
 									</SafeBoundary>
 								</div>
-								<div className="flex flex-col flex-1 justify-between items-start gap-4">
-									<Link to={"/products/" + product.id} className="flex justify-between items-start w-full">
-										<p className="text-s font-bold text-foreground">{product.name}</p>
-										<p className="text-s font-bold text-foreground-hover">{product.price}.00 DA</p>
+								<div className="flex flex-1 flex-col justify-between gap-3">
+									<Link
+										to={`/products/${product.id}`}
+										className="flex items-start justify-between gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+									>
+										<p className="text-sm font-semibold text-foreground transition-colors hover:text-primary">
+											{product.name}
+										</p>
+										<p className="font-mono-num shrink-0 text-sm font-bold text-primary">
+											{Number.isFinite(Number(product.price))
+												? `${Number(product.price).toFixed(2)} DA`
+												: `${product.price}.00 DA`}
+										</p>
 									</Link>
 									<div className="w-full">
-										<div className="flex items-center w-full gap-2">
-											<label className="whitespace-nowrap">Quantity:</label>
+										<div className="flex w-full items-center gap-2">
+											<label
+												htmlFor={`cart-page-qty-${product.id ?? index}`}
+												className="text-xs font-medium text-muted whitespace-nowrap"
+											>
+												Quantity
+											</label>
 											<input
+												id={`cart-page-qty-${product.id ?? index}`}
 												type="number"
 												min={1}
 												onWheel={(e) => e.target.blur()}
 												value={product.qte}
 												onChange={(e) => handleInputChange(index, "qte", e.target.value)}
-												className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow flex-1"
+												className={inputCls}
 											/>
-											<button
-												type="button"
-												className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full justify-center shadow-md hover:shadow-lg p-3 flex items-center"
+											<IconButton
+												tone="danger"
+												size="lg"
+												aria-label="Remove product"
+												title="Remove product"
 												onClick={() => handleRemoveProduct(product.id)}
 											>
-												<i className="fa-solid fa-trash" />
-											</button>
+												<Trash2 className="h-4 w-4" aria-hidden="true" />
+											</IconButton>
 										</div>
 										<FieldError error={fieldErrors[`products.${index}.qte`]} />
 									</div>
@@ -205,16 +269,23 @@ export function CartPageForm() {
 					</div>
 				)}
 			</div>
-			<form onSubmit={create_order} noValidate className="lg:w-1/3 lg:sticky rounded-lg bg-canvas p-4 shadow-lg w-full flex bottom-0 h-full">
-				<div className="w-full flex flex-row flex-wrap gap-4 justify-center">
-					<div className="w-full">
+			<form
+				onSubmit={create_order}
+				noValidate
+				className="flex w-full flex-col rounded-xl border border-border bg-surface-elevated/40 p-5 lg:sticky lg:top-20 lg:w-1/3"
+			>
+				<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+					<div className="sm:col-span-2">
 						<FormErrorBanner message={formError} />
 					</div>
-					<div className="flex-1 min-w-[140px]">
-						<label className="block uppercase text-foreground font-bold">Last Name</label>
+					<div>
+						<label htmlFor="cart-page-last-name" className={labelCls}>
+							Last name
+						</label>
 						<input
+							id="cart-page-last-name"
 							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Last Name"
 							onChange={(e) => {
 								setLastName(e.target.value);
@@ -224,11 +295,14 @@ export function CartPageForm() {
 						/>
 						<FieldError error={fieldErrors.lastName || fieldErrors.lastname} />
 					</div>
-					<div className="flex-1 min-w-[140px]">
-						<label className="block uppercase text-foreground font-bold">First Name</label>
+					<div>
+						<label htmlFor="cart-page-first-name" className={labelCls}>
+							First name
+						</label>
 						<input
+							id="cart-page-first-name"
 							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="First Name"
 							onChange={(e) => {
 								setFirstName(e.target.value);
@@ -238,12 +312,15 @@ export function CartPageForm() {
 						/>
 						<FieldError error={fieldErrors.firstName || fieldErrors.firstname} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Phone Number</label>
+					<div className="sm:col-span-2">
+						<label htmlFor="cart-page-phone" className={labelCls}>
+							Phone number
+						</label>
 						<input
+							id="cart-page-phone"
 							type="tel"
 							inputMode="tel"
-							className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Phone number"
 							value={phone_numbers}
 							onChange={(e) => {
@@ -253,11 +330,14 @@ export function CartPageForm() {
 						/>
 						<FieldError error={fieldErrors.phone_numbers} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Email</label>
+					<div className="sm:col-span-2">
+						<label htmlFor="cart-page-email" className={labelCls}>
+							Email
+						</label>
 						<input
+							id="cart-page-email"
 							type="email"
-							className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Email"
 							onChange={(e) => {
 								setEmail(e.target.value);
@@ -267,10 +347,13 @@ export function CartPageForm() {
 						/>
 						<FieldError error={fieldErrors.email} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Gender</label>
+					<div className="sm:col-span-2">
+						<label htmlFor="cart-page-gender" className={labelCls}>
+							Gender
+						</label>
 						<select
-							className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							id="cart-page-gender"
+							className={inputCls}
 							onChange={(e) => {
 								setGender(e.target.value);
 								clearFieldError("gender");
@@ -283,12 +366,21 @@ export function CartPageForm() {
 						</select>
 						<FieldError error={fieldErrors.gender} />
 					</div>
-					<div className="flex justify-center w-full my-4">
+					{cartProducts.length > 0 ? (
+						<div className="flex items-center justify-between border-t border-border pt-3 sm:col-span-2">
+							<span className="text-xs font-medium text-muted">Order total</span>
+							<span className="font-mono-num text-base font-bold text-foreground">
+								{orderTotal.toFixed(2)} DA
+							</span>
+						</div>
+					) : null}
+					<div className="pt-1 sm:col-span-2">
 						<ActionButton
 							type="submit"
+							size="lg"
 							loading={loading}
 							loadingText="Ordering..."
-							className="w-full py-2.5 whitespace-nowrap font-bold uppercase shadow hover:shadow-md"
+							className="w-full"
 						>
 							Order now
 						</ActionButton>

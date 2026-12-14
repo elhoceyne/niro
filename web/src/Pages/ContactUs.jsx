@@ -1,7 +1,7 @@
 import { startTransition, useActionState, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { Check } from "lucide-react";
+import { Check, Send } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { NiroLocation } from "@/Components/Maps/NiroLocation";
@@ -33,7 +33,7 @@ const INITIAL_FORM = {
 };
 
 const inputClass = (hasError) =>
-  `w-full rounded-md border bg-canvas px-3 py-2 text-xs text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `w-full rounded-lg border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
       : "border-border focus:border-primary focus:ring-primary/20"
@@ -120,19 +120,19 @@ export function ContactUs() {
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6">
-        <div className="grid gap-8 lg:grid-cols-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-12">
+        <div className="grid items-stretch gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <NiroLocation />
           </div>
 
           <div className="lg:col-span-7">
-            <div className="rounded-lg border border-border bg-surface p-6 sm:p-8">
-              <div className="mb-6 space-y-1">
-                <h2 className="font-display text-lg font-bold text-foreground">
+            <div className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-2xs sm:p-8">
+              <div className="mb-6 space-y-1.5">
+                <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
                   {t("sendInquiry")}
                 </h2>
-                <p className="text-xs text-muted">
+                <p className="text-xs leading-relaxed text-muted">
                   {t("contactFormHelper")}
                 </p>
               </div>
@@ -140,10 +140,12 @@ export function ContactUs() {
               {sentNotice ? (
                 <div
                   role="status"
-                  className="mb-5 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300"
+                  className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-3 text-start text-xs font-medium text-emerald-700 dark:text-emerald-300"
                 >
-                  <Check className="h-4 w-4 shrink-0" />
-                  <span>{t("contactDeliveredNotice")}</span>
+                  <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center leading-none">
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">{t("contactDeliveredNotice")}</span>
                 </div>
               ) : null}
 
@@ -153,7 +155,7 @@ export function ContactUs() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label
-                      className="mb-1.5 block text-xs font-medium text-foreground"
+                      className="mb-1.5 block text-sm font-medium text-foreground"
                       htmlFor="contact-firstname"
                     >
                       {t("contactFirstName")}
@@ -162,6 +164,8 @@ export function ContactUs() {
                       id="contact-firstname"
                       name="firstname"
                       type="text"
+                      autoComplete="given-name"
+                      aria-invalid={Boolean(fieldErrors.firstname) || undefined}
                       value={form.firstname}
                       onChange={(e) => updateField("firstname", e.target.value)}
                       className={inputClass(fieldErrors.firstname)}
@@ -171,7 +175,7 @@ export function ContactUs() {
                   </div>
                   <div>
                     <label
-                      className="mb-1.5 block text-xs font-medium text-foreground"
+                      className="mb-1.5 block text-sm font-medium text-foreground"
                       htmlFor="contact-lastname"
                     >
                       {t("contactFamilyName")}
@@ -180,6 +184,8 @@ export function ContactUs() {
                       id="contact-lastname"
                       name="lastname"
                       type="text"
+                      autoComplete="family-name"
+                      aria-invalid={Boolean(fieldErrors.lastname) || undefined}
                       value={form.lastname}
                       onChange={(e) => updateField("lastname", e.target.value)}
                       className={inputClass(fieldErrors.lastname)}
@@ -192,7 +198,7 @@ export function ContactUs() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label
-                      className="mb-1.5 block text-xs font-medium text-foreground"
+                      className="mb-1.5 block text-sm font-medium text-foreground"
                       htmlFor="contact-phone"
                     >
                       {t("contactPhoneNumber")}
@@ -202,6 +208,8 @@ export function ContactUs() {
                       name="phone_number"
                       type="tel"
                       inputMode="tel"
+                      autoComplete="tel"
+                      aria-invalid={Boolean(fieldErrors.phone_number) || undefined}
                       value={form.phone_number}
                       onChange={(e) => updateField("phone_number", e.target.value)}
                       className={inputClass(fieldErrors.phone_number)}
@@ -211,7 +219,7 @@ export function ContactUs() {
                   </div>
                   <div>
                     <label
-                      className="mb-1.5 block text-xs font-medium text-foreground"
+                      className="mb-1.5 block text-sm font-medium text-foreground"
                       htmlFor="contact-email"
                     >
                       {t("contactEmailAddress")}
@@ -220,6 +228,8 @@ export function ContactUs() {
                       id="contact-email"
                       name="email"
                       type="email"
+                      autoComplete="email"
+                      aria-invalid={Boolean(fieldErrors.email) || undefined}
                       value={form.email}
                       onChange={(e) => updateField("email", e.target.value)}
                       className={inputClass(fieldErrors.email)}
@@ -231,7 +241,7 @@ export function ContactUs() {
 
                 <div>
                   <label
-                    className="mb-1.5 block text-xs font-medium text-foreground"
+                    className="mb-1.5 block text-sm font-medium text-foreground"
                     htmlFor="contact-message"
                   >
                     {t("contactMessageLabel")}
@@ -240,22 +250,27 @@ export function ContactUs() {
                     id="contact-message"
                     name="message"
                     rows={5}
+                    aria-invalid={Boolean(fieldErrors.message) || undefined}
                     value={form.message}
                     onChange={(e) => updateField("message", e.target.value)}
-                    className={inputClass(fieldErrors.message)}
+                    className={`${inputClass(fieldErrors.message)} resize-y`}
                     placeholder={t("contactMessagePlaceholder")}
                   />
                   <FieldError error={fieldErrors.message} />
                 </div>
 
-                <ActionButton
-                  type="submit"
-                  loading={isPending}
-                  loadingText={t("sendingMessage")}
-                  className="w-full py-2.5 sm:w-auto sm:px-6"
-                >
-                  {t("sendMessage")}
-                </ActionButton>
+                <div className="pt-1">
+                  <ActionButton
+                    type="submit"
+                    size="lg"
+                    loading={isPending}
+                    loadingText={t("sendingMessage")}
+                    className="w-full sm:w-auto sm:px-6"
+                  >
+                    <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t("sendMessage")}</span>
+                  </ActionButton>
+                </div>
               </form>
             </div>
           </div>

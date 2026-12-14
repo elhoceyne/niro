@@ -121,66 +121,67 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 	};
 
 	return (
-		<div className="flex-auto p-4 min-w-96">
-			<form onSubmit={handleSubmit} noValidate>
-				<FormErrorBanner message={bannerError} className="mb-3" />
+		<div className="w-full">
+			<form onSubmit={handleSubmit} noValidate className="space-y-4">
+				<FormErrorBanner message={bannerError} />
 
-				<div className="flex flex-wrap">
-					<h6 className="text-foreground uppercase font-semibold">
-						{moment(selectedInfo?.startStr).format("dddd HH:mm")}
-						{" - "}
-						{moment(selectedInfo?.endStr).format("HH:mm")}
-					</h6>
-					<div className="w-full my-2">
-						{!defaultGroup && (
-							<div className="w-full">
-								<label className="block uppercase text-foreground font-bold">Dawarat</label>
-								<SelectOption
-									value={group}
-									onChange={(option) => {
-										setGroup(option || {});
-										clearFieldError("group_id");
-									}}
-									data={groups}
-									page={groupPage}
-									setPage={setGroupPage}
-									withPagination={true}
-									lastPage={lastGroupPage}
-									setSearch={setGroupSearch}
-								/>
-								<FieldError error={fieldErrors.group_id} />
-							</div>
-						)}
-						<div className="w-full my-2">
-							<label className="block uppercase text-foreground font-bold" htmlFor="dawarat-session-repeating">
-								repeating
-							</label>
-							<select
-								id="dawarat-session-repeating"
-								className="p-2 my-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-								onChange={(e) => {
-									setRepeating(e.target.value);
-									clearFieldError("repeating");
-								}}
-								value={repeating}
-							>
-								<option value="">Select Session Type</option>
-								<option value="weekly">Weekly</option>
-								<option value="monthly">Monthly</option>
-								<option value="once">One-time</option>
-							</select>
-							<FieldError error={fieldErrors.repeating} />
-						</div>
-					</div>
+				<div className="rounded-lg border border-border bg-surface-elevated/60 px-3 py-2 text-xs font-medium text-foreground">
+					{moment(selectedInfo?.startStr).format("dddd HH:mm")}
+					{" - "}
+					{moment(selectedInfo?.endStr).format("HH:mm")}
 				</div>
-				<div className="flex justify-center w-full my-4">
+
+				{!defaultGroup && (
+					<div className="w-full">
+						<label className="mb-1.5 block text-xs font-medium text-foreground">
+							Dawarat
+						</label>
+						<SelectOption
+							value={group}
+							onChange={(option) => {
+								setGroup(option || {});
+								clearFieldError("group_id");
+							}}
+							data={groups}
+							page={groupPage}
+							setPage={setGroupPage}
+							withPagination={true}
+							lastPage={lastGroupPage}
+							setSearch={setGroupSearch}
+						/>
+						<FieldError error={fieldErrors.group_id} />
+					</div>
+				)}
+
+				<div className="w-full">
+					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-session-repeating">
+						Repeating
+					</label>
+					<select
+						id="dawarat-session-repeating"
+						className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						onChange={(e) => {
+							setRepeating(e.target.value);
+							clearFieldError("repeating");
+						}}
+						value={repeating}
+					>
+						<option value="">Select Session Type</option>
+						<option value="weekly">Weekly</option>
+						<option value="monthly">Monthly</option>
+						<option value="once">One-time</option>
+					</select>
+					<FieldError error={fieldErrors.repeating} />
+				</div>
+
+				<div className="flex justify-end pt-2">
 					<ActionButton
 						type="submit"
 						loading={isPending}
 						loadingText="Adding..."
-						className="w-full py-2.5 font-bold uppercase"
+						className="w-full"
 					>
-						add session
+						Add Session
 					</ActionButton>
 				</div>
 			</form>

@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Download, X } from "lucide-react";
+import { Check, Copy, Download } from "lucide-react";
+import { ActionButton } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
 
 export const NIRO_SLOGAN = {
   en: "Every branch. One campus.",
@@ -261,8 +263,6 @@ export function BrandKitModal({ open, onClose }) {
   const { t } = useTranslation();
   const [copiedKey, setCopiedKey] = useState(null);
 
-  if (!open) return null;
-
   const copySvg = async (key) => {
     try {
       await navigator.clipboard.writeText(getDownloadableSvg(key));
@@ -287,253 +287,237 @@ export function BrandKitModal({ open, onClose }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("brandKitTitle")}
-      onClick={(e) => {
-        if (e.currentTarget === e.target) onClose?.();
-      }}
+    <Dialog
+      open={Boolean(open)}
+      onClose={onClose}
+      title={t("brandKitTitle")}
+      subtitle={t("brandKitSubtitle")}
+      size="lg"
+      closeLabel={t("close")}
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border bg-canvas/80 px-6 py-4">
-          <div>
-            <h2 className="font-display text-base font-bold text-foreground">
-              {t("brandKitTitle")}
-            </h2>
-            <p className="text-xs text-muted">{t("brandKitSubtitle")}</p>
+      <div className="w-full space-y-6">
+        {/* Hero Pure-SVG Wordmark + Bilingual Slogan Banner */}
+        <div className="flex flex-col justify-between gap-6 rounded-lg border border-border bg-canvas/70 p-6 sm:flex-row sm:items-center">
+          <div className="space-y-2.5">
+            <div dir="ltr" className="text-foreground">
+              <NiroWordmark height={44} variant="primary" />
+            </div>
+            <div className="text-sm font-semibold text-primary">
+              {NIRO_SLOGAN.en}
+            </div>
+            <div className="text-xs text-muted">{NIRO_SLOGAN.subEn}</div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("close")}
-            className="rounded-md p-1.5 text-muted hover:bg-surface-elevated hover:text-foreground"
+          <div
+            className="border-t border-border pt-4 sm:border-t-0 sm:pt-0 sm:text-end"
+            dir="rtl"
           >
-            <X className="h-4 w-4" />
-          </button>
+            <div className="text-sm font-semibold text-primary">
+              {NIRO_SLOGAN.ar}
+            </div>
+            <div className="mt-0.5 text-xs text-muted">{NIRO_SLOGAN.subAr}</div>
+          </div>
         </div>
 
-        <div className="space-y-6 overflow-y-auto p-6">
-          {/* Hero Pure-SVG Wordmark + Bilingual Slogan Banner */}
-          <div className="flex flex-col justify-between gap-6 rounded-lg border border-border bg-canvas/70 p-6 sm:flex-row sm:items-center">
-            <div className="space-y-2.5">
-              <div dir="ltr" className="text-foreground">
-                <NiroWordmark height={44} variant="primary" />
-              </div>
-              <div className="text-sm font-semibold text-primary">
-                {NIRO_SLOGAN.en}
-              </div>
-              <div className="text-xs text-muted">{NIRO_SLOGAN.subEn}</div>
-            </div>
+        {/* 4 Pure-Path Vector Asset Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* 1. Pure-Path "NIRO." Wordmark */}
+          <div className="overflow-hidden rounded-lg border border-border">
             <div
-              className="border-t border-border pt-4 sm:border-t-0 sm:pt-0 sm:text-end"
-              dir="rtl"
+              dir="ltr"
+              className="flex h-32 items-center justify-center border-b border-border bg-white text-slate-900"
             >
-              <div className="text-sm font-semibold text-primary">
-                {NIRO_SLOGAN.ar}
-              </div>
-              <div className="mt-0.5 text-xs text-muted">{NIRO_SLOGAN.subAr}</div>
+              <NiroWordmark height={42} variant="primary" />
             </div>
-          </div>
-
-          {/* 4 Pure-Path Vector Asset Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {/* 1. Pure-Path "NIRO." Wordmark */}
-            <div className="overflow-hidden rounded-lg border border-border">
-              <div
-                dir="ltr"
-                className="flex h-32 items-center justify-center border-b border-border bg-white text-slate-900"
-              >
-                <NiroWordmark height={42} variant="primary" />
-              </div>
-              <div className="flex items-center justify-between gap-2 p-4 text-xs">
-                <div>
-                  <div className="font-semibold text-foreground">
-                    {t("brandWordmarkTitle")}
-                  </div>
-                  <div className="font-mono-num text-[11px] text-muted">
-                    niro-wordmark.svg · Pure paths
-                  </div>
+            <div className="flex items-center justify-between gap-2 p-4 text-xs">
+              <div>
+                <div className="font-semibold text-foreground">
+                  {t("brandWordmarkTitle")}
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => copySvg("wordmark")}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 hover:bg-surface-elevated"
-                  >
-                    {copiedKey === "wordmark" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    <span>SVG</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadSvg("wordmark", "niro-wordmark.svg")}
-                    aria-label="Download niro-wordmark.svg"
-                    className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-on-primary hover:bg-primary-hover"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                  </button>
+                <div className="font-mono-num text-[11px] text-muted">
+                  niro-wordmark.svg · Pure paths
                 </div>
               </div>
-            </div>
-
-            {/* 2. Pure-Path Full Lockup */}
-            <div className="overflow-hidden rounded-lg border border-border">
-              <div
-                dir="ltr"
-                className="flex h-32 items-center justify-center border-b border-border bg-slate-950 px-4 text-white"
-              >
-                <NiroBrandLogo size="lg" variant="primary" showIcon />
-              </div>
-              <div className="flex items-center justify-between gap-2 p-4 text-xs">
-                <div>
-                  <div className="font-semibold text-foreground">
-                    {t("brandLockupTitle")}
-                  </div>
-                  <div className="font-mono-num text-[11px] text-muted">
-                    niro-lockup.svg · Zero fonts
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => copySvg("lockup")}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 hover:bg-surface-elevated"
-                  >
-                    {copiedKey === "lockup" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    <span>SVG</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadSvg("lockup", "niro-lockup.svg")}
-                    aria-label="Download niro-lockup.svg"
-                    className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-on-primary hover:bg-primary-hover"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* 3. Primary Symbol Mark */}
-            <div className="overflow-hidden rounded-lg border border-border">
-              <div
-                dir="ltr"
-                className="flex h-32 items-center justify-center border-b border-border bg-white text-slate-900"
-              >
-                <NiroIcon size={64} variant="primary" />
-              </div>
-              <div className="flex items-center justify-between gap-2 p-4 text-xs">
-                <div>
-                  <div className="font-semibold text-foreground">
-                    {t("brandIconTitle")}
-                  </div>
-                  <div className="font-mono-num text-[11px] text-muted">
-                    niro-icon.svg · 40×40 grid
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => copySvg("icon")}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 hover:bg-surface-elevated"
-                  >
-                    {copiedKey === "icon" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    <span>SVG</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadSvg("icon", "niro-icon.svg")}
-                    aria-label="Download niro-icon.svg"
-                    className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-on-primary hover:bg-primary-hover"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* 4. App Icon Tile */}
-            <div className="overflow-hidden rounded-lg border border-border">
-              <div
-                dir="ltr"
-                className="flex h-32 items-center justify-center border-b border-border bg-surface-elevated"
-              >
-                <NiroIcon size={68} variant="tile" />
-              </div>
-              <div className="flex items-center justify-between gap-2 p-4 text-xs">
-                <div>
-                  <div className="font-semibold text-foreground">
-                    {t("brandTileTitle")}
-                  </div>
-                  <div className="font-mono-num text-[11px] text-muted">
-                    niro-app-icon.svg · 512×512
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => copySvg("tile")}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 hover:bg-surface-elevated"
-                  >
-                    {copiedKey === "tile" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    <span>SVG</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadSvg("tile", "niro-app-icon.svg")}
-                    aria-label="Download niro-app-icon.svg"
-                    className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-on-primary hover:bg-primary-hover"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <ActionButton
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => copySvg("wordmark")}
+                >
+                  {copiedKey === "wordmark" ? (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>SVG</span>
+                </ActionButton>
+                <ActionButton
+                  variant="primary"
+                  size="icon-sm"
+                  onClick={() => downloadSvg("wordmark", "niro-wordmark.svg")}
+                  aria-label="Download niro-wordmark.svg"
+                  title="Download niro-wordmark.svg"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                </ActionButton>
               </div>
             </div>
           </div>
 
-          {/* Color & Construction Spec */}
-          <div className="grid grid-cols-3 gap-3 border-t border-border pt-3 text-xs">
-            <div className="flex items-center gap-2.5">
-              <span className="h-7 w-7 shrink-0 rounded-md border border-black/10 bg-[#1D4ED8]" />
+          {/* 2. Pure-Path Full Lockup */}
+          <div className="overflow-hidden rounded-lg border border-border">
+            <div
+              dir="ltr"
+              className="flex h-32 items-center justify-center border-b border-border bg-slate-950 px-4 text-white"
+            >
+              <NiroBrandLogo size="lg" variant="primary" showIcon />
+            </div>
+            <div className="flex items-center justify-between gap-2 p-4 text-xs">
               <div>
-                <div className="font-semibold text-foreground">Niro Cobalt</div>
-                <div className="font-mono-num text-[11px] text-muted">#1D4ED8</div>
+                <div className="font-semibold text-foreground">
+                  {t("brandLockupTitle")}
+                </div>
+                <div className="font-mono-num text-[11px] text-muted">
+                  niro-lockup.svg · Zero fonts
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <ActionButton
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => copySvg("lockup")}
+                >
+                  {copiedKey === "lockup" ? (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>SVG</span>
+                </ActionButton>
+                <ActionButton
+                  variant="primary"
+                  size="icon-sm"
+                  onClick={() => downloadSvg("lockup", "niro-lockup.svg")}
+                  aria-label="Download niro-lockup.svg"
+                  title="Download niro-lockup.svg"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                </ActionButton>
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
-              <span className="h-7 w-7 shrink-0 rounded-md border border-white/10 bg-[#0F172A]" />
+          </div>
+
+          {/* 3. Primary Symbol Mark */}
+          <div className="overflow-hidden rounded-lg border border-border">
+            <div
+              dir="ltr"
+              className="flex h-32 items-center justify-center border-b border-border bg-white text-slate-900"
+            >
+              <NiroIcon size={64} variant="primary" />
+            </div>
+            <div className="flex items-center justify-between gap-2 p-4 text-xs">
               <div>
-                <div className="font-semibold text-foreground">Campus Ink</div>
-                <div className="font-mono-num text-[11px] text-muted">#0F172A</div>
+                <div className="font-semibold text-foreground">
+                  {t("brandIconTitle")}
+                </div>
+                <div className="font-mono-num text-[11px] text-muted">
+                  niro-icon.svg · 40×40 grid
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <ActionButton
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => copySvg("icon")}
+                >
+                  {copiedKey === "icon" ? (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>SVG</span>
+                </ActionButton>
+                <ActionButton
+                  variant="primary"
+                  size="icon-sm"
+                  onClick={() => downloadSvg("icon", "niro-icon.svg")}
+                  aria-label="Download niro-icon.svg"
+                  title="Download niro-icon.svg"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                </ActionButton>
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
-              <span className="h-7 w-7 shrink-0 rounded-md border border-black/10 bg-[#3B82F6]" />
+          </div>
+
+          {/* 4. App Icon Tile */}
+          <div className="overflow-hidden rounded-lg border border-border">
+            <div
+              dir="ltr"
+              className="flex h-32 items-center justify-center border-b border-border bg-surface-elevated"
+            >
+              <NiroIcon size={68} variant="tile" />
+            </div>
+            <div className="flex items-center justify-between gap-2 p-4 text-xs">
               <div>
-                <div className="font-semibold text-foreground">Keystone Blue</div>
-                <div className="font-mono-num text-[11px] text-muted">#3B82F6</div>
+                <div className="font-semibold text-foreground">
+                  {t("brandTileTitle")}
+                </div>
+                <div className="font-mono-num text-[11px] text-muted">
+                  niro-app-icon.svg · 512×512
+                </div>
               </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <ActionButton
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => copySvg("tile")}
+                >
+                  {copiedKey === "tile" ? (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>SVG</span>
+                </ActionButton>
+                <ActionButton
+                  variant="primary"
+                  size="icon-sm"
+                  onClick={() => downloadSvg("tile", "niro-app-icon.svg")}
+                  aria-label="Download niro-app-icon.svg"
+                  title="Download niro-app-icon.svg"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                </ActionButton>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Color & Construction Spec */}
+        <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 text-xs sm:grid-cols-3">
+          <div className="flex items-center gap-2.5">
+            <span className="h-7 w-7 shrink-0 rounded-md border border-border bg-[#1D4ED8]" />
+            <div>
+              <div className="font-semibold text-foreground">Niro Cobalt</div>
+              <div className="font-mono-num text-[11px] text-muted">#1D4ED8</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span className="h-7 w-7 shrink-0 rounded-md border border-border bg-[#0F172A]" />
+            <div>
+              <div className="font-semibold text-foreground">Campus Ink</div>
+              <div className="font-mono-num text-[11px] text-muted">#0F172A</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span className="h-7 w-7 shrink-0 rounded-md border border-border bg-[#3B82F6]" />
+            <div>
+              <div className="font-semibold text-foreground">Keystone Blue</div>
+              <div className="font-mono-num text-[11px] text-muted">#3B82F6</div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

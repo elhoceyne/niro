@@ -5,7 +5,9 @@ import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { NIRO_SLOGAN } from "@/Components/Brand/NiroBrand";
-import { SafeImage } from "@/Components/UI/Primitives";
+import { ActionButton, FormErrorBanner } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { SafeImage, StatusBadge } from "@/Components/UI/Primitives";
 import { sendContact } from "@/services/contacts.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
@@ -41,6 +43,37 @@ const COMPARISON_ROWS_AR = [
   { metric: "صلاحيات RBAC الدقيقة", single: "5 أدوار جاهزة", complex: "81 صلاحية قابلة للتعديل", enterprise: "81 صلاحية + تصدير التدقيق" },
   { metric: "إشعارات Reverb الفورية ودعم RTL", single: "متضمن", complex: "متضمن", enterprise: "خادم Reverb مخصص" },
 ];
+
+function SegmentedToggle({ options, value, onChange, ariaLabel, mono = false }) {
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated p-1"
+    >
+      {options.map((opt) => {
+        const active = value === opt.value;
+        return (
+          <ActionButton
+            key={opt.value}
+            type="button"
+            variant={active ? "outline" : "ghost"}
+            size="xs"
+            aria-pressed={active}
+            onClick={() => onChange(opt.value)}
+            className={`${mono ? "font-mono-num" : ""} ${
+              active ? "hover:bg-surface" : "hover:bg-surface/70"
+            }`}
+          >
+            <span className={active ? "text-foreground" : "text-muted"}>
+              {opt.label}
+            </span>
+          </ActionButton>
+        );
+      })}
+    </div>
+  );
+}
 
 export function Index() {
   const { t, i18n } = useTranslation();
@@ -349,6 +382,74 @@ export function Index() {
 
   const comparisonRows = isAr ? COMPARISON_ROWS_AR : COMPARISON_ROWS_EN;
 
+  const heroStats = useMemo(
+    () => [
+      { value: t("statSystemsVal"), desc: t("statSystemsDesc") },
+      { value: t("statRbacVal"), desc: t("statRbacDesc") },
+      { value: t("statAiVal"), desc: t("statAiDesc") },
+      { value: t("statRtlVal"), desc: t("statRtlDesc") },
+    ],
+    [t]
+  );
+
+  const comparisonColumns = useMemo(
+    () => [
+      {
+        key: "metric",
+        header: t("matrixColCap"),
+        accessor: "metric",
+        cellClassName: "font-medium",
+      },
+      {
+        key: "single",
+        header: t("matrixColSingle"),
+        accessor: "single",
+        mono: true,
+        cellClassName: "text-muted",
+      },
+      {
+        key: "complex",
+        header: t("matrixColComplex"),
+        headerClassName: "text-primary",
+        accessor: "complex",
+        mono: true,
+        cellClassName: "font-semibold",
+      },
+      {
+        key: "enterprise",
+        header: t("matrixColEnterprise"),
+        accessor: "enterprise",
+        mono: true,
+        cellClassName: "text-muted",
+      },
+    ],
+    [t]
+  );
+
+  const planModeOptions = useMemo(
+    () => [
+      { value: "school_tiers", label: t("plansModeSchool") },
+      { value: "by_system", label: t("plansModeSystem") },
+    ],
+    [t]
+  );
+
+  const billingOptions = useMemo(
+    () => [
+      { value: "monthly", label: t("billingMonthly") },
+      { value: "annual", label: t("billingAnnual") },
+    ],
+    [t]
+  );
+
+  const currencyOptions = useMemo(
+    () => [
+      { value: "DZD", label: "DZD" },
+      { value: "USD", label: "USD" },
+    ],
+    []
+  );
+
   const formatPrice = (dzd, usd) =>
     currency === "DZD" ? `${dzd.toLocaleString("en-US")} DZD` : `$${usd}`;
 
@@ -438,16 +539,16 @@ export function Index() {
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
                     to={isAuthenticated ? "/dashboard" : "/register"}
-                    className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-on-primary whitespace-nowrap transition-colors hover:bg-primary-hover"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary shadow-2xs whitespace-nowrap transition-colors hover:border-primary-hover hover:bg-primary-hover"
                   >
                     <span>
                       {isAuthenticated ? t("heroDashboardCta") : t("heroPrimaryCta")}
                     </span>
-                    <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                    <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                   </Link>
                   <a
                     href="#niro-plans"
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground whitespace-nowrap transition-colors hover:bg-surface-elevated"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-4 text-sm font-medium leading-none text-foreground shadow-2xs whitespace-nowrap transition-colors hover:border-border-strong hover:bg-accent"
                   >
                     {t("heroSecondaryCta")}
                   </a>
@@ -467,30 +568,14 @@ export function Index() {
 
             {/* 4-Column Quantitative Architecture Strip */}
             <div className="grid grid-cols-2 gap-6 border-t border-border pt-8 lg:grid-cols-4">
-              <div>
-                <div className="font-mono-num text-2xl font-bold text-foreground">
-                  {t("statSystemsVal")}
+              {heroStats.map((stat) => (
+                <div key={stat.desc}>
+                  <div className="font-mono-num text-2xl font-bold text-foreground">
+                    {stat.value}
+                  </div>
+                  <div className="mt-1 text-xs text-muted">{stat.desc}</div>
                 </div>
-                <div className="mt-1 text-xs text-muted">{t("statSystemsDesc")}</div>
-              </div>
-              <div>
-                <div className="font-mono-num text-2xl font-bold text-foreground">
-                  {t("statRbacVal")}
-                </div>
-                <div className="mt-1 text-xs text-muted">{t("statRbacDesc")}</div>
-              </div>
-              <div>
-                <div className="font-mono-num text-2xl font-bold text-foreground">
-                  {t("statAiVal")}
-                </div>
-                <div className="mt-1 text-xs text-muted">{t("statAiDesc")}</div>
-              </div>
-              <div>
-                <div className="font-mono-num text-2xl font-bold text-foreground">
-                  {t("statRtlVal")}
-                </div>
-                <div className="mt-1 text-xs text-muted">{t("statRtlDesc")}</div>
-              </div>
+              ))}
             </div>
           </div>
         </section>
@@ -508,7 +593,7 @@ export function Index() {
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Card 01 (col-span-7) */}
-              <div className="flex flex-col justify-between gap-6 rounded-lg border border-border bg-surface p-6 lg:col-span-7">
+              <div className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-surface p-6 lg:col-span-7">
                 <div className="space-y-2.5">
                   <div className="text-xs text-muted">{t("cap1Eyebrow")}</div>
                   <h3 className="font-display text-lg font-semibold text-foreground">
@@ -523,13 +608,13 @@ export function Index() {
                     className="inline-flex items-center gap-1 font-medium text-primary whitespace-nowrap hover:underline"
                   >
                     <span>{t("cap1Cta")}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
                   </Link>
                 </div>
               </div>
 
               {/* Card 02 (col-span-5) */}
-              <div className="flex flex-col justify-between gap-6 rounded-lg border border-border bg-surface p-6 lg:col-span-5">
+              <div className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-surface p-6 lg:col-span-5">
                 <div className="space-y-2.5">
                   <div className="text-xs text-muted">{t("cap2Eyebrow")}</div>
                   <h3 className="font-display text-lg font-semibold text-foreground">
@@ -546,13 +631,13 @@ export function Index() {
                     className="inline-flex items-center gap-1 font-medium text-primary whitespace-nowrap hover:underline"
                   >
                     <span>{t("cap2Cta")}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
                   </Link>
                 </div>
               </div>
 
               {/* Card 03 (col-span-5) with Photo */}
-              <div className="flex flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface lg:col-span-5">
+              <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface lg:col-span-5">
                 <div className="h-44 overflow-hidden border-b border-border bg-canvas">
                   <SafeImage
                     src={amphiWorkshop}
@@ -573,13 +658,13 @@ export function Index() {
                     className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                   >
                     <span>{t("cap3Cta")}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
                   </Link>
                 </div>
               </div>
 
               {/* Card 04 (col-span-7) */}
-              <div className="grid grid-cols-1 items-stretch gap-6 rounded-lg border border-border bg-surface p-6 md:grid-cols-12 lg:col-span-7">
+              <div className="grid grid-cols-1 items-stretch gap-6 rounded-xl border border-border bg-surface p-6 md:grid-cols-12 lg:col-span-7">
                 <div className="flex flex-col justify-between gap-4 md:col-span-7">
                   <div className="space-y-2">
                     <div className="text-xs text-muted">{t("cap4Eyebrow")}</div>
@@ -628,72 +713,25 @@ export function Index() {
 
               {/* Plan Mode + Billing + Currency Controls */}
               <div className="flex shrink-0 flex-wrap items-center gap-3">
-                <div className="flex items-center gap-1 rounded-md border border-border bg-canvas p-1">
-                  <button
-                    type="button"
-                    onClick={() => setPlanMode("school_tiers")}
-                    className={`rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                      planMode === "school_tiers"
-                        ? "bg-surface text-foreground shadow-2xs"
-                        : "text-muted hover:text-foreground"
-                    }`}
-                  >
-                    {t("plansModeSchool")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPlanMode("by_system")}
-                    className={`rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                      planMode === "by_system"
-                        ? "bg-surface text-foreground shadow-2xs"
-                        : "text-muted hover:text-foreground"
-                    }`}
-                  >
-                    {t("plansModeSystem")}
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-1 rounded-md border border-border bg-canvas p-1">
-                  <button
-                    type="button"
-                    onClick={() => setBilling("monthly")}
-                    className={`rounded-sm px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
-                      billing === "monthly"
-                        ? "bg-surface text-foreground shadow-2xs"
-                        : "text-muted hover:text-foreground"
-                    }`}
-                  >
-                    {t("billingMonthly")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBilling("annual")}
-                    className={`rounded-sm px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
-                      billing === "annual"
-                        ? "bg-surface text-foreground shadow-2xs"
-                        : "text-muted hover:text-foreground"
-                    }`}
-                  >
-                    {t("billingAnnual")}
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-1 rounded-md border border-border bg-canvas p-1">
-                  {["DZD", "USD"].map((cur) => (
-                    <button
-                      key={cur}
-                      type="button"
-                      onClick={() => setCurrency(cur)}
-                      className={`font-mono-num rounded-sm px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
-                        currency === cur
-                          ? "bg-surface text-foreground shadow-2xs"
-                          : "text-muted hover:text-foreground"
-                      }`}
-                    >
-                      {cur}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedToggle
+                  options={planModeOptions}
+                  value={planMode}
+                  onChange={setPlanMode}
+                  ariaLabel={t("plansEyebrow")}
+                />
+                <SegmentedToggle
+                  options={billingOptions}
+                  value={billing}
+                  onChange={setBilling}
+                  ariaLabel={t("billingAnnual")}
+                />
+                <SegmentedToggle
+                  options={currencyOptions}
+                  value={currency}
+                  onChange={setCurrency}
+                  ariaLabel="Currency"
+                  mono
+                />
               </div>
             </div>
 
@@ -705,7 +743,7 @@ export function Index() {
                   return (
                     <div
                       key={tier.id}
-                      className={`flex flex-col justify-between gap-6 rounded-lg border p-6 ${
+                      className={`flex flex-col justify-between gap-6 rounded-xl border p-6 ${
                         tier.featured
                           ? "border-primary bg-canvas/70 ring-1 ring-primary/20"
                           : "border-border bg-surface"
@@ -716,9 +754,7 @@ export function Index() {
                           <div className="flex items-center justify-between gap-2 text-xs text-muted">
                             <span>{tier.limits.schools}</span>
                             {tier.featured ? (
-                              <span className="font-semibold text-primary">
-                                {t("mostPopular")}
-                              </span>
+                              <StatusBadge tone="primary">{t("mostPopular")}</StatusBadge>
                             ) : null}
                           </div>
                           <h3 className="font-display mt-1 text-lg font-bold text-foreground">
@@ -738,7 +774,7 @@ export function Index() {
                           </div>
                         </div>
 
-                        <div className="space-y-2 rounded-md border border-border bg-canvas/50 p-3 text-[11px] text-muted">
+                        <div className="space-y-2 rounded-lg border border-border bg-surface-elevated/60 p-3.5 text-xs text-muted">
                           <div className="flex justify-between gap-2">
                             <span>{t("departmentsLabel")}</span>
                             <span className="font-mono-num font-semibold text-foreground">
@@ -762,31 +798,29 @@ export function Index() {
                         <ul className="space-y-2 text-xs text-foreground">
                           {tier.included.map((item, idx) => (
                             <li key={idx} className="flex items-start gap-2">
-                              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                               <span>{item}</span>
                             </li>
                           ))}
                         </ul>
                       </div>
 
-                      <button
+                      <ActionButton
                         type="button"
+                        variant={tier.featured ? "primary" : "secondary"}
+                        size="md"
                         onClick={() => pickPlan(tier.name)}
-                        className={`w-full rounded-md py-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                          tier.featured
-                            ? "bg-primary text-on-primary hover:bg-primary-hover"
-                            : "border border-border bg-surface text-foreground hover:bg-surface-elevated"
-                        }`}
+                        className="w-full"
                       >
                         {tier.cta}
-                      </button>
+                      </ActionButton>
                     </div>
                   );
                 })}
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-canvas/60 p-4 text-xs text-muted sm:flex-row sm:items-center">
+                <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-surface-elevated/60 p-4 text-xs text-muted sm:flex-row sm:items-center">
                   <span>{t("bundleNotice")}</span>
                   <span className="font-mono-num font-medium text-foreground whitespace-nowrap">
                     {t("bundleHighlight")}
@@ -800,13 +834,13 @@ export function Index() {
                     return (
                       <div
                         key={sys.id}
-                        className="flex flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-6"
+                        className="flex flex-col justify-between gap-5 rounded-xl border border-border bg-surface p-6"
                       >
                         <div className="space-y-4">
                           <div className="flex items-start justify-between gap-4">
                             <div>
                               <div className="font-mono-num text-xs text-muted">
-                                {sys.index} {sys.capacity}
+                                <span>{sys.index}</span> <span>{sys.capacity}</span>
                               </div>
                               <h3 className="font-display mt-1 text-lg font-bold text-foreground">
                                 {sys.name}
@@ -824,7 +858,7 @@ export function Index() {
                           <ul className="space-y-2 border-t border-border pt-3 text-xs text-foreground">
                             {sys.highlights.map((h, i) => (
                               <li key={i} className="flex items-start gap-2">
-                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                                 <span>{h}</span>
                               </li>
                             ))}
@@ -837,15 +871,16 @@ export function Index() {
                             className="inline-flex items-center gap-1 text-xs font-medium text-muted whitespace-nowrap hover:text-primary"
                           >
                             <span>{t("previewLiveModule")}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" />
+                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
                           </Link>
-                          <button
+                          <ActionButton
                             type="button"
+                            variant="primary"
+                            size="md"
                             onClick={() => pickPlan(sys.name)}
-                            className="rounded-md bg-primary px-4 py-2 text-xs font-medium text-on-primary whitespace-nowrap transition-colors hover:bg-primary-hover"
                           >
                             {t("selectThisSystem")}
-                          </button>
+                          </ActionButton>
                         </div>
                       </div>
                     );
@@ -855,41 +890,19 @@ export function Index() {
             )}
 
             {/* Concrete Feature & Quota Comparison Matrix */}
-            <div id="niro-matrix" className="space-y-4 pt-6">
-              <div>
-                <h3 className="font-display text-lg font-semibold text-foreground">
-                  {t("matrixTitle")}
-                </h3>
-                <p className="text-xs text-muted">{t("matrixSubtitle")}</p>
-              </div>
-              <div className="overflow-hidden rounded-lg border border-border">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-start text-xs">
-                    <thead className="border-b border-border bg-canvas text-muted">
-                      <tr>
-                        <th className="px-5 py-3 text-start font-semibold">{t("matrixColCap")}</th>
-                        <th className="px-4 py-3 text-start font-semibold">{t("matrixColSingle")}</th>
-                        <th className="px-4 py-3 text-start font-semibold text-primary">
-                          {t("matrixColComplex")}
-                        </th>
-                        <th className="px-5 py-3 text-start font-semibold">{t("matrixColEnterprise")}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border bg-surface">
-                      {comparisonRows.map((row) => (
-                        <tr key={row.metric} className="hover:bg-surface-elevated/40">
-                          <td className="px-5 py-3 font-medium text-foreground">{row.metric}</td>
-                          <td className="font-mono-num px-4 py-3 text-muted">{row.single}</td>
-                          <td className="font-mono-num px-4 py-3 font-semibold text-foreground">
-                            {row.complex}
-                          </td>
-                          <td className="font-mono-num px-5 py-3 text-muted">{row.enterprise}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+            <div id="niro-matrix" className="pt-6">
+              <DataTable
+                title={
+                  <h3 className="font-display text-lg font-semibold text-foreground">
+                    {t("matrixTitle")}
+                  </h3>
+                }
+                subtitle={t("matrixSubtitle")}
+                columns={comparisonColumns}
+                data={comparisonRows}
+                rowKey={(row) => row.metric}
+                compact
+              />
             </div>
           </div>
         </section>
@@ -906,10 +919,10 @@ export function Index() {
               </div>
               <Link
                 to="/program"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-4 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
               >
                 <span>{t("branchesCta")}</span>
-                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
               </Link>
             </div>
 
@@ -918,7 +931,7 @@ export function Index() {
                 <Link
                   key={branch.key}
                   to={branch.to}
-                  className={`group overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-primary/50 ${
+                  className={`group overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-primary/50 ${
                     branch.wide ? "md:col-span-2 lg:col-span-2" : ""
                   }`}
                 >
@@ -939,8 +952,8 @@ export function Index() {
                       </h3>
                       <p className="text-xs leading-relaxed text-muted">{branch.desc}</p>
                     </div>
-                    <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-canvas text-muted transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-on-primary">
-                      <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                    <span className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated leading-none text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-on-primary">
+                      <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
                     </span>
                   </div>
                 </Link>
@@ -971,21 +984,21 @@ export function Index() {
               <form
                 onSubmit={handleLeadSubmit}
                 noValidate
-                className="space-y-4 rounded-lg border border-border bg-canvas/60 p-6 text-xs sm:p-8"
+                className="space-y-4 rounded-xl border border-border bg-surface-elevated/45 p-6 text-xs sm:p-8"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <span className="text-sm font-semibold text-foreground">
                     {t("walkthroughFormTitle")}
                   </span>
                   <span className="font-mono-num font-medium text-primary">
-                    {t("walkthroughSelected")}: {selectedPlanLabel}
+                    {t("walkthroughSelected")}: {effectiveSelectedPlan}
                   </span>
                 </div>
 
                 {submitted ? (
                   <div className="space-y-4 py-4">
-                    <div className="flex items-start gap-3 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-800 dark:text-emerald-200">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div className="flex items-start gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-800 dark:text-emerald-200">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                       <div className="space-y-1">
                         <div className="font-semibold">
                           {t("walkthroughSuccessTitle")} {orgName}
@@ -993,30 +1006,27 @@ export function Index() {
                         <p className="opacity-85">{t("walkthroughSuccessBody")}</p>
                       </div>
                     </div>
-                    <button
+                    <ActionButton
                       type="button"
+                      variant="secondary"
+                      size="md"
                       onClick={() => {
                         setSubmitted(false);
                         setOrgName("");
                         setEmail("");
                         setPhone("");
                       }}
-                      className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground hover:bg-surface-elevated"
                     >
                       {t("walkthroughSubmitAnother")}
-                    </button>
+                    </ActionButton>
                   </div>
                 ) : (
                   <>
-                    {formError ? (
-                      <div className="rounded-md border border-danger/30 bg-danger/10 p-3 font-medium text-danger">
-                        {formError}
-                      </div>
-                    ) : null}
+                    <FormErrorBanner message={formError} className="text-xs" />
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <label className="space-y-1.5">
-                        <span className="block font-medium text-foreground">
+                        <span className="block text-xs font-medium text-foreground">
                           {t("walkthroughOrgLabel")}
                         </span>
                         <input
@@ -1024,11 +1034,11 @@ export function Index() {
                           value={orgName}
                           onChange={(e) => setOrgName(e.target.value)}
                           placeholder={t("walkthroughOrgPlaceholder")}
-                          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
+                          className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                         />
                       </label>
                       <label className="space-y-1.5">
-                        <span className="block font-medium text-foreground">
+                        <span className="block text-xs font-medium text-foreground">
                           {t("walkthroughEmailLabel")}
                         </span>
                         <input
@@ -1037,11 +1047,11 @@ export function Index() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder={t("walkthroughEmailPlaceholder")}
-                          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
+                          className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                         />
                       </label>
                       <label className="space-y-1.5">
-                        <span className="block font-medium text-foreground">
+                        <span className="block text-xs font-medium text-foreground">
                           {t("walkthroughPhoneLabel")}
                         </span>
                         <input
@@ -1049,17 +1059,17 @@ export function Index() {
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+213 550 00 00 00"
-                          className="font-mono-num w-full rounded-md border border-border bg-surface px-3 py-2 text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
+                          className="font-mono-num h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                         />
                       </label>
                       <label className="space-y-1.5">
-                        <span className="block font-medium text-foreground">
+                        <span className="block text-xs font-medium text-foreground">
                           {t("walkthroughDeptLabel")}
                         </span>
                         <select
                           value={deptCount}
                           onChange={(e) => setDeptCount(e.target.value)}
-                          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-foreground focus:border-primary focus:outline-none"
+                          className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                         >
                           <option value="1-2">1–2</option>
                           <option value="3-5">3–5</option>
@@ -1072,14 +1082,15 @@ export function Index() {
                       <span className="text-[11px] text-muted">
                         {t("walkthroughFootnote")}
                       </span>
-                      <button
+                      <ActionButton
                         type="submit"
-                        disabled={submitting}
-                        aria-busy={submitting}
-                        className="rounded-md bg-primary px-5 py-2.5 text-xs font-medium text-on-primary whitespace-nowrap transition-colors hover:bg-primary-hover disabled:opacity-60"
+                        variant="primary"
+                        size="lg"
+                        loading={submitting}
+                        loadingText={t("walkthroughSending")}
                       >
-                        {submitting ? t("walkthroughSending") : t("walkthroughSubmit")}
-                      </button>
+                        {t("walkthroughSubmit")}
+                      </ActionButton>
                     </div>
                   </>
                 )}

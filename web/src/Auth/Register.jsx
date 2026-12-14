@@ -1,12 +1,13 @@
 import { startTransition, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { GoogleSignInButton } from "@/Auth/GoogleSignInButton";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useGoogleLogin, useLevels, useRegister } from "@/hooks/useAuth.js";
 import {
   dateSchema,
@@ -50,7 +51,9 @@ const step2Schema = z
   });
 
 const INPUT_BASE =
-  "w-full rounded-md border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+  "h-9 w-full rounded-lg border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+
+const LABEL_BASE = "mb-1.5 block text-xs font-medium text-foreground";
 
 const inputClass = (hasError) =>
   `${INPUT_BASE} ${
@@ -212,80 +215,93 @@ export function Register() {
       <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-elevated p-1">
         <Link
           to={annex ? `/login/${annex}` : "/login"}
-          className="rounded-md py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
+          className="rounded-md py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("login")}
         </Link>
         <Link
           to={annex ? `/register/${annex}` : "/register"}
-          className="rounded-md bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-xs"
+          aria-current="page"
+          className="rounded-md border border-border bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("register")}
         </Link>
       </div>
 
       {/* Step progress indicator */}
-      <div className="mb-5 flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-xs">
-        <button
+      <nav
+        aria-label="Registration steps"
+        className="mb-5 flex items-center justify-between gap-2.5 rounded-lg border border-border bg-surface-elevated/70 px-3 py-2 text-xs"
+      >
+        <ActionButton
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => setStep(1)}
-          className={`flex items-center gap-2 font-semibold ${
-            step === 1 ? "text-primary" : "text-foreground"
+          aria-current={step === 1 ? "step" : undefined}
+          className={`px-2! hover:bg-surface! ${
+            step === 1 ? "font-semibold text-primary" : "font-semibold text-foreground"
           }`}
         >
           <span
-            className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
+            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${
               step === 1 ? "bg-primary text-on-primary" : "bg-success text-white"
             }`}
           >
-            {step === 1 ? "1" : <i className="fa-solid fa-check text-[10px]" />}
+            {step === 1 ? "1" : <Check className="h-3 w-3" aria-hidden="true" />}
           </span>
           <span>Personal details</span>
-        </button>
-        <span className="h-px flex-1 bg-border" />
+        </ActionButton>
+        <span className="h-px flex-1 bg-border" aria-hidden="true" />
         <span
-          className={`flex items-center gap-2 font-semibold ${
+          aria-current={step === 2 ? "step" : undefined}
+          className={`inline-flex items-center gap-2 px-2 py-1 font-semibold whitespace-nowrap ${
             step === 2 ? "text-primary" : "text-muted"
           }`}
         >
           <span
-            className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
-              step === 2 ? "bg-primary text-on-primary" : "bg-accent text-muted"
+            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${
+              step === 2
+                ? "bg-primary text-on-primary"
+                : "border border-border bg-surface text-muted"
             }`}
           >
             2
           </span>
           <span>Account credentials</span>
         </span>
-      </div>
+      </nav>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormErrorBanner message={bannerError} />
 
         {hasServerStep1Error && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-xs text-foreground">
-            <span>Some details in Step 1 need attention.</span>
-            <button
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-warning/35 bg-warning/10 px-3.5 py-2.5 text-xs text-foreground">
+            <span className="font-medium">Some details in Step 1 need attention.</span>
+            <ActionButton
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() => setStep(1)}
-              className="shrink-0 font-semibold text-primary underline"
+              className="shrink-0"
             >
               Review Step 1
-            </button>
+            </ActionButton>
           </div>
         )}
 
         {step === 1 ? (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className={`grid grid-cols-1 gap-3 ${form.role === "student" ? "sm:grid-cols-2" : ""}`}>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-role">
+                <label className={LABEL_BASE} htmlFor="reg-role">
                   Sign up as
                 </label>
                 <select
                   id="reg-role"
                   name="role"
                   value={form.role}
+                  aria-invalid={Boolean(fieldErrors.role) || undefined}
                   onChange={(e) => {
                     const nextRole = e.target.value;
                     updateField("role", nextRole);
@@ -303,7 +319,7 @@ export function Register() {
 
               {form.role === "student" && (
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-foreground">
+                  <label className={LABEL_BASE}>
                     Academic level
                   </label>
                   <SelectOption
@@ -324,7 +340,7 @@ export function Register() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-firstname">
+                <label className={LABEL_BASE} htmlFor="reg-firstname">
                   First name
                 </label>
                 <input
@@ -332,6 +348,7 @@ export function Register() {
                   name="firstname"
                   type="text"
                   value={form.firstname}
+                  aria-invalid={Boolean(fieldErrors.firstname) || undefined}
                   onChange={(e) => updateField("firstname", e.target.value)}
                   className={inputClass(fieldErrors.firstname)}
                   placeholder="First name"
@@ -339,7 +356,7 @@ export function Register() {
                 <FieldError error={fieldErrors.firstname} />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-lastname">
+                <label className={LABEL_BASE} htmlFor="reg-lastname">
                   Family name
                 </label>
                 <input
@@ -347,6 +364,7 @@ export function Register() {
                   name="lastname"
                   type="text"
                   value={form.lastname}
+                  aria-invalid={Boolean(fieldErrors.lastname) || undefined}
                   onChange={(e) => updateField("lastname", e.target.value)}
                   className={inputClass(fieldErrors.lastname)}
                   placeholder="Family name"
@@ -357,7 +375,7 @@ export function Register() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-phone">
+                <label className={LABEL_BASE} htmlFor="reg-phone">
                   Phone number
                 </label>
                 <input
@@ -366,6 +384,7 @@ export function Register() {
                   type="tel"
                   inputMode="tel"
                   value={form.phone_numbers}
+                  aria-invalid={Boolean(fieldErrors.phone_numbers) || undefined}
                   onChange={(e) => updateField("phone_numbers", e.target.value)}
                   className={inputClass(fieldErrors.phone_numbers)}
                   placeholder="0550 00 00 00"
@@ -373,13 +392,14 @@ export function Register() {
                 <FieldError error={fieldErrors.phone_numbers} />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-gender">
+                <label className={LABEL_BASE} htmlFor="reg-gender">
                   Gender
                 </label>
                 <select
                   id="reg-gender"
                   name="gender"
                   value={form.gender}
+                  aria-invalid={Boolean(fieldErrors.gender) || undefined}
                   onChange={(e) => updateField("gender", e.target.value)}
                   className={inputClass(fieldErrors.gender)}
                 >
@@ -392,7 +412,7 @@ export function Register() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-birthdate">
+                <label className={LABEL_BASE} htmlFor="reg-birthdate">
                   Date of birth
                 </label>
                 <input
@@ -400,13 +420,14 @@ export function Register() {
                   name="birthdate"
                   type="date"
                   value={form.birthdate}
+                  aria-invalid={Boolean(fieldErrors.birthdate) || undefined}
                   onChange={(e) => updateField("birthdate", e.target.value)}
                   className={inputClass(fieldErrors.birthdate)}
                 />
                 <FieldError error={fieldErrors.birthdate} />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-birthplace">
+                <label className={LABEL_BASE} htmlFor="reg-birthplace">
                   Place of birth
                 </label>
                 <input
@@ -414,6 +435,7 @@ export function Register() {
                   name="birthplace"
                   type="text"
                   value={form.birthplace}
+                  aria-invalid={Boolean(fieldErrors.birthplace) || undefined}
                   onChange={(e) => updateField("birthplace", e.target.value)}
                   className={inputClass(fieldErrors.birthplace)}
                   placeholder="City or wilaya"
@@ -423,14 +445,15 @@ export function Register() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-address">
-                Address <span className="text-xs font-normal text-muted">(optional)</span>
+              <label className={LABEL_BASE} htmlFor="reg-address">
+                Address <span className="font-normal text-muted">(optional)</span>
               </label>
               <input
                 id="reg-address"
                 name="address"
                 type="text"
                 value={form.address}
+                aria-invalid={Boolean(fieldErrors.address) || undefined}
                 onChange={(e) => updateField("address", e.target.value)}
                 className={inputClass(fieldErrors.address)}
                 placeholder="Neighborhood or street"
@@ -440,29 +463,38 @@ export function Register() {
 
             <ActionButton
               type="button"
+              size="lg"
+              disabled={isGooglePending}
               onClick={handleNextStep}
-              className="w-full py-2.5 text-sm font-semibold"
+              className="w-full font-semibold"
             >
-              Continue to credentials
+              <span>Continue to credentials</span>
+              <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
             </ActionButton>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs text-muted">
-              <span>
-                Registering <strong className="text-foreground">{form.firstname} {form.lastname}</strong> ({form.role === "supervisor" ? "Parent" : "Student"})
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-xs text-muted">
+              <span className="min-w-0 truncate">
+                Registering{" "}
+                <strong className="font-semibold text-foreground">
+                  {form.firstname} {form.lastname}
+                </strong>{" "}
+                ({form.role === "supervisor" ? "Parent" : "Student"})
               </span>
-              <button
+              <ActionButton
                 type="button"
+                variant="outline"
+                size="xs"
                 onClick={() => setStep(1)}
-                className="font-semibold text-primary hover:underline"
+                className="shrink-0"
               >
                 Edit
-              </button>
+              </ActionButton>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-email">
+              <label className={LABEL_BASE} htmlFor="reg-email">
                 Email address
               </label>
               <input
@@ -471,6 +503,7 @@ export function Register() {
                 type="email"
                 autoComplete="email"
                 value={form.email}
+                aria-invalid={Boolean(fieldErrors.email) || undefined}
                 onChange={(e) => updateField("email", e.target.value)}
                 className={inputClass(fieldErrors.email)}
                 placeholder="you@example.com"
@@ -479,7 +512,7 @@ export function Register() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-password">
+              <label className={LABEL_BASE} htmlFor="reg-password">
                 {t("authPasswordLabel")}
               </label>
               <div className="relative">
@@ -489,24 +522,31 @@ export function Register() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   value={form.password}
+                  aria-invalid={Boolean(fieldErrors.password) || undefined}
                   onChange={(e) => updateField("password", e.target.value)}
                   className={`${inputClass(fieldErrors.password)} pe-10`}
                   placeholder={t("authPasswordMinPlaceholder")}
                 />
-                <button
-                  type="button"
+                <IconButton
+                  tone="neutral"
+                  size="sm"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? t("authHidePassword") : t("authShowPassword")}
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
+                  aria-pressed={showPassword}
+                  className="absolute end-1 top-1/2 -translate-y-1/2"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                </button>
+                  {showPassword ? (
+                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </IconButton>
               </div>
               <FieldError error={fieldErrors.password} />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-password-confirm">
+              <label className={LABEL_BASE} htmlFor="reg-password-confirm">
                 {t("authConfirmPassword")}
               </label>
               <input
@@ -515,6 +555,7 @@ export function Register() {
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
                 value={form.password_confirmation}
+                aria-invalid={Boolean(fieldErrors.password_confirmation) || undefined}
                 onChange={(e) => updateField("password_confirmation", e.target.value)}
                 className={inputClass(fieldErrors.password_confirmation)}
                 placeholder={t("authReenterPasswordPlaceholder")}
@@ -526,18 +567,21 @@ export function Register() {
               <ActionButton
                 type="button"
                 variant="secondary"
+                size="lg"
                 disabled={isPending || isGooglePending}
                 onClick={() => setStep(1)}
-                className="w-full py-2.5"
+                className="w-full"
               >
-                {t("back")}
+                <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                <span>{t("back")}</span>
               </ActionButton>
               <ActionButton
                 type="submit"
+                size="lg"
                 loading={isPending}
                 disabled={isPending || isGooglePending}
                 loadingText={t("walkthroughSending")}
-                className="w-full py-2.5 font-semibold"
+                className="w-full font-semibold"
               >
                 {t("register")}
               </ActionButton>
@@ -554,11 +598,17 @@ export function Register() {
 
         <p className="pt-2 text-center text-xs leading-relaxed text-muted">
           By creating an account, you agree to the Niro{" "}
-          <Link className="font-medium text-foreground underline underline-offset-2 hover:text-primary" to="/contact">
+          <Link
+            className="rounded-xs font-medium text-foreground underline underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            to="/contact"
+          >
             Terms of Service
           </Link>{" "}
           and Niro{" "}
-          <Link className="font-medium text-foreground underline underline-offset-2 hover:text-primary" to="/contact">
+          <Link
+            className="rounded-xs font-medium text-foreground underline underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            to="/contact"
+          >
             Privacy Policy
           </Link>
           .

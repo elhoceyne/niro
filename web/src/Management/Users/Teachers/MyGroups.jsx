@@ -1,70 +1,178 @@
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FormErrorBanner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useUserGroups } from "@/hooks/useStudents.js";
+
+function getGroupTitle(group) {
+	return [group?.module, group?.name].filter(Boolean).join(" ");
+}
+
+function getTeacherName(group) {
+	return [group?.teacher?.user?.firstname, group?.teacher?.user?.lastname]
+		.filter(Boolean)
+		.join(" ");
+}
+
+function getGroupLevel(group) {
+	return [
+		group?.level?.year,
+		group?.level?.education,
+		group?.level?.specialty,
+	]
+		.filter(Boolean)
+		.join(" ");
+}
 
 export function MyGroups() {
 	const groups = useUserGroups();
 	const navigate = useNavigate();
+	const [search, setSearch] = useState("");
+	const [sortBy, setSortBy] = useState("module");
+	const [sortDirection, setSortDirection] = useState("asc");
+
+	const handleSort = (column) => {
+		if (sortBy === column) {
+			setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
+		} else {
+			setSortBy(column);
+			setSortDirection("asc");
+		}
+	};
+
+	const visibleGroups = useMemo(() => {
+		const term = search.trim().toLowerCase();
+		const filtered = term
+			? groups.filter((group) => {
+					const title = getGroupTitle(group).toLowerCase();
+					const teacher = getTeacherName(group).toLowerCase();
+					const level = getGroupLevel(group).toLowerCase();
+					const type = (group.type || "").toLowerCase();
+					const capacity = String(group.capacity ?? "").toLowerCase();
+					return (
+						title.includes(term) ||
+						teacher.includes(term) ||
+						level.includes(term) ||
+						type.includes(term) ||
+						capacity.includes(term)
+					);
+				})
+			: [...groups];
+
+		const dir = sortDirection === "asc" ? 1 : -1;
+		return filtered.sort((a, b) => {
+			if (sortBy === "capacity") {
+				return ((Number(a.capacity) || 0) - (Number(b.capacity) || 0)) * dir;
+			}
+			const valA =
+				sortBy === "teacher"
+					? getTeacherName(a)
+					: sortBy === "level"
+						? getGroupLevel(a)
+						: sortBy === "type"
+							? a.type || ""
+							: getGroupTitle(a);
+			const valB =
+				sortBy === "teacher"
+					? getTeacherName(b)
+					: sortBy === "level"
+						? getGroupLevel(b)
+						: sortBy === "type"
+							? b.type || ""
+							: getGroupTitle(b);
+			return valA.localeCompare(valB, undefined, { sensitivity: "base" }) * dir;
+		});
+	}, [groups, search, sortBy, sortDirection]);
+
+	const columns = [
+		{
+			key: "module",
+			header: "Group",
+			sortable: true,
+			cellClassName: "font-semibold",
+			render: (group) => getGroupTitle(group) || "—",
+		},
+		{
+			key: "capacity",
+			header: "Capacity",
+			sortable: true,
+			mono: true,
+			cellClassName: "font-semibold",
+			render: (group) => group.capacity ?? "—",
+		},
+		{
+			key: "teacher",
+			header: "Teacher",
+			sortable: true,
+			render: (group) => getTeacherName(group) || "—",
+		},
+		{
+			key: "level",
+			header: "Level",
+			sortable: true,
+			cellClassName: "text-muted",
+			render: (group) => getGroupLevel(group) || "—",
+		},
+		{
+			key: "type",
+			header: "Type",
+			sortable: true,
+			cellClassName: "capitalize",
+			render: (group) => group.type || "—",
+		},
+		{
+			key: "actions",
+			header: "Actions",
+			type: "actions",
+			align: "end",
+			skeletonActions: 1,
+			render: (group) =>
+				group.id ? (
+					<IconButton
+						tone="neutral"
+						size="md"
+						title="View group"
+						aria-label="View group"
+						onClick={(e) => {
+							e.stopPropagation();
+							navigate(`/groups/${group.id}`);
+						}}
+					>
+						<i className="fa-solid fa-info" aria-hidden="true" />
+					</IconButton>
+				) : null,
+		},
+	];
 
 	return (
-		<SafeBoundary>
-			<div className="space-y-3">
-				<FormErrorBanner message={groups.error} />
-				{groups.isLoading ? (
-					<TableSkeleton rows={5} columns={4} />
-				) : (
-					<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
-						<table className="w-full border-collapse">
-							<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
-								<tr>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-										Module
-									</th>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-										Capacity
-									</th>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-										Teacher
-									</th>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-foreground">
-										Level
-									</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
-								{groups.length === 0 ? (
-									<tr>
-										<td colSpan={4} className="px-4 py-6 text-center text-sm text-muted">
-											No groups found.
-										</td>
-									</tr>
-								) : (
-									groups.map((group, idx) => (
-										<tr
-											onClick={() => navigate(`/groups/${group.id}`)}
-											key={group.id ?? idx}
-											className="cursor-pointer bg-surface hover:bg-surface-elevated"
-										>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
-												{group.module}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle font-bold text-foreground">
-												{group.capacity}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-foreground">
-												{group.teacher?.user?.firstname}
-											</td>
-											<td className="whitespace-nowrap px-3 py-2.5 text-left align-middle text-sm text-muted">
-												{group.level?.year} {group.level?.education} {group.level?.specialty}
-											</td>
-										</tr>
-									))
-								)}
-							</tbody>
-						</table>
-					</div>
-				)}
-			</div>
+		<SafeBoundary title="Unable to load groups" onReset={groups.reload}>
+			<DataTable
+				title="My Groups"
+				subtitle="Groups assigned to you"
+				search={search}
+				onSearchChange={setSearch}
+				searchPlaceholder="Search groups..."
+				searchId="teacher-groups-search"
+				error={groups.error}
+				onRetry={groups.reload}
+				loading={groups.isLoading}
+				skeletonRows={5}
+				sortBy={sortBy}
+				sortDirection={sortDirection}
+				onSort={handleSort}
+				columns={columns}
+				data={visibleGroups}
+				rowKey={(group, idx) => group.id ?? idx}
+				onRowClick={(group) => {
+					if (group?.id) {
+						navigate(`/groups/${group.id}`);
+					}
+				}}
+				emptyMessage={
+					search.trim() ? "No matching groups found." : "No groups found."
+				}
+			/>
 		</SafeBoundary>
 	);
 }

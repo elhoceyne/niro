@@ -9,6 +9,7 @@ import { fetchAmphitheaters } from "@/services/amphitheaters.js";
 import { fetchTeachers } from "@/services/teachers.js";
 import { getFileUrl } from "@/services/files.js";
 import { ActionButton, FieldError, FormErrorBanner, InlineSpinner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { nonNegativeNumberSchema, requiredString, validateSchema } from "@/utils/validation.js";
 
 const idSchema = (label) =>
@@ -287,18 +288,18 @@ export function DawaratForm({ action, data, hide }) {
 	return (
 		<>
 			{steps === "1" ? (
-				<form onSubmit={handleSubmit} noValidate className="p-4 w-full">
-					<FormErrorBanner message={bannerError} className="mb-3" />
+				<form onSubmit={handleSubmit} noValidate className="w-full space-y-4">
+					<FormErrorBanner message={bannerError} />
 
-					<div className="grid grid-cols-2 w-full gap-4">
+					<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
 						<div>
-							<label className="block uppercase text-foreground font-bold mb-2" htmlFor="dawarat-name">
+							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-name">
 								Name
 							</label>
 							<input
 								id="dawarat-name"
 								type="text"
-								className="w-full p-2 text-foreground placeholder-placeholder bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("name", e.target.value)}
 								value={formData.name}
 								placeholder="Dawarat name"
@@ -307,13 +308,14 @@ export function DawaratForm({ action, data, hide }) {
 						</div>
 
 						<div>
-							<label className="block uppercase text-foreground font-bold mb-2" htmlFor="dawarat-annex">
+							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-annex">
 								Annex
 							</label>
 							<input
 								id="dawarat-annex"
+								type="text"
 								list="dawaratAnnexOptions"
-								className="w-full p-2 text-foreground placeholder-placeholder bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("annex", e.target.value)}
 								value={formData.annex}
 								placeholder="Select or type an annex"
@@ -325,85 +327,77 @@ export function DawaratForm({ action, data, hide }) {
 							<FieldError error={fieldErrors.annex} />
 						</div>
 
-						<div className="w-full col-span-2">
-							<label className="block uppercase text-foreground font-bold">Amphitheaters</label>
-							<div className="my-2">
-								<SelectOption
-									value={formData.amphi}
-									onChange={(option) => handleInputChange("amphi", option?.id ? option : null)}
-									data={amphitheaters}
-									page={amphiPage}
-									setPage={setAmphiPage}
-									withPagination={true}
-									lastPage={lastAmphiPage}
-								/>
-							</div>
+						<div className="w-full sm:col-span-2">
+							<label className="mb-1.5 block text-xs font-medium text-foreground">Amphitheater</label>
+							<SelectOption
+								value={formData.amphi}
+								onChange={(option) => handleInputChange("amphi", option?.id ? option : null)}
+								data={amphitheaters}
+								page={amphiPage}
+								setPage={setAmphiPage}
+								withPagination={true}
+								lastPage={lastAmphiPage}
+							/>
 							<FieldError error={fieldErrors.amphi_id} />
 						</div>
 
-						<div className="flex-1">
-							<label className="block uppercase text-foreground font-bold">Levels</label>
-							<div className="my-2">
-								<SelectOption
-									value={formData.level}
-									onChange={(option) => {
-										handleInputChange("level", option || {});
-										clearFieldError("level_id");
-									}}
-									data={levels}
-									page={levelPage}
-									setPage={setLevelPage}
-									withPagination={true}
-									lastPage={lastLevelPage}
-								/>
-							</div>
+						<div>
+							<label className="mb-1.5 block text-xs font-medium text-foreground">Level</label>
+							<SelectOption
+								value={formData.level}
+								onChange={(option) => {
+									handleInputChange("level", option || {});
+									clearFieldError("level_id");
+								}}
+								data={levels}
+								page={levelPage}
+								setPage={setLevelPage}
+								withPagination={true}
+								lastPage={lastLevelPage}
+							/>
 							<FieldError error={fieldErrors.level_id} />
 						</div>
 
-						<div className="flex-1">
-							<label className="block uppercase text-foreground font-bold">Teachers</label>
-							<div className="my-2">
-								<SelectOption
-									value={formData.teacher_id}
-									onChange={(option) => {
-										handleInputChange("teacher_id", option?.id ?? "");
-										if (option?.percentage !== undefined) {
-											handleInputChange("percentage", option.percentage);
-										}
-										handleInputChange(
-											"modules",
-											option?.modules
-												? option.modules
-														.split("|")
-														.filter(Boolean)
-														.map((m) => ({ id: m, label: m }))
-												: []
-										);
-									}}
-									data={teachers}
-									page={teacherPage}
-									setPage={setTeacherPage}
-									withPagination={true}
-									lastPage={lastTeacherPage}
-								/>
-							</div>
+						<div>
+							<label className="mb-1.5 block text-xs font-medium text-foreground">Teacher</label>
+							<SelectOption
+								value={formData.teacher_id}
+								onChange={(option) => {
+									handleInputChange("teacher_id", option?.id ?? "");
+									if (option?.percentage !== undefined) {
+										handleInputChange("percentage", option.percentage);
+									}
+									handleInputChange(
+										"modules",
+										option?.modules
+											? option.modules
+													.split("|")
+													.filter(Boolean)
+													.map((m) => ({ id: m, label: m }))
+											: []
+									);
+								}}
+								data={teachers}
+								page={teacherPage}
+								setPage={setTeacherPage}
+								withPagination={true}
+								lastPage={lastTeacherPage}
+							/>
 							<FieldError error={fieldErrors.teacher_id} />
 						</div>
 
-						<div className="flex-1">
-							<label className="block uppercase text-foreground font-bold">Module</label>
-							<div className="my-2">
-								<SelectOption
-									value={formData.module}
-									onChange={(option) => handleInputChange("module", option?.id ?? "")}
-									data={formData.modules}
-								/>
-							</div>
+						<div>
+							<label className="mb-1.5 block text-xs font-medium text-foreground">Module</label>
+							<SelectOption
+								value={formData.module}
+								onChange={(option) => handleInputChange("module", option?.id ?? "")}
+								data={formData.modules}
+							/>
 							<FieldError error={fieldErrors.module} />
 						</div>
 
-						<div className="flex-1">
-							<label className="block uppercase text-foreground font-bold mb-2" htmlFor="dawarat-percentage">
+						<div>
+							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-percentage">
 								Percentage
 							</label>
 							<input
@@ -412,7 +406,7 @@ export function DawaratForm({ action, data, hide }) {
 								min="0"
 								max="100"
 								onWheel={(e) => e.target.blur()}
-								className="w-full p-2 text-foreground placeholder-placeholder bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("percentage", e.target.value)}
 								value={formData.percentage}
 								placeholder="Enter percentage for this group"
@@ -421,26 +415,26 @@ export function DawaratForm({ action, data, hide }) {
 						</div>
 					</div>
 
-					<div className="flex flex-row gap-2 w-full my-2">
-						<div className="flex-1">
-							<label className="block uppercase text-foreground font-bold" htmlFor="dawarat-sessions">
-								Number of Sessions
+					<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
+						<div>
+							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-sessions">
+								Number of sessions
 							</label>
 							<input
 								id="dawarat-sessions"
 								type="number"
 								min="0"
 								onWheel={(e) => e.target.blur()}
-								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("nb_session", e.target.value)}
 								value={formData.nb_session}
-								placeholder="Enter the number of sessions per 1 month"
+								placeholder="Sessions per month"
 							/>
 							<FieldError error={fieldErrors.nb_session} />
 						</div>
 
-						<div className="flex-1">
-							<label className="block uppercase text-foreground font-bold" htmlFor="dawarat-capacity">
+						<div>
+							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-capacity">
 								Capacity
 							</label>
 							<input
@@ -448,47 +442,47 @@ export function DawaratForm({ action, data, hide }) {
 								type="number"
 								min="0"
 								onWheel={(e) => e.target.blur()}
-								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("capacity", e.target.value)}
 								value={formData.capacity}
-								placeholder="Enter the maximum capacity of the dawarat"
+								placeholder="Max capacity"
 							/>
 							<FieldError error={fieldErrors.capacity} />
 						</div>
 
-						<div className="flex-1">
-							<label className="block uppercase text-foreground font-bold" htmlFor="dawarat-price">
-								Price of Dawarat
+						<div>
+							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-price">
+								Price per month
 							</label>
 							<input
 								id="dawarat-price"
 								type="number"
 								min="0"
 								onWheel={(e) => e.target.blur()}
-								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("price_per_month", e.target.value)}
 								value={formData.price_per_month}
-								placeholder="Enter Dawarat's price per 1 month"
+								placeholder="Price per month"
 							/>
 							<FieldError error={fieldErrors.price_per_month} />
 						</div>
 					</div>
 
-					<div className="my-2">
-						<label className="block uppercase text-foreground font-bold">Upload Photos</label>
-						<div className="flex flex-row w-full overflow-auto gap-4">
-							<div>
-								<label className="text-foreground">
-									<div className="w-[200px] h-[120px] rounded-lg border-dashed border-2 border-accent text-foreground flex justify-center items-center gap-2 hover:cursor-pointer hover:border-primary transition-all duration-200 ease-in-out hover:text-foreground hover:border-solid">
+					<div>
+						<label className="mb-1.5 block text-xs font-medium text-foreground">Upload photos</label>
+						<div className="flex w-full flex-row gap-4 overflow-x-auto pb-1">
+							<div className="shrink-0">
+								<label className="block cursor-pointer text-foreground">
+									<div className="flex h-[120px] w-[200px] items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-surface-elevated/40 text-xs font-medium text-muted transition-colors hover:border-primary hover:bg-surface-elevated hover:text-foreground">
 										{loadingImages ? (
 											<>
 												<InlineSpinner className="h-4 w-4" />
-												<span>Uploading Image</span>
+												<span>Uploading image...</span>
 											</>
 										) : (
 											<>
-												<i className="fa-solid fa-add" />
-												<span>Add Image</span>
+												<i className="fa-solid fa-plus" aria-hidden="true" />
+												<span>Add image</span>
 											</>
 										)}
 									</div>
@@ -496,62 +490,75 @@ export function DawaratForm({ action, data, hide }) {
 								</label>
 							</div>
 							{existingPhotos.map((photo) => (
-								<div key={`existing-${photo.id}`} className="relative min-w-fit">
+								<div key={`existing-${photo.id}`} className="relative shrink-0">
 									<img
 										src={getFileUrl(photo.url)}
-										className="w-[200px] h-[120px] object-cover rounded-lg"
+										className="h-[120px] w-[200px] rounded-lg border border-border object-cover"
 										alt={`existing-photo-${photo.id}`}
 									/>
-									<button
-										type="button"
-										className="absolute top-0 right-0 rounded-full bg-black/50 text-foreground w-8 h-8 text-danger transition-all duration-200"
+									<IconButton
+										tone="danger"
+										size="sm"
+										aria-label="Remove existing photo"
+										title="Remove"
+										className="absolute top-1.5 end-1.5 rounded-full bg-surface/90 shadow-sm backdrop-blur-xs"
 										onClick={(e) => handleRemoveExistingPhoto(e, photo.id)}
 									>
-										<i className="fa-solid fa-close" />
-									</button>
+										<i className="fa-solid fa-xmark" aria-hidden="true" />
+									</IconButton>
 								</div>
 							))}
 							{newImages.map((item, index) => (
-								<div key={`new-${index}`} className="relative min-w-fit">
+								<div key={`new-${index}`} className="relative shrink-0">
 									<img
 										src={item.previewUrl}
-										className="w-[200px] h-[120px] object-cover rounded-lg"
+										className="h-[120px] w-[200px] rounded-lg border border-border object-cover"
 										alt={`uploaded-image-${index}`}
 									/>
-									<button
-										type="button"
-										className="absolute top-0 right-0 rounded-full bg-black/50 text-foreground w-8 h-8 text-danger transition-all duration-200"
+									<IconButton
+										tone="danger"
+										size="sm"
+										aria-label="Remove uploaded image"
+										title="Remove"
+										className="absolute top-1.5 end-1.5 rounded-full bg-surface/90 shadow-sm backdrop-blur-xs"
 										onClick={(e) => handleRemoveNewImage(e, index)}
 									>
-										<i className="fa-solid fa-close" />
-									</button>
+										<i className="fa-solid fa-xmark" aria-hidden="true" />
+									</IconButton>
 								</div>
 							))}
 						</div>
 					</div>
 
-					<div className="flex justify-center w-full my-4">
+					<div className="flex justify-end pt-2">
 						<ActionButton
 							type="submit"
+							variant="primary"
+							size="md"
 							loading={isPending}
 							disabled={loadingImages}
 							loadingText="Saving..."
-							className="w-full py-2.5 font-bold uppercase"
+							className="w-full"
 						>
 							Next
 						</ActionButton>
 					</div>
 				</form>
 			) : (
-				<div className="w-full p-4">
-					<div className="flex justify-center w-full my-4">
-						<button
-							className="w-full px-4 py-2 text-foreground bg-primary font-bold uppercase rounded-lg shadow hover:shadow-md outline-none focus:outline-none ease-linear transition-all duration-150"
+				<div className="w-full space-y-4">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<p className="text-xs text-muted">
+							Configure sessions for this dawarat, then save when finished.
+						</p>
+						<ActionButton
 							type="button"
+							variant="primary"
+							size="md"
 							onClick={hide}
 						>
-							Save
-						</button>
+							<i className="fa-solid fa-check" aria-hidden="true" />
+							<span>Save</span>
+						</ActionButton>
 					</div>
 					<ProgramEditing defaultGroup={dawarat} />
 				</div>

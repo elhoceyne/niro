@@ -19,7 +19,6 @@ import {
 	YAxis,
 } from "recharts";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { NiroReceiptShell } from "@/Components/Receipts/NiroReceiptShell";
 import { WalletReceipt } from "@/Components/Receipts/WalletReceipt";
@@ -31,6 +30,9 @@ import {
 	InlineSpinner,
 	SafeBoundary,
 } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton, SegmentedTabs } from "@/Components/UI/Primitives";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { useUserDetail } from "@/hooks/useUsers.js";
 import { getFileUrl } from "@/services/files.js";
@@ -217,46 +219,96 @@ export function User({ userId }) {
 		.filter(Boolean)
 		.join(" ");
 
+	const receiptColumns = [
+		{
+			key: "amount",
+			header: "Amount",
+			mono: true,
+			render: (item) => (
+				<span className="font-semibold text-foreground">{item.total}.00 DA</span>
+			),
+		},
+		{
+			key: "date",
+			header: "Date",
+			render: (item) => moment(item.date).format("DD MMMM, YYYY h:mm"),
+		},
+		{
+			key: "type",
+			header: "Type",
+			cellClassName: "capitalize text-muted",
+			render: (item) => item.type || "—",
+		},
+		{
+			key: "actions",
+			header: "Actions",
+			type: "actions",
+			hidden: Boolean(userId),
+			render: (item) => (
+				<ReactToPrint
+					trigger={() => (
+						<IconButton
+							tone="neutral"
+							size="sm"
+							aria-label="Print receipt"
+							title="Print receipt"
+							onMouseEnter={() => setReceipt(item)}
+							onFocus={() => setReceipt(item)}
+						>
+							<i className="fa-solid fa-print" aria-hidden="true" />
+						</IconButton>
+					)}
+					onAfterPrint={() => {
+						notifySuccess("Printing completed successfully.");
+					}}
+					content={() => componentRef}
+				/>
+			),
+		},
+	];
+
 	if (isLoading && !user?.id) {
-		return <DetailSkeleton />;
+		return <DetailSkeleton variant="page" />;
 	}
 
 	return (
 		<>
-			{info === "fees" ? (
-				<FormModal
+			<Dialog
+				open={info === "fees"}
+				onClose={() => {
+					reload();
+					setInfo("none");
+				}}
+				size="md"
+				title="Inscription fee"
+			>
+				<Fees
+					student={user?.student}
 					hide={() => {
 						reload();
 						setInfo("none");
 					}}
-				>
-					<Fees
-						student={user?.student}
-						hide={() => {
-							reload();
-							setInfo("none");
-						}}
-					/>
-				</FormModal>
-			) : null}
+				/>
+			</Dialog>
 
-			{option !== "" ? (
-				<FormModal
+			<Dialog
+				open={option !== ""}
+				onClose={() => {
+					reload();
+					setOption("");
+				}}
+				size="md"
+				title={option === "deposit" ? "Wallet deposit" : "Wallet withdraw"}
+			>
+				<WalletReceipt
+					user={user}
 					hide={() => {
 						reload();
 						setOption("");
 					}}
-				>
-					<WalletReceipt
-						user={user}
-						hide={() => {
-							reload();
-							setOption("");
-						}}
-						option={option}
-					/>
-				</FormModal>
-			) : null}
+					option={option}
+				/>
+			</Dialog>
 
 			<div className="hidden">
 				{receipt ? (
@@ -302,7 +354,7 @@ export function User({ userId }) {
 				{error ? (
 					<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
 						<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
-						<ActionButton type="button" variant="secondary" onClick={reload} className="shrink-0">
+						<ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
 							Retry
 						</ActionButton>
 					</div>
@@ -312,7 +364,7 @@ export function User({ userId }) {
 					<div className="flex min-w-0 w-full flex-col gap-4 md:w-1/2">
 						<div className="flex w-full flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm md:flex-row">
 							<div className="flex min-w-0 flex-col gap-4 sm:flex-row">
-								<div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-32">
+								<div className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-32">
 									{avatarUrl && !avatarError ? (
 										<img
 											className="h-full w-full cursor-pointer object-cover"
@@ -322,14 +374,14 @@ export function User({ userId }) {
 										/>
 									) : (
 										<div className="flex h-full w-full items-center justify-center text-muted">
-											<i className="fa-solid fa-user text-3xl" />
+											<i className="fa-solid fa-user text-3xl" aria-hidden="true" />
 										</div>
 									)}
-									<div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/45 opacity-0 transition-opacity hover:opacity-100">
+									<div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
 										{photoPending ? (
 											<InlineSpinner className="h-6 w-6 text-white" />
 										) : (
-											<i className="fa-solid fa-camera text-white" />
+											<i className="fa-solid fa-camera text-white" aria-hidden="true" />
 										)}
 									</div>
 									{photoPending ? (
@@ -358,13 +410,14 @@ export function User({ userId }) {
 										{!userId && (
 											<ReactToPrint
 												trigger={() => (
-													<button
-														type="button"
+													<IconButton
+														tone="neutral"
+														size="sm"
 														aria-label="Print user profile"
-														className="rounded-lg border border-border bg-canvas px-2 py-1 text-xs text-foreground shadow-sm transition-colors hover:bg-accent"
+														title="Print user profile"
 													>
-														<i className="fa-solid fa-print" />
-													</button>
+														<i className="fa-solid fa-print" aria-hidden="true" />
+													</IconButton>
 												)}
 												onAfterPrint={() => {
 													notifySuccess("Printing completed successfully.");
@@ -394,65 +447,43 @@ export function User({ userId }) {
 
 						<div className="flex h-auto w-full flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
 							<div className="flex flex-wrap items-center justify-between gap-3">
-								<h6 className="font-semibold text-foreground">User transactions</h6>
+								<h6 className="font-display text-sm font-semibold text-foreground">
+									User transactions
+								</h6>
 								<ActionButton
 									type="button"
 									variant="secondary"
+									size="sm"
 									onClick={() => setChart((prev) => (prev === "bar" ? "line" : "bar"))}
 								>
-									{chart === "bar" ? "Change To Line Chart" : "Change To Bar Chart"}
+									{chart === "bar" ? "Switch to line chart" : "Switch to bar chart"}
 								</ActionButton>
 							</div>
 
-							<div className="w-full overflow-x-auto">
-								<div className="flex w-fit flex-nowrap rounded-lg border border-border bg-canvas">
-									{[
-										{ value: "all", label: "all the time" },
-										{ value: "1h", label: "past 1 hour" },
-										{ value: "day", label: "past day" },
-										{ value: "week", label: "the last week" },
-										{ value: "10days", label: "past 10 days" },
-										{ value: "month", label: "the last month" },
-									].map(({ value, label }) => (
-										<button
-											key={value}
-											type="button"
-											onClick={() => setPeriod(value)}
-											className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-s-lg last:rounded-e-lg transition-colors ${
-												period === value
-													? "bg-primary text-on-primary"
-													: "text-foreground hover:bg-surface-elevated"
-											}`}
-										>
-											{label}
-										</button>
-									))}
-								</div>
-							</div>
-
-							<div className="w-full overflow-x-auto">
-								<div className="flex w-fit flex-nowrap whitespace-nowrap rounded-lg border border-border bg-canvas">
-									{[
-										{ value: "all", label: "individually" },
-										{ value: "1h", label: "by 1 hour" },
-										{ value: "day", label: "by day" },
-										{ value: "week", label: "by week" },
-										{ value: "month", label: "by month" },
-									].map(({ value, label }) => (
-										<button
-											key={value}
-											type="button"
-											onClick={() => setGrouping(value)}
-											className={`w-fit px-3 py-1.5 text-xs font-medium capitalize first:rounded-s-lg last:rounded-e-lg transition-colors ${
-												grouping === value
-													? "bg-primary text-on-primary"
-													: "text-foreground hover:bg-surface-elevated"
-											}`}
-										>
-											{label}
-										</button>
-									))}
-								</div>
+							<div className="flex flex-wrap items-center gap-3">
+								<SegmentedTabs
+									activeId={period}
+									onChange={setPeriod}
+									items={[
+										{ id: "all", label: "All time" },
+										{ id: "1h", label: "Past hour" },
+										{ id: "day", label: "Past day" },
+										{ id: "week", label: "Last week" },
+										{ id: "10days", label: "Past 10 days" },
+										{ id: "month", label: "Last month" },
+									]}
+								/>
+								<SegmentedTabs
+									activeId={grouping}
+									onChange={setGrouping}
+									items={[
+										{ id: "all", label: "Individual" },
+										{ id: "1h", label: "Hourly" },
+										{ id: "day", label: "Daily" },
+										{ id: "week", label: "Weekly" },
+										{ id: "month", label: "Monthly" },
+									]}
+								/>
 							</div>
 
 							<SafeBoundary>
@@ -464,10 +495,26 @@ export function User({ userId }) {
 									) : chart === "bar" ? (
 										<ResponsiveContainer>
 											<BarChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-												<CartesianGrid strokeDasharray="3 3" />
-												<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
-												<YAxis domain={domain} />
-												<Tooltip />
+												<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+												<XAxis
+													dataKey="date"
+													padding={{ top: 0, bottom: 0, right: 20, left: 20 }}
+													tick={{ fill: "var(--muted)", fontSize: 11 }}
+													stroke="var(--border)"
+												/>
+												<YAxis
+													domain={domain}
+													tick={{ fill: "var(--muted)", fontSize: 11 }}
+													stroke="var(--border)"
+												/>
+												<Tooltip
+													contentStyle={{
+														backgroundColor: "var(--surface)",
+														borderColor: "var(--border)",
+														color: "var(--foreground)",
+														borderRadius: "0.5rem",
+													}}
+												/>
 												<ReferenceLine y={0} stroke="var(--border)" />
 												<Brush dataKey="date" height={30} stroke="#3483eb" />
 												<Bar dataKey="total">
@@ -483,10 +530,26 @@ export function User({ userId }) {
 									) : (
 										<ResponsiveContainer>
 											<LineChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-												<CartesianGrid strokeDasharray="3 3" />
-												<XAxis dataKey="date" padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
-												<YAxis domain={domain} />
-												<Tooltip />
+												<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+												<XAxis
+													dataKey="date"
+													padding={{ top: 0, bottom: 0, right: 20, left: 20 }}
+													tick={{ fill: "var(--muted)", fontSize: 11 }}
+													stroke="var(--border)"
+												/>
+												<YAxis
+													domain={domain}
+													tick={{ fill: "var(--muted)", fontSize: 11 }}
+													stroke="var(--border)"
+												/>
+												<Tooltip
+													contentStyle={{
+														backgroundColor: "var(--surface)",
+														borderColor: "var(--border)",
+														color: "var(--foreground)",
+														borderRadius: "0.5rem",
+													}}
+												/>
 												<ReferenceLine y={0} stroke="var(--border)" />
 												<Brush dataKey="date" height={30} stroke="#3483eb" />
 												<Line
@@ -508,28 +571,28 @@ export function User({ userId }) {
 						<div className="flex w-full flex-row justify-between">
 							<div className="flex w-full flex-auto flex-row items-center justify-between gap-4 rounded-xl border border-border bg-surface-elevated p-4 shadow-sm">
 								<div>
-									<h6 className="text-sm text-muted">Your Balance:</h6>
-									<h6 className="font-display text-lg font-bold text-foreground">
+									<h6 className="text-xs font-medium text-muted">Wallet balance</h6>
+									<h6 className="font-mono-num mt-1 text-lg font-bold text-foreground">
 										{user?.wallet?.balance ?? 0}.00 DA
 									</h6>
 								</div>
 								{!userId && (
-									<div className="flex w-fit flex-col gap-2">
+									<div className="flex flex-col gap-2">
 										<ActionButton
 											type="button"
 											variant="secondary"
+											size="sm"
 											onClick={() => setOption("deposit")}
-											className="capitalize"
 										>
-											deposit
+											Deposit
 										</ActionButton>
 										<ActionButton
 											type="button"
 											variant="secondary"
+											size="sm"
 											onClick={() => setOption("withdraw")}
-											className="capitalize"
 										>
-											withdraw
+											Withdraw
 										</ActionButton>
 									</div>
 								)}
@@ -546,19 +609,22 @@ export function User({ userId }) {
 									}`}
 								>
 									<div className="flex w-full items-center justify-between">
-										<h6 className="font-semibold text-foreground">Fee Inscription</h6>
+										<h6 className="font-display text-sm font-semibold text-foreground">
+											Inscription fee
+										</h6>
 										{!user?.student?.fee_inscription?.paid ? (
-											<button
-												type="button"
+											<IconButton
+												tone="success"
+												size="md"
 												title="Pay the inscription fee"
+												aria-label="Pay the inscription fee"
 												onClick={() => setInfo("fees")}
-												className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-canvas text-foreground shadow-sm transition-colors hover:text-success"
 											>
-												<i className="fa-solid fa-check" />
-											</button>
+												<i className="fa-solid fa-check" aria-hidden="true" />
+											</IconButton>
 										) : null}
 									</div>
-									<h6 className="font-display text-lg font-bold text-foreground">
+									<h6 className="font-mono-num text-lg font-bold text-foreground">
 										{user?.student?.fee_inscription
 											? user.student.fee_inscription.total
 											: "00"}
@@ -578,7 +644,9 @@ export function User({ userId }) {
 						) : null}
 
 						<div className="flex flex-1 flex-col justify-center rounded-xl border border-border bg-surface p-4 shadow-sm">
-							<h4 className="mb-3 font-semibold text-foreground">General information</h4>
+							<h4 className="mb-3 font-display text-sm font-semibold text-foreground">
+								General information
+							</h4>
 							<form
 								onSubmit={(event) => {
 									event.preventDefault();
@@ -600,14 +668,14 @@ export function User({ userId }) {
 								/>
 								<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 									<div>
-										<label htmlFor="user-edit-firstname" className="block text-sm font-medium text-foreground">
-											First Name
+										<label htmlFor="user-edit-firstname" className="block text-xs font-medium text-foreground">
+											First name
 										</label>
 										<input
 											type="text"
 											id="user-edit-firstname"
 											className={inputCls}
-											placeholder="First Name"
+											placeholder="First name"
 											value={firstname}
 											onChange={(event) => {
 												setFirstname(event.target.value);
@@ -618,14 +686,14 @@ export function User({ userId }) {
 									</div>
 
 									<div>
-										<label htmlFor="user-edit-lastname" className="block text-sm font-medium text-foreground">
-											Last Name
+										<label htmlFor="user-edit-lastname" className="block text-xs font-medium text-foreground">
+											Last name
 										</label>
 										<input
 											type="text"
 											id="user-edit-lastname"
 											className={inputCls}
-											placeholder="Last Name"
+											placeholder="Last name"
 											value={lastname}
 											onChange={(event) => {
 												setLastname(event.target.value);
@@ -636,7 +704,7 @@ export function User({ userId }) {
 									</div>
 
 									<div>
-										<label htmlFor="user-edit-birthdate" className="block text-sm font-medium text-foreground">
+										<label htmlFor="user-edit-birthdate" className="block text-xs font-medium text-foreground">
 											Birthdate
 										</label>
 										<input
@@ -653,7 +721,7 @@ export function User({ userId }) {
 									</div>
 
 									<div>
-										<label htmlFor="user-edit-birthplace" className="block text-sm font-medium text-foreground">
+										<label htmlFor="user-edit-birthplace" className="block text-xs font-medium text-foreground">
 											Birthplace
 										</label>
 										<input
@@ -671,7 +739,7 @@ export function User({ userId }) {
 									</div>
 
 									<div className="sm:col-span-2">
-										<label htmlFor="user-edit-address" className="block text-sm font-medium text-foreground">
+										<label htmlFor="user-edit-address" className="block text-xs font-medium text-foreground">
 											Address
 										</label>
 										<input
@@ -689,7 +757,7 @@ export function User({ userId }) {
 									</div>
 
 									<div>
-										<label htmlFor="user-edit-gender" className="block text-sm font-medium text-foreground">
+										<label htmlFor="user-edit-gender" className="block text-xs font-medium text-foreground">
 											Gender
 										</label>
 										<select
@@ -705,8 +773,8 @@ export function User({ userId }) {
 									</div>
 
 									<div>
-										<label htmlFor="user-edit-phone" className="block text-sm font-medium text-foreground">
-											Phone Number
+										<label htmlFor="user-edit-phone" className="block text-xs font-medium text-foreground">
+											Phone number
 										</label>
 										<input
 											type="tel"
@@ -723,9 +791,9 @@ export function User({ userId }) {
 									</div>
 								</div>
 
-								<div className="mt-4 flex w-full items-center justify-center">
+								<div className="mt-4 flex w-full items-center justify-end">
 									<ActionButton type="submit" loading={profilePending} className="w-full sm:w-auto">
-										Submit
+										Save changes
 									</ActionButton>
 								</div>
 							</form>
@@ -744,70 +812,13 @@ export function User({ userId }) {
 				</SafeBoundary>
 
 				<SafeBoundary>
-					<div className="flex flex-col rounded-xl border border-border bg-surface p-4 shadow-sm">
-						<h4 className="mb-3 font-semibold text-foreground">Receipts</h4>
-						<div className="w-full overflow-auto rounded-lg border border-border">
-							<table className="w-full border-collapse">
-								<thead className="sticky top-0 whitespace-nowrap bg-surface-elevated">
-									<tr>
-										<th className="px-3 py-2.5 text-start text-xs font-semibold uppercase text-foreground">
-											Amount
-										</th>
-										<th className="px-3 py-2.5 text-start text-xs font-semibold uppercase text-foreground">
-											Date
-										</th>
-										<th className="px-3 py-2.5 text-start text-xs font-semibold uppercase text-foreground">
-											Type
-										</th>
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border">
-									{(user?.receipts ?? []).length === 0 ? (
-										<tr>
-											<td colSpan={3} className="px-4 py-6 text-center text-sm text-muted">
-												No receipts found.
-											</td>
-										</tr>
-									) : (
-										user.receipts.map((item, idx) => (
-											<tr key={item.id ?? idx} className="bg-surface hover:bg-surface-elevated">
-												<td
-													className="flex items-center gap-3 whitespace-nowrap px-3 py-2.5 text-start align-middle"
-													onMouseEnter={() => setReceipt(item)}
-												>
-													{!userId && (
-														<ReactToPrint
-															trigger={() => (
-																<button
-																	type="button"
-																	aria-label="Print receipt"
-																	onMouseEnter={() => setReceipt(item)}
-																	className="rounded-lg border border-border bg-canvas px-2 py-1 text-xs text-foreground shadow-sm hover:bg-accent"
-																>
-																	<i className="fa-solid fa-print" />
-																</button>
-															)}
-															onAfterPrint={() => {
-																notifySuccess("Printing completed successfully.");
-															}}
-															content={() => componentRef}
-														/>
-													)}
-													<span className="font-bold text-foreground">{item.total}.00 DA</span>
-												</td>
-												<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm text-foreground">
-													{moment(item.date).format("DD MMMM, YYYY h:mm")}
-												</td>
-												<td className="whitespace-nowrap px-3 py-2.5 text-start align-middle text-sm capitalize text-muted">
-													{item.type}
-												</td>
-											</tr>
-										))
-									)}
-								</tbody>
-							</table>
-						</div>
-					</div>
+					<DataTable
+						title="Receipts"
+						columns={receiptColumns}
+						data={user?.receipts ?? []}
+						rowKey={(item, idx) => item.id ?? idx}
+						emptyMessage="No receipts found."
+					/>
 				</SafeBoundary>
 			</div>
 

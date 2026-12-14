@@ -1,86 +1,237 @@
-import { useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
+import { ArrowLeft, Mail, MapPin, Pencil, Phone, Printer, ShoppingBag, User } from "lucide-react";
 import { ReactToPrint } from "@/Components/ReactToPrint";
-import { DetailSkeleton, SafeBoundary } from "@/Components/Resilience";
+import {
+	ActionButton,
+	DetailSkeleton,
+	FormErrorBanner,
+	SafeBoundary,
+} from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
+import { EmptyState, StatusBadge } from "@/Components/UI/Primitives";
 import { UserPrint } from "@/Management/Users/Users/UserPrint";
 import { useClient } from "@/hooks/useClients.js";
 import { getFileUrl } from "@/services/files.js";
 import { notifySuccess } from "@/utils/feedback.js";
 import { Orders } from "../Orders/Orders";
+import { ClientForm } from "./ClientForm";
+
+function formatPhones(raw) {
+	if (Array.isArray(raw)) {
+		return raw
+			.map((p) => (typeof p === "string" ? p : p?.value))
+			.filter(Boolean)
+			.join(", ");
+	}
+	return raw ? String(raw) : "";
+}
 
 export function Client() {
 	const { id } = useParams();
-	const { client, isLoading, reload } = useClient(id);
-	const ClientRef = useRef();
+	const navigate = useNavigate();
+	const { client, isLoading, error, reload } = useClient(id);
+	const [editOpen, setEditOpen] = useState(false);
+	const [failedAvatarUrl, setFailedAvatarUrl] = useState("");
+	const ClientRef = useRef(null);
 
 	const avatarUrl = client?.profile_picture?.url
 		? getFileUrl(client.profile_picture.url)
 		: "";
+	const showAvatar = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
+	const phoneDisplay = formatPhones(client?.phone_numbers);
+	const addressDisplay = [client?.address?.city, client?.address?.wilaya]
+		.filter(Boolean)
+		.join(", ");
+	const orders = Array.isArray(client?.client?.orders) ? client.client.orders : [];
+	const paidTotal = orders.reduce(
+		(sum, o) => (o?.status === "paid" ? sum + (Number(o.total) || 0) : sum),
+		0
+	);
 
 	return (
 		<SafeBoundary title="Unable to display client details" onReset={reload}>
-			{isLoading ? (
-				<DetailSkeleton />
-			) : (
-				<>
-					<div className="hidden">
-						<div className="flex flex-col w-full gap-4" ref={ClientRef}>
-							<UserPrint user={client} />
-						</div>
-					</div>
-					<div className="flex md:flex-row flex-col-reverse p-4 bg-canvas shadow-lg rounded-lg bg-surface justify-between gap-4 w-full">
-						<div className="flex flex-row gap-4">
-							<div className="relative w-32 aspect-square">
-								{avatarUrl ? (
-									<img
-										className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer"
-										src={avatarUrl}
-										alt={client?.name || "Client profile"}
-									/>
-								) : (
-									<div className="flex h-full w-full items-center justify-center rounded-lg border border-border bg-surface-elevated text-2xl text-muted">
-										<i className="fa-solid fa-user" />
-									</div>
+			<div className="flex w-full flex-col gap-6">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<ActionButton
+						type="button"
+						variant="outline"
+						size="sm"
+						onClick={() => navigate("/library/clients")}
+					>
+						<ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+						<span>Back to clients</span>
+					</ActionButton>
+
+					{!isLoading && !error && client?.id ? (
+						<div className="flex flex-wrap items-center gap-2">
+							<ActionButton
+								type="button"
+								variant="secondary"
+								size="sm"
+								onClick={() => setEditOpen(true)}
+							>
+								<Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>Edit client</span>
+							</ActionButton>
+							<ReactToPrint
+								trigger={() => (
+									<ActionButton
+										type="button"
+										variant="outline"
+										size="sm"
+										aria-label="Print client badge"
+										title="Print client badge"
+									>
+										<Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+										<span>Print badge</span>
+									</ActionButton>
 								)}
-							</div>
-							<div className="flex flex-col font-light text-foreground">
-								<h6 className="text-foreground font-medium font-mono capitalize">
-									{client.name}
-									<ReactToPrint
-										trigger={() => (
-											<button
-												type="button"
-												className="ml-4 px-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150"
-											>
-												<i className="fa-solid fa-print" />
-											</button>
-										)}
-										onAfterPrint={() => notifySuccess("Printing completed successfully")}
-										content={() => ClientRef}
-									/>
-								</h6>
-								<p>
-									{client.email} / {client.phone_numbers}
-								</p>
-								<p className="capitalize">Client</p>
-							</div>
+								onAfterPrint={() => notifySuccess("Printing completed successfully")}
+								content={() => ClientRef}
+							/>
 						</div>
-						<div className="md:w-32 aspect-square w-full">
-							{client.id ? (
-								<SafeBoundary variant="inline" fallback={null}>
-									<QRCode value={String(client.id)} style={{ height: "100%", width: "100%" }} />
-								</SafeBoundary>
-							) : null}
-						</div>
+					) : null}
+				</div>
+
+				{isLoading ? (
+					<DetailSkeleton />
+				) : error ? (
+					<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+						<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+						<ActionButton
+							type="button"
+							variant="secondary"
+							size="sm"
+							onClick={reload}
+							className="shrink-0"
+						>
+							Retry
+						</ActionButton>
 					</div>
-					{client?.client?.orders && (
+				) : !client?.id ? (
+					<EmptyState
+						title="Client not found"
+						description="This client record could not be loaded or no longer exists."
+						actionLabel="Back to clients"
+						onAction={() => navigate("/library/clients")}
+					/>
+				) : (
+					<>
+						<Dialog
+							open={editOpen}
+							onClose={() => setEditOpen(false)}
+							size="md"
+							title="Edit client"
+						>
+							<ClientForm
+								action="edit"
+								data={client}
+								hide={() => {
+									setEditOpen(false);
+									reload();
+								}}
+							/>
+						</Dialog>
+
+						<div className="hidden">
+							<div className="flex w-full flex-col gap-4" ref={ClientRef}>
+								<UserPrint user={client} />
+							</div>
+						</div>
+
+						<div className="flex w-full flex-col justify-between gap-5 rounded-xl border border-border bg-surface p-5 shadow-2xs sm:p-6 md:flex-row md:items-start">
+							<div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-start">
+								<div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated sm:w-28">
+									{showAvatar ? (
+										<img
+											className="h-full w-full object-cover"
+											src={avatarUrl}
+											alt={client.name || "Client profile"}
+											onError={() => setFailedAvatarUrl(avatarUrl)}
+										/>
+									) : (
+										<div className="flex h-full w-full items-center justify-center text-muted">
+											<User className="h-8 w-8" aria-hidden="true" />
+										</div>
+									)}
+								</div>
+
+								<div className="flex min-w-0 flex-1 flex-col gap-3">
+									<div className="flex flex-wrap items-center gap-2">
+										<h1 className="font-display text-xl font-semibold capitalize tracking-tight text-foreground">
+											{client.name || "Unnamed client"}
+										</h1>
+										<StatusBadge tone="primary">Client</StatusBadge>
+										{client.gender ? (
+											<StatusBadge tone="neutral" className="capitalize">
+												{client.gender}
+											</StatusBadge>
+										) : null}
+									</div>
+
+									<div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+										{client.email ? (
+											<span className="inline-flex min-w-0 items-center gap-1.5">
+												<Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+												<span className="break-all text-foreground">{client.email}</span>
+											</span>
+										) : null}
+										{phoneDisplay ? (
+											<span className="inline-flex items-center gap-1.5">
+												<Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+												<span className="font-mono-num text-foreground">{phoneDisplay}</span>
+											</span>
+										) : null}
+										{addressDisplay ? (
+											<span className="inline-flex items-center gap-1.5">
+												<MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+												<span className="text-foreground">{addressDisplay}</span>
+											</span>
+										) : null}
+									</div>
+
+									<div className="flex flex-wrap items-center gap-4 border-t border-border pt-3 text-xs text-muted">
+										<span className="inline-flex items-center gap-1.5">
+											<ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+											<span>
+												Orders:{" "}
+												<strong className="font-mono-num font-semibold text-foreground">
+													{orders.length}
+												</strong>
+											</span>
+										</span>
+										{orders.length > 0 ? (
+											<span>
+												Paid total:{" "}
+												<strong className="font-mono-num font-semibold text-foreground">
+													{paidTotal.toLocaleString()} DA
+												</strong>
+											</span>
+										) : null}
+									</div>
+								</div>
+							</div>
+
+							<div className="flex shrink-0 flex-col items-center gap-1.5 self-start rounded-xl border border-border bg-surface-elevated/60 p-3">
+								<div className="h-24 w-24 rounded-lg border border-border bg-white p-1.5 sm:h-28 sm:w-28">
+									<SafeBoundary variant="inline" fallback={null}>
+										<QRCode value={String(client.id)} style={{ height: "100%", width: "100%" }} />
+									</SafeBoundary>
+								</div>
+								<span className="font-mono-num text-[11px] font-medium text-muted">
+									ID #{client.id}
+								</span>
+							</div>
+						</div>
+
 						<SafeBoundary title="Unable to display client orders" onReset={reload}>
-							<Orders data={client.client.orders} onReload={reload} />
+							<Orders data={orders} onReload={reload} />
 						</SafeBoundary>
-					)}
-				</>
-			)}
+					</>
+				)}
+			</div>
 		</SafeBoundary>
 	);
 }

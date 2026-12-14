@@ -54,6 +54,10 @@ const INITIAL_FORM = {
   percentage: 0,
 };
 
+const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-muted";
+const INPUT_CLASS =
+  "w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
 export function GroupForm({
   action,
   data,
@@ -223,28 +227,28 @@ export function GroupForm({
   return (
     <>
       {steps === "1" ? (
-        <form onSubmit={submit} noValidate className="px-4 w-full">
-          <FormErrorBanner message={bannerError} className="mb-4" />
-          <div className="flex w-full flex-wrap gap-4">
-            <div className="flex flex-col md:flex-row gap-4 w-full">
-              <div className="w-full md:w-1/3">
-                <label htmlFor="group-name" className="block uppercase text-foreground font-bold mb-2">Name</label>
+        <form onSubmit={submit} noValidate className="w-full space-y-4">
+          <FormErrorBanner message={bannerError} />
+          <div className="flex w-full flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div>
+                <label htmlFor="group-name" className={LABEL_CLASS}>Name</label>
                 <input
                   id="group-name"
                   type="text"
-                  className="w-full p-2 text-foreground placeholder-placeholder bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+                  className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("name", e.target.value)}
                   value={formData.name}
                   placeholder="Group name"
                 />
                 <FieldError error={fieldErrors.name} />
               </div>
-              <div className="w-full md:w-1/3">
-                <label htmlFor="group-annex" className="block uppercase text-foreground font-bold mb-2">Annex</label>
+              <div>
+                <label htmlFor="group-annex" className={LABEL_CLASS}>Annex</label>
                 <input
                   id="group-annex"
                   list="annexOptions"
-                  className="w-full p-2 text-foreground placeholder-placeholder bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+                  className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("annex", e.target.value)}
                   value={formData.annex}
                   placeholder="Select or type an annex"
@@ -255,8 +259,8 @@ export function GroupForm({
                 </datalist>
                 <FieldError error={fieldErrors.annex} />
               </div>
-              <div className="w-full md:w-1/3">
-                <label className="block uppercase text-foreground font-bold mb-2">Teachers</label>
+              <div>
+                <label className={LABEL_CLASS}>Teacher</label>
                 <SelectOption
                   value={formData.teacher_id}
                   onChange={(option) => {
@@ -281,9 +285,9 @@ export function GroupForm({
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-4 w-full">
-              <div className="w-full md:w-1/2">
-                <label className="block uppercase text-foreground font-bold mb-2">Module</label>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label className={LABEL_CLASS}>Module</label>
                 <SelectOption
                   value={formData.module}
                   onChange={(option) => handleInputChange("module", option.id ?? "")}
@@ -291,8 +295,8 @@ export function GroupForm({
                 />
                 <FieldError error={fieldErrors.module} />
               </div>
-              <div className="w-full md:w-1/2">
-                <label className="block uppercase text-foreground font-bold mb-2">Level</label>
+              <div>
+                <label className={LABEL_CLASS}>Level</label>
                 <SelectOption
                   value={formData.level}
                   onChange={(option) => {
@@ -305,12 +309,12 @@ export function GroupForm({
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-4 w-full">
-              <div className="w-full md:w-1/2">
-                <label htmlFor="group-type" className="block uppercase text-foreground font-bold mb-2">Type</label>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label htmlFor="group-type" className={LABEL_CLASS}>Type</label>
                 <select
                   id="group-type"
-                  className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+                  className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("type", e.target.value)}
                   value={formData.type}
                 >
@@ -322,13 +326,13 @@ export function GroupForm({
                 </select>
                 <FieldError error={fieldErrors.type} />
               </div>
-              <div className="w-full md:w-1/2">
-                <label htmlFor="group-percentage" className="block uppercase text-foreground font-bold mb-2">Percentage</label>
+              <div>
+                <label htmlFor="group-percentage" className={LABEL_CLASS}>Percentage</label>
                 <input
                   id="group-percentage"
                   type="number"
                   onWheel={(e) => e.target.blur()}
-                  className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+                  className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("percentage", e.target.value)}
                   value={formData.percentage}
                   placeholder="Percentage"
@@ -337,40 +341,40 @@ export function GroupForm({
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-4 w-full">
-              <div className="w-full md:w-1/3">
-                <label htmlFor="group-nb-session" className="block uppercase text-foreground font-bold mb-2">Number of Sessions</label>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div>
+                <label htmlFor="group-nb-session" className={LABEL_CLASS}>Number of sessions</label>
                 <input
                   id="group-nb-session"
                   type="number"
                   onWheel={(e) => e.target.blur()}
-                  className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+                  className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("nb_session", e.target.value)}
                   value={formData.nb_session}
                   placeholder="Sessions"
                 />
                 <FieldError error={fieldErrors.nb_session} />
               </div>
-              <div className="w-full md:w-1/3">
-                <label htmlFor="group-capacity" className="block uppercase text-foreground font-bold mb-2">Capacity</label>
+              <div>
+                <label htmlFor="group-capacity" className={LABEL_CLASS}>Capacity</label>
                 <input
                   id="group-capacity"
                   type="number"
                   onWheel={(e) => e.target.blur()}
-                  className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+                  className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("capacity", e.target.value)}
                   value={formData.capacity}
                   placeholder="Capacity"
                 />
                 <FieldError error={fieldErrors.capacity} />
               </div>
-              <div className="w-full md:w-1/3">
-                <label htmlFor="group-price" className="block uppercase text-foreground font-bold mb-2">Price Per Month</label>
+              <div>
+                <label htmlFor="group-price" className={LABEL_CLASS}>Price per month</label>
                 <input
                   id="group-price"
                   type="number"
                   onWheel={(e) => e.target.blur()}
-                  className="w-full p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring"
+                  className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("price_per_month", e.target.value)}
                   value={formData.price_per_month}
                   placeholder="Price"
@@ -380,27 +384,27 @@ export function GroupForm({
             </div>
           </div>
 
-          <div className="w-full flex justify-center mt-4">
+          <div className="flex w-full justify-end pt-2">
             <ActionButton
               type="submit"
               loading={isPending}
               loadingText="Saving..."
-              className="w-full font-bold uppercase"
+              className="w-full"
             >
               Next
             </ActionButton>
           </div>
         </form>
       ) : (
-        <div className="w-full p-4">
-          <div className="flex justify-center w-full my-2">
+        <div className="w-full space-y-4">
+          <div className="flex w-full justify-end">
             <ActionButton
               type="button"
               onClick={() => {
                 getGroups?.();
                 hide();
               }}
-              className="w-full font-bold uppercase"
+              className="w-full"
             >
               Save
             </ActionButton>

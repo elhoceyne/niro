@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
-import { SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { Info, Pencil, Plus } from "lucide-react";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useClients } from "@/hooks/useClients.js";
 import { ClientForm } from "./ClientForm";
 
@@ -16,7 +19,7 @@ export function Clients() {
 	const [sortDirection, setSortDirection] = useState("desc");
 	const navigate = useNavigate();
 
-	const { clients, totalPages, isLoading, reload } = useClients({
+	const { clients, totalPages, isLoading, error, reload } = useClients({
 		page: currentPage,
 		perPage,
 		search,
@@ -24,145 +27,163 @@ export function Clients() {
 		sortDirection,
 	});
 
-	const showForm = (action, data = {}) => {
+	const showForm = useCallback((action, data = {}) => {
 		setMethod(action);
 		setClient(data);
 		setForm(true);
-	};
-	const hide = () => setForm(false);
-	const toggleSort = (field) => {
-		setSortBy(field);
-		setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
-	};
+	}, []);
+
+	const hide = useCallback(() => setForm(false), []);
+
+	const toggleSort = useCallback(
+		(field) => {
+			if (sortBy === field) {
+				setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
+			} else {
+				setSortBy(field);
+				setSortDirection("asc");
+			}
+			setCurrentPage(1);
+		},
+		[sortBy]
+	);
 
 	const allCount = Math.max(1, (Number(totalPages) || 1) * (Number(perPage) || 5));
 
-	return (
-		<>
-			{form && (
-				<FormModal hide={hide} title="Client Form">
-					<ClientForm action={method} data={client} hide={hide} />
-				</FormModal>
-			)}
-			<h4 className="font-bold">Clients</h4>
-			<div className="flex w-full justify-between align-middle items-center gap-2">
-				<div className="flex flex-row flex-nowrap overflow-auto w-3/4 py-4 gap-2 whitespace-nowrap scrollbar-hide">
-					<div className="flex flex-col">
-						<label>Clients Per Page:</label>
-						<select
-							className="bg-canvas p-2 rounded-lg shadow ease-linear transition-all duration-150"
-							value={perPage}
-							onChange={(e) => setPerPage(e.target.value)}
+	const columns = useMemo(
+		() => [
+			{
+				key: "name",
+				header: "Name",
+				sortable: true,
+				cellClassName: "font-semibold",
+				render: (c) => c.name || "—",
+			},
+			{
+				key: "email",
+				header: "Email",
+				sortable: true,
+				cellClassName: "text-muted",
+				render: (c) => c.email || "—",
+			},
+			{
+				key: "phone_numbers",
+				header: "Phone number",
+				sortable: true,
+				mono: true,
+				cellClassName: "text-muted",
+				render: (c) => c.phone_numbers || "—",
+			},
+			{
+				key: "actions",
+				header: "Actions",
+				type: "actions",
+				skeletonActions: 2,
+				render: (c) => (
+					<>
+						<IconButton
+							tone="info"
+							size="sm"
+							onClick={() => navigate(`/library/clients/${c.id}`)}
+							aria-label="Client details"
+							title="Client details"
 						>
-							<option value={allCount}>All</option>
-							<option value="5">5</option>
-							<option value="10">10</option>
-							<option value="20">20</option>
-							<option value="50">50</option>
-						</select>
-					</div>
-				</div>
-				<div className="flex flex-col my-4">
-					<label>Search</label>
-					<div className="flex flex-row flex-nowrap p-2 bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
-						<input
-							className="focus:outline-none"
-							type="text"
-							value={search}
-							onChange={(e) => setSearch(e.target.value)}
-						/>
-						<i className="fa-solid fa-search" />
-					</div>
-				</div>
-			</div>
+							<Info className="h-3.5 w-3.5" aria-hidden="true" />
+						</IconButton>
+						<IconButton
+							tone="warning"
+							size="sm"
+							onClick={() => showForm("edit", c)}
+							aria-label="Edit client"
+							title="Edit client"
+						>
+							<Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+						</IconButton>
+					</>
+				),
+			},
+		],
+		[navigate, showForm]
+	);
+
+	return (
+		<div className="space-y-4">
+			<Dialog
+				open={form}
+				onClose={hide}
+				size="md"
+				title={method === "edit" ? "Edit client" : "Add client"}
+			>
+				<ClientForm action={method} data={client} hide={hide} />
+			</Dialog>
+
 			<SafeBoundary title="Unable to display clients table" onReset={reload}>
-				{isLoading ? (
-					<TableSkeleton rows={6} columns={4} />
-				) : (
-					<div className="w-full shadow-lg overflow-auto border-0">
-						<div className="w-full">
-							<table className="w-full border-collapse">
-								<thead className="sticky top-0 whitespace-nowrap">
-									<tr>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-											<button type="button" onClick={() => toggleSort("name")}>
-												<i className="fa-solid fa-filter" />
-											</button>
-											Name
-										</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-											<button type="button" onClick={() => toggleSort("email")}>
-												<i className="fa-solid fa-filter" />
-											</button>
-											Email
-										</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-											<button type="button" onClick={() => toggleSort("phone_numbers")}>
-												<i className="fa-solid fa-filter" />
-											</button>
-											Phone Number
-										</th>
-										<th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground bg-primary">
-											<button
-												type="button"
-												className="w-full ease-linear"
-												onClick={() => showForm("add")}
-											>
-												Add <i className="fa-solid fa-plus" />
-											</button>
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									{clients.map((c, idx) => (
-										<tr key={c.id ?? idx} className="bg-canvas bg-surface">
-											<th className="whitespace-nowrap border-accent text-left align-middle">
-												<span className="font-bold">{c.name}</span>
-											</th>
-											<td className="whitespace-nowrap border-accent text-left align-middle">{c.email}</td>
-											<td className="whitespace-nowrap border-accent text-left align-middle">{c.phone_numbers}</td>
-											<td className="whitespace-nowrap border-accent text-left items-center flex justify-evenly gap-2">
-												<button
-													type="button"
-													onClick={() => navigate("/library/clients/" + c.id)}
-													className="hover:text-foreground transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-												>
-													<i className="fa-solid fa-info" />
-												</button>
-												<button
-													type="button"
-													onClick={() => showForm("edit", c)}
-													className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-												>
-													<i className="fa-solid fa-pen-to-square" />
-												</button>
-											</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
+				<DataTable
+					title="Clients"
+					headerActions={
+						<ActionButton
+							type="button"
+							variant="primary"
+							size="sm"
+							onClick={() => showForm("add")}
+						>
+							<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+							<span>Add client</span>
+						</ActionButton>
+					}
+					toolbar={
+						<div className="flex items-center gap-2">
+							<label
+								htmlFor="clients-per-page"
+								className="text-xs font-medium text-muted"
+							>
+								Clients per page
+							</label>
+							<select
+								id="clients-per-page"
+								className="h-9 rounded-lg border border-border bg-surface px-2.5 text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								value={perPage}
+								onChange={(e) => {
+									setPerPage(e.target.value);
+									setCurrentPage(1);
+								}}
+							>
+								<option value={allCount}>All</option>
+								<option value="5">5</option>
+								<option value="10">10</option>
+								<option value="20">20</option>
+								<option value="50">50</option>
+							</select>
 						</div>
-					</div>
-				)}
+					}
+					search={search}
+					onSearchChange={(val) => {
+						setSearch(val);
+						setCurrentPage(1);
+					}}
+					searchPlaceholder="Search clients..."
+					searchId="library-clients-search"
+					error={error}
+					onRetry={reload}
+					loading={isLoading}
+					skeletonRows={5}
+					columns={columns}
+					data={clients ?? []}
+					rowKey={(c, idx) => c.id ?? idx}
+					sortBy={sortBy}
+					sortDirection={sortDirection}
+					onSort={toggleSort}
+					emptyMessage={
+						search.trim() ? "No matching clients found." : "No clients found."
+					}
+					pagination={{
+						currentPage,
+						totalPages: totalPages || 1,
+						onPageChange: setCurrentPage,
+						disabled: isLoading,
+					}}
+				/>
 			</SafeBoundary>
-			<div className="flex flex-row justify-center gap-2 my-4">
-				<button
-					type="button"
-					className="flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-					disabled={currentPage <= 1}
-					onClick={() => setCurrentPage((p) => p - 1)}
-				>
-					<i className="fa-solid fa-backward" /> Previous
-				</button>
-				<button
-					type="button"
-					className="flex items-center justify-center gap-4 px-4 py-2 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-					disabled={currentPage >= totalPages}
-					onClick={() => setCurrentPage((p) => p + 1)}
-				>
-					Next <i className="fa-solid fa-forward" />
-				</button>
-			</div>
-		</>
+		</div>
 	);
 }

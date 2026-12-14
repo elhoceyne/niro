@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { z } from "zod";
-import {
-	ActionButton,
-	FieldError,
-	FormErrorBanner,
-	SafeBoundary,
-	TableSkeleton,
-} from "@/Components/Resilience";
+import { ActionButton, FieldError, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
 import { useUnenrolledGroups, useRegisterInGroups } from "@/hooks/useStudents.js";
 import { nonNegativeNumberSchema, validateSchema } from "@/utils/validation.js";
 
@@ -62,174 +57,183 @@ export function GroupRegister({ student, hide, setStep }) {
 	};
 
 	const bannerMessage = formError || error || other_groups.error;
+	const selectedCount = Object.keys(groups).length;
+
+	const columns = [
+		{
+			key: "name",
+			header: "Name",
+			render: (other_group) => {
+				const restSessions =
+					(other_group.nb_session ?? 0) - (other_group.current_nb_session ?? 0) + 1;
+				const selected = groups[other_group.id];
+				return (
+					<div className="flex items-center gap-3">
+						<input
+							type="checkbox"
+							checked={Boolean(selected)}
+							aria-label={`Select ${other_group.name}`}
+							className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+							onChange={(event) => {
+								setGroups((prev) => {
+									const newGroups = { ...prev };
+									if (event.target.checked) {
+										newGroups[other_group.id] = {
+											...other_group,
+											rest_session: restSessions,
+											discount: 0,
+										};
+									} else {
+										delete newGroups[other_group.id];
+									}
+									return newGroups;
+								});
+								setRowErrors((prev) => ({
+									...prev,
+									[other_group.id]: undefined,
+								}));
+							}}
+						/>
+						<span className="font-semibold text-foreground">{other_group.name}</span>
+					</div>
+				);
+			},
+		},
+		{
+			key: "capacity",
+			header: "Capacity",
+			mono: true,
+			render: (other_group) =>
+				`${other_group.students?.length ?? 0} / ${other_group.capacity}`,
+		},
+		{
+			key: "teacher",
+			header: "Teacher",
+			render: (other_group) => other_group.teacher?.user?.firstname || "—",
+		},
+		{
+			key: "price",
+			header: "Price",
+			mono: true,
+			render: (other_group) => other_group.price_per_month,
+		},
+		{
+			key: "rest_sessions",
+			header: "Number of Rest Sessions",
+			mono: true,
+			render: (other_group) =>
+				(other_group.nb_session ?? 0) - (other_group.current_nb_session ?? 0) + 1,
+		},
+		{
+			key: "discount",
+			header: "Discount",
+			render: (other_group) => {
+				const restSessions =
+					(other_group.nb_session ?? 0) - (other_group.current_nb_session ?? 0) + 1;
+				const selected = groups[other_group.id];
+				const baseTotal =
+					((other_group.price_per_month ?? 0) / (other_group.nb_session || 1)) *
+					restSessions;
+
+				if (!selected) {
+					return <span className="text-xs text-muted">Select the group first</span>;
+				}
+
+				return (
+					<div>
+						<input
+							type="number"
+							aria-label={`Discount for ${other_group.name}`}
+							onWheel={(event) => event.target.blur()}
+							className="w-24 rounded-lg border border-border bg-canvas px-2.5 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+							value={selected.discount ?? 0}
+							max={baseTotal}
+							min={0}
+							onChange={(event) => {
+								const raw = event.target.value;
+								setGroups((prev) => ({
+									...prev,
+									[other_group.id]: {
+										...prev[other_group.id],
+										discount: raw === "" ? "" : Number(raw),
+									},
+								}));
+								setRowErrors((prev) => ({
+									...prev,
+									[other_group.id]: undefined,
+								}));
+							}}
+						/>
+						<FieldError error={rowErrors[other_group.id]} />
+					</div>
+				);
+			},
+		},
+		{
+			key: "total",
+			header: "Total",
+			mono: true,
+			cellClassName: "font-medium",
+			render: (other_group) => {
+				const restSessions =
+					(other_group.nb_session ?? 0) - (other_group.current_nb_session ?? 0) + 1;
+				const selected = groups[other_group.id];
+				const baseTotal =
+					((other_group.price_per_month ?? 0) / (other_group.nb_session || 1)) *
+					restSessions;
+				return selected
+					? Math.max(0, baseTotal - Number(selected.discount || 0))
+					: other_group.price_per_month;
+			},
+		},
+	];
 
 	return (
 		<SafeBoundary>
-			<div className="space-y-4">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h6 className="font-bold uppercase text-foreground">Registration Form</h6>
-					<div className="flex items-center gap-3">
-						{Object.keys(groups).length > 0 && (
+			<DataTable
+				title="Registration Form"
+				subtitle={
+					selectedCount > 0
+						? `${selectedCount} group${selectedCount === 1 ? "" : "s"} selected`
+						: "Select available groups to enroll this student"
+				}
+				headerActions={
+					<>
+						{selectedCount > 0 ? (
 							<ActionButton
 								type="button"
+								variant="primary"
+								size="sm"
 								loading={isPending}
 								onClick={handleRegister}
-								className="font-bold uppercase"
 							>
 								Register Group Now
 							</ActionButton>
-						)}
+						) : null}
 						<ActionButton
 							type="button"
 							variant="secondary"
+							size="sm"
 							disabled={isPending}
 							onClick={() => setStep?.("groups")}
-							className="font-bold uppercase"
 						>
-							<i className="fa-solid fa-close" />
+							<i className="fa-solid fa-xmark" aria-hidden="true" />
 							<span>Cancel</span>
 						</ActionButton>
-					</div>
-				</div>
-
-				<FormErrorBanner message={bannerMessage} />
-
-				{other_groups.isLoading ? (
-					<TableSkeleton rows={5} columns={6} />
-				) : (
-					<div className="max-h-96 overflow-auto rounded-lg border border-border">
-						<table className="w-full border-collapse items-center bg-transparent">
-							<thead>
-								<tr className="border-b border-border bg-surface-elevated">
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-										Name
-									</th>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-										Capacity
-									</th>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-										Teacher
-									</th>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-										Price
-									</th>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-										Number of Rest Sessions
-									</th>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-										Discount
-									</th>
-									<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-										Total
-									</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
-								{other_groups.length === 0 ? (
-									<tr>
-										<td colSpan={7} className="px-4 py-6 text-center text-sm text-muted">
-											No available groups to register.
-										</td>
-									</tr>
-								) : (
-									other_groups.map((other_group, idx) => {
-										const restSessions =
-											(other_group.nb_session ?? 0) - (other_group.current_nb_session ?? 0) + 1;
-										const selected = groups[other_group.id];
-										const baseTotal =
-											((other_group.price_per_month ?? 0) / (other_group.nb_session || 1)) *
-											restSessions;
-
-										return (
-											<tr key={other_group.id ?? idx} className="bg-surface">
-												<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-													<div className="flex items-center gap-3">
-														<input
-															type="checkbox"
-															checked={Boolean(selected)}
-															className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-															onChange={(event) => {
-																setGroups((prev) => {
-																	const newGroups = { ...prev };
-																	if (event.target.checked) {
-																		newGroups[other_group.id] = {
-																			...other_group,
-																			rest_session: restSessions,
-																			discount: 0,
-																		};
-																	} else {
-																		delete newGroups[other_group.id];
-																	}
-																	return newGroups;
-																});
-																setRowErrors((prev) => ({
-																	...prev,
-																	[other_group.id]: undefined,
-																}));
-															}}
-														/>
-														<span className="font-bold text-foreground">
-															{other_group.name}
-														</span>
-													</div>
-												</td>
-												<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-													{other_group.students?.length ?? 0} / {other_group.capacity}
-												</td>
-												<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-													{other_group.teacher?.user?.firstname}
-												</td>
-												<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-													{other_group.price_per_month}
-												</td>
-												<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-													{restSessions}
-												</td>
-												<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-													{selected ? (
-														<div>
-															<input
-																type="number"
-																onWheel={(event) => event.target.blur()}
-																className="w-24 rounded border border-border bg-canvas px-2 py-1 text-sm text-foreground"
-																value={selected.discount ?? 0}
-																max={baseTotal}
-																min={0}
-																onChange={(event) => {
-																	const raw = event.target.value;
-																	setGroups((prev) => ({
-																		...prev,
-																		[other_group.id]: {
-																			...prev[other_group.id],
-																			discount: raw === "" ? "" : Number(raw),
-																		},
-																	}));
-																	setRowErrors((prev) => ({
-																		...prev,
-																		[other_group.id]: undefined,
-																	}));
-																}}
-															/>
-															<FieldError error={rowErrors[other_group.id]} />
-														</div>
-													) : (
-														<span className="text-xs text-muted">Select the group first</span>
-													)}
-												</td>
-												<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap font-medium">
-													{selected
-														? Math.max(0, baseTotal - Number(selected.discount || 0))
-														: other_group.price_per_month}
-												</td>
-											</tr>
-										);
-									})
-								)}
-							</tbody>
-						</table>
-					</div>
-				)}
-			</div>
+					</>
+				}
+				error={bannerMessage}
+				onRetry={other_groups.error ? other_groups.reload : undefined}
+				loading={other_groups.isLoading}
+				skeletonRows={5}
+				stickyHeader
+				tableWrapperClassName="max-h-96 overflow-y-auto"
+				columns={columns}
+				data={other_groups}
+				rowKey={(other_group, idx) => other_group.id ?? idx}
+				getRowTone={(other_group) => (groups[other_group.id] ? "selected" : "default")}
+				emptyMessage="No available groups to register."
+			/>
 		</SafeBoundary>
 	);
 }

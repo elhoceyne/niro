@@ -117,9 +117,24 @@ export function AmphiForm({ hide, data, action }) {
 	const handleMouseEnter = (row, col, chairRef) => {
 		if (isSelecting.current) {
 			selectChairsInRange(selectionStart.current, { row, col });
-			chairRef?.current?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+			chairRef?.current?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
 		}
 	};
+
+	useEffect(() => {
+		const handleWindowMouseUp = () => {
+			if (!isSelecting.current) return;
+			isSelecting.current = false;
+			selectionStart.current = { row: null, col: null };
+			setChairs((prev) =>
+				prev.map((r) =>
+					r.map((cell) => (cell.selecting ? { ...cell, selecting: false } : cell))
+				)
+			);
+		};
+		window.addEventListener("mouseup", handleWindowMouseUp);
+		return () => window.removeEventListener("mouseup", handleWindowMouseUp);
+	}, []);
 
 	const handleMouseUp = (row, col) => {
 		if (!isSelecting.current) return;
@@ -155,6 +170,11 @@ export function AmphiForm({ hide, data, action }) {
 		setSections([]);
 		isSelecting.current = false;
 		selectionStart.current = { row: null, col: null };
+		clearFieldError("sections");
+	};
+
+	const undoLastSection = () => {
+		setSections((prev) => prev.slice(0, -1));
 	};
 
 	useEffect(() => {
@@ -179,7 +199,7 @@ export function AmphiForm({ hide, data, action }) {
 			const updated = createEmptyGrid(nbRows, nbColumns);
 			sections.forEach((section, idx) => {
 				const hue = (120 + ((idx * 47) % 110));
-				const fallbackColor = chroma.hsl(hue, 0.8, 0.45).hex().toUpperCase();
+				const fallbackColor = chroma.hsl(hue, 0.78, 0.38).hex().toUpperCase();
 				const existingColor = prevChairs[section.starting_row]?.[section.starting_column]?.color;
 				const color = existingColor || fallbackColor;
 				for (let i = section.starting_row; i <= section.ending_row; i++) {
@@ -233,140 +253,190 @@ export function AmphiForm({ hide, data, action }) {
 		await dispatch(validation.data);
 	};
 
+	const selectedSeatCount = sections.reduce(
+		(sum, s) => sum + (s.ending_row - s.starting_row + 1) * (s.ending_column - s.starting_column + 1),
+		0
+	);
+
 	return (
-		<form onSubmit={handleSubmit} noValidate className="flex flex-col items-center px-8">
-			<FormErrorBanner message={bannerError} className="mb-3 w-full" />
+		<form onSubmit={handleSubmit} noValidate className="flex w-full flex-col space-y-4">
+			<FormErrorBanner message={bannerError} className="w-full" />
 
-			<div className="my-2 w-full">
-				<label className="block uppercase text-foreground font-bold" htmlFor="amphi-name">
-					Name
-				</label>
-				<input
-					id="amphi-name"
-					className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-					onChange={(event) => {
-						setName(event.target.value);
-						clearFieldError("name");
-					}}
-					value={name}
-					placeholder="Name"
-					type="text"
-				/>
-				<FieldError error={fieldErrors.name} />
-			</div>
-
-			<div className="my-2 w-full">
-				<label className="block uppercase text-foreground font-bold" htmlFor="amphi-location">
-					Location
-				</label>
-				<input
-					id="amphi-location"
-					className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-					onChange={(event) => {
-						setLocation(event.target.value);
-						clearFieldError("location");
-					}}
-					value={location}
-					placeholder="Location"
-					type="text"
-				/>
-				<FieldError error={fieldErrors.location} />
-			</div>
-
-			<div className="my-2 w-full">
-				<label className="block uppercase text-foreground font-bold" htmlFor="amphi-capacity">
-					Capacity
-				</label>
-				<input
-					id="amphi-capacity"
-					className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-					onChange={(event) => {
-						setCapacity(event.target.value);
-						clearFieldError("capacity");
-					}}
-					value={capacity}
-					placeholder="Capacity"
-					type="number"
-					min="1"
-					onWheel={(event) => event.target.blur()}
-				/>
-				<FieldError error={fieldErrors.capacity} />
-			</div>
-
-			<div className="flex flex-wrap items-center gap-4 w-full my-2">
-				<div className="flex items-center gap-2">
-					<label htmlFor="amphi-rows">Number of Rows:</label>
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div>
+					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-name">
+						Name
+					</label>
 					<input
-						id="amphi-rows"
-						type="number"
-						onWheel={(e) => e.target.blur()}
-						min={1}
-						value={nbRowsInput}
-						onChange={(e) => {
-							setNbRowsInput(e.target.value);
-							clearFieldError("nb_rows");
+						id="amphi-name"
+						className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						onChange={(event) => {
+							setName(event.target.value);
+							clearFieldError("name");
 						}}
-						className="w-20 rounded border border-border bg-canvas px-2 py-1"
+						value={name}
+						placeholder="Main lecture hall"
+						type="text"
 					/>
+					<FieldError error={fieldErrors.name} />
 				</div>
-				<div className="flex items-center gap-2">
-					<label htmlFor="amphi-cols">Number of Columns:</label>
+
+				<div>
+					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-location">
+						Location
+					</label>
 					<input
-						id="amphi-cols"
-						type="number"
-						onWheel={(e) => e.target.blur()}
-						min={1}
-						value={nbColumnsInput}
-						onChange={(e) => {
-							setNbColumnsInput(e.target.value);
-							clearFieldError("nb_columns");
+						id="amphi-location"
+						className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						onChange={(event) => {
+							setLocation(event.target.value);
+							clearFieldError("location");
 						}}
-						className="w-20 rounded border border-border bg-canvas px-2 py-1"
+						value={location}
+						placeholder="Building A, 2nd floor"
+						type="text"
 					/>
+					<FieldError error={fieldErrors.location} />
 				</div>
-				<button
-					type="button"
-					onClick={clear}
-					className="rounded border border-border bg-canvas px-3 py-1 text-sm font-medium hover:bg-accent"
-				>
-					Clear Grid
-				</button>
-			</div>
-			<div className="w-full">
-				<FieldError error={fieldErrors.nb_rows || fieldErrors.nb_columns || fieldErrors.sections} />
+
+				<div>
+					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-capacity">
+						Capacity
+					</label>
+					<input
+						id="amphi-capacity"
+						className="font-mono-num w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						onChange={(event) => {
+							setCapacity(event.target.value);
+							clearFieldError("capacity");
+						}}
+						value={capacity}
+						placeholder="e.g. 200"
+						type="number"
+						min="1"
+						onWheel={(event) => event.target.blur()}
+					/>
+					<FieldError error={fieldErrors.capacity} />
+				</div>
+
+				<div className="grid grid-cols-2 gap-3">
+					<div>
+						<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-rows">
+							Rows
+						</label>
+						<input
+							id="amphi-rows"
+							type="number"
+							onWheel={(e) => e.target.blur()}
+							min={1}
+							value={nbRowsInput}
+							onChange={(e) => {
+								setNbRowsInput(e.target.value);
+								clearFieldError("nb_rows");
+							}}
+							className="font-mono-num w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						/>
+						<FieldError error={fieldErrors.nb_rows} />
+					</div>
+					<div>
+						<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-cols">
+							Columns
+						</label>
+						<input
+							id="amphi-cols"
+							type="number"
+							onWheel={(e) => e.target.blur()}
+							min={1}
+							value={nbColumnsInput}
+							onChange={(e) => {
+								setNbColumnsInput(e.target.value);
+								clearFieldError("nb_columns");
+							}}
+							className="font-mono-num w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						/>
+						<FieldError error={fieldErrors.nb_columns} />
+					</div>
+				</div>
 			</div>
 
 			<SafeBoundary variant="section" title="Seating preview error">
-				<div className="overflow-auto w-full my-4 h-full">
-					<div className="flex scroll-auto m-auto flex-col flex-nowrap overflow-auto w-fit">
-						{chairs.map((row, rowIndex) => (
-							<div key={rowIndex} className="flex">
-								{row.map((_, colIndex) => (
-									<Chair
-										key={colIndex}
-										row={rowIndex}
-										col={colIndex}
-										onClick={() => {}}
-										onMouseDown={handleMouseDown}
-										onMouseEnter={handleMouseEnter}
-										onMouseUp={handleMouseUp}
-										chairs={chairs}
-									/>
-								))}
-							</div>
-						))}
+				<div className="w-full overflow-hidden rounded-xl border border-border bg-surface-elevated/40">
+					<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-elevated/60 px-3.5 py-2.5">
+						<div className="min-w-0">
+							<p className="text-xs font-medium text-foreground">
+								Seating sections
+							</p>
+							<p className="text-[11px] text-muted">
+								Click and drag across seats to add a section.
+							</p>
+						</div>
+						<div className="flex flex-wrap items-center gap-2">
+							<span className="font-mono-num inline-flex items-center rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-medium text-muted">
+								{sections.length} {sections.length === 1 ? "section" : "sections"} ({selectedSeatCount}{" "}
+								{selectedSeatCount === 1 ? "seat" : "seats"})
+							</span>
+							<ActionButton
+								type="button"
+								variant="outline"
+								size="xs"
+								disabled={sections.length === 0}
+								onClick={undoLastSection}
+							>
+								Undo
+							</ActionButton>
+							<ActionButton
+								type="button"
+								variant="secondary"
+								size="xs"
+								disabled={sections.length === 0}
+								onClick={clear}
+							>
+								Clear grid
+							</ActionButton>
+						</div>
+					</div>
+					<div className="w-full overflow-auto p-3">
+						<div className="mx-auto flex w-max flex-col flex-nowrap">
+							{chairs.map((row, rowIndex) => (
+								<div key={rowIndex} className="flex">
+									{row.map((_, colIndex) => (
+										<Chair
+											key={colIndex}
+											row={rowIndex}
+											col={colIndex}
+											onClick={() => {}}
+											onMouseDown={handleMouseDown}
+											onMouseEnter={handleMouseEnter}
+											onMouseUp={handleMouseUp}
+											chairs={chairs}
+										/>
+									))}
+								</div>
+							))}
+						</div>
 					</div>
 				</div>
 			</SafeBoundary>
+			<FieldError error={fieldErrors.sections} />
 
-			<div className="flex justify-center my-2 w-full">
+			<div className="flex items-center justify-end gap-2.5 border-t border-border pt-4">
+				<ActionButton
+					type="button"
+					variant="secondary"
+					size="md"
+					onClick={hide}
+					disabled={isPending}
+				>
+					Cancel
+				</ActionButton>
 				<ActionButton
 					type="submit"
+					variant="primary"
+					size="md"
 					loading={isPending}
 					loadingText="Saving..."
-					className="w-full py-2.5 font-bold uppercase"
 				>
-					Save
+					{action === "edit" ? "Save changes" : "Save amphitheater"}
 				</ActionButton>
 			</div>
 		</form>

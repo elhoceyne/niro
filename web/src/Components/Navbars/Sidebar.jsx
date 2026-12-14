@@ -31,7 +31,8 @@ import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
 import { BrandKitModal } from "@/Components/Brand/NiroBrand";
 import { TenantSwitcher } from "@/Components/Saas/TenantSwitcher";
-import { SafeBoundary } from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 
 const NAV_SECTIONS = [
   {
@@ -310,14 +311,15 @@ export function Sidebar({
 
           {!collapsed ? (
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
+              <IconButton
+                tone="neutral"
+                size="md"
                 onClick={closeMobile}
                 aria-label={t("close")}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:hidden"
+                className="lg:hidden"
               >
-                <X className="h-4 w-4" />
-              </button>
+                <X className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
             </div>
           ) : null}
         </div>
@@ -364,18 +366,20 @@ export function Sidebar({
                         to={item.to}
                         onClick={closeMobile}
                         title={collapsed ? itemLabel : undefined}
-                        className={`flex items-center rounded-md px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                        aria-current={active ? "page" : undefined}
+                        className={`flex items-center rounded-md border px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                           collapsed ? "justify-center" : "gap-2.5"
                         } ${
                           active
-                            ? "bg-surface-elevated font-semibold text-foreground"
-                            : "text-muted hover:bg-surface-elevated/60 hover:text-foreground"
+                            ? "border-primary/20 bg-primary/10 font-semibold text-primary"
+                            : "border-transparent text-muted hover:bg-surface-elevated/60 hover:text-foreground"
                         }`}
                       >
                         <Icon
                           className={`h-4 w-4 shrink-0 ${
                             active ? "text-primary" : "text-muted"
                           }`}
+                          aria-hidden="true"
                         />
                         {!collapsed ? (
                           <span className="truncate">{itemLabel}</span>
@@ -393,42 +397,60 @@ export function Sidebar({
         {/* Footer Brand Kit, Role & Collapse Control */}
         <div className="space-y-2 border-t border-border p-3">
           {!collapsed ? (
-            <div className="flex items-center justify-between rounded-md bg-canvas px-2.5 py-1.5 text-[11px]">
+            <div className="flex items-center justify-between rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1.5 text-[11px]">
               <span className="text-muted">{t("roleLabel")}</span>
               <span className="font-semibold capitalize text-foreground">{role}</span>
             </div>
           ) : null}
 
-          <button
-            type="button"
-            onClick={() => setBrandKitOpen(true)}
-            title={t("brandKitShort")}
-            className={`flex w-full items-center rounded-md border border-border bg-surface px-2.5 py-1.5 text-[11px] font-medium text-muted transition-colors hover:border-primary/40 hover:bg-surface-elevated hover:text-foreground ${
-              collapsed ? "justify-center" : "justify-center gap-1.5"
-            }`}
-          >
-            <Palette className="h-3.5 w-3.5 text-primary" />
-            {!collapsed ? <span>{t("brandKitShort")}</span> : null}
-          </button>
+          {collapsed ? (
+            <IconButton
+              tone="primary"
+              size="md"
+              onClick={() => setBrandKitOpen(true)}
+              aria-label={t("brandKitShort")}
+              title={t("brandKitShort")}
+              className="w-full"
+            >
+              <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </IconButton>
+          ) : (
+            <ActionButton
+              variant="secondary"
+              size="sm"
+              onClick={() => setBrandKitOpen(true)}
+              title={t("brandKitShort")}
+              className="w-full text-[11px]"
+            >
+              <Palette className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span>{t("brandKitShort")}</span>
+            </ActionButton>
+          )}
 
           {typeof onToggleCollapse === "function" ? (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              title={t("collapseSidebar")}
-              className={`hidden w-full items-center rounded-md border border-border bg-surface px-2.5 py-1.5 text-[11px] font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-foreground lg:flex ${
-                collapsed ? "justify-center" : "justify-center gap-1.5"
-              }`}
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="h-3.5 w-3.5 rtl:rotate-180" />
-              ) : (
-                <>
-                  <PanelLeftClose className="h-3.5 w-3.5 rtl:rotate-180" />
-                  <span>{t("collapseSidebar")}</span>
-                </>
-              )}
-            </button>
+            collapsed ? (
+              <IconButton
+                tone="neutral"
+                size="md"
+                onClick={onToggleCollapse}
+                aria-label={t("collapseSidebar")}
+                title={t("collapseSidebar")}
+                className="hidden w-full lg:inline-flex"
+              >
+                <PanelLeftOpen className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              </IconButton>
+            ) : (
+              <ActionButton
+                variant="outline"
+                size="sm"
+                onClick={onToggleCollapse}
+                title={t("collapseSidebar")}
+                className="hidden w-full text-[11px] text-muted hover:text-foreground lg:inline-flex"
+              >
+                <PanelLeftClose className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                <span>{t("collapseSidebar")}</span>
+              </ActionButton>
+            )
           ) : null}
         </div>
       </aside>

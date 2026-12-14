@@ -1,4 +1,6 @@
 import React, { useRef, useState } from "react";
+import { ActionButton } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import { ColorPickerInput, ControlSection, CustomCssControl } from "./StyleControls";
 
@@ -102,18 +104,20 @@ export function GlobalSettingsPanel({
     <div className="flex h-full flex-col bg-[#1e2128] text-slate-200">
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
-          <i className="fa-solid fa-sliders text-xs text-indigo-400" />
-          <span className="text-xs font-bold uppercase tracking-wider">Site Settings</span>
+          <i className="fa-solid fa-sliders text-xs text-indigo-400" aria-hidden="true" />
+          <span className="text-xs font-semibold text-slate-100">Site Settings</span>
         </div>
         {onClose && (
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            tone="neutral"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-[#2c303b] hover:text-slate-100"
+            aria-label="Back to Elements"
             title="Back to Elements"
+            className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
-            <i className="fa-solid fa-xmark text-xs" />
-          </button>
+            <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
+          </IconButton>
         )}
       </div>
 
@@ -237,20 +241,25 @@ export function GlobalSettingsPanel({
                 { id: "rounded", label: "Rounded" },
                 { id: "pill", label: "Pill" },
                 { id: "square", label: "Square" },
-              ].map((btn) => (
-                <button
-                  key={btn.id}
-                  type="button"
-                  onClick={() => onUpdateGlobalStyles?.({ buttonStyle: btn.id })}
-                  className={`rounded border py-1.5 text-[11px] font-medium transition-colors ${
-                    (globalStyles.buttonStyle || "rounded") === btn.id
-                      ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
-                      : "border-[#353945] bg-[#16181e] text-slate-400 hover:text-slate-200"
-                  }`}
-                >
-                  {btn.label}
-                </button>
-              ))}
+              ].map((btn) => {
+                const isActive = (globalStyles.buttonStyle || "rounded") === btn.id;
+                return (
+                  <ActionButton
+                    key={btn.id}
+                    variant={isActive ? "primary" : "secondary"}
+                    size="xs"
+                    aria-pressed={isActive}
+                    onClick={() => onUpdateGlobalStyles?.({ buttonStyle: btn.id })}
+                    className={
+                      isActive
+                        ? "border-indigo-500! bg-indigo-600/20! text-indigo-300!"
+                        : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
+                    }
+                  >
+                    {btn.label}
+                  </ActionButton>
+                );
+              })}
             </div>
           </div>
         </ControlSection>
@@ -298,22 +307,24 @@ export function GlobalSettingsPanel({
 
         <ControlSection title="JSON Export / Import" icon="fa-solid fa-file-code" defaultOpen={false}>
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
+            <ActionButton
+              variant="secondary"
+              size="sm"
               onClick={handleExportJson}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-[#353945] bg-[#262932] px-2.5 py-2 text-[11px] font-semibold text-slate-200 hover:border-indigo-500 hover:bg-[#2d313d]"
+              className="border-[#353945]! bg-[#262932]! text-[11px]! font-semibold text-slate-200! hover:border-indigo-500! hover:bg-[#2d313d]!"
             >
-              <i className="fa-solid fa-download text-[10px]" />
+              <i className="fa-solid fa-download text-[10px]" aria-hidden="true" />
               <span>Export JSON</span>
-            </button>
-            <button
-              type="button"
+            </ActionButton>
+            <ActionButton
+              variant="secondary"
+              size="sm"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-[#353945] bg-[#262932] px-2.5 py-2 text-[11px] font-semibold text-slate-200 hover:border-indigo-500 hover:bg-[#2d313d]"
+              className="border-[#353945]! bg-[#262932]! text-[11px]! font-semibold text-slate-200! hover:border-indigo-500! hover:bg-[#2d313d]!"
             >
-              <i className="fa-solid fa-upload text-[10px]" />
+              <i className="fa-solid fa-upload text-[10px]" aria-hidden="true" />
               <span>Import File</span>
-            </button>
+            </ActionButton>
             <input
               ref={fileInputRef}
               type="file"
@@ -323,13 +334,14 @@ export function GlobalSettingsPanel({
             />
           </div>
 
-          <button
-            type="button"
+          <ActionButton
+            variant="ghost"
+            size="xs"
             onClick={() => setShowImportBox((prev) => !prev)}
-            className="text-[11px] text-indigo-400 hover:underline"
+            className="h-auto! border-0! px-1! py-0.5! text-[11px]! text-indigo-400! hover:bg-transparent! hover:underline"
           >
             {showImportBox ? "Hide JSON paste box" : "Or paste JSON schema directly"}
-          </button>
+          </ActionButton>
 
           {showImportBox && (
             <div className="space-y-2">
@@ -340,13 +352,14 @@ export function GlobalSettingsPanel({
                 placeholder='{"sections": [...]}'
                 className="w-full rounded border border-[#353945] bg-[#12141a] p-2 font-mono text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
               />
-              <button
-                type="button"
+              <ActionButton
+                variant="primary"
+                size="sm"
                 onClick={() => applyImportedJson(importText)}
-                className="w-full rounded bg-indigo-600 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+                className="w-full border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
               >
                 Apply Imported JSON
-              </button>
+              </ActionButton>
             </div>
           )}
         </ControlSection>

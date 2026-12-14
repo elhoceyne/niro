@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,8 @@ import {
   useLandingPageMutation,
   useLandingPages,
 } from "@/hooks/useLandingPages.js";
-import FormModal from "@/Components/Dropdowns/FormModal";
+import { Dialog } from "@/Components/UI/Dialog";
+import { DataTable } from "@/Components/UI/DataTable";
 import {
   ActionButton,
   CardGridSkeleton,
@@ -21,8 +22,12 @@ import {
   FormErrorBanner,
   InlineSpinner,
   SafeBoundary,
-  TableSkeleton,
 } from "@/Components/Resilience";
+import {
+  IconButton,
+  SearchInput,
+  StatusBadge,
+} from "@/Components/UI/Primitives";
 import { requiredString, validateSchema } from "@/utils/validation.js";
 
 const createPageSchema = z.object({
@@ -146,16 +151,16 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
   };
 
   const inputClass =
-    "mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none";
+    "mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 max-w-3xl space-y-4 sm:min-w-[420px]">
+    <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 space-y-4">
       <FormErrorBanner message={bannerMessage} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label htmlFor="page-title" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Page Title <span className="text-danger">*</span>
+          <label htmlFor="page-title" className="block text-xs font-medium text-foreground">
+            Page title <span className="text-danger">*</span>
           </label>
           <input
             id="page-title"
@@ -169,8 +174,8 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
         </div>
 
         <div>
-          <label htmlFor="page-slug" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            URL Slug
+          <label htmlFor="page-slug" className="block text-xs font-medium text-foreground">
+            URL slug
           </label>
           <input
             id="page-slug"
@@ -184,8 +189,8 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
         </div>
 
         <div>
-          <label htmlFor="page-department" className="block text-xs font-semibold uppercase tracking-wide text-muted">
-            Department Scope
+          <label htmlFor="page-department" className="block text-xs font-medium text-foreground">
+            Department scope
           </label>
           <select
             id="page-department"
@@ -223,8 +228,8 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Starter Template Preset
+          <span className="text-xs font-medium text-foreground">
+            Starter template preset
           </span>
           {isLoadingTemplates && (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted">
@@ -239,22 +244,23 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
         <div className="grid max-h-64 grid-cols-1 gap-2.5 overflow-y-auto pe-1 sm:grid-cols-2 lg:grid-cols-3">
           <button
             type="button"
+            aria-pressed={form.template_selection === ""}
             onClick={() => updateField("template_selection", "")}
-            className={`flex flex-col items-start rounded-xl border p-3 text-start transition-all ${
+            className={`flex flex-col items-start rounded-xl border p-3 text-start transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
               form.template_selection === ""
                 ? "border-primary bg-primary/10 ring-1 ring-primary"
                 : "border-border bg-canvas hover:border-primary/40 hover:bg-surface-elevated"
             }`}
           >
             <div className="flex w-full items-center justify-between">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-muted">
-                <i className="fa-regular fa-file" />
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-elevated text-muted">
+                <i className="fa-regular fa-file" aria-hidden="true" />
               </span>
               {form.template_selection === "" && (
-                <i className="fa-solid fa-circle-check text-sm text-primary" />
+                <i className="fa-solid fa-circle-check text-sm text-primary" aria-hidden="true" />
               )}
             </div>
-            <p className="mt-2.5 text-sm font-semibold text-foreground">Blank Canvas</p>
+            <p className="mt-2.5 text-sm font-semibold text-foreground">Blank canvas</p>
             <p className="mt-0.5 text-xs text-muted">
               Start from scratch with an empty Elementor canvas.
             </p>
@@ -268,19 +274,20 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
               <button
                 key={tpl.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => updateField("template_selection", String(tpl.id))}
-                className={`flex flex-col items-start rounded-xl border p-3 text-start transition-all ${
+                className={`flex flex-col items-start rounded-xl border p-3 text-start transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   isSelected
                     ? "border-primary bg-primary/10 ring-1 ring-primary"
                     : "border-border bg-canvas hover:border-primary/40 hover:bg-surface-elevated"
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-2">
-                  <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold capitalize text-muted">
+                  <span className="rounded-full border border-border bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold capitalize text-muted">
                     {tpl.category || "page"}
                   </span>
                   {isSelected ? (
-                    <i className="fa-solid fa-circle-check text-sm text-primary" />
+                    <i className="fa-solid fa-circle-check text-sm text-primary" aria-hidden="true" />
                   ) : tpl.is_preset ? (
                     <span className="text-[10px] font-medium text-primary">Starter</span>
                   ) : null}
@@ -306,8 +313,8 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
           loading={isPending}
           loadingText="Creating page..."
         >
-          <i className="fa-solid fa-plus text-xs" />
-          <span>Create Page</span>
+          <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+          <span>Create page</span>
         </ActionButton>
       </div>
     </form>
@@ -335,6 +342,8 @@ export function PagesManager() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState("cards");
+  const [sortBy, setSortBy] = useState(null);
+  const [sortDirection, setSortDirection] = useState("asc");
   const [createOpen, setCreateOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(null);
 
@@ -388,15 +397,18 @@ export function PagesManager() {
   } = useLandingPageActions();
   const pageError = error || actionError;
 
-  const runPageAction = async (pageId, type, actionFn) => {
-    if (isActioning) return;
-    setBusyAction({ id: pageId, type });
-    try {
-      await actionFn(pageId);
-    } finally {
-      setBusyAction(null);
-    }
-  };
+  const runPageAction = useCallback(
+    async (pageId, type, actionFn) => {
+      if (isActioning) return;
+      setBusyAction({ id: pageId, type });
+      try {
+        await actionFn(pageId);
+      } finally {
+        setBusyAction(null);
+      }
+    },
+    [isActioning]
+  );
 
   const pageList = useMemo(
     () => (Array.isArray(landingPages) ? landingPages : []),
@@ -448,19 +460,192 @@ export function PagesManager() {
     setSearchParams(nextParams, { replace: true });
   };
 
+  const handleSort = (colKey) => {
+    if (sortBy === colKey) {
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setSortBy(colKey);
+    setSortDirection("asc");
+  };
+
+  const sortedPages = useMemo(() => {
+    if (!sortBy) return filteredPages;
+    const dir = sortDirection === "desc" ? -1 : 1;
+    return [...filteredPages].sort((a, b) => {
+      if (sortBy === "updated_at") {
+        const aTime = a.updated_at ? new Date(a.updated_at).getTime() : 0;
+        const bTime = b.updated_at ? new Date(b.updated_at).getTime() : 0;
+        return (aTime - bTime) * dir;
+      }
+      const getVal = (page) => {
+        if (sortBy === "department") return page.department?.name || "School-wide";
+        if (sortBy === "status") return page.status || "";
+        return page.title || "";
+      };
+      return getVal(a).localeCompare(getVal(b)) * dir;
+    });
+  }, [filteredPages, sortBy, sortDirection]);
+
+  const columns = useMemo(
+    () => [
+      {
+        key: "title",
+        header: "Page",
+        sortable: true,
+        nowrap: false,
+        render: (page) => (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-foreground">{page.title}</span>
+              {page.is_home && (
+                <StatusBadge tone="primary">
+                  <i className="fa-solid fa-house text-[9px]" aria-hidden="true" />
+                  <span>Home</span>
+                </StatusBadge>
+              )}
+            </div>
+            <p className="mt-0.5 font-mono text-xs text-muted">/{page.slug}</p>
+          </>
+        ),
+      },
+      {
+        key: "department",
+        header: "Department",
+        sortable: true,
+        render: (page) => (
+          <StatusBadge tone="neutral">
+            {page.department?.name || "School-wide"}
+          </StatusBadge>
+        ),
+      },
+      {
+        key: "status",
+        header: "Status",
+        sortable: true,
+        render: (page) => {
+          const isPublished = page.status === "published";
+          return (
+            <StatusBadge tone={isPublished ? "success" : "warning"}>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isPublished ? "bg-success" : "bg-warning"
+                }`}
+              />
+              <span>{isPublished ? "Published" : "Draft"}</span>
+            </StatusBadge>
+          );
+        },
+      },
+      {
+        key: "updated_at",
+        header: "Updated",
+        sortable: true,
+        cellClassName: "text-xs text-muted",
+        render: (page) =>
+          page.updated_at ? moment(page.updated_at).fromNow() : "—",
+      },
+      {
+        key: "actions",
+        header: "Actions",
+        type: "actions",
+        align: "end",
+        skeletonActions: 4,
+        render: (page) => {
+          const isPublished = page.status === "published";
+          const isRowBusy = actioningId === page.id || busyAction?.id === page.id;
+          const busyType = isRowBusy ? busyAction?.type : null;
+          const schoolSlug = page.school?.slug || currentSchool?.slug;
+          const liveUrl = buildLivePageUrl(schoolSlug, page);
+
+          return (
+            <>
+              <Link
+                to={`/builder/${page.id}`}
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover"
+              >
+                <i className="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true" />
+                <span>Open Elementor Builder</span>
+              </Link>
+
+              {liveUrl && (
+                <Link
+                  to={liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
+                >
+                  <span>View live</span>
+                  <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" aria-hidden="true" />
+                </Link>
+              )}
+
+              <ActionButton
+                variant="secondary"
+                size="sm"
+                disabled={isActioning}
+                loading={busyType === "toggle"}
+                onClick={() =>
+                  runPageAction(
+                    page.id,
+                    "toggle",
+                    isPublished ? unpublish : publish
+                  )
+                }
+              >
+                <span>{isPublished ? "Unpublish" : "Publish"}</span>
+              </ActionButton>
+
+              <ActionButton
+                variant="secondary"
+                size="sm"
+                disabled={isActioning}
+                loading={busyType === "duplicate"}
+                onClick={() => runPageAction(page.id, "duplicate", duplicate)}
+                title="Duplicate page"
+              >
+                <i className="fa-regular fa-copy text-[11px]" aria-hidden="true" />
+                <span>Duplicate</span>
+              </ActionButton>
+
+              <ActionButton
+                variant="danger-subtle"
+                size="sm"
+                disabled={isActioning}
+                loading={busyType === "delete"}
+                onClick={() => runPageAction(page.id, "delete", remove)}
+                title="Delete page"
+              >
+                <i className="fa-solid fa-trash text-[11px]" aria-hidden="true" />
+                <span>Delete</span>
+              </ActionButton>
+            </>
+          );
+        },
+      },
+    ],
+    [actioningId, busyAction, currentSchool?.slug, duplicate, isActioning, publish, remove, runPageAction, unpublish]
+  );
+
   return (
     <SafeBoundary variant="section" title="Pages Manager error">
       <div className="space-y-6">
-        {createOpen && effectiveSchoolId && (
-          <FormModal hide={() => setCreateOpen(false)} title="Create New Landing Page">
+        <Dialog
+          open={Boolean(createOpen && effectiveSchoolId)}
+          size="lg"
+          title="Create new landing page"
+          subtitle={currentSchool?.name ? `Scope: ${currentSchool.name}` : undefined}
+          onClose={() => setCreateOpen(false)}
+        >
+          {createOpen && effectiveSchoolId ? (
             <CreatePageForm
               schoolId={effectiveSchoolId}
               departments={departmentList}
               defaultDepartmentId={departmentFilter}
               onClose={() => setCreateOpen(false)}
             />
-          </FormModal>
-        )}
+          ) : null}
+        </Dialog>
 
         <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
           <div className="space-y-1">
@@ -468,7 +653,7 @@ export function PagesManager() {
               <Link to="/saas/schools" className="font-medium hover:text-primary">
                 {t("schoolComplexes")}
               </Link>
-              <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" />
+              <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-foreground">
                 {currentSchool?.name || t("pagesShort")}
               </span>
@@ -487,33 +672,32 @@ export function PagesManager() {
                 to={`/s/${currentSchool.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
               >
-                <span>View Live Site</span>
-                <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" />
+                <span>View live site</span>
+                <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" aria-hidden="true" />
               </Link>
             )}
             <ActionButton
               onClick={() => setCreateOpen(true)}
               disabled={!effectiveSchoolId}
-              className="h-9"
             >
-              <i className="fa-solid fa-plus text-xs" />
-              <span>Create New Page</span>
+              <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+              <span>Create new page</span>
             </ActionButton>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-4 md:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-4 shadow-2xs md:grid-cols-12">
           <div className="md:col-span-3">
-            <label htmlFor="pages-school-filter" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
-              School Complex
+            <label htmlFor="pages-school-filter" className="mb-1 block text-xs font-medium text-muted">
+              School complex
             </label>
             <select
               id="pages-school-filter"
               value={effectiveSchoolId}
               onChange={(e) => handleSchoolChange(e.target.value)}
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               {schoolList.length === 0 ? (
                 <option value="">No schools available</option>
@@ -528,17 +712,17 @@ export function PagesManager() {
           </div>
 
           <div className="md:col-span-3">
-            <label htmlFor="pages-dept-filter" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+            <label htmlFor="pages-dept-filter" className="mb-1 block text-xs font-medium text-muted">
               Department
             </label>
             <select
               id="pages-dept-filter"
               value={departmentFilter}
               onChange={(e) => handleDepartmentFilterChange(e.target.value)}
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
-              <option value="all">All Scopes</option>
-              <option value="none">School-wide Only</option>
+              <option value="all">All scopes</option>
+              <option value="none">School-wide only</option>
               {departmentList.map((dept) => (
                 <option key={dept.id} value={dept.id}>
                   {dept.name}
@@ -548,92 +732,68 @@ export function PagesManager() {
           </div>
 
           <div className="md:col-span-2">
-            <label htmlFor="pages-status-filter" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+            <label htmlFor="pages-status-filter" className="mb-1 block text-xs font-medium text-muted">
               Status
             </label>
             <select
               id="pages-status-filter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
-              <option value="all">All Statuses</option>
+              <option value="all">All statuses</option>
               <option value="published">Published</option>
               <option value="draft">Draft</option>
             </select>
           </div>
 
           <div className="md:col-span-4">
-            <label htmlFor="pages-search" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">
+            <label htmlFor="pages-search" className="mb-1 block text-xs font-medium text-muted">
               Search
             </label>
             <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <i className="fa-solid fa-magnifying-glass pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs text-muted" />
-                <input
-                  id="pages-search"
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search title or slug..."
-                  className="w-full rounded-lg border border-border bg-canvas py-2 ps-8 pe-8 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
-                />
-                {search ? (
-                  <button
-                    type="button"
-                    onClick={() => setSearch("")}
-                    aria-label="Clear search"
-                    className="absolute end-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
-                  >
-                    <i className="fa-solid fa-xmark text-xs" />
-                  </button>
-                ) : null}
-              </div>
+              <SearchInput
+                id="pages-search"
+                value={search}
+                onChange={(val) => setSearch(val)}
+                placeholder="Search title or slug..."
+                className="flex-1 bg-canvas"
+              />
 
-              <div className="inline-flex shrink-0 rounded-lg border border-border bg-canvas p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("cards")}
+              <div
+                role="group"
+                aria-label="View mode"
+                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-border bg-surface-elevated p-1"
+              >
+                <IconButton
+                  size="sm"
+                  tone={viewMode === "cards" ? "primary" : "neutral"}
                   aria-label="Card view"
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-xs transition-colors ${
-                    viewMode === "cards"
-                      ? "bg-primary text-on-primary"
-                      : "text-muted hover:text-foreground"
-                  }`}
+                  aria-pressed={viewMode === "cards"}
+                  title="Card view"
+                  onClick={() => setViewMode("cards")}
                 >
-                  <i className="fa-solid fa-grip" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("table")}
+                  <i className="fa-solid fa-grip" aria-hidden="true" />
+                </IconButton>
+                <IconButton
+                  size="sm"
+                  tone={viewMode === "table" ? "primary" : "neutral"}
                   aria-label="Table view"
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-xs transition-colors ${
-                    viewMode === "table"
-                      ? "bg-primary text-on-primary"
-                      : "text-muted hover:text-foreground"
-                  }`}
+                  aria-pressed={viewMode === "table"}
+                  title="Table view"
+                  onClick={() => setViewMode("table")}
                 >
-                  <i className="fa-solid fa-list" />
-                </button>
+                  <i className="fa-solid fa-list" aria-hidden="true" />
+                </IconButton>
               </div>
             </div>
           </div>
         </div>
 
-        {pageError && (
-          <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
-            <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
-            <ActionButton variant="secondary" onClick={reload} className="shrink-0">
-              <i className="fa-solid fa-rotate-right text-xs" />
-              <span>Retry</span>
-            </ActionButton>
-          </div>
-        )}
-
         {!effectiveSchoolId && !isLoadingSchools ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <i className="fa-solid fa-building-columns text-lg" />
+              <i className="fa-solid fa-building-columns text-lg" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-foreground">
               No school complex selected
@@ -643,300 +803,193 @@ export function PagesManager() {
             </p>
             <Link
               to="/saas/schools"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
+              className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:bg-primary-hover"
             >
-              <span>Manage School Complexes</span>
+              <span>Manage school complexes</span>
             </Link>
           </div>
-        ) : (isLoading || isLoadingSchools) && filteredPages.length === 0 ? (
-          viewMode === "table" ? (
-            <TableSkeleton rows={5} columns={5} />
-          ) : (
-            <CardGridSkeleton count={4} />
-          )
-        ) : filteredPages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <i className="fa-solid fa-wand-magic-sparkles text-lg" />
-            </div>
-            <h2 className="mt-4 text-base font-semibold text-foreground">
-              No landing pages found
-            </h2>
-            <p className="mt-1 max-w-md text-sm text-muted">
-              {search || departmentFilter !== "all" || statusFilter !== "all"
-                ? "Try clearing one or more filters to view all landing pages for this school."
-                : "Create your first Elementor landing page from a blank canvas or starter template."}
-            </p>
-            <ActionButton onClick={() => setCreateOpen(true)} className="mt-5">
-              <i className="fa-solid fa-plus text-xs" />
-              <span>Create New Page</span>
-            </ActionButton>
-          </div>
         ) : viewMode === "table" ? (
-          <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-start">
-                <thead className="border-b border-border bg-surface-elevated/70 text-xs uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-4 py-3 text-start font-semibold">Page</th>
-                    <th className="px-4 py-3 text-start font-semibold">Department</th>
-                    <th className="px-4 py-3 text-start font-semibold">Status</th>
-                    <th className="px-4 py-3 text-start font-semibold">Updated</th>
-                    <th className="px-4 py-3 text-end font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border text-sm">
-                  {filteredPages.map((page) => {
-                    const isPublished = page.status === "published";
-                    const isRowBusy = actioningId === page.id || busyAction?.id === page.id;
-                    const busyType = isRowBusy ? busyAction?.type : null;
-                    const schoolSlug = page.school?.slug || currentSchool?.slug;
-                    const liveUrl = buildLivePageUrl(schoolSlug, page);
+          <DataTable
+            columns={columns}
+            data={sortedPages}
+            rowKey={(page, idx) => page.id ?? idx}
+            loading={(isLoading || isLoadingSchools) && sortedPages.length === 0}
+            skeletonRows={5}
+            error={pageError}
+            onRetry={reload}
+            sortBy={sortBy}
+            sortDirection={sortDirection}
+            onSort={handleSort}
+            emptyTitle="No landing pages found"
+            emptyDescription={
+              search || departmentFilter !== "all" || statusFilter !== "all"
+                ? "Try clearing one or more filters to view all landing pages for this school."
+                : "Create your first Elementor landing page from a blank canvas or starter template."
+            }
+            emptyActionLabel="Create new page"
+            onEmptyAction={() => setCreateOpen(true)}
+          />
+        ) : (
+          <>
+            {pageError && (
+              <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
+                <ActionButton variant="secondary" size="sm" onClick={reload} className="shrink-0">
+                  <i className="fa-solid fa-rotate-right text-xs" aria-hidden="true" />
+                  <span>Retry</span>
+                </ActionButton>
+              </div>
+            )}
 
-                    return (
-                      <tr key={page.id} className="transition-colors hover:bg-surface-elevated/40">
-                        <td className="px-4 py-3.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-foreground">{page.title}</span>
+            {(isLoading || isLoadingSchools) && sortedPages.length === 0 ? (
+              <CardGridSkeleton count={6} columns={3} />
+            ) : sortedPages.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <i className="fa-solid fa-wand-magic-sparkles text-lg" aria-hidden="true" />
+                </div>
+                <h2 className="mt-4 text-base font-semibold text-foreground">
+                  No landing pages found
+                </h2>
+                <p className="mt-1 max-w-md text-sm text-muted">
+                  {search || departmentFilter !== "all" || statusFilter !== "all"
+                    ? "Try clearing one or more filters to view all landing pages for this school."
+                    : "Create your first Elementor landing page from a blank canvas or starter template."}
+                </p>
+                <ActionButton onClick={() => setCreateOpen(true)} className="mt-5">
+                  <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+                  <span>Create new page</span>
+                </ActionButton>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {sortedPages.map((page) => {
+                  const isPublished = page.status === "published";
+                  const isCardBusy = actioningId === page.id || busyAction?.id === page.id;
+                  const busyType = isCardBusy ? busyAction?.type : null;
+                  const schoolSlug = page.school?.slug || currentSchool?.slug;
+                  const liveUrl = buildLivePageUrl(schoolSlug, page);
+
+                  return (
+                    <article
+                      key={page.id}
+                      className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-2xs transition-colors hover:border-primary/40"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge tone={isPublished ? "success" : "warning"}>
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  isPublished ? "bg-success" : "bg-warning"
+                                }`}
+                              />
+                              <span>{isPublished ? "Published" : "Draft"}</span>
+                            </StatusBadge>
+
                             {page.is_home && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                                <i className="fa-solid fa-house text-[9px]" />
-                                Home
-                              </span>
+                              <StatusBadge tone="primary">
+                                <i className="fa-solid fa-house text-[9px]" aria-hidden="true" />
+                                <span>Home</span>
+                              </StatusBadge>
                             )}
                           </div>
-                          <p className="mt-0.5 font-mono text-xs text-muted">/{page.slug}</p>
-                        </td>
 
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-xs font-medium text-foreground">
+                          <StatusBadge tone="neutral">
                             {page.department?.name || "School-wide"}
-                          </span>
-                        </td>
+                          </StatusBadge>
+                        </div>
 
-                        <td className="px-4 py-3.5">
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                              isPublished
-                                ? "bg-success/15 text-success"
-                                : "bg-warning/15 text-warning"
-                            }`}
+                        <h2 className="mt-3 line-clamp-1 font-display text-lg font-bold text-foreground">
+                          {page.title}
+                        </h2>
+                        <p className="mt-0.5 truncate font-mono text-xs text-muted">
+                          /{page.slug}
+                        </p>
+
+                        <p className="mt-3 text-xs text-muted">
+                          <i className="fa-regular fa-clock me-1.5" aria-hidden="true" />
+                          Updated {page.updated_at ? moment(page.updated_at).fromNow() : "recently"}
+                        </p>
+                      </div>
+
+                      <div className="mt-5 space-y-2 border-t border-border/70 pt-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/builder/${page.id}`}
+                            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-semibold leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover"
                           >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                isPublished ? "bg-success" : "bg-warning"
-                              }`}
-                            />
-                            {isPublished ? "Published" : "Draft"}
-                          </span>
-                        </td>
+                            <i className="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true" />
+                            <span>Open Elementor Builder</span>
+                          </Link>
 
-                        <td className="whitespace-nowrap px-4 py-3.5 text-xs text-muted">
-                          {page.updated_at ? moment(page.updated_at).fromNow() : "—"}
-                        </td>
-
-                        <td className="px-4 py-3.5">
-                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {liveUrl && (
                             <Link
-                              to={`/builder/${page.id}`}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                              to={liveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
                             >
-                              <i className="fa-solid fa-wand-magic-sparkles text-[11px]" />
-                              <span>Open Elementor Builder</span>
+                              <span>View live</span>
+                              <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" aria-hidden="true" />
                             </Link>
+                          )}
+                        </div>
 
-                            {liveUrl && (
-                              <Link
-                                to={liveUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
-                              >
-                                <span>View Live</span>
-                                <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" />
-                              </Link>
-                            )}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <ActionButton
+                            variant="secondary"
+                            size="sm"
+                            disabled={isActioning}
+                            loading={busyType === "toggle"}
+                            onClick={() =>
+                              runPageAction(
+                                page.id,
+                                "toggle",
+                                isPublished ? unpublish : publish
+                              )
+                            }
+                          >
+                            <i
+                              className={`fa-solid ${
+                                isPublished ? "fa-eye-slash" : "fa-globe"
+                              } text-[11px]`}
+                              aria-hidden="true"
+                            />
+                            <span>{isPublished ? "Unpublish" : "Publish"}</span>
+                          </ActionButton>
 
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <ActionButton
                               variant="secondary"
-                              disabled={isActioning}
-                              loading={busyType === "toggle"}
-                              onClick={() =>
-                                runPageAction(
-                                  page.id,
-                                  "toggle",
-                                  isPublished ? unpublish : publish
-                                )
-                              }
-                              className="px-2.5 py-1.5 text-xs"
-                            >
-                              <span>{isPublished ? "Unpublish" : "Publish"}</span>
-                            </ActionButton>
-
-                            <ActionButton
-                              variant="secondary"
+                              size="sm"
                               disabled={isActioning}
                               loading={busyType === "duplicate"}
                               onClick={() => runPageAction(page.id, "duplicate", duplicate)}
-                              className="px-2.5 py-1.5 text-xs"
-                              title="Duplicate page"
                             >
-                              <i className="fa-regular fa-copy text-[11px]" />
+                              <i className="fa-regular fa-copy text-[11px]" aria-hidden="true" />
                               <span>Duplicate</span>
                             </ActionButton>
 
                             <ActionButton
-                              variant="ghost"
+                              variant="danger-subtle"
+                              size="sm"
                               disabled={isActioning}
                               loading={busyType === "delete"}
                               onClick={() => runPageAction(page.id, "delete", remove)}
-                              className="px-2.5 py-1.5 text-xs text-danger hover:bg-danger/10"
-                              title="Delete page"
                             >
-                              <i className="fa-solid fa-trash text-[11px]" />
+                              <i className="fa-solid fa-trash text-[11px]" aria-hidden="true" />
                               <span>Delete</span>
                             </ActionButton>
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {filteredPages.map((page) => {
-              const isPublished = page.status === "published";
-              const isCardBusy = actioningId === page.id || busyAction?.id === page.id;
-              const busyType = isCardBusy ? busyAction?.type : null;
-              const schoolSlug = page.school?.slug || currentSchool?.slug;
-              const liveUrl = buildLivePageUrl(schoolSlug, page);
-
-              return (
-                <article
-                  key={page.id}
-                  className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5 transition-colors hover:border-primary/40"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            isPublished
-                              ? "bg-success/15 text-success"
-                              : "bg-warning/15 text-warning"
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              isPublished ? "bg-success" : "bg-warning"
-                            }`}
-                          />
-                          {isPublished ? "Published" : "Draft"}
-                        </span>
-
-                        {page.is_home && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                            <i className="fa-solid fa-house text-[9px]" />
-                            Home
-                          </span>
-                        )}
+                        </div>
                       </div>
-
-                      <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-medium text-muted">
-                        {page.department?.name || "School-wide"}
-                      </span>
-                    </div>
-
-                    <h2 className="mt-3 line-clamp-1 font-display text-lg font-bold text-foreground">
-                      {page.title}
-                    </h2>
-                    <p className="mt-0.5 truncate font-mono text-xs text-muted">
-                      /{page.slug}
-                    </p>
-
-                    <p className="mt-3 text-xs text-muted">
-                      <i className="fa-regular fa-clock me-1.5" />
-                      Updated {page.updated_at ? moment(page.updated_at).fromNow() : "recently"}
-                    </p>
-                  </div>
-
-                  <div className="mt-5 space-y-2 border-t border-border/70 pt-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        to={`/builder/${page.id}`}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
-                      >
-                        <i className="fa-solid fa-wand-magic-sparkles text-[11px]" />
-                        <span>Open Elementor Builder</span>
-                      </Link>
-
-                      {liveUrl && (
-                        <Link
-                          to={liveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-                        >
-                          <span>View Live</span>
-                          <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" />
-                        </Link>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <ActionButton
-                        variant="secondary"
-                        disabled={isActioning}
-                        loading={busyType === "toggle"}
-                        onClick={() =>
-                          runPageAction(
-                            page.id,
-                            "toggle",
-                            isPublished ? unpublish : publish
-                          )
-                        }
-                        className="px-2.5 py-1.5 text-xs"
-                      >
-                        <i
-                          className={`fa-solid ${
-                            isPublished ? "fa-eye-slash" : "fa-globe"
-                          } text-[11px]`}
-                        />
-                        <span>{isPublished ? "Unpublish" : "Publish"}</span>
-                      </ActionButton>
-
-                      <div className="flex items-center gap-1.5">
-                        <ActionButton
-                          variant="ghost"
-                          disabled={isActioning}
-                          loading={busyType === "duplicate"}
-                          onClick={() => runPageAction(page.id, "duplicate", duplicate)}
-                          className="px-2.5 py-1.5 text-xs"
-                        >
-                          <i className="fa-regular fa-copy text-[11px]" />
-                          <span>Duplicate</span>
-                        </ActionButton>
-
-                        <ActionButton
-                          variant="ghost"
-                          disabled={isActioning}
-                          loading={busyType === "delete"}
-                          onClick={() => runPageAction(page.id, "delete", remove)}
-                          className="px-2.5 py-1.5 text-xs text-danger hover:bg-danger/10"
-                        >
-                          <i className="fa-solid fa-trash text-[11px]" />
-                          <span>Delete</span>
-                        </ActionButton>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
     </SafeBoundary>

@@ -7,8 +7,9 @@ import {
 	FieldError,
 	FormErrorBanner,
 	SafeBoundary,
-	TableSkeleton,
 } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useStudentCheckouts, usePayCheckouts, usePayBySession } from "@/hooks/useUsers.js";
 import { notifySuccess } from "@/utils/feedback.js";
 import { nonNegativeNumberSchema, validateSchema } from "@/utils/validation.js";
@@ -182,276 +183,280 @@ export function Checkouts({ student, getUser, groupId }) {
 		}
 	};
 
-	const bannerMessage = formError || debtError || sessionError || remoteError;
+	const isRemoteLoading = !hasPreloadedCheckouts && remoteLoading;
+	const actionErrorMessage = formError || debtError || sessionError;
 
-	if (!hasPreloadedCheckouts && remoteLoading) {
-		return <TableSkeleton rows={4} columns={4} />;
-	}
+	const columns = [
+		{
+			key: "group",
+			header: "Group Name",
+			nowrap: false,
+			render: (checkout) => {
+				const remaining =
+					(checkout.price ?? 0) - (checkout.discount ?? 0) - (checkout.paid_price ?? 0);
+				const groupObj = checkout.group;
+				const rowError = rowErrors[checkout.id] || rowErrors[`group-${groupObj?.id}`];
+
+				return (
+					<div className="flex items-center gap-3">
+						{remaining > 0 ? (
+							<input
+								type="checkbox"
+								checked={Boolean(paid[checkout.id])}
+								aria-label={`Select ${groupObj?.module || "checkout"}`}
+								className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+								onChange={(event) => {
+									setPaid((prev) => {
+										const newPaid = { ...prev };
+										if (event.target.checked) {
+											newPaid[checkout.id] = {
+												...checkout,
+												paid_price: remaining,
+											};
+										} else {
+											delete newPaid[checkout.id];
+										}
+										return newPaid;
+									});
+								}}
+							/>
+						) : (
+							<input
+								type="checkbox"
+								checked={Boolean(groupObj?.id && groups[groupObj.id])}
+								disabled={!groupObj?.id}
+								aria-label={`Select ${groupObj?.module || "session"}`}
+								className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+								onChange={(event) => {
+									if (!groupObj?.id) return;
+									setGroups((prev) => {
+										const newGroup = { ...prev };
+										if (event.target.checked) {
+											newGroup[groupObj.id] = {
+												paid_price: groupObj.price_per_month ?? 0,
+												nb_paid_session: groupObj.nb_session ?? 0,
+											};
+										} else {
+											delete newGroup[groupObj.id];
+										}
+										return newGroup;
+									});
+								}}
+							/>
+						)}
+						<div>
+							<span className="font-semibold text-foreground">
+								{groupObj?.module} {groupObj?.type} {groupObj?.teacher?.user?.firstname}
+							</span>
+							<FieldError error={rowError} />
+						</div>
+					</div>
+				);
+			},
+		},
+		{
+			key: "price",
+			header: "Price",
+			mono: true,
+			render: (checkout) => {
+				const remaining =
+					(checkout.price ?? 0) - (checkout.discount ?? 0) - (checkout.paid_price ?? 0);
+				const groupObj = checkout.group;
+
+				if (paid[checkout.id]) {
+					return (
+						<div className="inline-flex items-center gap-1.5">
+							<IconButton
+								tone="neutral"
+								size="sm"
+								aria-label="Decrease amount"
+								onClick={() => {
+									const stepAmt = (checkout.price ?? 0) / (groupObj?.nb_session || 1);
+									setPaid((prev) => {
+										const next = { ...prev };
+										const current = Number(next[checkout.id]?.paid_price ?? 0);
+										next[checkout.id] = {
+											...next[checkout.id],
+											paid_price: Math.max(0, current - stepAmt),
+										};
+										return next;
+									});
+								}}
+							>
+								<i className="fa-solid fa-minus" aria-hidden="true" />
+							</IconButton>
+							<input
+								type="number"
+								aria-label="Paid price"
+								onWheel={(event) => event.target.blur()}
+								max={Math.max(
+									0,
+									(checkout.price ?? 0) -
+										Number(paid[checkout.id].discount ?? 0) -
+										(checkout.paid_price ?? 0)
+								)}
+								min={0}
+								value={paid[checkout.id].paid_price}
+								className="w-20 rounded-md border border-border bg-canvas px-2 py-1 text-center text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								onChange={(event) => {
+									const val = event.target.value;
+									setPaid((prev) => ({
+										...prev,
+										[checkout.id]: {
+											...prev[checkout.id],
+											paid_price: val === "" ? "" : Number(val),
+										},
+									}));
+								}}
+							/>
+							<IconButton
+								tone="neutral"
+								size="sm"
+								aria-label="Increase amount"
+								onClick={() => {
+									const stepAmt = (checkout.price ?? 0) / (groupObj?.nb_session || 1);
+									setPaid((prev) => {
+										const next = { ...prev };
+										const maxAllowed = Math.max(
+											0,
+											(checkout.price ?? 0) -
+												Number(next[checkout.id]?.discount ?? 0) -
+												(checkout.paid_price ?? 0)
+										);
+										const current = Number(next[checkout.id]?.paid_price ?? 0);
+										next[checkout.id] = {
+											...next[checkout.id],
+											paid_price: Math.min(maxAllowed, current + stepAmt),
+										};
+										return next;
+									});
+								}}
+							>
+								<i className="fa-solid fa-plus" aria-hidden="true" />
+							</IconButton>
+						</div>
+					);
+				}
+
+				if (groupObj?.id && groups[groupObj.id]) {
+					return (
+						<div className="inline-flex items-center gap-1.5">
+							<IconButton
+								tone="neutral"
+								size="sm"
+								aria-label="Decrease session"
+								onClick={() => {
+									const stepAmt =
+										(groupObj.price_per_month ?? 0) / (groupObj.nb_session || 1);
+									setGroups((prev) => {
+										const current = prev[groupObj.id];
+										return {
+											...prev,
+											[groupObj.id]: {
+												paid_price: Math.max(0, current.paid_price - stepAmt),
+												nb_paid_session: Math.max(0, current.nb_paid_session - 1),
+											},
+										};
+									});
+								}}
+							>
+								<i className="fa-solid fa-minus" aria-hidden="true" />
+							</IconButton>
+							<p className="w-20 text-center text-sm">{groups[groupObj.id].paid_price}</p>
+							<IconButton
+								tone="neutral"
+								size="sm"
+								aria-label="Increase session"
+								onClick={() => {
+									const stepAmt =
+										(groupObj.price_per_month ?? 0) / (groupObj.nb_session || 1);
+									setGroups((prev) => {
+										const current = prev[groupObj.id];
+										return {
+											...prev,
+											[groupObj.id]: {
+												paid_price: Math.max(0, current.paid_price + stepAmt),
+												nb_paid_session: Math.max(0, current.nb_paid_session + 1),
+											},
+										};
+									});
+								}}
+							>
+								<i className="fa-solid fa-plus" aria-hidden="true" />
+							</IconButton>
+						</div>
+					);
+				}
+
+				return remaining;
+			},
+		},
+		{
+			key: "discount",
+			header: "Discount",
+			mono: true,
+			render: (checkout) =>
+				paid[checkout.id] ? (
+					<input
+						type="number"
+						aria-label="Discount"
+						onWheel={(event) => event.target.blur()}
+						max={checkout.price}
+						min={0}
+						value={paid[checkout.id].discount ?? 0}
+						className="w-20 rounded-md border border-border bg-canvas px-2 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						onChange={(event) => {
+							const val = event.target.value;
+							const numDiscount = val === "" ? 0 : Number(val);
+							setPaid((prev) => ({
+								...prev,
+								[checkout.id]: {
+									...prev[checkout.id],
+									discount: val === "" ? "" : numDiscount,
+									paid_price: Math.max(
+										0,
+										(checkout.price ?? 0) - numDiscount - (checkout.paid_price ?? 0)
+									),
+								},
+							}));
+						}}
+					/>
+				) : (
+					checkout.discount
+				),
+		},
+		{
+			key: "balance",
+			header: "Balance",
+			mono: true,
+			accessor: "balance",
+		},
+	];
 
 	return (
 		<SafeBoundary>
 			<div className="block w-full space-y-3">
-				<FormErrorBanner message={bannerMessage} />
+				<FormErrorBanner message={actionErrorMessage} />
 
 				{step === "checkouts" ? (
 					<>
-						<div className="block w-full min-w-0 overflow-x-auto rounded-lg border border-border shadow-sm">
-							<table className="w-full border-collapse items-center bg-transparent">
-								<thead>
-									<tr className="border-b border-border bg-surface-elevated">
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-											Group Name
-										</th>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-											Price
-										</th>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-											Discount
-										</th>
-										<th className="px-3 py-2.5 text-left text-xs font-semibold uppercase whitespace-nowrap text-foreground">
-											Balance
-										</th>
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border">
-									{checkouts.length === 0 ? (
-										<tr>
-											<td colSpan={4} className="px-4 py-6 text-center text-sm text-muted">
-												No checkouts found.
-											</td>
-										</tr>
-									) : (
-										checkouts.map((checkout, idx) => {
-											const remaining =
-												(checkout.price ?? 0) - (checkout.discount ?? 0) - (checkout.paid_price ?? 0);
-											const groupObj = checkout.group;
-											const rowError = rowErrors[checkout.id] || rowErrors[`group-${groupObj?.id}`];
-
-											return (
-												<tr
-													key={checkout.id ?? idx}
-													className={
-														checkout.balance > 0
-															? "bg-surface"
-															: checkout.balance < 0
-																? "bg-danger/10"
-																: "bg-accent/40"
-													}
-												>
-													<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-														<div className="flex items-center gap-3">
-															{remaining > 0 ? (
-																<input
-																	type="checkbox"
-																	checked={Boolean(paid[checkout.id])}
-																	className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-																	onChange={(event) => {
-																		setPaid((prev) => {
-																			const newPaid = { ...prev };
-																			if (event.target.checked) {
-																				newPaid[checkout.id] = {
-																					...checkout,
-																					paid_price: remaining,
-																				};
-																			} else {
-																				delete newPaid[checkout.id];
-																			}
-																			return newPaid;
-																		});
-																	}}
-																/>
-															) : (
-																<input
-																	type="checkbox"
-																	checked={Boolean(groupObj?.id && groups[groupObj.id])}
-																	disabled={!groupObj?.id}
-																	className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
-																	onChange={(event) => {
-																		if (!groupObj?.id) return;
-																		setGroups((prev) => {
-																			const newGroup = { ...prev };
-																			if (event.target.checked) {
-																				newGroup[groupObj.id] = {
-																					paid_price: groupObj.price_per_month ?? 0,
-																					nb_paid_session: groupObj.nb_session ?? 0,
-																				};
-																			} else {
-																				delete newGroup[groupObj.id];
-																			}
-																			return newGroup;
-																		});
-																	}}
-																/>
-															)}
-															<div>
-																<span className="font-semibold text-foreground">
-																	{groupObj?.module} {groupObj?.type} {groupObj?.teacher?.user?.firstname}
-																</span>
-																<FieldError error={rowError} />
-															</div>
-														</div>
-													</td>
-
-													<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-														{paid[checkout.id] ? (
-															<div className="flex items-center gap-1">
-																<button
-																	type="button"
-																	onClick={() => {
-																		const stepAmt =
-																			(checkout.price ?? 0) / (groupObj?.nb_session || 1);
-																		setPaid((prev) => {
-																			const next = { ...prev };
-																			const current = Number(next[checkout.id]?.paid_price ?? 0);
-																			next[checkout.id] = {
-																				...next[checkout.id],
-																				paid_price: Math.max(0, current - stepAmt),
-																			};
-																			return next;
-																		});
-																	}}
-																	className="rounded border border-border bg-surface-elevated px-2 py-1 text-xs"
-																>
-																	-
-																</button>
-																<input
-																	type="number"
-																	onWheel={(event) => event.target.blur()}
-																	max={Math.max(
-																		0,
-																		(checkout.price ?? 0) -
-																			Number(paid[checkout.id].discount ?? 0) -
-																			(checkout.paid_price ?? 0)
-																	)}
-																	min={0}
-																	value={paid[checkout.id].paid_price}
-																	className="w-20 rounded border border-border bg-canvas px-2 py-1 text-center text-sm"
-																	onChange={(event) => {
-																		const val = event.target.value;
-																		setPaid((prev) => ({
-																			...prev,
-																			[checkout.id]: {
-																				...prev[checkout.id],
-																				paid_price: val === "" ? "" : Number(val),
-																			},
-																		}));
-																	}}
-																/>
-																<button
-																	type="button"
-																	onClick={() => {
-																		const stepAmt =
-																			(checkout.price ?? 0) / (groupObj?.nb_session || 1);
-																		setPaid((prev) => {
-																			const next = { ...prev };
-																			const maxAllowed = Math.max(
-																				0,
-																				(checkout.price ?? 0) -
-																					Number(next[checkout.id]?.discount ?? 0) -
-																					(checkout.paid_price ?? 0)
-																			);
-																			const current = Number(next[checkout.id]?.paid_price ?? 0);
-																			next[checkout.id] = {
-																				...next[checkout.id],
-																				paid_price: Math.min(maxAllowed, current + stepAmt),
-																			};
-																			return next;
-																		});
-																	}}
-																	className="rounded border border-border bg-surface-elevated px-2 py-1 text-xs"
-																>
-																	+
-																</button>
-															</div>
-														) : groupObj?.id && groups[groupObj.id] ? (
-															<div className="flex items-center gap-1">
-																<button
-																	type="button"
-																	onClick={() => {
-																		const stepAmt =
-																			(groupObj.price_per_month ?? 0) / (groupObj.nb_session || 1);
-																		setGroups((prev) => {
-																			const current = prev[groupObj.id];
-																			return {
-																				...prev,
-																				[groupObj.id]: {
-																					paid_price: Math.max(0, current.paid_price - stepAmt),
-																					nb_paid_session: Math.max(0, current.nb_paid_session - 1),
-																				},
-																			};
-																		});
-																	}}
-																	className="rounded border border-border bg-surface-elevated px-2 py-1 text-xs"
-																>
-																	-
-																</button>
-																<p className="w-20 text-center text-sm">{groups[groupObj.id].paid_price}</p>
-																<button
-																	type="button"
-																	onClick={() => {
-																		const stepAmt =
-																			(groupObj.price_per_month ?? 0) / (groupObj.nb_session || 1);
-																		setGroups((prev) => {
-																			const current = prev[groupObj.id];
-																			return {
-																				...prev,
-																				[groupObj.id]: {
-																					paid_price: Math.max(0, current.paid_price + stepAmt),
-																					nb_paid_session: Math.max(0, current.nb_paid_session + 1),
-																				},
-																			};
-																		});
-																	}}
-																	className="rounded border border-border bg-surface-elevated px-2 py-1 text-xs"
-																>
-																	+
-																</button>
-															</div>
-														) : (
-															remaining
-														)}
-													</td>
-
-													<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-														{paid[checkout.id] ? (
-															<input
-																type="number"
-																onWheel={(event) => event.target.blur()}
-																max={checkout.price}
-																min={0}
-																value={paid[checkout.id].discount ?? 0}
-																className="w-20 rounded border border-border bg-canvas px-2 py-1 text-sm"
-																onChange={(event) => {
-																	const val = event.target.value;
-																	const numDiscount = val === "" ? 0 : Number(val);
-																	setPaid((prev) => ({
-																		...prev,
-																		[checkout.id]: {
-																			...prev[checkout.id],
-																			discount: val === "" ? "" : numDiscount,
-																			paid_price: Math.max(
-																				0,
-																				(checkout.price ?? 0) - numDiscount - (checkout.paid_price ?? 0)
-																			),
-																		},
-																	}));
-																}}
-															/>
-														) : (
-															checkout.discount
-														)}
-													</td>
-
-													<td className="px-3 py-2.5 text-left align-middle whitespace-nowrap">
-														{checkout.balance}
-													</td>
-												</tr>
-											);
-										})
-									)}
-								</tbody>
-							</table>
-						</div>
+						<DataTable
+							columns={columns}
+							data={checkouts}
+							rowKey={(checkout, idx) => checkout.id ?? idx}
+							getRowTone={(checkout) =>
+								checkout.balance > 0
+									? "default"
+									: checkout.balance < 0
+										? "danger"
+										: "group"
+							}
+							loading={isRemoteLoading}
+							skeletonRows={4}
+							error={remoteError}
+							onRetry={!hasPreloadedCheckouts ? reload : undefined}
+							emptyMessage="No checkouts found."
+						/>
 
 						{(Object.keys(paid).length > 0 || Object.keys(groups).length > 0) && (
 							<div className="mt-4 flex justify-center gap-4">
@@ -459,7 +464,7 @@ export function Checkouts({ student, getUser, groupId }) {
 									type="button"
 									loading={loading}
 									onClick={handlePay}
-									className="w-full font-bold uppercase"
+									className="w-full"
 								>
 									Pay
 								</ActionButton>
@@ -479,9 +484,9 @@ export function Checkouts({ student, getUser, groupId }) {
 							<ActionButton
 								type="button"
 								onClick={handlePrint}
-								className="w-full font-bold uppercase"
+								className="w-full"
 							>
-								<i className="fa-solid fa-print" />
+								<i className="fa-solid fa-print" aria-hidden="true" />
 								<span>Print</span>
 							</ActionButton>
 							<ActionButton
@@ -492,7 +497,6 @@ export function Checkouts({ student, getUser, groupId }) {
 									setReceipts([]);
 									getUser?.();
 								}}
-								className="font-bold uppercase"
 							>
 								Done
 							</ActionButton>

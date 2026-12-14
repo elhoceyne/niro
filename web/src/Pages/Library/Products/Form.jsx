@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
 import moment from "moment";
+import { Plus, X } from "lucide-react";
 import { z } from "zod";
-import { Loading } from "@/Components/Loaders/Loading";
 import {
 	ActionButton,
 	FieldError,
 	FormErrorBanner,
+	InlineSpinner,
 } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useProductMutation } from "@/hooks/useProducts.js";
 import { getFileUrl } from "@/services/files.js";
 import {
@@ -41,6 +43,7 @@ export function Form({ action, data, hide, onSuccess }) {
 	const [clientErrors, setClientErrors] = useState({});
 	const [clientBanner, setClientBanner] = useState("");
 	const newImagesRef = useRef([]);
+	const formId = useId();
 
 	const handleSuccess = () => {
 		onSuccess?.();
@@ -190,16 +193,30 @@ export function Form({ action, data, hide, onSuccess }) {
 	const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors ?? {};
 	const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
 
+	const baseInputCls =
+		"w-full rounded-lg border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+	const getInputCls = (hasError) =>
+		`${baseInputCls} ${
+			hasError
+				? "border-danger focus:border-danger focus:ring-danger/20"
+				: "border-border focus:border-primary focus:ring-primary/20"
+		}`;
+	const labelCls = "mb-1.5 block text-xs font-medium text-foreground";
+
 	return (
-		<div className="flex-auto w-full p-4">
-			<form onSubmit={handleSave} noValidate>
-				<FormErrorBanner message={bannerError} className="mb-4" />
-				<div className="w-full grid grid-cols-2 gap-4">
-					<div className="w-full col-span-2">
-						<label className="block uppercase text-foreground font-bold">Name</label>
+		<div className="w-full">
+			<form onSubmit={handleSave} noValidate className="space-y-5">
+				<FormErrorBanner message={bannerError} />
+				<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+					<div className="sm:col-span-2">
+						<label htmlFor={`${formId}-name`} className={labelCls}>
+							Name
+						</label>
 						<input
+							id={`${formId}-name`}
 							type="text"
-							className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							aria-invalid={fieldErrors.name ? "true" : undefined}
+							className={getInputCls(fieldErrors.name)}
 							placeholder="Name"
 							onChange={(e) => {
 								setName(e.target.value);
@@ -209,13 +226,17 @@ export function Form({ action, data, hide, onSuccess }) {
 						/>
 						<FieldError error={fieldErrors.name} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Purchase price</label>
+					<div>
+						<label htmlFor={`${formId}-purchase-price`} className={labelCls}>
+							Purchase price
+						</label>
 						<input
+							id={`${formId}-purchase-price`}
 							type="number"
 							min={0}
+							aria-invalid={fieldErrors.purchase_price ? "true" : undefined}
 							onWheel={(e) => e.target.blur()}
-							className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={getInputCls(fieldErrors.purchase_price)}
 							placeholder="Purchase price"
 							onChange={(e) => {
 								setPurchasePrice(e.target.value);
@@ -225,23 +246,31 @@ export function Form({ action, data, hide, onSuccess }) {
 						/>
 						<FieldError error={fieldErrors.purchase_price} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Purchase Date</label>
+					<div>
+						<label htmlFor={`${formId}-purchase-date`} className={labelCls}>
+							Purchase date
+						</label>
 						<input
+							id={`${formId}-purchase-date`}
 							type="date"
-							className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							aria-invalid={fieldErrors.purchase_date ? "true" : undefined}
+							className={getInputCls(fieldErrors.purchase_date)}
 							onChange={(e) => setPurchaseDate(e.target.value)}
 							value={purchase_date}
 						/>
 						<FieldError error={fieldErrors.purchase_date} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Price</label>
+					<div>
+						<label htmlFor={`${formId}-price`} className={labelCls}>
+							Price
+						</label>
 						<input
+							id={`${formId}-price`}
 							type="number"
 							min={0}
+							aria-invalid={fieldErrors.price ? "true" : undefined}
 							onWheel={(e) => e.target.blur()}
-							className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={getInputCls(fieldErrors.price)}
 							placeholder="Price"
 							onChange={(e) => {
 								setPrice(e.target.value);
@@ -251,13 +280,17 @@ export function Form({ action, data, hide, onSuccess }) {
 						/>
 						<FieldError error={fieldErrors.price} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Quantity</label>
+					<div>
+						<label htmlFor={`${formId}-qte`} className={labelCls}>
+							Quantity
+						</label>
 						<input
+							id={`${formId}-qte`}
 							type="number"
 							min={0}
+							aria-invalid={fieldErrors.qte ? "true" : undefined}
 							onWheel={(e) => e.target.blur()}
-							className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={getInputCls(fieldErrors.qte)}
 							placeholder="Quantity"
 							onChange={(e) => {
 								setQte(e.target.value);
@@ -267,97 +300,127 @@ export function Form({ action, data, hide, onSuccess }) {
 						/>
 						<FieldError error={fieldErrors.qte} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Level</label>
+					<div>
+						<label htmlFor={`${formId}-level`} className={labelCls}>
+							Level
+						</label>
 						<input
+							id={`${formId}-level`}
 							type="text"
-							className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={getInputCls(false)}
 							placeholder="Level"
 							onChange={(e) => setLevel(e.target.value)}
 							value={level}
 						/>
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Categories</label>
+					<div>
+						<label htmlFor={`${formId}-tags`} className={labelCls}>
+							Categories
+						</label>
 						<input
+							id={`${formId}-tags`}
 							type="text"
-							className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={getInputCls(false)}
 							placeholder="Categories separated by -"
 							onChange={(e) => setTags(e.target.value)}
 							value={tags}
 						/>
 					</div>
-					<div className="w-full col-span-2">
-						<label className="block uppercase text-foreground font-bold">Description</label>
+					<div className="sm:col-span-2">
+						<label htmlFor={`${formId}-description`} className={labelCls}>
+							Description
+						</label>
 						<textarea
-							className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150 h-20"
+							id={`${formId}-description`}
+							className={`${getInputCls(false)} h-24 resize-y`}
 							placeholder="Description"
 							onChange={(e) => setDescription(e.target.value)}
 							value={description}
 						/>
 					</div>
 				</div>
-				<div className="my-2">
-					<label className="block uppercase text-foreground font-bold">Upload Photos</label>
-					<div className="flex flex-row gap-4 w-full overflow-auto">
-						<div>
-							<label className="text-foreground">
-								<div className="w-[200px] h-[120px] rounded-lg border-dashed border-2 border-accent text-foreground flex justify-center items-center hover:cursor-pointer hover:border-primary transition-all duration-200 ease-in-out hover:text-foreground hover:border-solid">
-									{loadingImages ? (
-										<>
-											<Loading width="20px" height="20px" color="black" weight="2px" /> Uploading Image
-										</>
-									) : (
-										<>
-											<i className="fa-solid fa-add" /> Add Image
-										</>
-									)}
-								</div>
-								<input type="file" multiple accept="image/*" onChange={handleFileUpload} className="hidden" />
+				<div>
+					<span className={labelCls}>Upload photos</span>
+					<div className="flex w-full flex-row gap-3 overflow-x-auto pb-1">
+						<div className="shrink-0">
+							<label
+								htmlFor={`${formId}-photos`}
+								className="flex h-[120px] w-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-strong bg-surface-elevated/60 px-3 text-center text-xs font-medium text-foreground transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 hover:border-primary hover:bg-surface-elevated"
+							>
+								{loadingImages ? (
+									<>
+										<InlineSpinner className="h-5 w-5 text-primary" label="Uploading images" />
+										<span>Uploading images...</span>
+									</>
+								) : (
+									<>
+										<span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-foreground leading-none">
+											<Plus className="h-4 w-4" aria-hidden="true" />
+										</span>
+										<span>Add image</span>
+									</>
+								)}
+								<input
+									id={`${formId}-photos`}
+									type="file"
+									multiple
+									accept="image/*"
+									disabled={loadingImages}
+									onChange={handleFileUpload}
+									className="sr-only"
+								/>
 							</label>
 						</div>
 						{existingPhotos.map((photo) => (
-							<div key={`existing-${photo.id}`} className="relative min-w-fit">
+							<div key={`existing-${photo.id}`} className="relative shrink-0">
 								<img
 									src={getFileUrl(photo.url)}
-									className="w-[200px] h-[120px] object-cover rounded-lg"
+									className="h-[120px] w-[180px] rounded-xl border border-border object-cover"
 									alt={`existing-product-${photo.id}`}
 								/>
-								<button
-									type="button"
-									className="absolute top-0 right-0 rounded-full bg-black/50 text-foreground w-8 h-8 text-danger transition-all duration-200"
+								<IconButton
+									tone="danger"
+									size="sm"
+									aria-label="Remove image"
+									title="Remove image"
+									className="absolute top-1.5 end-1.5 bg-surface/95 shadow-xs backdrop-blur-xs"
 									onClick={(e) => handleRemoveExisting(e, photo.id)}
 								>
-									<i className="fa-solid fa-close" />
-								</button>
+									<X className="h-3.5 w-3.5" aria-hidden="true" />
+								</IconButton>
 							</div>
 						))}
 						{newImages.map((item, index) => (
-							<div key={`new-${index}`} className="relative min-w-fit">
+							<div key={`new-${index}`} className="relative shrink-0">
 								<img
 									src={item.previewUrl}
-									className="w-[200px] h-[120px] object-cover rounded-lg"
+									className="h-[120px] w-[180px] rounded-xl border border-border object-cover"
 									alt={`uploaded-image-${index}`}
 								/>
-								<button
-									type="button"
-									className="absolute top-0 right-0 rounded-full bg-black/50 text-foreground w-8 h-8 text-danger transition-all duration-200"
+								<IconButton
+									tone="danger"
+									size="sm"
+									aria-label="Remove image"
+									title="Remove image"
+									className="absolute top-1.5 end-1.5 bg-surface/95 shadow-xs backdrop-blur-xs"
 									onClick={(e) => handleRemoveNew(e, index)}
 								>
-									<i className="fa-solid fa-close" />
-								</button>
+									<X className="h-3.5 w-3.5" aria-hidden="true" />
+								</IconButton>
 							</div>
 						))}
 					</div>
 					<FieldError error={fieldErrors.pictures} />
 				</div>
-				<div className="flex justify-center w-full my-4">
+				<div className="pt-1">
 					<ActionButton
 						type="submit"
+						variant="primary"
+						size="lg"
 						loading={isPending}
 						disabled={loadingImages}
 						loadingText="Saving..."
-						className="w-full py-2.5 font-bold uppercase shadow hover:shadow-md"
+						className="w-full"
 					>
 						Save
 					</ActionButton>

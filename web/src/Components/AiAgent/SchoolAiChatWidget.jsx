@@ -12,12 +12,14 @@ import {
   X,
 } from "lucide-react";
 import { validateSchema } from "@/utils/validation.js";
+import { usePublicAiChat } from "@/hooks/useAiAgent.js";
 import {
   ActionButton,
   FieldError,
   InlineSpinner,
   SafeBoundary,
 } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 
 function renderInlineMarkdown(text, keyPrefix) {
   const parts = String(text ?? "").split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
@@ -111,7 +113,6 @@ function renderMarkdownContent(text) {
     </div>
   );
 }
-import { usePublicAiChat } from "@/hooks/useAiAgent.js";
 
 const chatMessageSchema = z.object({
   message: z
@@ -261,6 +262,10 @@ function ChatDrawerContent({
   const scopeLabel = department?.name
     ? `${school.name} · ${department.name}`
     : `${school.name} · Zero-token FAQ + Gemini`;
+  const isLightAccent = accentTextColor === "#0f172a";
+  const headerControlClass = isLightAccent
+    ? "border-slate-950/20! bg-slate-950/10! text-slate-950! hover:bg-slate-950/20!"
+    : "border-white/25! bg-white/15! text-white! hover:bg-white/25!";
 
   return (
     <section
@@ -282,25 +287,28 @@ function ChatDrawerContent({
           ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          <button
+        <div className="flex shrink-0 items-center gap-1.5">
+          <ActionButton
             type="button"
+            variant="ghost"
+            size="xs"
             onClick={handleReset}
             disabled={isSending}
             title="Start a new chat"
-            className="inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-1 text-[11px] font-medium transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-60"
+            className={headerControlClass}
           >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>New</span>
-          </button>
-          <button
-            type="button"
+          </ActionButton>
+          <IconButton
+            tone="neutral"
+            size="sm"
             onClick={onClose}
             aria-label="Close AI chat"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/15 transition hover:bg-white/25"
+            className={headerControlClass}
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
       </header>
 
@@ -358,9 +366,9 @@ function ChatDrawerContent({
                       return (
                         <span
                           key={`${msg.id}-src-${idx}`}
-                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-elevated px-2 py-0.5 text-[10px] font-medium text-muted"
+                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-elevated px-2 py-0.5 text-[10px] font-medium leading-none text-muted"
                         >
-                          <BookOpen className="h-2.5 w-2.5" aria-hidden="true" />
+                          <BookOpen className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                           <span>{label}</span>
                         </span>
                       );
@@ -373,9 +381,9 @@ function ChatDrawerContent({
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-primary transition hover:border-primary/40"
+                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-0.5 text-[10px] font-medium leading-none text-primary transition hover:border-primary/40"
                         >
-                          <ArrowUpRight className="h-2.5 w-2.5" aria-hidden="true" />
+                          <ArrowUpRight className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                           <span>{label}</span>
                         </a>
                       );
@@ -385,9 +393,9 @@ function ChatDrawerContent({
                       <Link
                         key={`${msg.id}-src-${idx}`}
                         to={url}
-                        className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-primary transition hover:border-primary/40"
+                        className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-0.5 text-[10px] font-medium leading-none text-primary transition hover:border-primary/40"
                       >
-                        <Link2 className="h-2.5 w-2.5" aria-hidden="true" />
+                        <Link2 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                         <span>{label}</span>
                       </Link>
                     );
@@ -434,15 +442,17 @@ function ChatDrawerContent({
         <div className="border-t border-border bg-surface px-3 py-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {quickChips.map((chip) => (
-              <button
+              <ActionButton
                 key={chip.prompt}
                 type="button"
+                variant="secondary"
+                size="xs"
                 disabled={isSending}
                 onClick={() => handleChipClick(chip.prompt)}
-                className="rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:border-primary/40 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-auto min-h-7 rounded-md py-1 text-[11px] font-medium whitespace-normal text-start hover:border-primary/40"
               >
                 {chip.label}
-              </button>
+              </ActionButton>
             ))}
           </div>
         </div>
@@ -466,14 +476,18 @@ function ChatDrawerContent({
             placeholder="Ask about fees, schedules, or library..."
             aria-label="Ask a question"
             aria-invalid={inputError ? "true" : undefined}
-            className="w-full rounded-md border border-border bg-canvas px-3 py-1.5 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none"
+            className="h-9 w-full rounded-lg border border-border bg-canvas px-3 text-xs text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
           <ActionButton
             type="submit"
+            size="icon-lg"
             loading={isSending}
             aria-label="Send message"
-            className="shrink-0 rounded-md px-3 py-1.5"
-            style={{ backgroundColor: accentColor, color: accentTextColor }}
+            style={{
+              backgroundColor: accentColor,
+              borderColor: isLightAccent ? "rgba(15, 23, 42, 0.18)" : accentColor,
+              color: accentTextColor,
+            }}
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
           </ActionButton>
@@ -491,7 +505,11 @@ function ChatDrawerContent({
   );
 }
 
-export function SchoolAiChatWidget({ school, department = null }) {
+export function SchoolAiChatWidget({
+  school,
+  department = null,
+  hasBottomStartFloatingAction = false,
+}) {
   const [isOpen, setIsOpen] = useState(false);
 
   const {
@@ -504,6 +522,17 @@ export function SchoolAiChatWidget({ school, department = null }) {
     error,
   } = usePublicAiChat(school?.slug || null, department);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
+
   if (!school?.slug || (config && config.enabled === false)) {
     return null;
   }
@@ -511,7 +540,10 @@ export function SchoolAiChatWidget({ school, department = null }) {
   const isBottomLeft = config?.widget_position === "bottom-left";
   const accentColor = config?.widget_color || school.primary_color || "#1d4ed8";
   const accentTextColor = getContrastTextColor(accentColor);
-  const positionClass = isBottomLeft ? "bottom-5 start-5 items-start" : "bottom-5 end-5 items-end";
+  const isLightAccent = accentTextColor === "#0f172a";
+  const positionClass = isBottomLeft
+    ? `${hasBottomStartFloatingAction ? "bottom-18" : "bottom-5"} start-5 items-start`
+    : "bottom-5 end-5 items-end";
 
   return (
     <div
@@ -536,21 +568,27 @@ export function SchoolAiChatWidget({ school, department = null }) {
         </SafeBoundary>
       ) : null}
 
-      <button
+      <ActionButton
         type="button"
+        variant="primary"
+        size="lg"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-label={isOpen ? "Close AI assistant" : `Ask ${config?.name || "AI Concierge"}`}
-        className="pointer-events-auto inline-flex items-center gap-2 rounded-full px-4 py-3 text-xs font-medium shadow-xl transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        style={{ backgroundColor: accentColor, color: accentTextColor }}
+        className="pointer-events-auto rounded-full! px-4! shadow-xl hover:opacity-95"
+        style={{
+          backgroundColor: accentColor,
+          borderColor: isLightAccent ? "rgba(15, 23, 42, 0.18)" : accentColor,
+          color: accentTextColor,
+        }}
       >
         {isOpen ? (
-          <X className="h-4 w-4" aria-hidden="true" />
+          <X className="h-4 w-4 shrink-0" aria-hidden="true" />
         ) : (
-          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
         )}
         <span>{isOpen ? "Close" : `Ask ${config?.name || "AI Concierge"}`}</span>
-      </button>
+      </ActionButton>
     </div>
   );
 }

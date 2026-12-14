@@ -13,7 +13,27 @@ import {
 } from "@/Components/Brand/NiroBrand";
 import { OtpCodeInput } from "@/Components/UI/OtpCodeInput";
 import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
-import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import {
+  ActionButton,
+  DetailSkeleton,
+  FieldError,
+  FormErrorBanner,
+  TableSkeleton,
+} from "@/Components/Resilience";
+import {
+  DataTableShell,
+  IconButton,
+  Table,
+  TableActionsCell,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/Components/UI/Primitives";
 
 function renderWithI18n(ui) {
   return render(<I18nextProvider i18n={i18n}>{ui}</I18nextProvider>);
@@ -182,5 +202,242 @@ describe("UI, Brand, Resilience, Theme, and OTP components", () => {
     expect(alerts).toHaveLength(2);
     expect(alerts[0]).toHaveTextContent("Invalid credentials");
     expect(alerts[1]).toHaveTextContent("Email is required");
+  });
+
+  it("FormModal uses deterministic width and fixedHeight without w-fit", () => {
+    const hide = vi.fn();
+    const { rerender } = render(
+      <FormModal hide={hide} title="Group Info" size="xl" fixedHeight>
+        <div>Modal Body</div>
+      </FormModal>
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Group Info" });
+    const panel = dialog.firstElementChild;
+    expect(panel.className).toContain("w-[min(68rem,calc(100vw-2rem))]");
+    expect(panel.className).toContain("h-[min(85vh,800px)]");
+    expect(panel.className).not.toContain("w-fit");
+
+    rerender(
+      <FormModal hide={hide} title="Filter" size="sm">
+        <div>Filter Body</div>
+      </FormModal>
+    );
+    const smallPanel = screen.getByRole("dialog", { name: "Filter" }).firstElementChild;
+    expect(smallPanel.className).toContain("w-[min(28rem,calc(100vw-2rem))]");
+    expect(smallPanel.className).not.toContain("w-fit");
+  });
+
+  it("ActionButton size='icon' and IconButton center icons cleanly and swap to spinner on loading", () => {
+    const { rerender } = render(
+      <div>
+        <ActionButton size="icon" aria-label="Delete item">
+          <i className="fa-solid fa-trash" />
+        </ActionButton>
+        <IconButton tone="warning" size="md" aria-label="Edit item">
+          <i className="fa-solid fa-pen-to-square" />
+        </IconButton>
+      </div>
+    );
+
+    const actionIconBtn = screen.getByRole("button", { name: "Delete item" });
+    expect(actionIconBtn.className).toContain("h-8 w-8 p-0");
+    expect(actionIconBtn.className).not.toContain("px-3.5");
+    expect(actionIconBtn.className).not.toContain("py-2");
+
+    const iconBtn = screen.getByRole("button", { name: "Edit item" });
+    expect(iconBtn.className).toContain("inline-flex");
+    expect(iconBtn.className).toContain("items-center");
+    expect(iconBtn.className).toContain("justify-center");
+    expect(iconBtn.className).toContain("border-warning/30");
+
+    rerender(
+      <div>
+        <ActionButton size="icon" loading aria-label="Delete item">
+          <i className="fa-solid fa-trash" />
+        </ActionButton>
+        <IconButton tone="warning" size="md" loading aria-label="Edit item">
+          <i className="fa-solid fa-pen-to-square" />
+        </IconButton>
+      </div>
+    );
+
+    expect(screen.getByRole("button", { name: "Delete item" }).querySelector("i")).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit item" }).querySelector("i")).toBeNull();
+    expect(screen.getAllByRole("status")).toHaveLength(2);
+  });
+
+  it("DataTableShell, Table*, and TableActionsCell preserve table cell semantics", () => {
+    const { container } = render(
+      <DataTableShell header={<span>Users</span>}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Name</TableHeaderCell>
+              <TableHeaderCell align="end">Actions</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            <TableRow>
+              <TableCell>Alice</TableCell>
+              <TableActionsCell>
+                <IconButton aria-label="Edit Alice">
+                  <i className="fa-solid fa-pen" />
+                </IconButton>
+              </TableActionsCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </DataTableShell>
+    );
+
+    const cells = container.querySelectorAll("td");
+    expect(cells).toHaveLength(2);
+    expect(cells[1].className).not.toContain("flex");
+    expect(cells[1].firstElementChild.className).toContain("inline-flex");
+  });
+
+  it("TableSkeleton and DetailSkeleton render structural variants accurately", () => {
+    const { container, rerender } = render(
+      <div>
+        <TableSkeleton rows={3} columns={4} bare hasActions={false} />
+        <DetailSkeleton variant="sidebar" />
+      </div>
+    );
+
+    expect(container.firstElementChild.firstElementChild.className).not.toContain("border-border");
+    expect(container.querySelector(".h-24.w-24")).not.toBeNull();
+
+    rerender(
+      <div>
+        <DetailSkeleton variant="modal" />
+        <DetailSkeleton variant="page" />
+      </div>
+    );
+    expect(container.querySelector(".h-9.w-72")).not.toBeNull();
+    expect(container.querySelector(".h-16.w-16")).not.toBeNull();
+  });
+
+  it("Dialog renders native <dialog>, respects open/loading/footer/close, and prevents resizing", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    const { rerender } = render(
+      <Dialog open={false} onClose={onClose} title="Hidden Dialog">
+        <div>Should not mount</div>
+      </Dialog>
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    rerender(
+      <Dialog
+        open={true}
+        onClose={onClose}
+        title="Student Details"
+        subtitle="Academic record"
+        size="xl"
+        fixedHeight
+        loading={true}
+        loadingVariant="detail"
+        footer={<ActionButton>Save</ActionButton>}
+      >
+        <div>Loaded content</div>
+      </Dialog>
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Student Details" });
+    expect(dialog.tagName).toBe("DIALOG");
+    expect(dialog.firstElementChild.className).toContain("w-[min(68rem,calc(100vw-2rem))]");
+    expect(dialog.firstElementChild.className).toContain("h-[min(85vh,800px)]");
+    expect(screen.getByText("Academic record")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+    expect(screen.queryByText("Loaded content")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("DataTable renders flat/grouped rows, sorting, search, pagination, actions cell, and column-matched skeleton", async () => {
+    const user = userEvent.setup();
+    const onSort = vi.fn();
+    const onSearchChange = vi.fn();
+    const onPageChange = vi.fn();
+
+    const columns = [
+      { key: "name", header: "Name", accessor: "name", sortable: true },
+      { key: "role", header: "Role", accessor: "role" },
+      {
+        key: "actions",
+        header: "Actions",
+        type: "actions",
+        skeletonActions: 2,
+        render: (row) => (
+          <IconButton aria-label={`Edit ${row.name}`}>
+            <i className="fa-solid fa-pen" />
+          </IconButton>
+        ),
+      },
+    ];
+
+    const { container, rerender } = render(
+      <DataTable
+        title="Directory"
+        columns={columns}
+        data={[{ id: 1, name: "Lina", role: "Student" }]}
+        search=""
+        onSearchChange={onSearchChange}
+        sortBy="name"
+        sortDirection="asc"
+        onSort={onSort}
+        pagination={{ currentPage: 1, totalPages: 3, onPageChange }}
+      />
+    );
+
+    expect(screen.getByText("Directory")).toBeInTheDocument();
+    expect(screen.getByText("Lina")).toBeInTheDocument();
+
+    const tds = container.querySelectorAll("td");
+    expect(tds).toHaveLength(3);
+    expect(tds[2].className).not.toContain("flex");
+    expect(tds[2].firstElementChild.className).toContain("inline-flex");
+
+    await user.click(screen.getByRole("button", { name: /Name/i }));
+    expect(onSort).toHaveBeenCalledWith("name");
+
+    await user.type(screen.getByPlaceholderText("Search..."), "a");
+    expect(onSearchChange).toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /Next/i }));
+    expect(onPageChange).toHaveBeenCalledWith(2);
+
+    rerender(
+      <DataTable
+        title="Directory"
+        columns={columns}
+        loading={true}
+        skeletonRows={3}
+      />
+    );
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(container.querySelectorAll("tbody tr.animate-pulse")).toHaveLength(3);
+
+    rerender(
+      <DataTable
+        title="Grouped"
+        columns={columns}
+        groups={[
+          {
+            key: "g1",
+            header: "Teacher A",
+            rows: [{ id: 10, name: "Sami", role: "Student" }],
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText("Teacher A")).toBeInTheDocument();
+    expect(screen.getByText("Sami")).toBeInTheDocument();
   });
 });

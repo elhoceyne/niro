@@ -1,54 +1,84 @@
 import { useState } from "react";
+import { useAtom } from "jotai";
 import { PresenceSheet } from "./PresenceSheet";
 import { PresenceForm } from "./PresenceForm";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { Dialog } from "@/Components/UI/Dialog";
 import { useDawaratPresenceSheets, dawaratPresenceSheetsAtom } from "@/hooks/useDawaratSessions.js";
-import { useAtom } from "jotai";
-import { FormErrorBanner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import {
+  ActionButton,
+  CardGridSkeleton,
+  FormErrorBanner,
+  SafeBoundary,
+} from "@/Components/Resilience";
+import { EmptyState } from "@/Components/UI/Primitives";
 
 export function Attendance() {
-	const [ids, setIds] = useAtom(dawaratPresenceSheetsAtom);
-	const [search] = useState("");
-	const [form, setForm] = useState(false);
-	const { presences, isLoading, error, reload: getPresences } = useDawaratPresenceSheets(search);
+  const [ids, setIds] = useAtom(dawaratPresenceSheetsAtom);
+  const [form, setForm] = useState(false);
+  const { presences, isLoading, error, reload: getPresences } = useDawaratPresenceSheets("");
 
-	return (
-		<SafeBoundary variant="section" title="Attendance error">
-			{form && (
-				<FormModal hide={() => setForm(false)} title="Presence Sessions">
-					<PresenceForm presences={presences} setIds={setIds} ids={ids} />
-				</FormModal>
-			)}
-			<div className="flex flex-col gap-4 w-full">
-				<div className="w-1/2 flex flex-row gap-4 items-center">
-					<button
-						type="button"
-						className="my-2 py-2 px-4 placeholder-accent text-foreground bg-canvas rounded-lg shadow bg-surface w-fit ease-linear transition-all duration-150"
-						onClick={() => setForm(true)}
-					>
-						<i className="fa-solid fa-add" />
-					</button>
-					<h4 className="font-bold">Presence Sheets</h4>
-				</div>
-			</div>
-			<FormErrorBanner message={error} className="my-2" />
-			<div className="w-full flex flex-col">
-				{isLoading && presences.length === 0 ? (
-					<TableSkeleton rows={4} columns={4} />
-				) : (
-					<div className="w-full md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 grid-cols-1 grid gap-4">
-						{presences.map((presence) => (
-							<PresenceSheet
-								key={presence.id}
-								getPresences={getPresences}
-								presence={presence}
-								setIds={setIds}
-								ids={ids}
-							/>
-						))}
-					</div>
-				)}
-			</div>
-		</SafeBoundary>
-	);
+  return (
+    <SafeBoundary variant="section" title="Unable to load attendance" onReset={getPresences}>
+      <Dialog
+        open={form}
+        onClose={() => setForm(false)}
+        title="Presence Sessions"
+        subtitle="Select a session on the calendar to open or create its presence sheet."
+        size="xl"
+        fixedHeight
+      >
+        <PresenceForm presences={presences} setIds={setIds} ids={ids} />
+      </Dialog>
+
+      <div className="flex w-full flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h4 className="font-display text-lg font-semibold text-foreground">Presence Sheets</h4>
+          <ActionButton
+            type="button"
+            variant="primary"
+            size="sm"
+            aria-label="Create presence sheet"
+            onClick={() => setForm(true)}
+          >
+            <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+            <span>New presence sheet</span>
+          </ActionButton>
+        </div>
+
+        {error && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3">
+            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <ActionButton variant="secondary" size="sm" onClick={getPresences}>
+              Retry
+            </ActionButton>
+          </div>
+        )}
+
+        <div className="flex w-full flex-col">
+          {isLoading && presences.length === 0 ? (
+            <CardGridSkeleton count={6} columns={3} />
+          ) : presences.length === 0 ? (
+            <EmptyState
+              title="No active presence sheets"
+              description="Select a Dawarat session to open an attendance presence sheet."
+              actionLabel="New presence sheet"
+              onAction={() => setForm(true)}
+            />
+          ) : (
+            <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+              {presences.map((presence) => (
+                <PresenceSheet
+                  key={presence.id}
+                  getPresences={getPresences}
+                  presence={presence}
+                  setIds={setIds}
+                  ids={ids}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </SafeBoundary>
+  );
 }

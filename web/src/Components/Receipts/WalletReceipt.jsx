@@ -67,15 +67,20 @@ export function WalletReceipt({ user, option, hide }) {
 	const parsedAmount = Number(amount);
 	const displayTotal = Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 0;
 	const barcodeVal = import.meta.env.VITE_URL || "NIRO";
+	const actionLabel = option
+		? `${option.charAt(0).toUpperCase()}${option.slice(1)}`
+		: "";
+	const userName =
+		[user?.firstname, user?.lastname].filter(Boolean).join(" ") || "—";
 
 	return (
-		<div className="space-y-4 p-4">
+		<div className="space-y-4">
 			<div className="no-print space-y-3">
 				<FormErrorBanner message={!Object.keys(fieldErrors).length ? error : ""} />
 				<FieldError error={fieldErrors.type} />
 				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div>
-						<label className="block text-sm font-semibold uppercase text-foreground" htmlFor="wallet-amount">
+						<label className="block text-xs font-medium text-foreground" htmlFor="wallet-amount">
 							Amount
 						</label>
 						<input
@@ -83,8 +88,10 @@ export function WalletReceipt({ user, option, hide }) {
 							type="number"
 							min="1"
 							step="any"
+							disabled={isPending}
+							aria-invalid={Boolean(fieldErrors.amount) || undefined}
 							onWheel={(event) => event.target.blur()}
-							className="mt-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-foreground placeholder-accent shadow-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary"
+							className="font-mono-num mt-1.5 h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
 							placeholder="Amount"
 							value={amount}
 							onChange={(event) => {
@@ -95,13 +102,15 @@ export function WalletReceipt({ user, option, hide }) {
 						<FieldError error={fieldErrors.amount} />
 					</div>
 					<div>
-						<label className="block text-sm font-semibold uppercase text-foreground" htmlFor="wallet-date">
+						<label className="block text-xs font-medium text-foreground" htmlFor="wallet-date">
 							Date
 						</label>
 						<input
 							id="wallet-date"
 							type="date"
-							className="mt-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-foreground shadow-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary"
+							disabled={isPending}
+							aria-invalid={Boolean(fieldErrors.date) || undefined}
+							className="font-mono-num mt-1.5 h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
 							value={date}
 							onChange={(event) => {
 								setDate(event.target.value);
@@ -115,17 +124,17 @@ export function WalletReceipt({ user, option, hide }) {
 
 			<NiroReceiptShell
 				printRef={receiptRef}
-				title={`${option || "Wallet"} Receipt`}
+				title={`${actionLabel || "Wallet"} Receipt`}
 				metadata={[
-					{ label: "User", value: user?.firstname || "—" },
-					{ label: "Type", value: <span className="capitalize">{option || "—"}</span> },
+					{ label: "User", value: userName },
+					{ label: "Type", value: actionLabel || "—" },
 					{ label: "Date", value: date || "—" },
 				]}
 				total={displayTotal}
 				barcodeValue={barcodeVal}
 				barcodeText={import.meta.env.VITE_URL || undefined}
 				showPrintButton
-				printLabel={option || "Submit"}
+				printLabel={actionLabel || "Submit"}
 				printLoading={isPending}
 				onPrintClick={handleSubmit}
 			/>

@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import { ActionButton } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import * as shapeDividersModule from "../core/shapeDividers";
 
 const FONT_FAMILIES = [
@@ -76,7 +78,7 @@ export function ControlSection({ title, icon, defaultOpen = true, children, righ
             setOpen((prev) => !prev);
           }
         }}
-        className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-[#2c303b]"
+        className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-start transition-colors hover:bg-[#2c303b]"
       >
         <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-200">
           {icon && <i className={`${icon} text-[11px] text-indigo-400`} />}
@@ -84,14 +86,16 @@ export function ControlSection({ title, icon, defaultOpen = true, children, righ
         </div>
         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
           {rightSlot}
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            tone="neutral"
             onClick={() => setOpen((prev) => !prev)}
-            className="text-[10px] text-slate-400 hover:text-slate-200"
+            className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#353945]! hover:text-slate-200!"
             aria-label={open ? "Collapse section" : "Expand section"}
+            aria-expanded={open}
           >
-            <i className={`fa-solid ${open ? "fa-chevron-up" : "fa-chevron-down"}`} />
-          </button>
+            <i className={`fa-solid ${open ? "fa-chevron-up" : "fa-chevron-down"}`} aria-hidden="true" />
+          </IconButton>
         </div>
       </div>
       {open && <div className="space-y-3 px-3.5 pb-3.5 pt-1">{children}</div>}
@@ -108,25 +112,30 @@ export function ResponsiveBreakpointToggle({ device = "desktop", onChange }) {
 
   return (
     <div
-      className="inline-flex items-center rounded border border-[#353945] bg-[#16181e] p-0.5"
+      role="group"
+      aria-label="Responsive breakpoint"
+      className="inline-flex items-center gap-0.5 rounded border border-[#353945] bg-[#16181e] p-0.5"
       title="Responsive breakpoint"
     >
       {options.map((opt) => {
         const active = device === opt.id;
         return (
-          <button
+          <IconButton
             key={opt.id}
-            type="button"
+            size="sm"
+            tone={active ? "primary" : "neutral"}
             onClick={() => onChange?.(opt.id)}
             title={opt.label}
-            className={`flex h-5 w-6 items-center justify-center rounded-sm text-[10px] transition-colors ${
+            aria-label={opt.label}
+            aria-pressed={active}
+            className={`h-5! w-6! rounded-sm! text-[10px]! ${
               active
-                ? "bg-indigo-600 text-white"
-                : "text-slate-400 hover:bg-[#262932] hover:text-slate-200"
+                ? "border-indigo-500! bg-indigo-600! text-white!"
+                : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
             }`}
           >
-            <i className={`fa-solid ${opt.icon}`} />
-          </button>
+            <i className={`fa-solid ${opt.icon}`} aria-hidden="true" />
+          </IconButton>
         );
       })}
     </div>
@@ -160,14 +169,16 @@ export function ColorPickerInput({ label, value = "", onChange, allowClear = tru
           className="w-20 rounded border border-[#353945] bg-[#16181e] px-1.5 py-1 font-mono text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
         />
         {allowClear && value && (
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            tone="neutral"
             onClick={() => onChange?.("")}
             title="Clear color"
-            className="flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-[#2e323d] hover:text-slate-200"
+            aria-label={`Clear ${label || "color"}`}
+            className="h-6! w-6! border-transparent! bg-transparent! text-slate-400! hover:bg-[#2e323d]! hover:text-slate-200!"
           >
-            <i className="fa-solid fa-rotate-left text-[10px]" />
-          </button>
+            <i className="fa-solid fa-rotate-left text-[10px]" aria-hidden="true" />
+          </IconButton>
         )}
       </div>
     </div>
@@ -255,20 +266,25 @@ export function BoxModelControl({
           )}
         </div>
         <div className="flex items-center gap-1">
-          {["px", "rem", "%"].map((u) => (
-            <button
-              key={u}
-              type="button"
-              onClick={() => handleUnitChange(u)}
-              className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                unit === u
-                  ? "bg-indigo-600 text-white"
-                  : "bg-[#16181e] text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {u}
-            </button>
-          ))}
+          {["px", "rem", "%"].map((u) => {
+            const active = unit === u;
+            return (
+              <ActionButton
+                key={u}
+                size="xs"
+                variant={active ? "primary" : "secondary"}
+                aria-pressed={active}
+                onClick={() => handleUnitChange(u)}
+                className={`h-5! px-1.5! text-[10px]! ${
+                  active
+                    ? "border-indigo-500! bg-indigo-600! text-white!"
+                    : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:text-slate-200!"
+                }`}
+              >
+                {u}
+              </ActionButton>
+            );
+          })}
         </div>
       </div>
 
@@ -281,29 +297,33 @@ export function BoxModelControl({
                 type="number"
                 value={parsed.num}
                 placeholder="0"
+                aria-label={`${label} ${side.short}`}
                 onChange={(e) => handleSideChange(side.key, e.target.value)}
                 className="w-full rounded border border-[#353945] bg-[#16181e] px-1 py-1 text-center text-[11px] text-slate-100 focus:border-indigo-500 focus:outline-none"
               />
-              <span className="block text-[9px] uppercase tracking-wider text-slate-500">
+              <span className="block text-[10px] font-medium text-slate-400">
                 {side.short}
               </span>
             </div>
           );
         })}
         <div className="space-y-1 text-center">
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            tone={linked ? "primary" : "neutral"}
             onClick={() => setLinked((prev) => !prev)}
             title={linked ? "Unlink sides" : "Link all sides"}
-            className={`flex h-[26px] w-full items-center justify-center rounded border text-[11px] transition-colors ${
+            aria-label={linked ? "Unlink sides" : "Link all sides"}
+            aria-pressed={linked}
+            className={`h-[26px]! w-full! text-[11px]! ${
               linked
-                ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
-                : "border-[#353945] bg-[#16181e] text-slate-400 hover:text-slate-200"
+                ? "border-indigo-500! bg-indigo-600/20! text-indigo-300!"
+                : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:text-slate-200!"
             }`}
           >
-            <i className={`fa-solid ${linked ? "fa-link" : "fa-link-slash"}`} />
-          </button>
-          <span className="block text-[9px] uppercase tracking-wider text-slate-500">Link</span>
+            <i className={`fa-solid ${linked ? "fa-link" : "fa-link-slash"}`} aria-hidden="true" />
+          </IconButton>
+          <span className="block text-[10px] font-medium text-slate-400">Link</span>
         </div>
       </div>
     </div>
@@ -439,20 +459,27 @@ export function TypographyControl({
               { id: "center", icon: "fa-align-center" },
               { id: "right", icon: "fa-align-right" },
               { id: "justify", icon: "fa-align-justify" },
-            ].map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => updateStyle("textAlign", textAlign === a.id ? "" : a.id)}
-                className={`flex h-7 items-center justify-center rounded border text-[11px] transition-colors ${
-                  textAlign === a.id
-                    ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
-                    : "border-[#353945] bg-[#16181e] text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                <i className={`fa-solid ${a.icon}`} />
-              </button>
-            ))}
+            ].map((a) => {
+              const active = textAlign === a.id;
+              return (
+                <IconButton
+                  key={a.id}
+                  size="sm"
+                  tone={active ? "primary" : "neutral"}
+                  aria-label={`Align ${a.id}`}
+                  aria-pressed={active}
+                  title={`Align ${a.id}`}
+                  onClick={() => updateStyle("textAlign", active ? "" : a.id)}
+                  className={`h-7! w-full! text-[11px]! ${
+                    active
+                      ? "border-indigo-500! bg-indigo-600/20! text-indigo-300!"
+                      : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:text-slate-200!"
+                  }`}
+                >
+                  <i className={`fa-solid ${a.icon}`} aria-hidden="true" />
+                </IconButton>
+              );
+            })}
           </div>
         </div>
 
@@ -505,34 +532,38 @@ export function BackgroundControl({ styles = {}, onChange }) {
   return (
     <ControlSection title="Background" icon="fa-solid fa-fill-drip">
       <div className="grid grid-cols-2 gap-1 rounded border border-[#353945] bg-[#16181e] p-0.5">
-        <button
-          type="button"
+        <ActionButton
+          variant={mode === "classic" ? "primary" : "ghost"}
+          size="xs"
+          aria-pressed={mode === "classic"}
           onClick={() => {
             setMode("classic");
             onChange?.({ backgroundType: "classic", background: "" });
           }}
-          className={`rounded py-1 text-[11px] font-medium transition-colors ${
+          className={`h-6! rounded! border-0! text-[11px]! ${
             mode === "classic"
-              ? "bg-indigo-600 text-white"
-              : "text-slate-400 hover:text-slate-200"
+              ? "bg-indigo-600! text-white!"
+              : "bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
           }`}
         >
           Classic
-        </button>
-        <button
-          type="button"
+        </ActionButton>
+        <ActionButton
+          variant={mode === "gradient" ? "primary" : "ghost"}
+          size="xs"
+          aria-pressed={mode === "gradient"}
           onClick={() => {
             setMode("gradient");
             applyGradient(gradStart, gradEnd, gradAngle);
           }}
-          className={`rounded py-1 text-[11px] font-medium transition-colors ${
+          className={`h-6! rounded! border-0! text-[11px]! ${
             mode === "gradient"
-              ? "bg-indigo-600 text-white"
-              : "text-slate-400 hover:text-slate-200"
+              ? "bg-indigo-600! text-white!"
+              : "bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
           }`}
         >
           Gradient
-        </button>
+        </ActionButton>
       </div>
 
       {mode === "classic" ? (
@@ -783,18 +814,22 @@ export function BorderShadowControl({ styles = {}, onChange }) {
             );
           })}
           <div className="space-y-1 text-center">
-            <button
-              type="button"
+            <IconButton
+              size="sm"
+              tone={radiusLinked ? "primary" : "neutral"}
               onClick={() => setRadiusLinked((prev) => !prev)}
-              className={`flex h-[26px] w-full items-center justify-center rounded border text-[11px] ${
+              title={radiusLinked ? "Unlink corners" : "Link all corners"}
+              aria-label={radiusLinked ? "Unlink corners" : "Link all corners"}
+              aria-pressed={radiusLinked}
+              className={`h-[26px]! w-full! text-[11px]! ${
                 radiusLinked
-                  ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
-                  : "border-[#353945] bg-[#16181e] text-slate-400"
+                  ? "border-indigo-500! bg-indigo-600/20! text-indigo-300!"
+                  : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:text-slate-200!"
               }`}
             >
-              <i className={`fa-solid ${radiusLinked ? "fa-link" : "fa-link-slash"}`} />
-            </button>
-            <span className="block text-[9px] text-slate-500">Link</span>
+              <i className={`fa-solid ${radiusLinked ? "fa-link" : "fa-link-slash"}`} aria-hidden="true" />
+            </IconButton>
+            <span className="block text-[9px] text-slate-400">Link</span>
           </div>
         </div>
       </div>
@@ -891,20 +926,25 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
   return (
     <ControlSection title="Shape Divider" icon="fa-solid fa-wave-square" defaultOpen={false}>
       <div className="grid grid-cols-2 gap-1 rounded border border-[#353945] bg-[#16181e] p-0.5">
-        {["top", "bottom"].map((pos) => (
-          <button
-            key={pos}
-            type="button"
-            onClick={() => setPosition(pos)}
-            className={`rounded py-1 text-[11px] font-medium capitalize transition-colors ${
-              position === pos
-                ? "bg-indigo-600 text-white"
-                : "text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            {pos}
-          </button>
-        ))}
+        {["top", "bottom"].map((pos) => {
+          const active = position === pos;
+          return (
+            <ActionButton
+              key={pos}
+              variant={active ? "primary" : "ghost"}
+              size="xs"
+              aria-pressed={active}
+              onClick={() => setPosition(pos)}
+              className={`h-6! rounded! border-0! text-[11px]! capitalize ${
+                active
+                  ? "bg-indigo-600! text-white!"
+                  : "bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
+              }`}
+            >
+              {pos}
+            </ActionButton>
+          );
+        })}
       </div>
 
       <div className="space-y-1">
@@ -1036,14 +1076,15 @@ export function RepeaterControl({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold text-slate-300">{label}</span>
-        <button
-          type="button"
+        <ActionButton
+          variant="secondary"
+          size="xs"
           onClick={handleAdd}
-          className="inline-flex items-center gap-1 rounded bg-indigo-600/20 px-2 py-1 text-[10px] font-semibold text-indigo-300 hover:bg-indigo-600/30"
+          className="h-6! border-indigo-500/30! bg-indigo-600/20! px-2! text-[10px]! font-semibold text-indigo-300! hover:bg-indigo-600/30!"
         >
-          <i className="fa-solid fa-plus text-[9px]" />
+          <i className="fa-solid fa-plus text-[9px]" aria-hidden="true" />
           <span>Add</span>
-        </button>
+        </ActionButton>
       </div>
 
       {safeItems.length === 0 ? (
@@ -1069,45 +1110,54 @@ export function RepeaterControl({
                 className="overflow-hidden rounded border border-[#353945] bg-[#16181e]"
               >
                 <div className="flex items-center justify-between gap-1 px-2.5 py-1.5">
-                  <button
-                    type="button"
+                  <ActionButton
+                    variant="ghost"
+                    size="xs"
+                    aria-expanded={isOpen}
                     onClick={() => setExpandedIndex(isOpen ? -1 : idx)}
-                    className="flex flex-1 items-center gap-2 truncate text-left text-[11px] font-medium text-slate-200"
+                    className="h-auto! min-w-0 flex-1 justify-start! gap-2 truncate border-0! bg-transparent! px-1! py-0.5! text-start text-[11px]! font-medium text-slate-200! hover:bg-transparent! hover:text-white!"
                   >
                     <i
                       className={`fa-solid text-[9px] text-slate-400 ${
-                        isOpen ? "fa-chevron-down" : "fa-chevron-right"
+                        isOpen ? "fa-chevron-down" : "fa-chevron-right rtl:rotate-180"
                       }`}
+                      aria-hidden="true"
                     />
                     <span className="truncate">{summary}</span>
-                  </button>
+                  </ActionButton>
                   <div className="flex items-center gap-0.5">
-                    <button
-                      type="button"
+                    <IconButton
+                      size="sm"
+                      tone="neutral"
                       onClick={() => handleMove(idx, -1)}
                       disabled={idx === 0}
-                      className="rounded p-1 text-[10px] text-slate-400 hover:bg-[#262932] hover:text-slate-200 disabled:opacity-30"
+                      className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
                       title="Move up"
+                      aria-label="Move up"
                     >
-                      <i className="fa-solid fa-arrow-up" />
-                    </button>
-                    <button
-                      type="button"
+                      <i className="fa-solid fa-arrow-up" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      size="sm"
+                      tone="neutral"
                       onClick={() => handleMove(idx, 1)}
                       disabled={idx === safeItems.length - 1}
-                      className="rounded p-1 text-[10px] text-slate-400 hover:bg-[#262932] hover:text-slate-200 disabled:opacity-30"
+                      className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
                       title="Move down"
+                      aria-label="Move down"
                     >
-                      <i className="fa-solid fa-arrow-down" />
-                    </button>
-                    <button
-                      type="button"
+                      <i className="fa-solid fa-arrow-down" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      size="sm"
+                      tone="danger"
                       onClick={() => handleRemove(idx)}
-                      className="rounded p-1 text-[10px] text-rose-400 hover:bg-rose-500/10"
+                      className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-rose-400! hover:bg-rose-500/10! hover:text-rose-300!"
                       title="Remove item"
+                      aria-label="Remove item"
                     >
-                      <i className="fa-solid fa-trash" />
-                    </button>
+                      <i className="fa-solid fa-trash" aria-hidden="true" />
+                    </IconButton>
                   </div>
                 </div>
 
@@ -1201,13 +1251,14 @@ export function CustomCssControl({ value = "", onChange }) {
           Use <code className="rounded bg-[#16181e] px-1 text-indigo-300">selector</code> to
           target this element
         </span>
-        <button
-          type="button"
+        <ActionButton
+          variant="secondary"
+          size="xs"
           onClick={() => appendSnippet("selector {\n  \n}")}
-          className="rounded bg-[#16181e] px-1.5 py-0.5 text-[10px] text-indigo-300 hover:bg-[#2c303b]"
+          className="h-5! border-[#353945]! bg-[#16181e]! px-1.5! text-[10px]! text-indigo-300! hover:bg-[#2c303b]!"
         >
           + selector
-        </button>
+        </ActionButton>
       </div>
       <textarea
         rows={6}

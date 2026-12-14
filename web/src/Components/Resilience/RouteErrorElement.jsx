@@ -1,5 +1,7 @@
 import React from "react";
+import { ArrowLeft, Home, RotateCw } from "lucide-react";
 import { isRouteErrorResponse, useNavigate, useRouteError } from "react-router-dom";
+import { ActionButton } from "./ActionButton";
 
 export function RouteErrorElement() {
   const error = useRouteError();
@@ -7,7 +9,8 @@ export function RouteErrorElement() {
 
   let status = 500;
   let title = "Something went wrong";
-  let description = "An unexpected application error occurred. You can try reloading this page or returning home.";
+  let description =
+    "An unexpected application error occurred. You can try reloading this page or returning home.";
 
   if (isRouteErrorResponse(error)) {
     status = error.status;
@@ -28,43 +31,58 @@ export function RouteErrorElement() {
       );
     if (isChunkError) {
       title = "New version available";
-      description = "A newer build was deployed or a module failed to download. Reload to fetch the latest assets.";
+      description =
+        "A newer build was deployed or a module failed to download. Reload to fetch the latest assets.";
     } else if (error.message) {
       description = error.message;
     }
   }
 
+  const isSevere = status >= 500 || status === 403;
+  const badgeTone = isSevere
+    ? "border-danger/25 bg-danger/10 text-danger"
+    : "border-primary/25 bg-primary/10 text-primary";
+
   return (
     <div className="flex min-h-[75vh] w-full items-center justify-center bg-canvas px-6 py-12 text-foreground">
       <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
-        <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-xl font-bold text-primary">
+        <div
+          className={`font-mono-num mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border text-xl font-bold leading-none ${badgeTone}`}
+        >
           {status}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+          {title}
+        </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <button
+          <ActionButton
             type="button"
+            variant="primary"
+            size="lg"
             onClick={() => window.location.reload()}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-on-primary hover:bg-primary-hover"
           >
-            <i className="fa-solid fa-rotate-right" />
-            Reload page
-          </button>
-          <button
+            <RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Reload page</span>
+          </ActionButton>
+          <ActionButton
             type="button"
+            variant="secondary"
+            size="lg"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-4 py-2.5 text-sm font-medium text-foreground hover:bg-accent"
           >
-            Go back
-          </button>
-          <button
+            <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <span>Go back</span>
+          </ActionButton>
+          <ActionButton
             type="button"
+            variant="outline"
+            size="lg"
             onClick={() => navigate("/")}
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-muted hover:text-foreground"
           >
-            Home
-          </button>
+            <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Home</span>
+          </ActionButton>
         </div>
       </div>
     </div>

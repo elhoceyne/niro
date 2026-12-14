@@ -8,7 +8,7 @@ import interactionPlugin from "@fullcalendar/interaction";
 import rrulePlugin from "@fullcalendar/rrule";
 import scrollgridPlugin from "@fullcalendar/scrollgrid";
 import Swal from "sweetalert2";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { Dialog } from "@/Components/UI/Dialog";
 import { SessionForm } from "./SessionForm";
 import {
 	fetchAllDawaratSessions,
@@ -18,7 +18,7 @@ import {
 } from "@/services/sessions.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
-import { CalendarSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
+import { ActionButton, CalendarSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
 
 function calculateDuration(start, end) {
 	const durationMs = new Date(end) - new Date(start);
@@ -30,9 +30,9 @@ function calculateDuration(start, end) {
 function renderEventContent(eventInfo) {
 	const label = eventInfo.event.extendedProps.session?.label;
 	return (
-		<div className="overflow-y-auto p-2 h-fit whitespace-break-spaces transition-all ease-linear duration-200">
-			<b>{eventInfo.timeText}</b>&nbsp;
-			<p>{label}</p>
+		<div className="overflow-y-auto p-1.5 text-xs leading-snug whitespace-break-spaces">
+			<span className="font-semibold">{eventInfo.timeText}</span>{" "}
+			<span>{label}</span>
 		</div>
 	);
 }
@@ -176,25 +176,35 @@ export function ProgramEditing({ defaultGroup }) {
 
 	return (
 		<>
-			{form && (
-				<FormModal hide={() => setForm(false)} title="Session Form">
-					<SessionForm
-						setForm={setForm}
-						defaultGroup={defaultGroup}
-						selectedInfo={selectedInfo}
-						getSessions={getSessions}
-					/>
-				</FormModal>
-			)}
-			<FormErrorBanner message={error} className="mb-3" />
+			<Dialog
+				open={form}
+				size="md"
+				title="Session Form"
+				onClose={() => setForm(false)}
+			>
+				<SessionForm
+					setForm={setForm}
+					defaultGroup={defaultGroup}
+					selectedInfo={selectedInfo}
+					getSessions={getSessions}
+				/>
+			</Dialog>
+			{error ? (
+				<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+					<FormErrorBanner message={error} className="flex-1" />
+					<ActionButton type="button" variant="secondary" size="sm" onClick={getSessions}>
+						Retry
+					</ActionButton>
+				</div>
+			) : null}
 			{isLoading && sessions.length === 0 ? (
 				<CalendarSkeleton />
 			) : (
 				<SafeBoundary variant="section" title="Calendar error" fallback={<CalendarSkeleton />}>
-					<div className="whitespace-nowrap min-w-fit overflow-auto gap-4 bg-canvas rounded-lg">
+					<div className="overflow-auto rounded-xl border border-border bg-surface p-3 shadow-2xs whitespace-nowrap">
 						<FullCalendar
 							contentHeight="auto"
-							viewClassNames="bg-canvas"
+							viewClassNames="bg-surface"
 							navLinks={true}
 							stickyFooterScrollbar={true}
 							resourceAreaWidth="10%"

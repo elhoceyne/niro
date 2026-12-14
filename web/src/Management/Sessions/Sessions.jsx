@@ -1,43 +1,35 @@
 import { useState } from "react";
+import { Calendar, SquarePen } from "lucide-react";
 import { ProgramCalendar } from "./ProgramCalendar";
 import { ProgramEditing } from "./ProgramEditing";
 import { CalendarSkeleton, SafeBoundary } from "@/Components/Resilience";
+import { SegmentedTabs } from "@/Components/UI/Primitives";
+
+const SESSION_TABS = [
+  { id: "view", label: "View sessions", icon: Calendar },
+  { id: "edit", label: "Edit sessions", icon: SquarePen },
+];
 
 export function Sessions() {
   const [editing, setEditing] = useState(false);
   return (
-    <>
-      <div className="flex flex-wrap justify-between items-center gap-2">
-        <h4 className="font-semibold text-foreground">Sessions</h4>
-        <div className="flex flex-row flex-wrap gap-2">
-          <button
-            type="button"
-            className={
-              editing
-                ? "rounded-md bg-primary px-3 py-1.5 text-xs font-bold uppercase text-on-primary transition-all duration-150"
-                : "rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-bold uppercase text-foreground transition-all duration-150 hover:bg-surface-elevated"
-            }
-            onClick={() => setEditing(true)}
-          >
-            Edit Sessions
-          </button>
-          <button
-            type="button"
-            className={
-              !editing
-                ? "rounded-md bg-primary px-3 py-1.5 text-xs font-bold uppercase text-on-primary transition-all duration-150"
-                : "rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-bold uppercase text-foreground transition-all duration-150 hover:bg-surface-elevated"
-            }
-            onClick={() => setEditing(false)}
-          >
-            View Sessions
-          </button>
-        </div>
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h4 className="font-display text-lg font-semibold text-foreground">Sessions</h4>
+        <SegmentedTabs
+          items={SESSION_TABS}
+          activeId={editing ? "edit" : "view"}
+          onChange={(id) => setEditing(id === "edit")}
+        />
       </div>
 
-      <SafeBoundary variant="section" fallback={<CalendarSkeleton />}>
+      <SafeBoundary
+        variant="section"
+        title="Unable to load sessions"
+        fallback={<CalendarSkeleton />}
+      >
         {editing ? <ProgramEditing /> : <ProgramCalendar />}
       </SafeBoundary>
-    </>
+    </div>
   );
 }

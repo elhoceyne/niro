@@ -1,66 +1,96 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
+import { IconButton } from "@/Components/UI/Primitives";
 import { getFileUrl } from "@/services/files.js";
 
 export const DawaratPhotos = ({ product }) => {
   const [currentImage, setCurrentImage] = useState(0);
-  const [isHoveredLeft, setIsHoveredLeft] = useState(false);
-  const [isHoveredRight, setIsHoveredRight] = useState(false);
+  const [failedUrls, setFailedUrls] = useState(() => new Set());
 
-  const pictures = product?.pictures ?? [];
+  const pictures = product?.pictures ?? product?.photos ?? [];
+  const safeIndex = currentImage < pictures.length ? currentImage : 0;
+  const activeUrl = pictures[safeIndex]?.url ? getFileUrl(pictures[safeIndex].url) : "";
+  const isImageFailed = !activeUrl || failedUrls.has(activeUrl);
 
-  useEffect(() => {
-    let timeout;
+  const prevPhoto = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setCurrentImage((prev) => (prev - 1 + pictures.length) % pictures.length);
+  };
 
-    if (isHoveredRight && pictures.length > 0) {
-      timeout = setTimeout(() => {
-        setCurrentImage((prev) => (prev >= pictures.length - 1 ? prev : prev + 1));
-      }, 1000);
-    } else if (isHoveredLeft && pictures.length > 0) {
-      timeout = setTimeout(() => {
-        setCurrentImage((prev) => (prev <= 0 ? prev : prev - 1));
-      }, 500);
-    }
-
-    return () => clearTimeout(timeout);
-  }, [isHoveredLeft, isHoveredRight, currentImage, pictures.length]);
+  const nextPhoto = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setCurrentImage((prev) => (prev + 1) % pictures.length);
+  };
 
   return (
-    <div className="relative transition-all duration-150 ease-linear hover:scale-105">
-      {pictures.length > 0 ? (
+    <div className="group relative aspect-square h-full w-full overflow-hidden rounded-lg bg-canvas">
+      {pictures.length > 0 && !isImageFailed ? (
+        <img
+          src={activeUrl}
+          alt={product?.module || product?.name || "Workshop photo"}
+          referrerPolicy="no-referrer"
+          onError={() => {
+            setFailedUrls((prev) => {
+              const next = new Set(prev);
+              next.add(activeUrl);
+              return next;
+            });
+          }}
+          className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+        />
+      ) : (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated p-4 text-center text-muted">
+          <ImageOff className="h-6 w-6 opacity-60" aria-hidden="true" />
+          <span className="text-xs font-medium">No photos available</span>
+        </div>
+      )}
+
+      {pictures.length > 1 ? (
         <>
-          <img
-            src={getFileUrl(pictures[currentImage]?.url)}
-            alt={product?.module || "Workshop photo"}
-            className="aspect-square h-full w-full rounded-lg object-cover transition-all duration-150 ease-linear"
-          />
-          <div
-            className="absolute right-0 top-0 h-full w-1/2 cursor-grab"
-            onMouseEnter={() => setIsHoveredRight(true)}
-            onMouseLeave={() => setIsHoveredRight(false)}
-          />
-          <div
-            onMouseEnter={() => setIsHoveredLeft(true)}
-            onMouseLeave={() => setIsHoveredLeft(false)}
-            className="absolute left-0 top-0 h-full w-1/2 cursor-grab"
-          />
-          <div className="absolute bottom-0 flex w-full flex-row items-center justify-center gap-2 py-2">
+          <IconButton
+            tone="neutral"
+            size="sm"
+            onClick={prevPhoto}
+            aria-label="Previous photo"
+            className="absolute start-2 top-1/2 z-10 -translate-y-1/2 bg-surface/90 shadow-xs backdrop-blur-xs transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+          >
+            <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+          </IconButton>
+
+          <IconButton
+            tone="neutral"
+            size="sm"
+            onClick={nextPhoto}
+            aria-label="Next photo"
+            className="absolute end-2 top-1/2 z-10 -translate-y-1/2 bg-surface/90 shadow-xs backdrop-blur-xs transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+          >
+            <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+          </IconButton>
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 bg-gradient-to-t from-slate-950/55 to-transparent px-2 py-2.5">
             {pictures.map((_, i) => (
-              <div
+              <button
                 key={i}
-                className={
-                  i === currentImage
-                    ? "h-2.5 w-8 rounded-full bg-surface transition-all duration-200"
-                    : "h-2.5 w-2.5 rounded-full bg-surface/50 transition-all duration-200"
-                }
+                type="button"
+                aria-label={`View photo ${i + 1}`}
+                aria-pressed={i === safeIndex}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setCurrentImage(i);
+                }}
+                className={`pointer-events-auto h-2 rounded-full transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  i === safeIndex
+                    ? "w-6 bg-white shadow-xs"
+                    : "w-2 bg-white/60 hover:bg-white/90"
+                }`}
               />
             ))}
           </div>
         </>
-      ) : (
-        <div className="flex aspect-square h-full w-full items-center justify-center rounded-lg border border-border bg-surface-elevated text-sm text-muted">
-          No photos available
-        </div>
-      )}
+      ) : null}
     </div>
   );
 };

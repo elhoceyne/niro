@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { LayoutDashboard, Menu, Search, X } from "lucide-react";
+import { LayoutDashboard, Menu, Search } from "lucide-react";
 import { clearAuthStorage } from "@/config/axios.js";
 import { verifyToken } from "@/services/auth.js";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
@@ -9,6 +9,8 @@ import { Translate } from "@/Components/Translate";
 import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
 import { UserDropdown } from "@/Components/Dropdowns/UserDropdown";
 import { InlineSpinner } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton } from "@/Components/UI/Primitives";
 
 export function IndexNavbar() {
   const { t } = useTranslation();
@@ -59,15 +61,6 @@ export function IndexNavbar() {
     setDrawerOpen(false);
   }, [pathname]);
 
-  useEffect(() => {
-    if (!drawerOpen) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setDrawerOpen(false);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen]);
-
   const isActive = (to) =>
     to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
 
@@ -80,31 +73,37 @@ export function IndexNavbar() {
         >
           {/* Zone 1: Brand + Mobile Trigger */}
           <div className="flex shrink-0 items-center gap-3">
-            <button
-              type="button"
+            <IconButton
+              tone="neutral"
+              size="md"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-foreground transition-colors hover:bg-surface-elevated lg:hidden"
+              aria-expanded={drawerOpen}
+              className="lg:hidden"
             >
-              <Menu className="h-4 w-4" />
-            </button>
-            <Link to="/" className="inline-flex items-center">
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+            <Link
+              to="/"
+              className="inline-flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
               <NiroLogo size="md" />
             </Link>
           </div>
 
           {/* Zone 2: Horizontal Navigation Links */}
-          <ul className="hidden items-center gap-5 lg:flex">
+          <ul className="hidden items-center gap-1 lg:flex">
             {navItems.map((item) => {
               const active = isActive(item.to);
               return (
                 <li key={item.to}>
                   <Link
                     to={item.to}
-                    className={`text-xs font-medium whitespace-nowrap transition-colors ${
+                    aria-current={active ? "page" : undefined}
+                    className={`inline-flex items-center rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                       active
-                        ? "font-semibold text-primary"
-                        : "text-muted hover:text-foreground"
+                        ? "bg-primary/10 font-semibold text-primary"
+                        : "text-muted hover:bg-surface-elevated/70 hover:text-foreground"
                     }`}
                   >
                     {item.label}
@@ -120,9 +119,9 @@ export function IndexNavbar() {
               to="/library"
               aria-label={t("searchAlt")}
               title={t("library")}
-              className="hidden h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground sm:inline-flex"
+              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated/80 text-foreground leading-none transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
             >
-              <Search className="h-3.5 w-3.5" />
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
 
             <div className="hidden items-center gap-2 sm:flex">
@@ -138,9 +137,9 @@ export function IndexNavbar() {
               <div className="flex items-center gap-2">
                 <Link
                   to="/dashboard"
-                  className="hidden items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-on-primary whitespace-nowrap transition-colors hover:bg-primary-hover sm:inline-flex"
+                  className="hidden h-8 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary whitespace-nowrap shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
                 >
-                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t("dashboard")}</span>
                 </Link>
                 <UserDropdown />
@@ -148,7 +147,7 @@ export function IndexNavbar() {
             ) : (
               <Link
                 to="/login"
-                className="inline-flex h-8 items-center rounded-md bg-primary px-3.5 text-xs font-medium text-on-primary whitespace-nowrap transition-colors hover:bg-primary-hover"
+                className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary whitespace-nowrap shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("login")}
               </Link>
@@ -158,76 +157,74 @@ export function IndexNavbar() {
       </header>
 
       {/* Mobile Drawer */}
-      {drawerOpen ? (
-        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
-          <div
-            onClick={() => setDrawerOpen(false)}
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]"
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-e border-border bg-surface p-5 text-foreground shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <Link to="/" onClick={() => setDrawerOpen(false)}>
-                <NiroLogo size="md" />
-              </Link>
-              <button
-                type="button"
+      <Dialog
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        variant="drawer"
+        size="sm"
+        title="Mobile navigation"
+        closeLabel={t("close")}
+        bodyClassName="p-4"
+        className="lg:hidden"
+        footer={
+          <div className="flex w-full flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <Translate />
+              <ThemeSwitcher showLabel />
+            </div>
+            {authStatus === "authenticated" ? (
+              <Link
+                to="/dashboard"
                 onClick={() => setDrawerOpen(false)}
-                aria-label={t("close")}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground"
+                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <ul className="mt-4 flex flex-1 flex-col gap-1 overflow-y-auto">
-              {navItems.map((item) => {
-                const active = isActive(item.to);
-                return (
-                  <li key={item.to}>
-                    <Link
-                      to={item.to}
-                      onClick={() => setDrawerOpen(false)}
-                      className={`flex items-center rounded-md px-3 py-2 text-xs font-medium transition-colors ${
-                        active
-                          ? "bg-primary/10 font-semibold text-primary"
-                          : "text-foreground hover:bg-surface-elevated"
-                      }`}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
-              <div className="flex items-center justify-between gap-2">
-                <Translate />
-                <ThemeSwitcher showLabel />
-              </div>
-              {authStatus === "authenticated" ? (
-                <Link
-                  to="/dashboard"
-                  onClick={() => setDrawerOpen(false)}
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-medium text-on-primary hover:bg-primary-hover"
-                >
-                  <LayoutDashboard className="h-3.5 w-3.5" />
-                  <span>{t("dashboard")}</span>
-                </Link>
-              ) : (
-                <Link
-                  to="/login"
-                  onClick={() => setDrawerOpen(false)}
-                  className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-medium text-on-primary hover:bg-primary-hover"
-                >
-                  {t("login")}
-                </Link>
-              )}
-            </div>
-          </aside>
+                <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t("dashboard")}</span>
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                onClick={() => setDrawerOpen(false)}
+                className="inline-flex h-9 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                {t("login")}
+              </Link>
+            )}
+          </div>
+        }
+      >
+        <div className="mb-3 border-b border-border pb-3">
+          <Link
+            to="/"
+            onClick={() => setDrawerOpen(false)}
+            className="inline-flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <NiroLogo size="md" />
+          </Link>
         </div>
-      ) : null}
+
+        <ul className="flex flex-col gap-1">
+          {navItems.map((item) => {
+            const active = isActive(item.to);
+            return (
+              <li key={item.to}>
+                <Link
+                  to={item.to}
+                  onClick={() => setDrawerOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center rounded-lg px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    active
+                      ? "bg-primary/10 font-semibold text-primary"
+                      : "text-foreground hover:bg-surface-elevated"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </Dialog>
     </>
   );
 }

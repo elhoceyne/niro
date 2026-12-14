@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useSchoolOptions } from "@/hooks/useSchoolOptions.js";
 import { useTeacherMutation } from "@/hooks/useTeachers.js";
 import {
@@ -75,7 +76,14 @@ const normalizePhonesList = (user) => {
 };
 
 const inputCls =
-	"my-2 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+	"mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
+const inlineInputCls =
+	"w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
+const labelCls = "block text-xs font-medium text-muted";
+
+const subjectLabel = (id) => subjects.find((s) => s.id === id)?.label ?? id;
 
 export function TeacherForm({ action, data, hide }) {
 	const [email, setEmail] = useState("");
@@ -237,19 +245,19 @@ export function TeacherForm({ action, data, hide }) {
 	};
 
 	return (
-		<div className="p-4">
-			<form onSubmit={handleSubmit} noValidate>
-				<FormErrorBanner message={bannerMessage} className="mb-4" />
+		<div className="w-full">
+			<form onSubmit={handleSubmit} noValidate className="space-y-4">
+				<FormErrorBanner message={bannerMessage} />
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="teacher-lastname">
-							Last Name
+						<label className={labelCls} htmlFor="teacher-lastname">
+							Last name
 						</label>
 						<input
 							id="teacher-lastname"
 							type="text"
 							className={inputCls}
-							placeholder="Last Name"
+							placeholder="Last name"
 							onChange={(event) => {
 								setLastName(event.target.value);
 								if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
@@ -260,14 +268,14 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="teacher-firstname">
-							First Name
+						<label className={labelCls} htmlFor="teacher-firstname">
+							First name
 						</label>
 						<input
 							id="teacher-firstname"
 							type="text"
 							className={inputCls}
-							placeholder="First Name"
+							placeholder="First name"
 							onChange={(event) => {
 								setFirstName(event.target.value);
 								if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
@@ -278,7 +286,7 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="teacher-birthdate">
+						<label className={labelCls} htmlFor="teacher-birthdate">
 							Birthdate
 						</label>
 						<input
@@ -295,7 +303,7 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="teacher-birthplace">
+						<label className={labelCls} htmlFor="teacher-birthplace">
 							Birthplace
 						</label>
 						<input
@@ -313,7 +321,7 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 
 					<div className="md:col-span-2">
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="teacher-address">
+						<label className={labelCls} htmlFor="teacher-address">
 							Address
 						</label>
 						<input
@@ -331,7 +339,7 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="teacher-gender">
+						<label className={labelCls} htmlFor="teacher-gender">
 							Gender
 						</label>
 						<select
@@ -347,7 +355,7 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="teacher-percentage">
+						<label className={labelCls} htmlFor="teacher-percentage">
 							Percentage
 						</label>
 						<input
@@ -368,48 +376,56 @@ export function TeacherForm({ action, data, hide }) {
 					</div>
 
 					<div className="md:col-span-2">
-						<label className="block text-xs font-bold uppercase text-foreground">
-							Phone Numbers
+						<label className={labelCls}>
+							Phone numbers
 						</label>
-						{phoneNumbers.map((phoneNumber, index) => (
-							<div className="my-2 flex gap-2" key={index}>
-								<input
-									type="tel"
-									className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-									placeholder="Phone Number"
-									value={phoneNumber}
-									onChange={(event) => updatePhoneNumber(index, event.target.value)}
-								/>
-								<button
-									type="button"
-									className="rounded-lg border border-border bg-surface-elevated px-3 text-foreground transition-colors hover:bg-accent disabled:opacity-40"
-									onClick={() => removePhoneNumber(index)}
-									disabled={phoneNumbers.length === 1}
-								>
-									<i className="fa-solid fa-minus" />
-								</button>
-							</div>
-						))}
-						<button
+						<div className="mt-1.5 space-y-2">
+							{phoneNumbers.map((phoneNumber, index) => (
+								<div className="flex items-center gap-2" key={index}>
+									<input
+										type="tel"
+										className={inlineInputCls}
+										placeholder="Phone number"
+										aria-label={`Phone number ${index + 1}`}
+										value={phoneNumber}
+										onChange={(event) => updatePhoneNumber(index, event.target.value)}
+									/>
+									<IconButton
+										tone="danger"
+										size="lg"
+										title="Remove phone"
+										aria-label="Remove phone"
+										onClick={() => removePhoneNumber(index)}
+										disabled={phoneNumbers.length === 1}
+										className="h-[38px] w-[38px]"
+									>
+										<i className="fa-solid fa-minus" aria-hidden="true" />
+									</IconButton>
+								</div>
+							))}
+						</div>
+						<ActionButton
 							type="button"
-							className="mt-1 inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+							variant="secondary"
+							size="sm"
 							onClick={addPhoneNumber}
+							className="mt-2"
 						>
-							<i className="fa-solid fa-plus" />
-							Add Phone
-						</button>
+							<i className="fa-solid fa-plus" aria-hidden="true" />
+							<span>Add phone</span>
+						</ActionButton>
 						<FieldError error={mergedErrors.phone_numbers || mergedErrors["phone_numbers.0"]} />
 					</div>
 
 					<div className="md:col-span-2">
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="teacher-email">
+						<label className={labelCls} htmlFor="teacher-email">
 							Email address
 						</label>
-						<div className="my-2 flex gap-2">
+						<div className="mt-1.5 flex items-center gap-2">
 							<input
 								id="teacher-email"
 								type="email"
-								className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+								className={inlineInputCls}
 								placeholder="Email"
 								disabled={action === "edit"}
 								onChange={(event) => {
@@ -419,67 +435,71 @@ export function TeacherForm({ action, data, hide }) {
 								value={email}
 							/>
 							{action === "add" ? (
-								<button
-									type="button"
+								<IconButton
+									tone="neutral"
+									size="lg"
 									title="Generate email"
-									className="flex items-center justify-center rounded-lg border border-border bg-surface-elevated px-3 text-foreground transition-colors hover:bg-accent"
+									aria-label="Generate email"
 									onClick={generateEmail}
+									className="h-[38px] w-[38px]"
 								>
-									<i className="fa-solid fa-gear" />
-								</button>
+									<i className="fa-solid fa-gear" aria-hidden="true" />
+								</IconButton>
 							) : null}
 						</div>
 						<FieldError error={mergedErrors.email} />
 					</div>
 
 					<div className="md:col-span-2">
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="teacher-levels">
+						<label className={labelCls} htmlFor="teacher-levels">
 							Levels
 						</label>
-						<div className="my-2 flex w-full flex-row gap-4">
-							<select
-								id="teacher-levels"
-								className={inputCls}
-								value=""
-								onChange={(event) => {
-									const l = event.target.value;
-									if (l.trim() !== "") {
-										setLevelList((prev) => (prev.includes(l) ? prev : [...prev, l]));
-									}
-								}}
-							>
-								<option value="">Select Education</option>
-								{educationOptions.map((ed) => (
-									<option key={ed} value={ed} className="capitalize">
-										{ed}
-									</option>
-								))}
-							</select>
-						</div>
-						<ul className="flex w-full flex-row flex-wrap gap-2">
-							{level_list.map((item, index) => (
-								<li
-									key={index}
-									className="flex flex-row items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-sm capitalize text-foreground shadow-sm"
-								>
-									<span>{item}</span>
-									<button
-										type="button"
-										onClick={() => setLevelList((prev) => prev.filter((_, i) => i !== index))}
-										className="flex h-6 w-6 items-center justify-center rounded-full bg-canvas text-xs text-muted hover:text-danger"
-									>
-										<i className="fa-solid fa-close" />
-									</button>
-								</li>
+						<select
+							id="teacher-levels"
+							className={inputCls}
+							value=""
+							onChange={(event) => {
+								const l = event.target.value;
+								if (l.trim() !== "") {
+									setLevelList((prev) => (prev.includes(l) ? prev : [...prev, l]));
+								}
+							}}
+						>
+							<option value="">Select education</option>
+							{educationOptions.map((ed) => (
+								<option key={ed} value={ed} className="capitalize">
+									{ed}
+								</option>
 							))}
-						</ul>
+						</select>
+						{level_list.length > 0 ? (
+							<ul className="mt-2.5 flex w-full flex-row flex-wrap gap-2">
+								{level_list.map((item, index) => (
+									<li
+										key={index}
+										className="flex flex-row items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium capitalize text-foreground shadow-2xs"
+									>
+										<span>{item}</span>
+										<IconButton
+											tone="danger"
+											size="sm"
+											title={`Remove ${item}`}
+											aria-label={`Remove ${item}`}
+											onClick={() => setLevelList((prev) => prev.filter((_, i) => i !== index))}
+										>
+											<i className="fa-solid fa-close" aria-hidden="true" />
+										</IconButton>
+									</li>
+								))}
+							</ul>
+						) : null}
 					</div>
 
 					<div className="md:col-span-2">
-						<label className="block text-xs font-bold uppercase text-foreground">
-							Module
+						<label className={labelCls}>
+							Modules
 						</label>
-						<div className="my-2 flex w-full flex-row gap-4">
+						<div className="mt-1.5 w-full">
 							<SelectOption
 								placeholder="Select module..."
 								onChange={(option) => {
@@ -490,31 +510,35 @@ export function TeacherForm({ action, data, hide }) {
 								data={subjects}
 							/>
 						</div>
-						<ul className="flex w-full flex-row flex-wrap gap-2">
-							{module_list.map((item, index) => (
-								<li
-									key={index}
-									className="flex flex-row items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-sm capitalize text-foreground shadow-sm"
-								>
-									<span>{item}</span>
-									<button
-										type="button"
-										onClick={() => setModuleList((prev) => prev.filter((_, i) => i !== index))}
-										className="flex h-6 w-6 items-center justify-center rounded-full bg-canvas text-xs text-muted hover:text-danger"
+						{module_list.length > 0 ? (
+							<ul className="mt-2.5 flex w-full flex-row flex-wrap gap-2">
+								{module_list.map((item, index) => (
+									<li
+										key={index}
+										className="flex flex-row items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium capitalize text-foreground shadow-2xs"
 									>
-										<i className="fa-solid fa-close" />
-									</button>
-								</li>
-							))}
-						</ul>
+										<span>{subjectLabel(item)}</span>
+										<IconButton
+											tone="danger"
+											size="sm"
+											title={`Remove ${item}`}
+											aria-label={`Remove ${item}`}
+											onClick={() => setModuleList((prev) => prev.filter((_, i) => i !== index))}
+										>
+											<i className="fa-solid fa-close" aria-hidden="true" />
+										</IconButton>
+									</li>
+								))}
+							</ul>
+						) : null}
 					</div>
 				</div>
 
-				<div className="my-4 flex w-full justify-center">
+				<div className="pt-2">
 					<ActionButton
 						type="submit"
 						loading={isPending}
-						className="w-full font-bold uppercase"
+						className="w-full"
 					>
 						Save
 					</ActionButton>

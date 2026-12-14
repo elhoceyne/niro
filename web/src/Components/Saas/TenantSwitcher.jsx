@@ -19,7 +19,8 @@ import {
   setStoredSchoolId,
 } from "@/config/tenantAtoms.js";
 import { useSchools, useSwitchSchool } from "@/hooks/useSchools.js";
-import { InlineSpinner } from "@/Components/Resilience";
+import { ActionButton, InlineSpinner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 
 export function TenantSwitcher({ variant = "dropdown" }) {
   const { t } = useTranslation();
@@ -131,9 +132,9 @@ export function TenantSwitcher({ variant = "dropdown" }) {
 
   if (variant === "sidebar") {
     return (
-      <div className="space-y-2 border-b border-border p-4">
-        <label className="block space-y-1 text-[11px] text-muted">
-          <span className="flex items-center justify-between">
+      <div className="space-y-2.5 border-b border-border p-4">
+        <label className="block space-y-1.5 text-xs font-medium text-muted">
+          <span className="flex items-center justify-between gap-2">
             <span>{t("activeSchoolComplex")}</span>
             {isSwitching ? <InlineSpinner className="h-3 w-3 text-primary" /> : null}
           </span>
@@ -141,7 +142,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
             value={activeSchool?.id ?? ""}
             disabled={isSwitching || isLoadingSchools || schoolList.length === 0}
             onChange={(e) => handleSwitch(Number(e.target.value) || e.target.value, null, false)}
-            className="w-full rounded-md border border-border bg-canvas px-2.5 py-2 text-xs font-semibold text-foreground focus:border-primary focus:outline-none disabled:opacity-60"
+            className="w-full rounded-lg border border-border bg-canvas px-2.5 py-2 text-xs font-semibold text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-60"
           >
             {schoolList.length === 0 ? (
               <option value="">
@@ -166,7 +167,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
               handleSwitch(activeSchool.id, val ? Number(val) || val : null, false);
             }}
             aria-label={t("allDepartments")}
-            className="w-full rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1.5 text-[11px] font-medium text-foreground focus:border-primary focus:outline-none disabled:opacity-60"
+            className="w-full rounded-lg border border-border bg-surface-elevated/80 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-60"
           >
             <option value="">{t("allDepartments")} ({activeDepartments.length})</option>
             {activeDepartments.map((dept) => (
@@ -186,10 +187,10 @@ export function TenantSwitcher({ variant = "dropdown" }) {
               to={`/s/${activeSchool.slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 font-sans font-medium text-primary hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 font-sans font-medium leading-none text-primary hover:underline"
             >
               <span dir="ltr">/s/{activeSchool.slug}</span>
-              <ExternalLink className="h-3 w-3 shrink-0" />
+              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
             </Link>
           ) : null}
         </div>
@@ -199,24 +200,26 @@ export function TenantSwitcher({ variant = "dropdown" }) {
 
   return (
     <div ref={containerRef} className="relative inline-flex">
-      <button
+      <ActionButton
         type="button"
+        variant="secondary"
+        size="sm"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Switch school or department"
-        className="inline-flex h-8 max-w-[240px] items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:max-w-[300px]"
+        className="max-w-[240px] min-w-0 sm:max-w-[300px]"
       >
         <span
           className="h-2 w-2 shrink-0 rounded-full"
           style={{ backgroundColor: schoolColor }}
           aria-hidden="true"
         />
-        <span className="truncate font-semibold">
-          {activeSchool?.name || (isLoadingSchools ? "Loading..." : "Select School")}
+        <span className="min-w-0 truncate font-semibold">
+          {activeSchool?.name || (isLoadingSchools ? "Loading..." : "Select school")}
         </span>
         {activeDepartment ? (
-          <span className="hidden max-w-[110px] truncate rounded-sm bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary sm:inline-block">
+          <span className="hidden max-w-[110px] truncate rounded-sm border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary sm:inline-block">
             {activeDepartment.name}
           </span>
         ) : null}
@@ -227,19 +230,20 @@ export function TenantSwitcher({ variant = "dropdown" }) {
             className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform duration-150 ${
               open ? "rotate-180" : ""
             }`}
+            aria-hidden="true"
           />
         )}
-      </button>
+      </ActionButton>
 
       {open ? (
         <div
           role="dialog"
           aria-label="Workspace switcher"
-          className="absolute end-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-xl sm:w-96"
+          className="absolute end-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-xl border border-border bg-surface text-foreground shadow-xl sm:w-96"
         >
-          <div className="flex items-center justify-between border-b border-border bg-canvas/70 px-4 py-2.5">
+          <div className="flex items-center justify-between border-b border-border bg-surface-elevated/60 px-4 py-2.5">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <p className="text-xs font-semibold text-foreground">
                 {t("schoolComplexes")}
               </p>
               <p className="font-mono-num text-[11px] text-muted">
@@ -262,13 +266,13 @@ export function TenantSwitcher({ variant = "dropdown" }) {
             ) : schoolsError && schoolList.length === 0 ? (
               <div className="space-y-2 px-4 py-6 text-center">
                 <p className="text-xs font-medium text-danger">{schoolsError}</p>
-                <button
-                  type="button"
+                <ActionButton
+                  variant="secondary"
+                  size="xs"
                   onClick={reloadSchools}
-                  className="inline-flex items-center gap-1 rounded-md border border-border bg-canvas px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-elevated"
                 >
                   {t("retry")}
-                </button>
+                </ActionButton>
               </div>
             ) : schoolList.length === 0 ? (
               <div className="px-4 py-6 text-center">
@@ -305,11 +309,12 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                             handleSwitch(school.id, null, false);
                           }
                         }}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 text-start disabled:cursor-not-allowed disabled:opacity-60"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1 py-0.5 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <span
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: school.primary_color || "#1d4ed8" }}
+                          aria-hidden="true"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
@@ -317,11 +322,11 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                               {school.name}
                             </span>
                             {isSelectedSchool ? (
-                              <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
+                              <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                             ) : null}
                           </div>
                           <p className="font-mono-num truncate text-[11px] text-muted">
-                            /{school.slug} · {departments.length}{" "}
+                            <span dir="ltr">/{school.slug}</span> · {departments.length}{" "}
                             {departments.length === 1 ? "dept" : "depts"}
                           </p>
                         </div>
@@ -330,39 +335,40 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                         ) : null}
                       </button>
 
-                      <button
-                        type="button"
+                      <IconButton
+                        tone="neutral"
+                        size="sm"
                         onClick={(e) => toggleExpand(e, school.id)}
                         aria-expanded={isExpanded}
                         aria-label={`Toggle departments for ${school.name}`}
-                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
                       >
                         <ChevronRight
                           className={`h-3.5 w-3.5 transition-transform duration-150 ${
                             isExpanded ? "rotate-90" : "rtl:rotate-180"
                           }`}
+                          aria-hidden="true"
                         />
-                      </button>
+                      </IconButton>
                     </div>
 
                     {isExpanded ? (
-                      <div className="space-y-0.5 border-t border-border/60 bg-canvas/50 px-3 py-2 ps-8">
+                      <div className="space-y-1 border-t border-border/60 bg-canvas/50 px-3 py-2 ps-8">
                         <button
                           type="button"
                           disabled={isSwitching}
                           onClick={() => handleSwitch(school.id, null, true)}
-                          className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-start text-xs font-medium transition-colors disabled:opacity-60 ${
+                          className={`flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-start text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 ${
                             isSelectedSchool && !activeDepartmentId
-                              ? "bg-primary text-on-primary"
-                              : "text-foreground hover:bg-surface"
+                              ? "border-primary bg-primary text-on-primary shadow-2xs"
+                              : "border-transparent text-foreground hover:border-border hover:bg-surface"
                           }`}
                         >
-                          <span className="flex items-center gap-2">
-                            <Layers className="h-3 w-3" />
-                            <span>{t("allDepartments")}</span>
+                          <span className="flex min-w-0 items-center gap-2 leading-none">
+                            <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{t("allDepartments")}</span>
                           </span>
                           {isSelectedSchool && !activeDepartmentId ? (
-                            <Check className="h-3 w-3" />
+                            <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           ) : null}
                         </button>
 
@@ -379,10 +385,10 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                               type="button"
                               disabled={isSwitching}
                               onClick={() => handleSwitch(school.id, dept.id, true)}
-                              className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-start text-xs font-medium transition-colors disabled:opacity-60 ${
+                              className={`flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-start text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 ${
                                 isSelectedDept
-                                  ? "bg-primary text-on-primary"
-                                  : "text-foreground hover:bg-surface"
+                                  ? "border-primary bg-primary text-on-primary shadow-2xs"
+                                  : "border-transparent text-foreground hover:border-border hover:bg-surface"
                               }`}
                             >
                               <span className="flex min-w-0 items-center gap-2">
@@ -394,16 +400,17 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                                       school.primary_color ||
                                       "#1d4ed8",
                                   }}
+                                  aria-hidden="true"
                                 />
                                 <span className="truncate">{dept.name}</span>
                               </span>
-                              <span className="flex shrink-0 items-center gap-1.5">
+                              <span className="flex shrink-0 items-center gap-1.5 leading-none">
                                 {dept.type ? (
                                   <span
-                                    className={`rounded-sm px-1.5 py-0.5 text-[10px] capitalize ${
+                                    className={`rounded-sm border px-1.5 py-0.5 text-[10px] capitalize ${
                                       isSelectedDept
-                                        ? "bg-white/20 text-on-primary"
-                                        : "bg-surface text-muted"
+                                        ? "border-white/25 bg-white/20 text-on-primary"
+                                        : "border-border bg-surface-elevated text-muted"
                                     }`}
                                   >
                                     {dept.type}
@@ -412,7 +419,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                                 {isSwitchingThisDept ? (
                                   <InlineSpinner className="h-3 w-3" />
                                 ) : isSelectedDept ? (
-                                  <Check className="h-3 w-3" />
+                                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 ) : null}
                               </span>
                             </button>
@@ -432,21 +439,21 @@ export function TenantSwitcher({ variant = "dropdown" }) {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-1 border-t border-border bg-canvas/60 p-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-1.5 border-t border-border bg-canvas/60 p-2 sm:grid-cols-3">
             <Link
               to="/saas/schools"
               onClick={() => setOpen(false)}
-              className="flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-surface-elevated"
             >
-              <Building2 className="h-3.5 w-3.5 text-primary" />
+              <Building2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>{t("schoolsShort")}</span>
             </Link>
             <Link
               to="/saas/pages"
               onClick={() => setOpen(false)}
-              className="flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-surface-elevated"
             >
-              <Paintbrush className="h-3.5 w-3.5 text-primary" />
+              <Paintbrush className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>{t("pagesShort")}</span>
             </Link>
             {activeSchool?.slug ? (
@@ -455,13 +462,13 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpen(false)}
-                className="flex items-center justify-center gap-1.5 rounded-md bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+                className="inline-flex items-center justify-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-xs font-semibold leading-none text-primary transition-colors hover:border-primary/50 hover:bg-primary/20"
               >
                 <span>{t("portalShort")}</span>
-                <ExternalLink className="h-3 w-3" />
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
               </Link>
             ) : (
-              <span className="flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-muted">
+              <span className="inline-flex items-center justify-center gap-1.5 rounded-md border border-border/50 bg-surface-elevated/40 px-2.5 py-1.5 text-xs leading-none text-muted">
                 —
               </span>
             )}

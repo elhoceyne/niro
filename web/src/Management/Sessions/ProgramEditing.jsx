@@ -1,4 +1,4 @@
-import { lazy, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, useMemo, useRef, useState } from "react";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import adaptivePlugin from "@fullcalendar/adaptive";
 import listPlugin from "@fullcalendar/list";
@@ -8,7 +8,7 @@ import rrulePlugin from "@fullcalendar/rrule";
 import scrollgridPlugin from "@fullcalendar/scrollgrid";
 import Swal from "sweetalert2";
 import { SessionForm } from "./SessionForm";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
+import { Dialog } from "@/Components/UI/Dialog";
 import {
   ActionButton,
   CalendarSkeleton,
@@ -32,15 +32,19 @@ const resources = [
   { id: "S1", title: "S1", eventColor: "#0f5bdd" },
   { id: "S2", title: "S2", eventColor: "#1290d4" },
   { id: "CC", title: "CC", eventColor: "#1ec3c0" },
-  { id: "OPTIONAL", title: "OPTIONAL", eventColor: "#b3b3b3" },
+  { id: "OPTIONAL", title: "OPTIONAL", eventColor: "#64748b" },
 ];
 
 export function ProgramEditing({ defaultGroup }) {
   function renderEventContent(eventInfo) {
     return (
-      <div className="flex flex-row p-2 h-fit overflow-y-auto transition-all ease-linear duration-200">
-        <b>{eventInfo.timeText}</b>&nbsp;
-        <i>{eventInfo.event.extendedProps.session.label}</i>
+      <div className="flex h-fit flex-row items-baseline gap-1.5 overflow-y-auto p-2 transition-all duration-200 ease-linear">
+        <span className="font-mono-num text-xs font-semibold">
+          {eventInfo.timeText}
+        </span>
+        <span className="text-xs opacity-95">
+          {eventInfo.event.extendedProps.session.label}
+        </span>
       </div>
     );
   }
@@ -219,10 +223,6 @@ export function ProgramEditing({ defaultGroup }) {
     setForm(true);
   };
 
-  useEffect(() => {
-    calendarRef.current?.getApi();
-  }, []);
-
   return (
     <SafeBoundary
       variant="section"
@@ -230,88 +230,92 @@ export function ProgramEditing({ defaultGroup }) {
       fallback={<CalendarSkeleton />}
       onReset={refresh}
     >
-      {form && (
-        <FormModal hide={() => setForm(false)} title="Session Form">
-          <SessionForm
-            setForm={setForm}
-            defaultGroup={defaultGroup}
-            selectedInfo={selectedInfo}
-            classroom={classroom}
-            getSessions={refresh}
-          />
-        </FormModal>
-      )}
-      <div className="whitespace-nowrap min-w-fit overflow-auto gap-4 bg-canvas rounded-lg">
+      <Dialog
+        open={form}
+        onClose={() => setForm(false)}
+        title="Add Session"
+        subtitle={classroom ? `Classroom ${classroom}` : undefined}
+        size="md"
+      >
+        <SessionForm
+          setForm={setForm}
+          defaultGroup={defaultGroup}
+          selectedInfo={selectedInfo}
+          classroom={classroom}
+          getSessions={refresh}
+        />
+      </Dialog>
+      <div className="flex w-full flex-col gap-4">
         {error && (
-          <div className="flex flex-col gap-2 p-2">
-            <FormErrorBanner message={error} />
-            <div>
-              <ActionButton variant="secondary" onClick={refresh}>
-                Retry
-              </ActionButton>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3">
+            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <ActionButton variant="secondary" size="sm" onClick={refresh}>
+              Retry
+            </ActionButton>
           </div>
         )}
-        {isLoading ? (
-          <CalendarSkeleton />
-        ) : (
-          <FullCalendar
-            contentHeight="auto"
-            viewClassNames="bg-canvas"
-            navLinks={true}
-            stickyFooterScrollbar={true}
-            resourceAreaWidth="10%"
-            navLinkDayClick="resourceTimeline"
-            titleFormat={{ weekday: "long" }}
-            datesAboveResources={true}
-            dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
-            dayMinWidth={220}
-            selectable={!isMutating}
-            editable={!isMutating}
-            allDaySlot={false}
-            schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
-            ref={calendarRef}
-            plugins={[
-              adaptivePlugin,
-              resourceTimelinePlugin,
-              scrollgridPlugin,
-              resourceTimeGridPlugin,
-              interactionPlugin,
-              listPlugin,
-              rrulePlugin,
-            ]}
-            headerToolbar={{
-              left: "prev,next today",
-              center: "title",
-              right: "resourceTimeline,resourceTimeWeek,listWeek",
-            }}
-            views={{
-              resourceTimeWeek: { type: "resourceTimeGridWeek", slotDuration: "00:15:00" },
-            }}
-            initialView="resourceTimeline"
-            slotDuration="00:30:00"
-            slotMinTime="06:00:00"
-            slotMaxTime="22:00:00"
-            resources={resources}
-            resourceAreaHeaderContent="Classrooms"
-            events={sessions}
-            timeZone="UTC"
-            eventContent={renderEventContent}
-            buttonText={{
-              today: "Today",
-              resourceTimeGridWeek: "Week",
-              listWeek: "List",
-              resourceTimeline: "Day",
-            }}
-            select={handleDateSelect}
-            eventClick={handleEventClick}
-            eventResize={handleEventResize}
-            eventDrop={handleEventDrop}
-            eventOverlap={false}
-            selectOverlap={false}
-            aspectRatio={1}
-          />
-        )}
+        <div className="w-full max-w-full overflow-x-auto rounded-xl border border-border bg-surface p-3">
+          {isLoading ? (
+            <CalendarSkeleton />
+          ) : (
+            <FullCalendar
+              contentHeight="auto"
+              viewClassNames="bg-surface"
+              navLinks={true}
+              stickyFooterScrollbar={true}
+              resourceAreaWidth="10%"
+              navLinkDayClick="resourceTimeline"
+              titleFormat={{ weekday: "long" }}
+              datesAboveResources={true}
+              dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
+              dayMinWidth={220}
+              selectable={!isMutating}
+              editable={!isMutating}
+              allDaySlot={false}
+              schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
+              ref={calendarRef}
+              plugins={[
+                adaptivePlugin,
+                resourceTimelinePlugin,
+                scrollgridPlugin,
+                resourceTimeGridPlugin,
+                interactionPlugin,
+                listPlugin,
+                rrulePlugin,
+              ]}
+              headerToolbar={{
+                left: "prev,next today",
+                center: "title",
+                right: "resourceTimeline,resourceTimeWeek,listWeek",
+              }}
+              views={{
+                resourceTimeWeek: { type: "resourceTimeGridWeek", slotDuration: "00:15:00" },
+              }}
+              initialView="resourceTimeline"
+              slotDuration="00:30:00"
+              slotMinTime="06:00:00"
+              slotMaxTime="22:00:00"
+              resources={resources}
+              resourceAreaHeaderContent="Classrooms"
+              events={sessions}
+              timeZone="UTC"
+              eventContent={renderEventContent}
+              buttonText={{
+                today: "Today",
+                resourceTimeGridWeek: "Week",
+                listWeek: "List",
+                resourceTimeline: "Day",
+              }}
+              select={handleDateSelect}
+              eventClick={handleEventClick}
+              eventResize={handleEventResize}
+              eventDrop={handleEventDrop}
+              eventOverlap={false}
+              selectOverlap={false}
+              aspectRatio={1}
+            />
+          )}
+        </div>
       </div>
     </SafeBoundary>
   );

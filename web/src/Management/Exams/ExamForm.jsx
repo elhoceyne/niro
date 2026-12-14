@@ -177,43 +177,50 @@ export function ExamForm() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-row justify-between items-center">
-        <button
-          type="button"
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <ActionButton
+          variant="secondary"
+          size="sm"
           onClick={(e) => {
             e.stopPropagation();
             navigate("/exams");
           }}
-          className="text-foreground bg-primary hover:bg-primary-hover rounded-lg h-fit py-2 px-4 flex items-center gap-2"
         >
-          <i className="fa-solid fa-arrow-left" />Return to Exams
-        </button>
-        <h4 className="font-bold">Create New Exams</h4>
+          <i className="fa-solid fa-arrow-left leading-none rtl:rotate-180" aria-hidden="true" />
+          <span>Return to exams</span>
+        </ActionButton>
+        <h4 className="font-display text-lg font-semibold text-foreground">Create new exam</h4>
       </div>
 
-      <form onSubmit={submit} noValidate className="flex flex-col py-4 gap-4">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-5 py-2">
         <FormErrorBanner message={bannerError} />
 
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="my-2">
-            <label className="block uppercase text-foreground font-bold">title</label>
+        <div className="grid w-full grid-cols-1 gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label htmlFor="exam-title" className="mb-1.5 block text-xs font-medium text-muted">
+              Title
+            </label>
             <input
-              className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+              id="exam-title"
+              className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               onChange={(e) => {
                 setTitle(e.target.value);
                 clearFieldError("title");
               }}
               value={title}
-              placeholder="Title"
+              placeholder="Exam title"
               type="text"
             />
             <FieldError error={fieldErrors.title} />
           </div>
-          <div className="my-2">
-            <label className="block uppercase text-foreground font-bold">date</label>
+          <div>
+            <label htmlFor="exam-date" className="mb-1.5 block text-xs font-medium text-muted">
+              Date
+            </label>
             <input
+              id="exam-date"
               type="datetime-local"
-              className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+              className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               placeholder="Date"
               onChange={(e) => {
                 setDate(e.target.value);
@@ -223,28 +230,34 @@ export function ExamForm() {
             />
             <FieldError error={fieldErrors.date} />
           </div>
-          <div className="my-2">
-            <label className="block uppercase text-foreground font-bold">Number of Questions</label>
+          <div>
+            <label htmlFor="exam-nb-question" className="mb-1.5 block text-xs font-medium text-muted">
+              Number of questions
+            </label>
             <input
+              id="exam-nb-question"
               type="number"
               onWheel={(e) => e.target.blur()}
               min="1"
               value={nb_question || ""}
-              className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-              placeholder="Number Of questions"
+              className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              placeholder="Number of questions"
               onChange={(e) => handleQuestionCountChange(e.target.value)}
             />
             <FieldError error={fieldErrors.nb_question || fieldErrors.questions} />
           </div>
-          <div className="my-2">
-            <label className="block uppercase text-foreground font-bold">Duration in minutes</label>
+          <div>
+            <label htmlFor="exam-duration" className="mb-1.5 block text-xs font-medium text-muted">
+              Duration in minutes
+            </label>
             <input
+              id="exam-duration"
               type="number"
               onWheel={(e) => e.target.blur()}
               min="1"
               value={duration}
-              className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-              placeholder="Duration"
+              className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              placeholder="Duration in minutes"
               onChange={(e) => {
                 setDuration(e.target.value);
                 clearFieldError("duration");
@@ -254,29 +267,33 @@ export function ExamForm() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 w-full">
+        <div className="grid w-full grid-cols-1 gap-4">
           {questions.map((question, index) => (
-            <div key={index} className="w-full p-4 flex flex-col gap-4 bg-canvas shadow-lg rounded-lg">
-              <h5 className="font-bold">Question {index + 1}</h5>
-              <div className="w-full my-2">
-                <label className="block uppercase text-foreground font-bold">Question</label>
-                <textarea
-                  className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    updateQuestion(index, (q) => ({ ...q, content: val }));
-                    clearFieldError(`questions.${index}.content`);
-                  }}
-                  value={question.content}
-                  placeholder="Question"
-                />
-                <FieldError error={fieldErrors[`questions.${index}.content`]} />
+            <div key={index} className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+              <h5 className="font-display text-base font-semibold text-foreground">Question {index + 1}</h5>
+              <div className="w-full space-y-3">
+                <div>
+                  <label htmlFor={`question-${index}-content`} className="mb-1.5 block text-xs font-medium text-muted">
+                    Question
+                  </label>
+                  <textarea
+                    id={`question-${index}-content`}
+                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      updateQuestion(index, (q) => ({ ...q, content: val }));
+                      clearFieldError(`questions.${index}.content`);
+                    }}
+                    value={question.content}
+                    placeholder="Question prompt"
+                  />
+                  <FieldError error={fieldErrors[`questions.${index}.content`]} />
+                </div>
 
-                <div className="flex w-full gap-4 items-center my-2">
-                  <label>
-                    <div className="rounded-full border-dashed text-foreground flex justify-center gap-4 w-fit p-4 items-center hover:cursor-pointer hover:border-primary transition-all duration-200 ease-in-out hover:text-foreground hover:border-solid">
-                      <i className="fa-solid fa-add" />Upload Audio
-                    </div>
+                <div className="flex w-full flex-wrap items-center gap-3">
+                  <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-surface-elevated px-4 text-xs font-medium leading-none text-foreground transition-colors hover:border-primary hover:bg-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
+                    <i className="fa-solid fa-plus leading-none" aria-hidden="true" />
+                    <span>Upload audio</span>
                     <input
                       className="hidden"
                       type="file"
@@ -315,22 +332,25 @@ export function ExamForm() {
                       accept="audio/*"
                     />
                   </label>
-                  <audio controls src={question.audio_url} className="flex-1">
+                  <audio controls src={question.audio_url || undefined} className="min-w-[220px] flex-1">
                     Your browser does not support the audio element.
                   </audio>
                 </div>
                 <FieldError error={fieldErrors[`questions.${index}.audio`]} />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 w-full gap-4">
-                <div className="my-2">
-                  <label className="block uppercase text-foreground font-bold">Number of Choices</label>
+              <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <label htmlFor={`question-${index}-nb-choice`} className="mb-1.5 block text-xs font-medium text-muted">
+                    Number of choices
+                  </label>
                   <input
+                    id={`question-${index}-nb-choice`}
                     type="number"
                     onWheel={(e) => e.target.blur()}
                     min="1"
                     value={question.nb_choice}
-                    className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     onChange={(e) => {
                       const parsed = parseInt(e.target.value, 10);
                       if (!Number.isNaN(parsed) && parsed > 0) {
@@ -350,10 +370,13 @@ export function ExamForm() {
                   />
                   <FieldError error={fieldErrors[`questions.${index}.nb_choice`]} />
                 </div>
-                <div className="my-2">
-                  <label className="block uppercase text-foreground font-bold">Answer</label>
+                <div>
+                  <label htmlFor={`question-${index}-answer`} className="mb-1.5 block text-xs font-medium text-muted">
+                    Correct answer
+                  </label>
                   <select
-                    className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+                    id={`question-${index}-answer`}
+                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     value={question.answer}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -372,40 +395,45 @@ export function ExamForm() {
                 </div>
               </div>
 
-              <label className="block my-2 uppercase text-foreground font-bold">Choices</label>
-              {question.choices.map((choice, id) => (
-                <div key={id}>
-                  <input
-                    className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      updateQuestion(index, (q) => ({
-                        ...q,
-                        choices: q.choices.map((c, cIdx) =>
-                          cIdx === id ? { ...c, content: val } : c,
-                        ),
-                      }));
-                      clearFieldError(`questions.${index}.choices.${id}.content`);
-                    }}
-                    value={choice.content}
-                    placeholder={`Choice ${id + 1}`}
-                    type="text"
-                  />
-                  <FieldError error={fieldErrors[`questions.${index}.choices.${id}.content`]} />
-                </div>
-              ))}
+              <div className="space-y-2.5">
+                <label className="block text-xs font-medium text-muted">Choices</label>
+                {question.choices.map((choice, id) => (
+                  <div key={id}>
+                    <input
+                      aria-label={`Question ${index + 1} choice ${id + 1}`}
+                      className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        updateQuestion(index, (q) => ({
+                          ...q,
+                          choices: q.choices.map((c, cIdx) =>
+                            cIdx === id ? { ...c, content: val } : c,
+                          ),
+                        }));
+                        clearFieldError(`questions.${index}.choices.${id}.content`);
+                      }}
+                      value={choice.content}
+                      placeholder={`Choice ${id + 1}`}
+                      type="text"
+                    />
+                    <FieldError error={fieldErrors[`questions.${index}.choices.${id}.content`]} />
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>
 
-        <div className="flex justify-center my-2 w-full">
+        <div className="flex w-full justify-end">
           <ActionButton
             type="submit"
+            variant="primary"
+            size="lg"
             loading={isPending}
             loadingText="Saving exam..."
-            className="w-full font-bold uppercase py-2.5"
+            className="w-full sm:w-auto sm:min-w-44"
           >
-            Save
+            Save exam
           </ActionButton>
         </div>
       </form>

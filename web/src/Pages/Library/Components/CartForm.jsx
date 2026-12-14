@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAtom } from "jotai";
 import { Link } from "react-router-dom";
+import { Settings, Trash2 } from "lucide-react";
 import { z } from "zod";
 import {
 	formVisibilityAtom,
@@ -20,6 +21,7 @@ import {
 	FormErrorBanner,
 	SafeBoundary,
 } from "@/Components/Resilience";
+import { EmptyState, IconButton } from "@/Components/UI/Primitives";
 import { extractApiErrors } from "@/config/axios.js";
 import { createGuestOrder } from "@/services/orders.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
@@ -150,46 +152,70 @@ export function CartForm() {
 		}
 	};
 
+	const inputCls =
+		"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+	const labelCls = "mb-1.5 block text-xs font-medium text-muted";
+	const orderTotal = cartProducts.reduce(
+		(sum, p) => sum + (Number(p.price) || 0) * (Number(p.qte) || 0),
+		0
+	);
+
 	return (
-		<div className="flex-col lg:flex-row flex gap-6 w-full relative items-start">
-			<div className="flex w-full flex-col lg:w-3/5 z-40">
+		<div className="flex w-full flex-col items-start gap-6 lg:flex-row">
+			<div className="flex w-full flex-col lg:w-3/5">
 				<FieldError error={fieldErrors.products} />
 				{cartProducts.length === 0 ? (
-					<div className="rounded-xl border border-border bg-canvas p-6 text-center text-sm text-muted">
-						Your cart is empty.
-					</div>
+					<EmptyState
+						title="Your cart is empty"
+						description="Add products from the library catalog to place an order."
+					/>
 				) : (
-					<div className="flex flex-wrap justify-center gap-6">
+					<div className="flex flex-col gap-4">
 						{cartProducts.map((product, index) => (
-							<div className="flex w-full rounded-lg bg-canvas shadow-md hover:shadow-lg p-4 gap-4 z-50" key={product.id}>
-								<div className="flex w-64 aspect-square">
+							<div
+								className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface-elevated/40 p-4 sm:flex-row"
+								key={product.id}
+							>
+								<div className="aspect-square w-full shrink-0 overflow-hidden rounded-lg border border-border bg-canvas sm:w-32">
 									<SafeBoundary variant="inline" fallback={null}>
 										<ProductPhotos product={product} />
 									</SafeBoundary>
 								</div>
-								<div className="flex flex-col flex-1 justify-between items-start gap-4">
-									<Link to={"/products/" + product.id} className="flex justify-between items-start w-full">
-										<p className="text-s font-bold text-foreground">{product.name}</p>
-										<p className="text-s font-bold text-foreground-hover">{product.price}.00 DA</p>
+								<div className="flex flex-1 flex-col justify-between gap-3">
+									<Link to={"/products/" + product.id} className="flex items-start justify-between gap-3">
+										<p className="text-sm font-semibold text-foreground hover:text-primary">{product.name}</p>
+										<p className="font-mono-num shrink-0 text-sm font-bold text-primary">
+											{Number.isFinite(Number(product.price))
+												? `${Number(product.price).toFixed(2)} DA`
+												: `${product.price}.00 DA`}
+										</p>
 									</Link>
 									<div className="w-full">
-										<div className="flex items-center w-full gap-2">
-											<label className="whitespace-nowrap">Quantity:</label>
+										<div className="flex w-full items-center gap-2">
+											<label
+												htmlFor={`cart-qty-${product.id ?? index}`}
+												className="text-xs font-medium text-muted whitespace-nowrap"
+											>
+												Quantity
+											</label>
 											<input
+												id={`cart-qty-${product.id ?? index}`}
 												type="number"
 												min={1}
 												onWheel={(e) => e.target.blur()}
 												value={product.qte}
 												onChange={(e) => handleInputChange(index, "qte", e.target.value)}
-												className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow flex-1"
+												className={inputCls}
 											/>
-											<button
-												type="button"
-												className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full justify-center shadow-md hover:shadow-lg p-3 flex items-center"
+											<IconButton
+												tone="danger"
+												size="lg"
+												aria-label="Remove product"
+												title="Remove product"
 												onClick={() => handleRemoveProduct(product.id)}
 											>
-												<i className="fa-solid fa-trash" />
-											</button>
+												<Trash2 className="h-4 w-4" aria-hidden="true" />
+											</IconButton>
 										</div>
 										<FieldError error={fieldErrors[`products.${index}.qte`]} />
 									</div>
@@ -199,17 +225,24 @@ export function CartForm() {
 					</div>
 				)}
 			</div>
-			<form onSubmit={create_order} noValidate className="lg:w-2/5 lg:sticky p-6 rounded-lg bg-canvas w-full flex top-0 h-full">
-				<div className="w-full flex flex-row flex-wrap gap-4 justify-center">
-					<div className="w-full">
+			<form
+				onSubmit={create_order}
+				noValidate
+				className="flex w-full flex-col rounded-xl border border-border bg-surface-elevated/40 p-5 lg:sticky lg:top-0 lg:w-2/5"
+			>
+				<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+					<div className="sm:col-span-2">
 						<FormErrorBanner message={formError} />
 					</div>
-					<div className="flex-1 min-w-[140px]">
-						<label className="block uppercase text-foreground font-bold">Last Name</label>
+					<div>
+						<label htmlFor="cart-last-name" className={labelCls}>
+							Last name
+						</label>
 						<input
+							id="cart-last-name"
 							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="Last Name"
+							className={inputCls}
+							placeholder="Last name"
 							onChange={(e) => {
 								setLastName(e.target.value);
 								clearFieldError("lastName");
@@ -218,12 +251,15 @@ export function CartForm() {
 						/>
 						<FieldError error={fieldErrors.lastName || fieldErrors.lastname} />
 					</div>
-					<div className="flex-1 min-w-[140px]">
-						<label className="block uppercase text-foreground font-bold">First Name</label>
+					<div>
+						<label htmlFor="cart-first-name" className={labelCls}>
+							First name
+						</label>
 						<input
+							id="cart-first-name"
 							type="text"
-							className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-							placeholder="First Name"
+							className={inputCls}
+							placeholder="First name"
 							onChange={(e) => {
 								setFirstName(e.target.value);
 								clearFieldError("firstName");
@@ -232,12 +268,15 @@ export function CartForm() {
 						/>
 						<FieldError error={fieldErrors.firstName || fieldErrors.firstname} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Phone Number</label>
+					<div className="sm:col-span-2">
+						<label htmlFor="cart-phone" className={labelCls}>
+							Phone number
+						</label>
 						<input
+							id="cart-phone"
 							type="tel"
 							inputMode="tel"
-							className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Phone number"
 							value={phone_numbers}
 							onChange={(e) => {
@@ -247,12 +286,15 @@ export function CartForm() {
 						/>
 						<FieldError error={fieldErrors.phone_numbers} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Email address</label>
-						<div className="flex my-2 gap-4">
+					<div className="sm:col-span-2">
+						<label htmlFor="cart-email" className={labelCls}>
+							Email address
+						</label>
+						<div className="flex items-center gap-2">
 							<input
+								id="cart-email"
 								type="email"
-								className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+								className={inputCls}
 								placeholder="Email"
 								onChange={(e) => {
 									setEmail(e.target.value);
@@ -260,20 +302,25 @@ export function CartForm() {
 								}}
 								value={email}
 							/>
-							<button
-								type="button"
-								className="bg-canvas rounded-lg shadow p-2 flex items-center justify-center"
+							<IconButton
+								tone="neutral"
+								size="lg"
 								onClick={generateEmail}
+								aria-label="Generate email"
+								title="Generate email"
 							>
-								<i className="fa-solid fa-gear" />
-							</button>
+								<Settings className="h-4 w-4" aria-hidden="true" />
+							</IconButton>
 						</div>
 						<FieldError error={fieldErrors.email} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Gender</label>
+					<div className="sm:col-span-2">
+						<label htmlFor="cart-gender" className={labelCls}>
+							Gender
+						</label>
 						<select
-							className="my-2 p-3 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							id="cart-gender"
+							className={inputCls}
 							onChange={(e) => {
 								setGender(e.target.value);
 								clearFieldError("gender");
@@ -286,42 +333,60 @@ export function CartForm() {
 						</select>
 						<FieldError error={fieldErrors.gender} />
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Wilaya</label>
+					<div>
+						<label htmlFor="cart-wilaya" className={labelCls}>
+							Wilaya
+						</label>
 						<input
+							id="cart-wilaya"
 							type="text"
-							className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Wilaya"
 							onChange={(e) => setWilaya(e.target.value)}
 							value={wilaya}
 						/>
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">City</label>
+					<div>
+						<label htmlFor="cart-city" className={labelCls}>
+							City
+						</label>
 						<input
+							id="cart-city"
 							type="text"
-							className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="City"
 							onChange={(e) => setCity(e.target.value)}
 							value={city}
 						/>
 					</div>
-					<div className="w-full">
-						<label className="block uppercase text-foreground font-bold">Street</label>
+					<div className="sm:col-span-2">
+						<label htmlFor="cart-street" className={labelCls}>
+							Street
+						</label>
 						<input
+							id="cart-street"
 							type="text"
-							className="my-2 p-3 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
+							className={inputCls}
 							placeholder="Street"
 							onChange={(e) => setStreet(e.target.value)}
 							value={street}
 						/>
 					</div>
-					<div className="flex justify-center w-full my-4">
+					{cartProducts.length > 0 ? (
+						<div className="flex items-center justify-between border-t border-border pt-3 sm:col-span-2">
+							<span className="text-xs font-medium text-muted">Order total</span>
+							<span className="font-mono-num text-base font-bold text-foreground">
+								{orderTotal.toFixed(2)} DA
+							</span>
+						</div>
+					) : null}
+					<div className="pt-1 sm:col-span-2">
 						<ActionButton
 							type="submit"
+							size="lg"
 							loading={loading}
 							loadingText="Ordering..."
-							className="w-full py-2.5 whitespace-nowrap font-bold uppercase shadow hover:shadow-md"
+							className="w-full"
 						>
 							Order now
 						</ActionButton>

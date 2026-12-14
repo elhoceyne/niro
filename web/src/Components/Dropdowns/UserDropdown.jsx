@@ -4,6 +4,7 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
+import { IconButton } from "@/Components/UI/Primitives";
 import { getFileUrl } from "@/services/files.js";
 
 function getInitials(user) {
@@ -64,13 +65,15 @@ export const UserDropdown = () => {
 
   return (
     <div ref={dropdownRef} className="relative inline-flex">
-      <button
+      <IconButton
         type="button"
+        tone="neutral"
+        size="md"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="User menu"
-        className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-md border border-border bg-surface text-foreground transition-colors hover:border-primary/50 hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        aria-label={t("account")}
+        className="overflow-hidden hover:border-primary/50"
       >
         {avatarUrl && !imgFailed ? (
           <img
@@ -80,11 +83,13 @@ export const UserDropdown = () => {
             className="h-full w-full object-cover"
           />
         ) : initials ? (
-          <span className="font-mono-num text-xs font-bold text-primary">{initials}</span>
+          <span className="font-mono-num text-xs font-bold leading-none text-primary">
+            {initials}
+          </span>
         ) : (
-          <UserIcon className="h-3.5 w-3.5 text-muted" />
+          <UserIcon className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
         )}
-      </button>
+      </IconButton>
 
       {open ? (
         <div
@@ -103,27 +108,27 @@ export const UserDropdown = () => {
               to="/dashboard"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-foreground transition-colors hover:bg-surface-elevated"
+              className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <LayoutDashboard className="h-3.5 w-3.5 text-muted" />
+              <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <span>{t("dashboard")}</span>
             </Link>
             <Link
               to="/profile"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-foreground transition-colors hover:bg-surface-elevated"
+              className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <UserIcon className="h-3.5 w-3.5 text-muted" />
+              <UserIcon className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <span>{t("profile")}</span>
             </Link>
             <Link
               to="/settings"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-foreground transition-colors hover:bg-surface-elevated"
+              className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <Settings className="h-3.5 w-3.5 text-muted" />
+              <Settings className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <span>{t("settings")}</span>
             </Link>
           </div>
@@ -133,9 +138,9 @@ export const UserDropdown = () => {
               to="/logout"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
+              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t("logout")}</span>
             </Link>
           </div>

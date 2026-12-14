@@ -27,13 +27,16 @@ import {
 import { KillSwitchPanel } from "@/Components/AiAgent/KillSwitchPanel";
 import {
   ActionButton,
+  CardGridSkeleton,
   ChartSkeleton,
   DetailSkeleton,
   FieldError,
   FormErrorBanner,
+  FormSkeleton,
   SafeBoundary,
-  TableSkeleton,
 } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { StatusBadge } from "@/Components/UI/Primitives";
 import { requiredString, validateSchema } from "@/utils/validation.js";
 
 const STUDIO_TABS = [
@@ -427,10 +430,10 @@ function ToggleSwitch({ id, checked, onChange, label, description }) {
         role="switch"
         aria-checked={Boolean(checked)}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
           checked
             ? "border-primary bg-primary"
-            : "border-border bg-surface-elevated"
+            : "border-border-strong bg-surface-elevated"
         }`}
       >
         <span
@@ -583,11 +586,15 @@ function ConfigStudioTab({
   };
 
   if (isLoadingConfig && !config) {
-    return <DetailSkeleton />;
+    return (
+      <div className="rounded-xl border border-border bg-surface p-6 shadow-2xs">
+        <FormSkeleton fields={8} columns={2} />
+      </div>
+    );
   }
 
   const inputClass =
-    "mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none";
+    "mt-1 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none";
 
   const previewColor = /^#[0-9A-Fa-f]{6}$/.test(form.widget_color)
     ? form.widget_color
@@ -598,7 +605,7 @@ function ConfigStudioTab({
       {configError && (
         <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={configError} className="flex-1 border-0 bg-transparent p-0" />
-          <ActionButton variant="secondary" onClick={reloadConfig} className="shrink-0">
+          <ActionButton variant="secondary" size="sm" onClick={reloadConfig} className="shrink-0">
             <i className="fa-solid fa-rotate-right text-xs" />
             <span>Retry</span>
           </ActionButton>
@@ -611,7 +618,7 @@ function ConfigStudioTab({
         {/* Left column: Identity, Models & Domains */}
         <div className="space-y-6 xl:col-span-7">
           {/* Identity & Persona */}
-          <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs space-y-4">
+          <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
             <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
               <div>
                 <h2 className="text-base font-bold text-foreground">
@@ -621,20 +628,14 @@ function ConfigStudioTab({
                   Configure how the public campus widget greets and responds to visitors.
                 </p>
               </div>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                  form.enabled
-                    ? "bg-success/15 text-success"
-                    : "bg-surface-elevated text-muted"
-                }`}
-              >
+              <StatusBadge tone={form.enabled ? "success" : "neutral"}>
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-1.5 w-1.5 rounded-full ${
                     form.enabled ? "bg-success" : "bg-muted"
                   }`}
                 />
                 {form.enabled ? "Live" : "Disabled"}
-              </span>
+              </StatusBadge>
             </div>
 
             <ToggleSwitch
@@ -648,9 +649,9 @@ function ConfigStudioTab({
             <div>
               <label
                 htmlFor="ai-name"
-                className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                className="block text-xs font-medium text-foreground"
               >
-                Assistant Name <span className="text-danger">*</span>
+                Assistant name <span className="text-danger">*</span>
               </label>
               <input
                 id="ai-name"
@@ -666,9 +667,9 @@ function ConfigStudioTab({
             <div>
               <label
                 htmlFor="ai-welcome"
-                className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                className="block text-xs font-medium text-foreground"
               >
-                Welcome Message (Stage 0 Greeting)
+                Welcome message (Stage 0 greeting)
               </label>
               <textarea
                 id="ai-welcome"
@@ -687,9 +688,9 @@ function ConfigStudioTab({
             <div>
               <label
                 htmlFor="ai-persona"
-                className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                className="block text-xs font-medium text-foreground"
               >
-                Custom Persona &amp; Tone
+                Custom persona &amp; tone
               </label>
               <textarea
                 id="ai-persona"
@@ -712,7 +713,7 @@ function ConfigStudioTab({
           </section>
 
           {/* Allowed Knowledge Domains */}
-          <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs space-y-4">
+          <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <div>
                 <h2 className="text-base font-bold text-foreground">
@@ -722,22 +723,21 @@ function ConfigStudioTab({
                   Stage 1 &amp; Stage 2 only query the checked tables for this school tenant.
                 </p>
               </div>
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  type="button"
+              <div className="flex items-center gap-1.5">
+                <ActionButton
+                  variant="outline"
+                  size="xs"
                   onClick={() => updateField("allowed_domains", [...DOMAIN_VALUES])}
-                  className="font-medium text-primary hover:underline"
                 >
                   Select all
-                </button>
-                <span className="text-border">|</span>
-                <button
-                  type="button"
+                </ActionButton>
+                <ActionButton
+                  variant="ghost"
+                  size="xs"
                   onClick={() => updateField("allowed_domains", [])}
-                  className="font-medium text-muted hover:text-foreground"
                 >
                   Clear
-                </button>
+                </ActionButton>
               </div>
             </div>
 
@@ -777,7 +777,7 @@ function ConfigStudioTab({
         {/* Right column: Models, Budget, Widget */}
         <div className="space-y-6 xl:col-span-5">
           {/* Gemini Models & Budget */}
-          <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs space-y-4">
+          <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
             <div className="border-b border-border pb-3">
               <h2 className="text-base font-bold text-foreground">
                 Gemini Models &amp; Token Budget
@@ -790,9 +790,9 @@ function ConfigStudioTab({
             <div>
               <label
                 htmlFor="ai-model"
-                className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                className="block text-xs font-medium text-foreground"
               >
-                Generation Model (Stage 3)
+                Generation model (Stage 3)
               </label>
               <select
                 id="ai-model"
@@ -812,9 +812,9 @@ function ConfigStudioTab({
             <div>
               <label
                 htmlFor="ai-router-model"
-                className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                className="block text-xs font-medium text-foreground"
               >
-                Intent Router Model (Stage 1 Fallback)
+                Intent router model (Stage 1 fallback)
               </label>
               <select
                 id="ai-router-model"
@@ -834,9 +834,9 @@ function ConfigStudioTab({
             <div>
               <label
                 htmlFor="ai-budget"
-                className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                className="block text-xs font-medium text-foreground"
               >
-                Monthly Token Budget
+                Monthly token budget
               </label>
               <input
                 id="ai-budget"
@@ -856,8 +856,8 @@ function ConfigStudioTab({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label htmlFor="ai-daily-budget" className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  Daily Cap
+                <label htmlFor="ai-daily-budget" className="block text-xs font-medium text-muted">
+                  Daily cap
                 </label>
                 <input
                   id="ai-daily-budget"
@@ -871,8 +871,8 @@ function ConfigStudioTab({
                 <FieldError error={mergedFieldErrors.daily_token_budget} />
               </div>
               <div>
-                <label htmlFor="ai-user-tokens" className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  User Tokens/Day
+                <label htmlFor="ai-user-tokens" className="block text-xs font-medium text-muted">
+                  User tokens/day
                 </label>
                 <input
                   id="ai-user-tokens"
@@ -886,8 +886,8 @@ function ConfigStudioTab({
                 <FieldError error={mergedFieldErrors.per_user_daily_token_limit} />
               </div>
               <div>
-                <label htmlFor="ai-user-reqs" className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  User Reqs/Day
+                <label htmlFor="ai-user-reqs" className="block text-xs font-medium text-muted">
+                  User reqs/day
                 </label>
                 <input
                   id="ai-user-reqs"
@@ -907,11 +907,11 @@ function ConfigStudioTab({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="ai-temperature"
-                    className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                    className="block text-xs font-medium text-foreground"
                   >
                     Temperature
                   </label>
-                  <span className="font-mono text-xs font-semibold text-foreground">
+                  <span className="font-mono-num text-xs font-semibold text-foreground">
                     {form.temperature}
                   </span>
                 </div>
@@ -931,9 +931,9 @@ function ConfigStudioTab({
               <div>
                 <label
                   htmlFor="ai-max-tokens"
-                  className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                  className="block text-xs font-medium text-foreground"
                 >
-                  Max Output Tokens
+                  Max output tokens
                 </label>
                 <input
                   id="ai-max-tokens"
@@ -951,7 +951,7 @@ function ConfigStudioTab({
           </section>
 
           {/* Public Widget Appearance */}
-          <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs space-y-4">
+          <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
             <div className="border-b border-border pb-3">
               <h2 className="text-base font-bold text-foreground">
                 Public Widget Appearance
@@ -964,9 +964,9 @@ function ConfigStudioTab({
             <div>
               <label
                 htmlFor="ai-widget-color"
-                className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                className="block text-xs font-medium text-foreground"
               >
-                Widget Accent Color
+                Widget accent color
               </label>
               <div className="mt-1 flex items-center gap-2">
                 <input
@@ -982,15 +982,15 @@ function ConfigStudioTab({
                   value={form.widget_color}
                   onChange={(e) => updateField("widget_color", e.target.value)}
                   placeholder="#1d4ed8"
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-sm text-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
               </div>
               <FieldError error={mergedFieldErrors.widget_color} />
             </div>
 
             <div>
-              <span className="block text-xs font-semibold uppercase tracking-wide text-muted">
-                Widget Position
+              <span className="block text-xs font-medium text-foreground">
+                Widget position
               </span>
               <div className="mt-1.5 grid grid-cols-2 gap-2.5">
                 {[
@@ -999,15 +999,13 @@ function ConfigStudioTab({
                 ].map((pos) => {
                   const active = form.widget_position === pos.value;
                   return (
-                    <button
+                    <ActionButton
                       key={pos.value}
-                      type="button"
+                      variant={active ? "primary" : "outline"}
+                      size="sm"
+                      aria-pressed={active}
                       onClick={() => updateField("widget_position", pos.value)}
-                      className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-                        active
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-border bg-canvas text-muted hover:text-foreground"
-                      }`}
+                      className="w-full"
                     >
                       <i
                         className={`fa-solid ${
@@ -1015,9 +1013,10 @@ function ConfigStudioTab({
                             ? "fa-align-left"
                             : "fa-align-right"
                         }`}
+                        aria-hidden="true"
                       />
                       <span>{pos.label}</span>
-                    </button>
+                    </ActionButton>
                   );
                 })}
               </div>
@@ -1032,7 +1031,7 @@ function ConfigStudioTab({
                 }`}
                 style={{ backgroundColor: previewColor }}
               >
-                <i className="fa-solid fa-robot" />
+                <i className="fa-solid fa-robot" aria-hidden="true" />
                 <span className="max-w-[140px] truncate">{form.name || "AI Assistant"}</span>
               </div>
             </div>
@@ -1041,24 +1040,24 @@ function ConfigStudioTab({
       </div>
 
       {/* Custom Zero-Token FAQ Builder */}
-      <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs space-y-4">
+      <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
         <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-foreground">
                 Custom Zero-Token FAQ Builder
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-semibold text-success">
-                <i className="fa-solid fa-bolt text-[10px]" />
+              <StatusBadge tone="success">
+                <i className="fa-solid fa-bolt text-[10px]" aria-hidden="true" />
                 0 Gemini Tokens
-              </span>
+              </StatusBadge>
             </div>
             <p className="mt-0.5 text-xs text-muted">
               Stage 0 matches visitor questions and comma-separated keywords deterministically before calling Gemini.
             </p>
           </div>
-          <ActionButton variant="secondary" onClick={addFaqRow} className="shrink-0">
-            <i className="fa-solid fa-plus text-xs" />
+          <ActionButton variant="secondary" size="sm" onClick={addFaqRow} className="shrink-0">
+            <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
             <span>Add FAQ Rule</span>
           </ActionButton>
         </div>
@@ -1066,7 +1065,7 @@ function ConfigStudioTab({
         {form.custom_faq.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas px-6 py-10 text-center">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-success/10 text-success">
-              <i className="fa-solid fa-bolt text-base" />
+              <i className="fa-solid fa-bolt text-base" aria-hidden="true" />
             </div>
             <p className="mt-3 text-sm font-semibold text-foreground">
               No Zero-Token FAQ rules yet
@@ -1074,8 +1073,8 @@ function ConfigStudioTab({
             <p className="mt-1 max-w-md text-xs text-muted">
               Add frequent questions like opening hours, registration fees, or campus address so visitors get instant answers at zero token cost.
             </p>
-            <ActionButton variant="secondary" onClick={addFaqRow} className="mt-4">
-              <i className="fa-solid fa-plus text-xs" />
+            <ActionButton variant="secondary" size="sm" onClick={addFaqRow} className="mt-4">
+              <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
               <span>Create First FAQ Rule</span>
             </ActionButton>
           </div>
@@ -1084,30 +1083,30 @@ function ConfigStudioTab({
             {form.custom_faq.map((faq, index) => (
               <div
                 key={index}
-                className="rounded-xl border border-border bg-canvas p-4 space-y-3"
+                className="space-y-3 rounded-xl border border-border bg-canvas p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
                     <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 font-mono text-[11px] text-primary">
                       {index + 1}
                     </span>
-                    FAQ Rule #{index + 1}
+                    FAQ rule #{index + 1}
                   </span>
-                  <button
-                    type="button"
+                  <ActionButton
+                    variant="danger-subtle"
+                    size="xs"
                     onClick={() => removeFaqRow(index)}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
                   >
-                    <i className="fa-solid fa-trash text-[11px]" />
+                    <i className="fa-solid fa-trash text-[11px]" aria-hidden="true" />
                     <span>Remove</span>
-                  </button>
+                  </ActionButton>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div>
                     <label
                       htmlFor={`faq-q-${index}`}
-                      className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                      className="block text-xs font-medium text-foreground"
                     >
                       Question <span className="text-danger">*</span>
                     </label>
@@ -1125,9 +1124,9 @@ function ConfigStudioTab({
                   <div>
                     <label
                       htmlFor={`faq-k-${index}`}
-                      className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                      className="block text-xs font-medium text-foreground"
                     >
-                      Trigger Keywords (comma-separated)
+                      Trigger keywords (comma-separated)
                     </label>
                     <input
                       id={`faq-k-${index}`}
@@ -1143,9 +1142,9 @@ function ConfigStudioTab({
                   <div className="md:col-span-2">
                     <label
                       htmlFor={`faq-a-${index}`}
-                      className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                      className="block text-xs font-medium text-foreground"
                     >
-                      Instant Answer <span className="text-danger">*</span>
+                      Instant answer <span className="text-danger">*</span>
                     </label>
                     <textarea
                       id={`faq-a-${index}`}
@@ -1165,7 +1164,7 @@ function ConfigStudioTab({
       </section>
 
       {/* Sticky Save Footer */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted">
           Changes take effect immediately for both the public widget and the Orchestrator Playground.
         </p>
@@ -1195,9 +1194,9 @@ function OrchestratorTracePanel({ message, configModel }) {
 
   if (!message) {
     return (
-      <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface p-6 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <i className="fa-solid fa-diagram-project text-lg" />
+      <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface p-6 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <i className="fa-solid fa-diagram-project text-lg" aria-hidden="true" />
         </div>
         <h3 className="mt-4 text-sm font-bold text-foreground">
           4-Stage Orchestrator Trace
@@ -1252,7 +1251,7 @@ function OrchestratorTracePanel({ message, configModel }) {
   })();
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-surface p-4 shadow-xs">
+    <div className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-2xs">
       <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
         <div>
           <h3 className="text-sm font-bold text-foreground">
@@ -1266,9 +1265,9 @@ function OrchestratorTracePanel({ message, configModel }) {
       </div>
 
       {/* Stage 0 */}
-      <div className="rounded-xl border border-border bg-canvas p-3.5 space-y-2">
+      <div className="space-y-2 rounded-xl border border-border bg-canvas p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-foreground">
+          <span className="text-xs font-bold text-foreground">
             Stage 0 · Pre-Filter
           </span>
           <DecisionBadge decision={stage0BadgeDecision} />
@@ -1292,18 +1291,16 @@ function OrchestratorTracePanel({ message, configModel }) {
 
       {/* Stage 1 */}
       <div
-        className={`rounded-xl border border-border bg-canvas p-3.5 space-y-2 ${
+        className={`space-y-2 rounded-xl border border-border bg-canvas p-3.5 ${
           isStage0Stopped ? "opacity-60" : ""
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-foreground">
+          <span className="text-xs font-bold text-foreground">
             Stage 1 · Intent Router
           </span>
           {isStage0Stopped ? (
-            <span className="rounded-full border border-border bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-muted">
-              Skipped
-            </span>
+            <StatusBadge tone="neutral">Skipped</StatusBadge>
           ) : (
             <span className="rounded-full border border-info/30 bg-info/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-info">
               {stage1Method === "llm_router" ? "gemini_micro_router" : stage1Method}
@@ -1359,20 +1356,18 @@ function OrchestratorTracePanel({ message, configModel }) {
 
       {/* Stage 2 */}
       <div
-        className={`rounded-xl border border-border bg-canvas p-3.5 space-y-2 ${
+        className={`space-y-2 rounded-xl border border-border bg-canvas p-3.5 ${
           isStage0Stopped || isStage1Blocked ? "opacity-60" : ""
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-foreground">
+          <span className="text-xs font-bold text-foreground">
             Stage 2 · Scoped Retrieval
           </span>
           {isStage0Stopped || isStage1Blocked ? (
-            <span className="rounded-full border border-border bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-muted">
-              Skipped
-            </span>
+            <StatusBadge tone="neutral">Skipped</StatusBadge>
           ) : (
-            <span className="font-mono text-[11px] font-semibold text-foreground">
+            <span className="font-mono-num text-[11px] font-semibold text-foreground">
               {formatNumber(contextChars)} chars
             </span>
           )}
@@ -1413,7 +1408,7 @@ function OrchestratorTracePanel({ message, configModel }) {
                       >
                         <span className="text-muted">{src.type}:</span>
                         <span className="max-w-[140px] truncate">{src.title}</span>
-                        <i className="fa-solid fa-arrow-up-right-from-square text-[9px]" />
+                        <i className="fa-solid fa-arrow-up-right-from-square text-[9px]" aria-hidden="true" />
                       </Link>
                     ) : (
                       <span
@@ -1431,13 +1426,21 @@ function OrchestratorTracePanel({ message, configModel }) {
 
             {trace.context_preview ? (
               <div>
-                <button
-                  type="button"
+                <ActionButton
+                  variant="ghost"
+                  size="xs"
                   onClick={() => setShowContextPreview((prev) => !prev)}
-                  className="text-[11px] font-semibold text-primary hover:underline"
                 >
-                  {showContextPreview ? "Hide context preview" : "Show context preview"}
-                </button>
+                  <i
+                    className={`fa-solid ${
+                      showContextPreview ? "fa-chevron-up" : "fa-code"
+                    } text-[10px]`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {showContextPreview ? "Hide context preview" : "Show context preview"}
+                  </span>
+                </ActionButton>
                 {showContextPreview && (
                   <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-surface p-2.5 font-mono text-[11px] text-muted">
                     {trace.context_preview}
@@ -1450,9 +1453,9 @@ function OrchestratorTracePanel({ message, configModel }) {
       </div>
 
       {/* Stage 3 */}
-      <div className="rounded-xl border border-border bg-canvas p-3.5 space-y-2.5">
+      <div className="space-y-2.5 rounded-xl border border-border bg-canvas p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-foreground">
+          <span className="text-xs font-bold text-foreground">
             Stage 3 · Gemini Telemetry
           </span>
           <span className="font-mono text-[11px] text-muted">
@@ -1462,34 +1465,34 @@ function OrchestratorTracePanel({ message, configModel }) {
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
-            <span className="block text-[10px] uppercase text-muted">Prompt</span>
-            <span className="font-mono text-sm font-bold text-foreground">
+            <span className="block text-[11px] font-medium text-muted">Prompt</span>
+            <span className="font-mono-num text-sm font-bold text-foreground">
               {formatNumber(routing.prompt_tokens ?? 0)}
             </span>
           </div>
           <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
-            <span className="block text-[10px] uppercase text-muted">Completion</span>
-            <span className="font-mono text-sm font-bold text-foreground">
+            <span className="block text-[11px] font-medium text-muted">Completion</span>
+            <span className="font-mono-num text-sm font-bold text-foreground">
               {formatNumber(routing.completion_tokens ?? 0)}
             </span>
           </div>
           <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
-            <span className="block text-[10px] uppercase text-muted">Total Tokens</span>
-            <span className="font-mono text-sm font-bold text-foreground">
+            <span className="block text-[11px] font-medium text-muted">Total Tokens</span>
+            <span className="font-mono-num text-sm font-bold text-foreground">
               {formatNumber(routing.total_tokens ?? 0)}
             </span>
           </div>
           <div className="rounded-lg border border-success/30 bg-success/10 px-2.5 py-2 sm:col-span-2">
-            <span className="block text-[10px] uppercase text-success">
+            <span className="block text-[11px] font-medium text-success">
               Estimated Tokens Saved
             </span>
-            <span className="font-mono text-sm font-bold text-success">
+            <span className="font-mono-num text-sm font-bold text-success">
               {formatNumber(routing.estimated_tokens_saved ?? 0)}
             </span>
           </div>
           <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
-            <span className="block text-[10px] uppercase text-muted">Latency</span>
-            <span className="font-mono text-sm font-bold text-foreground">
+            <span className="block text-[11px] font-medium text-muted">Latency</span>
+            <span className="font-mono-num text-sm font-bold text-foreground">
               {formatNumber(routing.latency_ms ?? 0)} ms
             </span>
           </div>
@@ -1560,21 +1563,21 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
   return (
     <div className="space-y-4">
       {/* Controls & Quick Chips */}
-      <div className="rounded-2xl border border-border bg-surface p-4 shadow-xs space-y-3">
+      <div className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-2xs">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="min-w-[220px] flex-1 sm:max-w-xs">
               <label
                 htmlFor="playground-department"
-                className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted"
+                className="mb-1 block text-xs font-medium text-foreground"
               >
-                Optional Department Context
+                Optional department context
               </label>
               <select
                 id="playground-department"
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
-                className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               >
                 <option value="">All School (Main Portal)</option>
                 {departments.map((dept) => (
@@ -1588,32 +1591,34 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
 
           <ActionButton
             variant="secondary"
+            size="sm"
             onClick={() => {
               resetChat();
               setSelectedMessageId(null);
             }}
             disabled={isSending || messages.length === 0}
           >
-            <i className="fa-solid fa-rotate-left text-xs" />
+            <i className="fa-solid fa-rotate-left text-xs" aria-hidden="true" />
             <span>Reset Session</span>
           </ActionButton>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Quick Tests:
+          <span className="text-xs font-medium text-muted">
+            Quick tests:
           </span>
           {PLAYGROUND_QUICK_CHIPS.map((chip) => (
-            <button
+            <ActionButton
               key={chip.message}
-              type="button"
+              variant="secondary"
+              size="xs"
               disabled={isSending}
               onClick={() => submitPrompt(chip.message)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-canvas px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 disabled:opacity-50"
+              className="rounded-full"
             >
-              <i className={`${chip.icon} text-[11px] text-primary`} />
+              <i className={`${chip.icon} text-[11px] text-primary`} aria-hidden="true" />
               <span>{chip.label}</span>
-            </button>
+            </ActionButton>
           ))}
         </div>
       </div>
@@ -1622,11 +1627,11 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Chat Stream */}
-        <div className="flex h-[540px] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xs lg:col-span-7">
+        <div className="flex h-[540px] flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-2xs lg:col-span-7">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <i className="fa-solid fa-robot text-sm" />
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary leading-none">
+                <i className="fa-solid fa-robot text-sm" aria-hidden="true" />
               </span>
               <div>
                 <h3 className="text-sm font-bold text-foreground">
@@ -1642,7 +1647,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
           <div className="flex-1 space-y-3 overflow-y-auto bg-canvas/50 p-4">
             {messages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center text-center">
-                <i className="fa-solid fa-comments text-2xl text-muted/50" />
+                <i className="fa-solid fa-comments text-2xl text-muted/50" aria-hidden="true" />
                 <p className="mt-2 text-sm font-medium text-foreground">
                   Start testing your 4-stage orchestrator
                 </p>
@@ -1661,11 +1666,23 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
                     className={`flex ${isUser ? "justify-end" : "justify-start"}`}
                   >
                     <div
+                      role={!isUser ? "button" : undefined}
+                      tabIndex={!isUser ? 0 : undefined}
                       onClick={!isUser ? () => setSelectedMessageId(msg.id) : undefined}
+                      onKeyDown={
+                        !isUser
+                          ? (e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setSelectedMessageId(msg.id);
+                              }
+                            }
+                          : undefined
+                      }
                       className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm transition-all ${
                         isUser
                           ? "bg-primary text-on-primary"
-                          : `cursor-pointer border bg-surface text-foreground ${
+                          : `cursor-pointer border bg-surface text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                               isInspected
                                 ? "border-primary ring-2 ring-primary/20"
                                 : "border-border hover:border-primary/40"
@@ -1676,13 +1693,13 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
                       {!isUser && msg.routing && (
                         <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-border/70 pt-2 text-[11px]">
                           <DecisionBadge decision={msg.routing.decision} />
-                          <span className="font-mono text-muted">
+                          <span className="font-mono-num text-muted">
                             {formatNumber(msg.routing.total_tokens ?? 0)} tok
                           </span>
-                          <span className="font-mono text-success">
+                          <span className="font-mono-num text-success">
                             +{formatNumber(msg.routing.estimated_tokens_saved ?? 0)} saved
                           </span>
-                          <span className="font-mono text-muted">
+                          <span className="font-mono-num text-muted">
                             {formatNumber(msg.routing.latency_ms ?? 0)} ms
                           </span>
                         </div>
@@ -1705,7 +1722,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
               onChange={(e) => setPromptInput(e.target.value)}
               placeholder="Ask as a visitor (English, French, or Arabic)..."
               disabled={isSending}
-              className="flex-1 rounded-xl border border-border bg-canvas px-3.5 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none disabled:opacity-60"
+              className="flex-1 rounded-xl border border-border bg-canvas px-3.5 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-60"
             />
             <ActionButton
               type="submit"
@@ -1713,7 +1730,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
               disabled={!promptInput.trim()}
               loadingText="Routing..."
             >
-              <i className="fa-solid fa-paper-plane text-xs" />
+              <i className="fa-solid fa-paper-plane text-xs" aria-hidden="true" />
               <span>Send</span>
             </ActionButton>
           </form>
@@ -1735,11 +1752,95 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
 
 function AnalyticsStudioTab({ schoolId }) {
   const { analytics, isLoading, error, reload } = useAiAgentAnalytics(schoolId);
+  const [telemetrySearch, setTelemetrySearch] = useState("");
 
   const summary = analytics?.summary || {};
   const recentMessages = useMemo(
     () => (Array.isArray(analytics?.recent_messages) ? analytics.recent_messages : []),
     [analytics?.recent_messages]
+  );
+
+  const filteredMessages = useMemo(() => {
+    const q = telemetrySearch.trim().toLowerCase();
+    if (!q) return recentMessages;
+    return recentMessages.filter((row) => {
+      const decision = String(row.route_decision || row.decision || "").toLowerCase();
+      const domains = Array.isArray(row.routed_domains)
+        ? row.routed_domains.join(" ").toLowerCase()
+        : String(row.domain || "").toLowerCase();
+      return decision.includes(q) || domains.includes(q);
+    });
+  }, [recentMessages, telemetrySearch]);
+
+  const telemetryColumns = useMemo(
+    () => [
+      {
+        key: "created_at",
+        header: "Timestamp",
+        cellClassName: "text-xs text-muted",
+        render: (row) => formatTimestamp(row.created_at),
+      },
+      {
+        key: "decision",
+        header: "Decision",
+        render: (row) => (
+          <DecisionBadge decision={row.route_decision || row.decision || "unknown"} />
+        ),
+      },
+      {
+        key: "domains",
+        header: "Routed Domains",
+        nowrap: false,
+        render: (row) => {
+          const domains = Array.isArray(row.routed_domains)
+            ? row.routed_domains
+            : row.domain
+              ? [row.domain]
+              : [];
+          if (domains.length === 0) {
+            return <span className="text-muted">—</span>;
+          }
+          return (
+            <div className="flex flex-wrap gap-1">
+              {domains.map((dom) => (
+                <span
+                  key={dom}
+                  className="rounded border border-border bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-foreground"
+                >
+                  {dom}
+                </span>
+              ))}
+            </div>
+          );
+        },
+      },
+      {
+        key: "total_tokens",
+        header: "Total Tokens",
+        align: "end",
+        mono: true,
+        cellClassName: "text-xs font-semibold text-foreground",
+        render: (row) => formatNumber(row.total_tokens ?? 0),
+      },
+      {
+        key: "tokens_saved",
+        header: "Tokens Saved",
+        align: "end",
+        mono: true,
+        cellClassName: "text-xs font-semibold text-success",
+        render: (row) =>
+          `+${formatNumber(row.estimated_tokens_saved ?? row.tokens_saved ?? 0)}`,
+      },
+      {
+        key: "latency_ms",
+        header: "Latency",
+        align: "end",
+        mono: true,
+        cellClassName: "text-xs text-muted",
+        render: (row) => `${formatNumber(row.latency_ms ?? 0)} ms`,
+      },
+    ],
+    []
   );
 
   const decisionChartData = useMemo(() => {
@@ -1792,10 +1893,6 @@ function AnalyticsStudioTab({ schoolId }) {
       .sort((a, b) => b.count - a.count);
   }, [analytics?.by_domain, recentMessages]);
 
-  if (isLoading && !analytics) {
-    return <DetailSkeleton />;
-  }
-
   const requestsTotal = Number(summary.requests_total ?? 0);
   const zeroTokenFiltered = Number(summary.zero_token_filtered ?? 0);
   const zeroTokenRate = Number(summary.zero_token_rate ?? 0);
@@ -1816,8 +1913,8 @@ function AnalyticsStudioTab({ schoolId }) {
             Live metrics across Stage 0 zero-token filters, Stage 1 intent routing, and Gemini usage.
           </p>
         </div>
-        <ActionButton variant="secondary" onClick={reload} loading={isLoading}>
-          <i className="fa-solid fa-rotate-right text-xs" />
+        <ActionButton variant="secondary" size="sm" onClick={reload} loading={isLoading}>
+          <i className="fa-solid fa-rotate-right text-xs" aria-hidden="true" />
           <span>Refresh Analytics</span>
         </ActionButton>
       </div>
@@ -1825,336 +1922,282 @@ function AnalyticsStudioTab({ schoolId }) {
       {error && (
         <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
-          <ActionButton variant="secondary" onClick={reload} className="shrink-0">
+          <ActionButton variant="secondary" size="sm" onClick={reload} className="shrink-0">
             Retry
           </ActionButton>
         </div>
       )}
 
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-              Total Queries
-            </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <i className="fa-solid fa-message text-sm" />
-            </span>
+      {isLoading && !analytics ? (
+        <>
+          <CardGridSkeleton count={4} columns={4} />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <ChartSkeleton />
+            <ChartSkeleton />
           </div>
-          <p className="mt-3 font-display text-2xl font-bold text-foreground">
-            {formatNumber(requestsTotal)}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            Avg latency: {formatNumber(avgLatencyMs)} ms
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-              Zero-Token Filtered %
-            </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-success/10 text-success">
-              <i className="fa-solid fa-bolt text-sm" />
-            </span>
-          </div>
-          <p className="mt-3 font-display text-2xl font-bold text-success">
-            {zeroTokenRate}%
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            {formatNumber(zeroTokenFiltered)} of {formatNumber(requestsTotal)} handled at 0 tokens
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-              Monthly Token Budget Used
-            </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-info/10 text-info">
-              <i className="fa-solid fa-gauge-high text-sm" />
-            </span>
-          </div>
-          <p className="mt-3 font-display text-2xl font-bold text-foreground">
-            {formatNumber(tokensUsedMonth)}
-            <span className="ms-1 text-xs font-normal text-muted">
-              / {formatNumber(monthlyTokenBudget)}
-            </span>
-          </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
-            <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${budgetUsagePercent}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-              Estimated Tokens Saved
-            </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-warning/10 text-warning">
-              <i className="fa-solid fa-piggy-bank text-sm" />
-            </span>
-          </div>
-          <p className="mt-3 font-display text-2xl font-bold text-foreground">
-            {formatNumber(totalTokensSaved)}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            vs. unrouted full-catalog prompts
-          </p>
-        </div>
-      </div>
-
-      {/* Two Recharts Panels */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-foreground">
-              Queries by Route Decision
-            </h3>
-            <span className="text-xs text-muted">
-              {decisionChartData.length} categories
-            </span>
-          </div>
-          <SafeBoundary
-            variant="section"
-            title="Unable to render route decision chart"
-            fallback={<ChartSkeleton />}
-            resetKeys={[schoolId, decisionChartData.length]}
-          >
-            {decisionChartData.length === 0 ? (
-              <div className="flex h-72 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas text-center">
-                <i className="fa-solid fa-chart-bar text-xl text-muted/60" />
-                <p className="mt-2 text-xs text-muted">
-                  No routing decision data recorded yet.
-                </p>
+        </>
+      ) : (
+        <>
+          {/* 4 KPI Cards */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted">
+                  Total Queries
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <i className="fa-solid fa-message text-sm" aria-hidden="true" />
+                </span>
               </div>
-            ) : (
-              <div className="h-72 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={decisionChartData}
-                    margin={{ top: 10, right: 12, left: -12, bottom: 24 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                    <XAxis
-                      dataKey="decision"
-                      tick={{ fill: "var(--muted)", fontSize: 11 }}
-                      interval={0}
-                      angle={-15}
-                      textAnchor="end"
-                    />
-                    <YAxis
-                      allowDecimals={false}
-                      tick={{ fill: "var(--muted)", fontSize: 11 }}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "var(--surface)",
-                        borderColor: "var(--border)",
-                        borderRadius: "0.75rem",
-                        color: "var(--foreground)",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Bar dataKey="count" name="Queries" radius={[6, 6, 0, 0]}>
-                      {decisionChartData.map((entry, idx) => (
-                        <Cell
-                          key={entry.decision}
-                          fill={CHART_COLORS[idx % CHART_COLORS.length]}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </SafeBoundary>
-        </div>
+              <p className="font-mono-num mt-3 text-2xl font-bold text-foreground">
+                {formatNumber(requestsTotal)}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Avg latency: {formatNumber(avgLatencyMs)} ms
+              </p>
+            </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-foreground">
-              Queries by Routed Domain
-            </h3>
-            <span className="text-xs text-muted">
-              {domainChartData.length} domains
-            </span>
-          </div>
-          <SafeBoundary
-            variant="section"
-            title="Unable to render routed domain chart"
-            fallback={<ChartSkeleton />}
-            resetKeys={[schoolId, domainChartData.length]}
-          >
-            {domainChartData.length === 0 ? (
-              <div className="flex h-72 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas text-center">
-                <i className="fa-solid fa-chart-pie text-xl text-muted/60" />
-                <p className="mt-2 text-xs text-muted">
-                  No domain routing traffic recorded yet.
-                </p>
+            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted">
+                  Zero-Token Filtered %
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-success/10 text-success">
+                  <i className="fa-solid fa-bolt text-sm" aria-hidden="true" />
+                </span>
               </div>
-            ) : (
-              <div className="grid h-72 grid-cols-1 items-center gap-4 sm:grid-cols-12">
-                <div className="h-56 sm:col-span-7 sm:h-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "var(--surface)",
-                          borderColor: "var(--border)",
-                          borderRadius: "0.75rem",
-                          color: "var(--foreground)",
-                          fontSize: "12px",
-                        }}
-                      />
-                      <Pie
-                        data={domainChartData}
-                        dataKey="count"
-                        nameKey="domain"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={48}
-                        outerRadius={82}
-                        paddingAngle={3}
+              <p className="font-mono-num mt-3 text-2xl font-bold text-success">
+                {zeroTokenRate}%
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                {formatNumber(zeroTokenFiltered)} of {formatNumber(requestsTotal)} handled at 0 tokens
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted">
+                  Monthly Token Budget Used
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-info/10 text-info">
+                  <i className="fa-solid fa-gauge-high text-sm" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="font-mono-num mt-3 text-2xl font-bold text-foreground">
+                {formatNumber(tokensUsedMonth)}
+                <span className="ms-1 text-xs font-normal text-muted">
+                  / {formatNumber(monthlyTokenBudget)}
+                </span>
+              </p>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
+                <div
+                  className="h-full rounded-full bg-primary transition-all"
+                  style={{ width: `${budgetUsagePercent}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted">
+                  Estimated Tokens Saved
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-warning/10 text-warning">
+                  <i className="fa-solid fa-piggy-bank text-sm" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="font-mono-num mt-3 text-2xl font-bold text-foreground">
+                {formatNumber(totalTokensSaved)}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                vs. unrouted full-catalog prompts
+              </p>
+            </div>
+          </div>
+
+          {/* Two Recharts Panels */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-foreground">
+                  Queries by Route Decision
+                </h3>
+                <span className="text-xs text-muted">
+                  {decisionChartData.length} categories
+                </span>
+              </div>
+              <SafeBoundary
+                variant="section"
+                title="Unable to render route decision chart"
+                fallback={<ChartSkeleton />}
+                resetKeys={[schoolId, decisionChartData.length]}
+              >
+                {decisionChartData.length === 0 ? (
+                  <div className="flex h-72 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas text-center">
+                    <i className="fa-solid fa-chart-bar text-xl text-muted/60" aria-hidden="true" />
+                    <p className="mt-2 text-xs text-muted">
+                      No routing decision data recorded yet.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="h-72 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={decisionChartData}
+                        margin={{ top: 10, right: 12, left: -12, bottom: 24 }}
                       >
-                        {domainChartData.map((entry, idx) => (
-                          <Cell
-                            key={entry.domain}
-                            fill={CHART_COLORS[idx % CHART_COLORS.length]}
-                          />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="space-y-2 sm:col-span-5">
-                  {domainChartData.map((entry, idx) => (
-                    <div
-                      key={entry.domain}
-                      className="flex items-center justify-between rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{
-                            backgroundColor: CHART_COLORS[idx % CHART_COLORS.length],
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                        <XAxis
+                          dataKey="decision"
+                          tick={{ fill: "var(--muted)", fontSize: 11 }}
+                          interval={0}
+                          angle={-15}
+                          textAnchor="end"
+                        />
+                        <YAxis
+                          allowDecimals={false}
+                          tick={{ fill: "var(--muted)", fontSize: 11 }}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: "var(--surface)",
+                            borderColor: "var(--border)",
+                            borderRadius: "0.75rem",
+                            color: "var(--foreground)",
+                            fontSize: "12px",
                           }}
                         />
-                        <span className="font-mono font-medium text-foreground">
-                          {entry.domain}
-                        </span>
-                      </div>
-                      <span className="font-mono font-bold text-foreground">
-                        {formatNumber(entry.count)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                        <Bar dataKey="count" name="Queries" radius={[6, 6, 0, 0]}>
+                          {decisionChartData.map((entry, idx) => (
+                            <Cell
+                              key={entry.decision}
+                              fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                            />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </SafeBoundary>
+            </div>
+
+            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-foreground">
+                  Queries by Routed Domain
+                </h3>
+                <span className="text-xs text-muted">
+                  {domainChartData.length} domains
+                </span>
               </div>
-            )}
-          </SafeBoundary>
-        </div>
-      </div>
+              <SafeBoundary
+                variant="section"
+                title="Unable to render routed domain chart"
+                fallback={<ChartSkeleton />}
+                resetKeys={[schoolId, domainChartData.length]}
+              >
+                {domainChartData.length === 0 ? (
+                  <div className="flex h-72 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas text-center">
+                    <i className="fa-solid fa-chart-pie text-xl text-muted/60" aria-hidden="true" />
+                    <p className="mt-2 text-xs text-muted">
+                      No domain routing traffic recorded yet.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid h-72 grid-cols-1 items-center gap-4 sm:grid-cols-12">
+                    <div className="h-56 sm:col-span-7 sm:h-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: "var(--surface)",
+                              borderColor: "var(--border)",
+                              borderRadius: "0.75rem",
+                              color: "var(--foreground)",
+                              fontSize: "12px",
+                            }}
+                          />
+                          <Pie
+                            data={domainChartData}
+                            dataKey="count"
+                            nameKey="domain"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={48}
+                            outerRadius={82}
+                            paddingAngle={3}
+                          >
+                            {domainChartData.map((entry, idx) => (
+                              <Cell
+                                key={entry.domain}
+                                fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                              />
+                            ))}
+                          </Pie>
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="space-y-2 sm:col-span-5">
+                      {domainChartData.map((entry, idx) => (
+                        <div
+                          key={entry.domain}
+                          className="flex items-center justify-between rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="h-2.5 w-2.5 rounded-full"
+                              style={{
+                                backgroundColor: CHART_COLORS[idx % CHART_COLORS.length],
+                              }}
+                            />
+                            <span className="font-mono font-medium text-foreground">
+                              {entry.domain}
+                            </span>
+                          </div>
+                          <span className="font-mono-num font-bold text-foreground">
+                            {formatNumber(entry.count)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </SafeBoundary>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Recent Message Telemetry Table */}
-      <div className="rounded-2xl border border-border bg-surface shadow-xs overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-          <div>
-            <h3 className="text-sm font-bold text-foreground">
-              Recent Message Telemetry
-            </h3>
-            <p className="text-xs text-muted">
-              Latest assistant responses with token consumption and savings per turn.
-            </p>
-          </div>
-          <span className="text-xs text-muted">
-            {recentMessages.length} records
-          </span>
-        </div>
-
-        <SafeBoundary
-          variant="section"
-          title="Unable to render telemetry table"
-          fallback={<TableSkeleton rows={5} columns={6} />}
-          resetKeys={[schoolId, recentMessages.length]}
-        >
-          {recentMessages.length === 0 ? (
-            <div className="px-6 py-10 text-center text-xs text-muted">
-              No assistant telemetry logged yet for this school. Send a test query in the Playground tab to generate telemetry.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-start text-xs">
-                <thead className="border-b border-border bg-surface-elevated/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  <tr>
-                    <th className="px-4 py-3">Timestamp</th>
-                    <th className="px-4 py-3">Decision</th>
-                    <th className="px-4 py-3">Routed Domains</th>
-                    <th className="px-4 py-3 text-end">Total Tokens</th>
-                    <th className="px-4 py-3 text-end">Tokens Saved</th>
-                    <th className="px-4 py-3 text-end">Latency</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {recentMessages.map((row) => {
-                    const decision = row.route_decision || row.decision || "unknown";
-                    const domains = Array.isArray(row.routed_domains)
-                      ? row.routed_domains
-                      : row.domain
-                        ? [row.domain]
-                        : [];
-                    const totalTokens = Number(row.total_tokens ?? 0);
-                    const tokensSaved = Number(
-                      row.estimated_tokens_saved ?? row.tokens_saved ?? 0
-                    );
-                    const latencyMs = Number(row.latency_ms ?? 0);
-
-                    return (
-                      <tr key={row.id || `${row.created_at}-${decision}`} className="hover:bg-surface-elevated/40">
-                        <td className="whitespace-nowrap px-4 py-3 text-muted">
-                          {formatTimestamp(row.created_at)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <DecisionBadge decision={decision} />
-                        </td>
-                        <td className="px-4 py-3">
-                          {domains.length > 0 ? (
-                            <div className="flex flex-wrap gap-1">
-                              {domains.map((dom) => (
-                                <span
-                                  key={dom}
-                                  className="rounded border border-border bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-foreground"
-                                >
-                                  {dom}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-muted">—</span>
-                          )}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-end font-mono font-semibold text-foreground">
-                          {formatNumber(totalTokens)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-end font-mono font-semibold text-success">
-                          +{formatNumber(tokensSaved)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-end font-mono text-muted">
-                          {formatNumber(latencyMs)} ms
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </SafeBoundary>
-      </div>
+      <SafeBoundary
+        variant="section"
+        title="Unable to render telemetry table"
+        resetKeys={[schoolId, filteredMessages.length]}
+      >
+        <DataTable
+          title="Recent Message Telemetry"
+          subtitle="Latest assistant responses with token consumption and savings per turn."
+          headerActions={
+            <span className="font-mono-num text-xs text-muted">
+              {filteredMessages.length} records
+            </span>
+          }
+          search={telemetrySearch}
+          onSearchChange={setTelemetrySearch}
+          searchPlaceholder="Filter by decision or domain..."
+          searchId="ai-telemetry-search"
+          loading={isLoading}
+          skeletonRows={5}
+          compact
+          columns={telemetryColumns}
+          data={filteredMessages}
+          rowKey={(row) =>
+            row.id || `${row.created_at}-${row.route_decision || row.decision || "unknown"}`
+          }
+          emptyMessage="No assistant telemetry logged yet for this school. Send a test query in the Playground tab to generate telemetry."
+        />
+      </SafeBoundary>
     </div>
   );
 }
@@ -2218,7 +2261,7 @@ export function AiAgentManager() {
               <Link to="/saas/schools" className="font-medium hover:text-primary">
                 {t("schoolComplexes")}
               </Link>
-              <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" />
+              <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-foreground">
                 {currentSchool?.name || t("navAiStudio")}
               </span>
@@ -2228,20 +2271,14 @@ export function AiAgentManager() {
                 {t("navAiStudio")}
               </h1>
               {config && (
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-[11px] font-semibold ${
-                    config.enabled
-                      ? "bg-success/15 text-success"
-                      : "bg-surface-elevated text-muted"
-                  }`}
-                >
+                <StatusBadge tone={config.enabled ? "success" : "neutral"}>
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       config.enabled ? "bg-success" : "bg-muted"
                     }`}
                   />
                   {config.enabled ? t("active") : t("paused")}
-                </span>
+                </StatusBadge>
               )}
             </div>
             <p className="text-sm text-muted">
@@ -2253,7 +2290,7 @@ export function AiAgentManager() {
             <div className="min-w-[220px]">
               <label
                 htmlFor="ai-school-selector"
-                className="mb-1 block text-[11px] font-medium text-muted"
+                className="mb-1 block text-xs font-medium text-muted"
               >
                 {t("aiSchoolComplex")}
               </label>
@@ -2262,7 +2299,7 @@ export function AiAgentManager() {
                 value={effectiveSchoolId}
                 onChange={(e) => setSelectedSchoolId(e.target.value)}
                 disabled={isLoadingSchools && schoolList.length === 0}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
+                className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               >
                 {schoolList.length === 0 ? (
                   <option value="">
@@ -2283,10 +2320,10 @@ export function AiAgentManager() {
                 to={`/s/${currentSchool.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
               >
                 <span>{t("aiOpenPublicPortal")}</span>
-                <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" />
+                <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" aria-hidden="true" />
               </Link>
             )}
           </div>
@@ -2295,16 +2332,16 @@ export function AiAgentManager() {
         {schoolsError && (
           <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <FormErrorBanner message={schoolsError} className="flex-1 border-0 bg-transparent p-0" />
-            <ActionButton variant="secondary" onClick={reloadSchools} className="shrink-0">
+            <ActionButton variant="secondary" size="sm" onClick={reloadSchools} className="shrink-0">
               Retry
             </ActionButton>
           </div>
         )}
 
         {effectiveSchoolId && (isGlobalKilled || isSchoolKilled) && (
-          <div className="flex flex-col gap-3 rounded-2xl border border-danger/40 bg-danger/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <i className="fa-solid fa-power-off mt-0.5 text-base text-danger" />
+              <i className="fa-solid fa-power-off mt-0.5 text-base text-danger" aria-hidden="true" />
               <div>
                 <p className="text-sm font-bold text-danger">
                   {isGlobalKilled
@@ -2320,6 +2357,7 @@ export function AiAgentManager() {
             </div>
             <ActionButton
               variant="danger"
+              size="sm"
               onClick={() => setActiveTab("kill-switches")}
               className="shrink-0"
             >
@@ -2332,9 +2370,9 @@ export function AiAgentManager() {
           isLoadingSchools ? (
             <DetailSkeleton />
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <i className="fa-solid fa-school text-lg" />
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <i className="fa-solid fa-school text-lg" aria-hidden="true" />
               </div>
               <h2 className="mt-4 text-base font-semibold text-foreground">
                 No school complex found
@@ -2344,40 +2382,39 @@ export function AiAgentManager() {
               </p>
               <Link
                 to="/saas/schools"
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
+                className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:bg-primary-hover"
               >
-                <i className="fa-solid fa-plus text-xs" />
+                <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
                 <span>Go to School Complexes</span>
               </Link>
             </div>
           )
         ) : (
           <>
-            {/* 3 Studio Tabs */}
+            {/* Studio Tabs */}
             <div
               role="tablist"
               aria-label="AI Agent Studio Tabs"
-              className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface p-2 shadow-xs"
+              className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface p-2 shadow-2xs"
             >
               {STUDIO_TABS.map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
-                  <button
+                  <ActionButton
                     key={tab.id}
-                    type="button"
                     role="tab"
                     aria-selected={isActive}
+                    variant={isActive ? "primary" : "ghost"}
+                    size="md"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors sm:flex-initial ${
-                      isActive
-                        ? "bg-primary text-on-primary shadow-xs"
-                        : "text-muted hover:bg-surface-elevated hover:text-foreground"
+                    className={`flex-1 sm:flex-initial ${
+                      isActive ? "" : "text-muted hover:text-foreground"
                     }`}
                   >
-                    <i className={`${tab.icon} text-xs`} />
+                    <i className={`${tab.icon} text-xs`} aria-hidden="true" />
                     <span className="hidden sm:inline">{t(tab.labelKey)}</span>
                     <span className="sm:hidden">{t(tab.shortLabelKey)}</span>
-                  </button>
+                  </ActionButton>
                 );
               })}
             </div>

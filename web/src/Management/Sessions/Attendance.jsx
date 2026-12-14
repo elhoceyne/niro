@@ -3,13 +3,14 @@ import { useAtom } from "jotai";
 import { groupsPresenceSheetsAtom } from "@/config/atoms.js";
 import { PresenceSheet } from "./PresenceSheet";
 import { PresenceForm } from "./PresenceForm";
-import FormModal from "@/Components/Dropdowns/FormModal";
+import { Dialog } from "@/Components/UI/Dialog";
 import {
   ActionButton,
   CardGridSkeleton,
   FormErrorBanner,
   SafeBoundary,
 } from "@/Components/Resilience";
+import { EmptyState } from "@/Components/UI/Primitives";
 import { usePresenceSheets } from "@/hooks/useSessions.js";
 
 export function Attendance() {
@@ -20,60 +21,65 @@ export function Attendance() {
 
   return (
     <SafeBoundary title="Unable to load attendance" onReset={getPresences}>
-      {form && (
-        <FormModal hide={() => setForm(false)} title="Presence Sessions">
-          <PresenceForm presences={presences} setIds={setIds} ids={ids} />
-        </FormModal>
-      )}
+      <Dialog
+        open={form}
+        onClose={() => setForm(false)}
+        title="Presence Sessions"
+        subtitle="Select a session on the calendar to open or create its presence sheet."
+        size="xl"
+        fixedHeight
+      >
+        <PresenceForm presences={presences} setIds={setIds} ids={ids} />
+      </Dialog>
 
-      <div className="flex flex-col gap-4 w-full">
-        <div className="flex w-full sm:w-1/2 flex-row items-center gap-4">
-          <button
+      <div className="flex w-full flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h4 className="font-display text-lg font-semibold text-foreground">Presence Sheets</h4>
+          <ActionButton
             type="button"
+            variant="primary"
+            size="sm"
             aria-label="Create presence sheet"
-            className="my-2 py-2 px-4 text-foreground bg-surface border border-border rounded-lg shadow w-fit ease-linear transition-all duration-150 hover:bg-surface-elevated"
-            onClick={(e) => {
-              e.preventDefault();
-              setForm(true);
-            }}
+            onClick={() => setForm(true)}
           >
-            <i className="fa-solid fa-add" />
-          </button>
-          <h4 className="font-bold text-foreground">Presence Sheets</h4>
+            <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+            <span>New presence sheet</span>
+          </ActionButton>
         </div>
-      </div>
 
-      {error && (
-        <div className="my-2 flex flex-col gap-2">
-          <FormErrorBanner message={error} />
-          <div>
-            <ActionButton variant="secondary" onClick={getPresences}>
+        {error && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3">
+            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <ActionButton variant="secondary" size="sm" onClick={getPresences}>
               Retry
             </ActionButton>
           </div>
-        </div>
-      )}
-
-      <div className="w-full flex flex-col">
-        {isLoading ? (
-          <CardGridSkeleton count={3} />
-        ) : presences.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border bg-canvas/40 py-8 text-center text-sm text-muted">
-            No presence sheets selected. Click + to load or create a presence sheet.
-          </p>
-        ) : (
-          <div className="w-full md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 grid-cols-1 grid gap-4">
-            {presences.map((presence) => (
-              <PresenceSheet
-                key={presence.id}
-                getPresences={getPresences}
-                presence={presence}
-                setIds={setIds}
-                ids={ids}
-              />
-            ))}
-          </div>
         )}
+
+        <div className="flex w-full flex-col">
+          {isLoading && presences.length === 0 ? (
+            <CardGridSkeleton count={3} columns={3} />
+          ) : presences.length === 0 ? (
+            <EmptyState
+              title="No presence sheets selected"
+              description="Open a session from the calendar to load or create a presence sheet."
+              actionLabel="New presence sheet"
+              onAction={() => setForm(true)}
+            />
+          ) : (
+            <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+              {presences.map((presence) => (
+                <PresenceSheet
+                  key={presence.id}
+                  getPresences={getPresences}
+                  presence={presence}
+                  setIds={setIds}
+                  ids={ids}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </SafeBoundary>
   );

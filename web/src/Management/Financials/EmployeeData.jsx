@@ -2,76 +2,93 @@ import { useRef, useState } from "react";
 import moment from "moment";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { NiroReceiptShell } from "@/Components/Receipts/NiroReceiptShell";
-import { SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { IconButton } from "@/Components/UI/Primitives";
 import { getFileUrl } from "@/services/files.js";
 import { notifySuccess } from "@/utils/feedback.js";
+
+function formatCurrency(value) {
+	const num = Number(value ?? 0);
+	return Number.isFinite(num) ? `${num.toFixed(2)} DA` : `${value ?? 0}.00 DA`;
+}
+
+const RECEIPT_COLUMNS = [
+	{
+		key: "date",
+		header: "Date",
+		cellClassName: "font-semibold",
+		render: (item) => (item.created_at ? moment(item.created_at).format("DD-MMMM hh:mm") : "—"),
+	},
+	{
+		key: "student",
+		header: "Student",
+		render: (item) => item.user?.firstname || "—",
+	},
+	{
+		key: "price",
+		header: "Price",
+		mono: true,
+		cellClassName: "font-medium",
+		render: (item) => formatCurrency(item.total),
+	},
+];
+
+const EXPENSE_COLUMNS = [
+	{
+		key: "date",
+		header: "Date",
+		cellClassName: "font-semibold",
+		render: (exp) => (exp.created_at ? moment(exp.created_at).format("DD-MMMM hh:mm") : "—"),
+	},
+	{
+		key: "amount",
+		header: "Amount",
+		mono: true,
+		cellClassName: "font-medium",
+		render: (exp) => formatCurrency(exp.total),
+	},
+	{
+		key: "type",
+		header: "Type",
+		render: (exp) => exp.type || "—",
+	},
+	{
+		key: "description",
+		header: "Description",
+		nowrap: false,
+		cellClassName: "max-w-xs text-muted",
+		render: (exp) => exp.description || "—",
+	},
+];
 
 function ReceiptSectionTable({ title, items, highlightUnpaid = false }) {
 	if (!items?.length) return null;
 
 	return (
-		<div className="space-y-2">
-			<h5 className="text-sm font-semibold text-foreground">{title}</h5>
-			<SafeBoundary
-				variant="section"
-				title={`Unable to render ${title}`}
-				fallback={<TableSkeleton rows={3} columns={3} />}
-			>
-				<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
-					<table className="w-full border-collapse text-sm">
-						<thead className="sticky top-0 bg-surface-elevated whitespace-nowrap">
-							<tr>
-								<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
-									Date
-								</th>
-								<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
-									Student
-								</th>
-								<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
-									Price
-								</th>
-							</tr>
-						</thead>
-						<tbody className="divide-y divide-border">
-							{items.map((item, idx) => {
-								const rowClass =
-									highlightUnpaid && !item.paid
-										? "bg-danger/10"
-										: "bg-surface hover:bg-surface-elevated";
-								return (
-									<tr key={item.id ?? idx} className={rowClass}>
-										<th className="whitespace-nowrap px-4 py-2.5 text-left font-semibold text-foreground">
-											{item.created_at ? moment(item.created_at).format("DD-MMMM hh:mm") : "—"}
-										</th>
-										<td className="whitespace-nowrap px-4 py-2.5 text-left text-foreground">
-											{item.user?.firstname || "—"}
-										</td>
-										<td className="whitespace-nowrap px-4 py-2.5 text-left font-medium text-foreground">
-											{item.total ?? 0}.00 DA
-										</td>
-									</tr>
-								);
-							})}
-						</tbody>
-					</table>
-				</div>
-			</SafeBoundary>
-		</div>
+		<SafeBoundary variant="section" title={`Unable to render ${title}`}>
+			<DataTable
+				title={title}
+				columns={RECEIPT_COLUMNS}
+				data={items}
+				rowKey={(item, idx) => item.id ?? idx}
+				getRowTone={highlightUnpaid ? (item) => (!item.paid ? "danger" : "default") : undefined}
+				compact
+			/>
+		</SafeBoundary>
 	);
 }
 
 function PrintSectionList({ title, rows, columns }) {
 	if (!rows?.length) return null;
 	return (
-		<div className="mt-3">
-			<h5 className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-700">
-				{title}
-			</h5>
+		<div className="mt-3 hidden print:block">
+			<h5 className="mb-1 text-xs font-bold text-slate-700">{title}</h5>
 			<table className="w-full border-collapse text-xs">
 				<thead>
-					<tr className="border-b border-slate-200 text-left text-slate-500">
+					<tr className="border-b border-slate-200 text-start text-slate-500">
 						{columns.map((col) => (
-							<th key={col.key} className="py-1 pr-2 font-semibold">
+							<th key={col.key} className="py-1 pe-2 text-start font-semibold">
 								{col.label}
 							</th>
 						))}
@@ -81,7 +98,7 @@ function PrintSectionList({ title, rows, columns }) {
 					{rows.map((row, idx) => (
 						<tr key={row.id ?? idx}>
 							{columns.map((col) => (
-								<td key={col.key} className="py-1 pr-2 text-slate-800">
+								<td key={col.key} className="py-1 pe-2 text-slate-800">
 									{col.render(row)}
 								</td>
 							))}
@@ -102,6 +119,14 @@ export function EmployeeData({ employee }) {
 	const expenses = employee?.expenses ?? [];
 	const avatarUrl = getFileUrl(user.profile_picture?.url);
 
+	const hasTransactions =
+		Boolean(receipts.fee_inscription?.length) ||
+		Boolean(receipts.debt?.length) ||
+		Boolean(receipts.sessions?.length) ||
+		Boolean(receipts.deposit?.length) ||
+		Boolean(receipts.withdraw?.length) ||
+		expenses.length > 0;
+
 	const receiptColumns = [
 		{
 			key: "date",
@@ -116,7 +141,7 @@ export function EmployeeData({ employee }) {
 		{
 			key: "price",
 			label: "Price",
-			render: (row) => `${row.total ?? 0}.00 DA`,
+			render: (row) => formatCurrency(row.total),
 		},
 	];
 
@@ -129,7 +154,7 @@ export function EmployeeData({ employee }) {
 		{
 			key: "amount",
 			label: "Amount",
-			render: (row) => `${row.total ?? 0}.00 DA`,
+			render: (row) => formatCurrency(row.total),
 		},
 		{
 			key: "type",
@@ -144,7 +169,7 @@ export function EmployeeData({ employee }) {
 	];
 
 	return (
-		<div className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
+		<div className="w-full space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
 			<div className="hidden print:block">
 				<NiroReceiptShell
 					printRef={ComponentRef}
@@ -192,8 +217,8 @@ export function EmployeeData({ employee }) {
 			</div>
 
 			<div className="flex flex-wrap items-center justify-between gap-4">
-				<div className="flex flex-1 items-center gap-3">
-					<div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-sm">
+				<div className="flex min-w-0 flex-1 items-center gap-3">
+					<div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-2xs">
 						{avatarUrl && !imgError ? (
 							<img
 								alt={user.firstname || "Employee"}
@@ -203,34 +228,35 @@ export function EmployeeData({ employee }) {
 							/>
 						) : (
 							<div className="flex h-full w-full items-center justify-center text-muted">
-								<i className="fa-solid fa-user text-2xl" />
+								<i className="fa-solid fa-user text-2xl leading-none" aria-hidden="true" />
 							</div>
 						)}
 					</div>
-					<div className="flex flex-col gap-0.5">
-						<p className="text-lg font-bold capitalize text-foreground">
+					<div className="flex min-w-0 flex-col gap-0.5 text-start">
+						<p className="truncate text-lg font-bold capitalize text-foreground">
 							{user.firstname || "—"}
 						</p>
-						{user.email ? <small className="text-muted">{user.email}</small> : null}
+						{user.email ? <small className="truncate text-muted">{user.email}</small> : null}
 						{user.phone_numbers ? (
-							<small className="text-muted">{user.phone_numbers}</small>
+							<small className="truncate text-muted">{user.phone_numbers}</small>
 						) : null}
 					</div>
 				</div>
 
-				<div className="flex items-center gap-3 whitespace-nowrap font-mono">
-					<h4 className="text-lg font-bold text-foreground">
-						{employee?.cumulative_price ?? 0}.00 DA
+				<div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
+					<h4 className="font-mono-num text-lg font-bold text-foreground">
+						{formatCurrency(employee?.cumulative_price)}
 					</h4>
 					<ReactToPrint
 						trigger={() => (
-							<button
-								type="button"
+							<IconButton
+								tone="neutral"
+								size="lg"
 								aria-label="Print employee financial summary"
-								className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-canvas text-foreground shadow-sm transition-colors hover:bg-surface-elevated"
+								title="Print employee financial summary"
 							>
-								<i className="fa-solid fa-print" />
-							</button>
+								<i className="fa-solid fa-print leading-none" aria-hidden="true" />
+							</IconButton>
 						)}
 						onAfterPrint={() => notifySuccess("Printing completed successfully")}
 						content={() => ComponentRef}
@@ -249,50 +275,20 @@ export function EmployeeData({ employee }) {
 			<ReceiptSectionTable title="Withdraws" items={receipts.withdraw} />
 
 			{expenses.length > 0 ? (
-				<div className="space-y-2">
-					<h5 className="text-sm font-semibold text-foreground">Expenses</h5>
-					<SafeBoundary
-						variant="section"
-						title="Unable to render expenses"
-						fallback={<TableSkeleton rows={3} columns={4} />}
-					>
-						<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
-							<table className="w-full border-collapse text-sm">
-								<thead className="sticky top-0 bg-surface-elevated whitespace-nowrap">
-									<tr>
-										<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
-											Date
-										</th>
-										<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
-											Amount
-										</th>
-										<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
-											Type
-										</th>
-										<th className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-muted">
-											Description
-										</th>
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border">
-									{expenses.map((exp, idx) => (
-										<tr key={exp.id ?? idx} className="bg-surface hover:bg-surface-elevated">
-											<th className="whitespace-nowrap px-4 py-2.5 text-left font-semibold text-foreground">
-												{exp.created_at ? moment(exp.created_at).format("DD-MMMM hh:mm") : "—"}
-											</th>
-											<td className="whitespace-nowrap px-4 py-2.5 text-left font-medium text-foreground">
-												{exp.total ?? 0}.00 DA
-											</td>
-											<td className="whitespace-nowrap px-4 py-2.5 text-left text-foreground">
-												{exp.type}
-											</td>
-											<td className="px-4 py-2.5 text-left text-muted">{exp.description}</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
-					</SafeBoundary>
+				<SafeBoundary variant="section" title="Unable to render expenses">
+					<DataTable
+						title="Expenses"
+						columns={EXPENSE_COLUMNS}
+						data={expenses}
+						rowKey={(exp, idx) => exp.id ?? idx}
+						compact
+					/>
+				</SafeBoundary>
+			) : null}
+
+			{!hasTransactions ? (
+				<div className="rounded-lg border border-dashed border-border bg-surface-elevated/40 px-4 py-6 text-center text-xs text-muted">
+					No financial transactions recorded for this employee yet.
 				</div>
 			) : null}
 		</div>

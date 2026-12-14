@@ -30,28 +30,28 @@ const PILLARS = [
 
 const BRANCH_OVERVIEW = [
   {
-    name: "Niro School",
-    focus: "Middle & high school academic support across core subjects.",
+    titleKey: "branchSchoolTitle",
+    descKey: "branchSchoolDesc",
     to: "/school",
   },
   {
-    name: "Niro Academy",
-    focus: "Structured language fluency and communication certification.",
+    titleKey: "branchAcademyTitle",
+    descKey: "branchAcademyDesc",
     to: "/academy",
   },
   {
-    name: "Niro Profession",
-    focus: "Hands-on vocational programs aligned with real workplace tools.",
+    titleKey: "branchProfessionTitle",
+    descKey: "branchProfessionDesc",
     to: "/profession",
   },
   {
-    name: "Niro Library",
-    focus: "Curated textbooks, exam workbooks, and learning supplies.",
+    titleKey: "branchLibraryTitle",
+    descKey: "branchLibraryDesc",
     to: "/library",
   },
   {
-    name: "Niro Dawarat",
-    focus: "Intensive amphitheater bootcamps with reserved seating.",
+    titleKey: "branchDawaratTitle",
+    descKey: "branchDawaratDesc",
     to: "/dawarat",
   },
 ];
@@ -60,12 +60,12 @@ export function AboutUs() {
   const { t } = useTranslation();
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
       <IndexNavbar />
 
       <section className="border-b border-border bg-surface py-12 sm:py-16">
         <div className="mx-auto grid max-w-6xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="flex flex-col justify-center space-y-5 lg:col-span-6">
+          <div className="flex flex-col justify-center space-y-5 text-start lg:col-span-6">
             <div className="text-xs font-medium text-muted">
               {t("aboutEyebrow")}
             </div>
@@ -75,17 +75,17 @@ export function AboutUs() {
             <p className="max-w-xl text-base leading-relaxed text-muted">
               {t("educationGroupText")}
             </p>
-            <div className="flex flex-wrap gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 to="/register"
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <span>{t("register")}</span>
-                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
               </Link>
               <Link
                 to="/contact"
-                className="inline-flex items-center justify-center rounded-md border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-elevated"
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface-elevated px-4 text-sm font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("contactAdmissions")}
               </Link>
@@ -93,7 +93,7 @@ export function AboutUs() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-lg border border-border bg-canvas">
+            <div className="overflow-hidden rounded-xl border border-border bg-canvas shadow-2xs">
               <SafeImage
                 src={campusHero}
                 alt="Niro Campus Complex"
@@ -106,11 +106,11 @@ export function AboutUs() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-14 px-4 py-14 sm:px-6">
         <section className="space-y-6">
-          <div className="max-w-2xl space-y-1.5">
+          <div className="max-w-2xl space-y-1.5 text-start">
             <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
               {t("aboutPillarsTitle")}
             </h2>
-            <p className="text-sm text-muted">
+            <p className="text-sm leading-relaxed text-muted">
               {t("aboutPillarsSub")}
             </p>
           </div>
@@ -119,31 +119,31 @@ export function AboutUs() {
             {PILLARS.map((pillar) => {
               const Icon = pillar.icon;
               return (
-                <div
+                <article
                   key={pillar.title}
-                  className="rounded-lg border border-border bg-surface p-6"
+                  className="flex flex-col rounded-xl border border-border bg-surface p-6 text-start shadow-2xs"
                 >
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-canvas text-primary">
-                    <Icon className="h-5 w-5" />
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 leading-none text-primary">
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                   </span>
                   <h3 className="mt-4 font-display text-base font-semibold text-foreground">
                     {pillar.title}
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                  <p className="mt-2 text-sm leading-relaxed text-muted">
                     {pillar.description}
                   </p>
-                </div>
+                </article>
               );
             })}
           </div>
         </section>
 
         <section className="space-y-6">
-          <div className="max-w-2xl space-y-1.5">
+          <div className="max-w-2xl space-y-1.5 text-start">
             <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
               {t("aboutBranchesTitle")}
             </h2>
-            <p className="text-sm text-muted">
+            <p className="text-sm leading-relaxed text-muted">
               {t("aboutBranchesSub")}
             </p>
           </div>
@@ -151,19 +151,24 @@ export function AboutUs() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {BRANCH_OVERVIEW.map((branch) => (
               <Link
-                key={branch.name}
+                key={branch.to}
                 to={branch.to}
-                className="group flex flex-col justify-between rounded-lg border border-border bg-surface p-5 transition-colors hover:border-primary/50"
+                className="group flex flex-col justify-between rounded-xl border border-border bg-surface p-5 text-start shadow-2xs transition-colors hover:border-primary/50 hover:bg-surface-elevated/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <div className="space-y-1.5">
                   <h3 className="font-display text-base font-semibold text-foreground">
-                    {branch.name}
+                    {t(branch.titleKey)}
                   </h3>
-                  <p className="text-xs leading-relaxed text-muted">{branch.focus}</p>
+                  <p className="text-sm leading-relaxed text-muted">
+                    {t(branch.descKey)}
+                  </p>
                 </div>
-                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium leading-none text-primary">
                   <span>{t("exploreBranch")}</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+                  <ArrowRight
+                    className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </div>
               </Link>
             ))}

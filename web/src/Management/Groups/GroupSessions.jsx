@@ -17,8 +17,12 @@ import { useGroupSessions } from "@/hooks/useGroups.js";
 const FullCalendar = lazy(() => import("@fullcalendar/react"));
 
 const CLASSROOM_COLORS = {
-  A1: "#104e84", A2: "#1631c4", S1: "#0f5bdd",
-  S2: "#1290d4", CC: "#1ec3c0", OPTIONAL: "#b3b3b3",
+  A1: "#104e84",
+  A2: "#1631c4",
+  S1: "#0f5bdd",
+  S2: "#0284c7",
+  CC: "#0f766e",
+  OPTIONAL: "#475569",
 };
 
 const RESOURCES = Object.entries(CLASSROOM_COLORS).map(([id, eventColor]) => ({
@@ -81,77 +85,80 @@ export function GroupSessions({ group }) {
       fallback={<CalendarSkeleton />}
       onReset={rawSessions.reload}
     >
-      <div className="w-full flex gap-4 flex-col">
+      <div className="flex w-full flex-col gap-4">
         {rawSessions.error && (
-          <div className="flex flex-col gap-2">
-            <FormErrorBanner message={rawSessions.error} />
-            <div>
-              <ActionButton variant="secondary" onClick={rawSessions.reload}>
-                Retry
-              </ActionButton>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3">
+            <FormErrorBanner
+              message={rawSessions.error}
+              className="flex-1 border-0 bg-transparent p-0"
+            />
+            <ActionButton variant="secondary" size="sm" onClick={rawSessions.reload}>
+              Retry
+            </ActionButton>
           </div>
         )}
         {rawSessions.isLoading ? (
           <CalendarSkeleton />
         ) : (
-          <FullCalendar
-            viewClassNames="bg-canvas"
-            navLinks={true}
-            navLinkDayClick="resourceTimeline"
-            titleFormat={{ weekday: "long" }}
-            dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
-            schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
-            resourceAreaHeaderContent="Classrooms"
-            aspectRatio={1}
-            ref={calendarRef}
-            plugins={[
-              resourceTimelinePlugin,
-              listPlugin,
-              timeGridPlugin,
-              interactionPlugin,
-              adaptivePlugin,
-              resourceTimeGridPlugin,
-              rrulePlugin,
-            ]}
-            slotDuration="00:30:00"
-            slotMinTime="06:00:00"
-            slotMaxTime="22:00:00"
-            headerToolbar={{
-              left: "prev,next today",
-              center: "title",
-              right: "timeLineWeek,resourceTimeline,timeGridWeek,listWeek",
-            }}
-            eventContent={(info) => (
-              <div className="flex p-2 flex-col overflow-auto transition-all ease-linear duration-200">
-                <b>{info.timeText}</b>
-                <i>{info.event.title}</i>
-              </div>
-            )}
-            initialView="timeLineWeek"
-            views={{
-              timeLineWeek: {
-                type: "resourceTimelineWeek",
-                slotDuration: { days: 1 },
-                slotLabelFormat: [{ weekday: "long" }],
-              },
-            }}
-            resources={RESOURCES}
-            events={events}
-            resourceAreaWidth="10%"
-            contentHeight="auto"
-            allDaySlot={false}
-            height="80vh"
-            timeZone="UTC"
-            buttonText={{
-              today: "Today",
-              week: "Week",
-              resourceTimeline: "Day",
-              list: "List",
-              resourceTimeGrid: "Time Line",
-              timeLineWeek: "Week Time Line",
-            }}
-          />
+          <div className="w-full max-w-full overflow-x-auto rounded-xl border border-border bg-surface p-3">
+            <FullCalendar
+              viewClassNames="bg-surface"
+              navLinks={true}
+              navLinkDayClick="resourceTimeline"
+              titleFormat={{ weekday: "long" }}
+              dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
+              schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
+              resourceAreaHeaderContent="Classrooms"
+              aspectRatio={1}
+              ref={calendarRef}
+              plugins={[
+                resourceTimelinePlugin,
+                listPlugin,
+                timeGridPlugin,
+                interactionPlugin,
+                adaptivePlugin,
+                resourceTimeGridPlugin,
+                rrulePlugin,
+              ]}
+              slotDuration="00:30:00"
+              slotMinTime="06:00:00"
+              slotMaxTime="22:00:00"
+              headerToolbar={{
+                left: "prev,next today",
+                center: "title",
+                right: "timeLineWeek,resourceTimeline,timeGridWeek,listWeek",
+              }}
+              eventContent={(info) => (
+                <div className="flex flex-col overflow-hidden px-1.5 py-1 text-xs leading-tight text-white">
+                  <b className="font-mono-num truncate">{info.timeText}</b>
+                  <i className="truncate not-italic opacity-95">{info.event.title}</i>
+                </div>
+              )}
+              initialView="timeLineWeek"
+              views={{
+                timeLineWeek: {
+                  type: "resourceTimelineWeek",
+                  slotDuration: { days: 1 },
+                  slotLabelFormat: [{ weekday: "long" }],
+                },
+              }}
+              resources={RESOURCES}
+              events={events}
+              resourceAreaWidth="130px"
+              contentHeight="auto"
+              allDaySlot={false}
+              height="80vh"
+              timeZone="UTC"
+              buttonText={{
+                today: "Today",
+                week: "Week",
+                resourceTimeline: "Day",
+                list: "List",
+                resourceTimeGrid: "Timeline",
+                timeLineWeek: "Week timeline",
+              }}
+            />
+          </div>
         )}
       </div>
     </SafeBoundary>

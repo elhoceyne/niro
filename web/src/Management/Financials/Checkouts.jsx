@@ -1,16 +1,23 @@
-import { useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import moment from "moment";
+import { Printer, SlidersHorizontal, X } from "lucide-react";
 import { ReactToPrint } from "@/Components/ReactToPrint";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { CheckoutsFilter } from "@/Components/Filters/CheckoutsFilter";
-import {
-	ActionButton,
-	FormErrorBanner,
-	SafeBoundary,
-	TableSkeleton,
-} from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useCheckouts } from "@/hooks/useFinancials.js";
 import { notifySuccess } from "@/utils/feedback.js";
+
+function formatCurrency(value) {
+	const num = Number(value ?? 0);
+	return Number.isFinite(num) ? `${num.toFixed(2)} DA` : `${value ?? 0}.00 DA`;
+}
+
+function isCheckoutSettled(checkout) {
+	return (checkout?.paid_price ?? 0) - (checkout?.price ?? 0) + (checkout?.discount ?? 0) >= 0;
+}
 
 export function Checkouts() {
 	const [group_id, setGroupId] = useState("");
@@ -21,7 +28,7 @@ export function Checkouts() {
 	const [start_date, setStartDate] = useState("");
 	const [end_date, setEndDate] = useState("");
 	const [type, setType] = useState("all");
-	const [filter, openFilter] = useState(false);
+	const [filterOpen, setFilterOpen] = useState(false);
 
 	const { checkouts, setCheckouts, isLoading, error, reload } = useCheckouts({
 		sortBy,
@@ -36,39 +43,121 @@ export function Checkouts() {
 
 	const ComponentRef = useRef(null);
 
-	const toggleSort = () => {
+	const toggleSort = useCallback(() => {
 		setSortBy("date");
 		setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
-	};
+	}, []);
 
-	const hasActiveFilters = Boolean(group_id || student_id || start_date || end_date || type !== "all");
+	const clearFilters = useCallback(() => {
+		setGroupId("");
+		setStudentId("");
+		setStartDate("");
+		setEndDate("");
+		setType("all");
+		setSearch("");
+	}, []);
+
+	const activeFilterCount = [
+		group_id,
+		student_id,
+		start_date,
+		end_date,
+		type !== "all" ? type : "",
+	].filter(Boolean).length;
+	const hasActiveFilters = activeFilterCount > 0;
+
+	const columns = useMemo(
+		() => [
+			{
+				key: "date",
+				header: "Date",
+				sortable: true,
+				cellClassName: "font-semibold",
+				skeletonWidth: "w-28",
+				render: (checkout) =>
+					checkout.created_at ? moment(checkout.created_at).format("DD-MMMM hh:mm") : "—",
+			},
+			{
+				key: "price",
+				header: "Price",
+				mono: true,
+				skeletonWidth: "w-24",
+				render: (checkout) => formatCurrency((checkout.price ?? 0) - (checkout.discount ?? 0)),
+			},
+			{
+				key: "paid_price",
+				header: "Paid price",
+				mono: true,
+				cellClassName: "font-medium",
+				skeletonWidth: "w-24",
+				render: (checkout) => formatCurrency(checkout.paid_price ?? 0),
+			},
+			{
+				key: "pay_date",
+				header: "Pay date",
+				cellClassName: "text-muted",
+				skeletonWidth: "w-28",
+				render: (checkout) =>
+					checkout.pay_date ? moment(checkout.pay_date).format("DD-MMMM hh:mm") : "N/A",
+			},
+			{
+				key: "student",
+				header: "Student",
+				skeletonWidth: "w-28",
+				render: (checkout) => checkout.student?.user?.firstname || "—",
+			},
+			{
+				key: "group",
+				header: "Group",
+				cellClassName: "text-muted",
+				skeletonWidth: "w-32",
+				render: (checkout) =>
+					[checkout.group?.module, checkout.group?.name].filter(Boolean).join(" ") || "—",
+			},
+			{
+				key: "status",
+				header: "Status",
+				skeletonWidth: "w-20",
+				render: (checkout) => (
+					<StatusBadge tone={isCheckoutSettled(checkout) ? "success" : "danger"}>
+						{checkout.status || "—"}
+					</StatusBadge>
+				),
+			},
+		],
+		[]
+	);
 
 	return (
 		<div className="space-y-4">
-			{filter && (
-				<FormModal hide={() => openFilter(false)} title="Checkouts Filter">
-					<CheckoutsFilter
-						setCheckouts={setCheckouts}
-						group_id={group_id}
-						student_id={student_id}
-						search={search}
-						sortBy={sortBy}
-						sortDirection={sortDirection}
-						setGroupId={setGroupId}
-						setStudentId={setStudentId}
-						setSearch={setSearch}
-						setSortBy={setSortBy}
-						setSortDirection={setSortDirection}
-						type={type}
-						end_date={end_date}
-						start_date={start_date}
-						setType={setType}
-						setEndDate={setEndDate}
-						setStartDate={setStartDate}
-						hide={() => openFilter(false)}
-					/>
-				</FormModal>
-			)}
+			<Dialog
+				open={filterOpen}
+				onClose={() => setFilterOpen(false)}
+				title="Filter checkouts"
+				subtitle="Narrow checkouts by search, period, group, student, or date range."
+				size="sm"
+			>
+				<CheckoutsFilter
+					setCheckouts={setCheckouts}
+					group_id={group_id}
+					student_id={student_id}
+					search={search}
+					sortBy={sortBy}
+					sortDirection={sortDirection}
+					setGroupId={setGroupId}
+					setStudentId={setStudentId}
+					setSearch={setSearch}
+					setSortBy={setSortBy}
+					setSortDirection={setSortDirection}
+					type={type}
+					end_date={end_date}
+					start_date={start_date}
+					setType={setType}
+					setEndDate={setEndDate}
+					setStartDate={setStartDate}
+					hide={() => setFilterOpen(false)}
+				/>
+			</Dialog>
 
 			<div className="hidden print:block">
 				<div ref={ComponentRef} className="print-surface p-4">
@@ -76,13 +165,13 @@ export function Checkouts() {
 					<table className="w-full border-collapse text-sm">
 						<thead>
 							<tr className="border-b border-slate-300">
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Date</th>
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Price</th>
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Paid Price</th>
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Pay Date</th>
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Student</th>
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Group</th>
-								<th className="py-2 text-start font-semibold uppercase text-slate-700">Status</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Date</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Price</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Paid Price</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Pay Date</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Student</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Group</th>
+								<th className="py-2 text-start font-semibold text-slate-700">Status</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-slate-200">
@@ -92,9 +181,11 @@ export function Checkouts() {
 										{checkout.created_at ? moment(checkout.created_at).format("DD-MMMM hh:mm") : "—"}
 									</td>
 									<td className="whitespace-nowrap py-2">
-										{(checkout.price ?? 0) - (checkout.discount ?? 0)}.00 DA
+										{formatCurrency((checkout.price ?? 0) - (checkout.discount ?? 0))}
 									</td>
-									<td className="whitespace-nowrap py-2">{checkout.paid_price ?? 0}.00 DA</td>
+									<td className="whitespace-nowrap py-2">
+										{formatCurrency(checkout.paid_price ?? 0)}
+									</td>
 									<td className="whitespace-nowrap py-2">
 										{checkout.pay_date ? moment(checkout.pay_date).format("DD-MMMM hh:mm") : "N/A"}
 									</td>
@@ -102,9 +193,9 @@ export function Checkouts() {
 										{checkout.student?.user?.firstname || "—"}
 									</td>
 									<td className="whitespace-nowrap py-2">
-										{checkout.group?.module} {checkout.group?.name}
+										{[checkout.group?.module, checkout.group?.name].filter(Boolean).join(" ") || "—"}
 									</td>
-									<td className="whitespace-nowrap py-2">{checkout.status}</td>
+									<td className="whitespace-nowrap py-2">{checkout.status || "—"}</td>
 								</tr>
 							))}
 						</tbody>
@@ -112,140 +203,78 @@ export function Checkouts() {
 				</div>
 			</div>
 
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h4 className="text-lg font-bold text-foreground">Checkouts</h4>
-				<div className="flex flex-wrap items-center gap-3">
-					<div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 shadow-sm">
-						<input
-							className="bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none"
-							type="text"
-							value={search}
-							onChange={(e) => setSearch(e.target.value)}
-							placeholder="Search checkouts..."
-						/>
-						<i className="fa-solid fa-search text-xs text-muted" />
-					</div>
-					<ActionButton
-						type="button"
-						variant={hasActiveFilters ? "primary" : "secondary"}
-						onClick={() => openFilter(true)}
-					>
-						<i className="fa-solid fa-sliders" />
-						<span>Filters</span>
-					</ActionButton>
-					<ReactToPrint
-						trigger={() => (
-							<button
-								type="button"
-								aria-label="Print checkouts"
-								className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface text-foreground shadow-sm transition-colors hover:bg-surface-elevated"
-							>
-								<i className="fa-solid fa-print" />
-							</button>
-						)}
-						onAfterPrint={() => notifySuccess("Printing completed successfully")}
-						content={() => ComponentRef}
-					/>
-				</div>
-			</div>
-
-			{error && !isLoading ? (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
-					<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
-					<ActionButton variant="secondary" onClick={reload}>
-						Retry
-					</ActionButton>
-				</div>
-			) : null}
-
 			<SafeBoundary
 				variant="section"
 				title="Unable to render checkouts table"
-				fallback={<TableSkeleton rows={6} columns={7} />}
+				onReset={reload}
 			>
-				{isLoading ? (
-					<TableSkeleton rows={6} columns={7} />
-				) : (
-					<div className="w-full overflow-auto rounded-xl border border-border bg-surface shadow-sm">
-						<table className="w-full border-collapse text-sm">
-							<thead className="sticky top-0 bg-surface-elevated whitespace-nowrap">
-								<tr>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										<button
-											type="button"
-											onClick={toggleSort}
-											aria-label="Sort by date"
-											className="me-1.5 inline-flex items-center text-muted hover:text-foreground"
-										>
-											<i className="fa-solid fa-filter" />
-										</button>
-										Date
-									</th>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										Price
-									</th>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										Paid Price
-									</th>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										Pay Date
-									</th>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										Student
-									</th>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										Group
-									</th>
-									<th className="px-4 py-3 text-start text-xs font-semibold uppercase text-muted">
-										Status
-									</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
-								{checkouts.length ? (
-									checkouts.map((checkout, idx) => {
-										const isSettled =
-											(checkout.paid_price ?? 0) - (checkout.price ?? 0) + (checkout.discount ?? 0) >= 0;
-										return (
-											<tr
-												key={checkout.id ?? idx}
-												className={isSettled ? "bg-surface hover:bg-surface-elevated" : "bg-danger/10"}
-											>
-												<th className="whitespace-nowrap px-4 py-3 text-start font-semibold text-foreground">
-													{checkout.created_at ? moment(checkout.created_at).format("DD-MMMM hh:mm") : "—"}
-												</th>
-												<td className="whitespace-nowrap px-4 py-3 text-start text-foreground">
-													{(checkout.price ?? 0) - (checkout.discount ?? 0)}.00 DA
-												</td>
-												<td className="whitespace-nowrap px-4 py-3 text-start font-medium text-foreground">
-													{checkout.paid_price ?? 0}.00 DA
-												</td>
-												<td className="whitespace-nowrap px-4 py-3 text-start text-muted">
-													{checkout.pay_date ? moment(checkout.pay_date).format("DD-MMMM hh:mm") : "N/A"}
-												</td>
-												<td className="whitespace-nowrap px-4 py-3 text-start text-foreground">
-													{checkout.student?.user?.firstname || "—"}
-												</td>
-												<td className="whitespace-nowrap px-4 py-3 text-start text-muted">
-													{[checkout.group?.module, checkout.group?.name].filter(Boolean).join(" ") || "—"}
-												</td>
-												<td className="whitespace-nowrap px-4 py-3 text-start text-foreground">
-													{checkout.status}
-												</td>
-											</tr>
-										);
-									})
-								) : (
-									<tr>
-										<td colSpan={7} className="px-4 py-8 text-center text-muted">
-											No checkouts found.
-										</td>
-									</tr>
+				<DataTable
+					title="Checkouts"
+					subtitle="Track student checkout balances, payments, and settlement status."
+					headerActions={
+						<div className="flex flex-wrap items-center gap-2">
+							<ActionButton
+								type="button"
+								variant={hasActiveFilters ? "primary" : "secondary"}
+								size="sm"
+								onClick={() => setFilterOpen(true)}
+							>
+								<SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>{hasActiveFilters ? `Filters (${activeFilterCount})` : "Filters"}</span>
+							</ActionButton>
+							<ReactToPrint
+								trigger={() => (
+									<IconButton
+										tone="neutral"
+										size="md"
+										aria-label="Print checkouts"
+										title="Print checkouts"
+									>
+										<Printer className="h-4 w-4" aria-hidden="true" />
+									</IconButton>
 								)}
-							</tbody>
-						</table>
-					</div>
-				)}
+								onAfterPrint={() => notifySuccess("Printing completed successfully")}
+								content={() => ComponentRef}
+							/>
+						</div>
+					}
+					toolbar={
+						hasActiveFilters ? (
+							<ActionButton
+								type="button"
+								variant="ghost"
+								size="sm"
+								onClick={clearFilters}
+							>
+								<X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>Clear filters</span>
+							</ActionButton>
+						) : undefined
+					}
+					search={search}
+					onSearchChange={setSearch}
+					searchPlaceholder="Search checkouts..."
+					searchId="checkouts-search"
+					columns={columns}
+					data={checkouts}
+					rowKey={(checkout, idx) => checkout.id ?? idx}
+					getRowTone={(checkout) => (isCheckoutSettled(checkout) ? "default" : "danger")}
+					sortBy={sortBy === "created_at" ? "date" : sortBy}
+					sortDirection={sortDirection}
+					onSort={toggleSort}
+					loading={isLoading}
+					skeletonRows={6}
+					error={error}
+					onRetry={reload}
+					emptyTitle="No checkouts found"
+					emptyDescription={
+						hasActiveFilters || search.trim()
+							? "No checkouts match your current search or filter criteria."
+							: "Student checkouts will appear here once recorded."
+					}
+					emptyActionLabel={hasActiveFilters || search.trim() ? "Reset filters" : undefined}
+					onEmptyAction={hasActiveFilters || search.trim() ? clearFilters : undefined}
+				/>
 			</SafeBoundary>
 		</div>
 	);

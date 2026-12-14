@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { GoogleSignInButton } from "@/Auth/GoogleSignInButton";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useGoogleLogin, useLogin, useVerifyTokenGuard } from "@/hooks/useAuth.js";
 import { emailSchema, requiredString, validateSchema } from "@/utils/validation.js";
 
@@ -97,13 +98,14 @@ export function Login() {
       <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-elevated p-1">
         <Link
           to={annex ? `/login/${annex}` : "/login"}
-          className="rounded-md bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-xs"
+          aria-current="page"
+          className="rounded-md border border-border/70 bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("login")}
         </Link>
         <Link
           to={annex ? `/register/${annex}` : "/register"}
-          className="rounded-md py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
+          className="rounded-md border border-transparent py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("register")}
         </Link>
@@ -121,6 +123,7 @@ export function Login() {
             name="email"
             type="email"
             autoComplete="email"
+            aria-invalid={Boolean(fieldErrors.email) || undefined}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -133,13 +136,13 @@ export function Login() {
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
             <label className="block text-sm font-medium text-foreground" htmlFor="login-password">
               {t("authPasswordLabel")}
             </label>
             <Link
               to="/forgot.password"
-              className="text-xs font-medium text-primary hover:underline"
+              className="rounded-xs text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("authForgotLink")}
             </Link>
@@ -150,32 +153,36 @@ export function Login() {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
+              aria-invalid={Boolean(fieldErrors.password) || undefined}
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
                 clearFieldError("password");
               }}
-              className={`${inputClass(fieldErrors.password)} pe-10`}
+              className={`${inputClass(fieldErrors.password)} pe-11`}
               placeholder={t("authPasswordPlaceholder")}
             />
-            <button
-              type="button"
+            <IconButton
+              tone="neutral"
+              size="sm"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? t("authHidePassword") : t("authShowPassword")}
-              className="absolute end-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
+              aria-pressed={showPassword}
+              className="absolute end-2 top-1/2 -translate-y-1/2"
             >
               {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-            </button>
+            </IconButton>
           </div>
           <FieldError error={fieldErrors.password} />
         </div>
 
         <ActionButton
           type="submit"
+          size="lg"
           loading={isPending}
           disabled={isPending || isGooglePending}
           loadingText={t("authSigningIn")}
-          className="w-full py-2.5 text-sm font-semibold"
+          className="w-full font-semibold"
         >
           {t("login")}
         </ActionButton>

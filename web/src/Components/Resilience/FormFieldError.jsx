@@ -1,9 +1,13 @@
 import React from "react";
+import { AlertCircle } from "lucide-react";
 
 export function FieldError({ error, className = "" }) {
   if (!error) return null;
   return (
-    <p role="alert" className={`mt-1 text-xs font-medium text-danger ${className}`}>
+    <p
+      role="alert"
+      className={`mt-1 text-start text-xs font-medium leading-snug text-danger ${className}`}
+    >
       {error}
     </p>
   );
@@ -14,10 +18,12 @@ export function FormErrorBanner({ message, className = "" }) {
   return (
     <div
       role="alert"
-      className={`flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger ${className}`}
+      className={`flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-start text-sm text-danger ${className}`}
     >
-      <i className="fa-solid fa-circle-exclamation mt-0.5 shrink-0" />
-      <span>{message}</span>
+      <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center leading-none">
+        <AlertCircle className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">{message}</span>
     </div>
   );
 }

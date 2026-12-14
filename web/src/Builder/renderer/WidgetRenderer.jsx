@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { z } from "zod";
 import { compileElementStyles } from "../core/styleCompiler";
@@ -7,6 +7,7 @@ import { sendContact } from "@/services/contacts.js";
 import { getFileUrl } from "@/services/files.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
 import {
   emailSchema,
   phoneSchema,
@@ -569,18 +570,18 @@ function AccordionWidget({ settings }) {
                 type="button"
                 onClick={() => toggleIndex(idx)}
                 aria-expanded={isOpen}
-                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 sm:text-base"
+                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--el-primary,#1d4ed8)] sm:text-base"
               >
                 <span>{question}</span>
                 <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs transition-transform duration-200"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs leading-none transition-transform duration-200"
                   style={{
                     backgroundColor: "color-mix(in srgb, var(--el-primary, #1d4ed8) 12%, transparent)",
                     color: "var(--el-primary, #1d4ed8)",
                     transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
                   }}
                 >
-                  <i className="fa-solid fa-chevron-down" />
+                  <i className="fa-solid fa-chevron-down" aria-hidden="true" />
                 </span>
               </button>
               {isOpen && (
@@ -620,12 +621,13 @@ function TabsWidget({ settings }) {
         {items.map((item, idx) => {
           const active = idx === safeIndex;
           const label = item?.title || item?.label || `Tab ${idx + 1}`;
-          let btnCls = "px-4 py-2 text-sm font-semibold transition-all inline-flex items-center gap-2";
+          let btnCls =
+            "inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold leading-none transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-primary,#1d4ed8)]";
           let btnStyle = {};
 
           if (tabStyle === "underline") {
             btnCls += ` border-b-2 -mb-px ${
-              active ? "border-current" : "border-transparent text-slate-500 hover:text-slate-800"
+              active ? "border-current" : "border-transparent text-slate-600 hover:text-slate-900"
             }`;
             if (active) {
               btnStyle = {
@@ -643,14 +645,16 @@ function TabsWidget({ settings }) {
               btnStyle = { color: "var(--el-primary, #1d4ed8)" };
             }
           } else {
-            btnCls += " rounded-full";
+            btnCls += " rounded-full border";
             btnStyle = active
               ? {
                   backgroundColor: "var(--el-primary, #1d4ed8)",
+                  borderColor: "var(--el-primary, #1d4ed8)",
                   color: "#ffffff",
                 }
               : {
                   backgroundColor: "var(--el-surface, #f8fafc)",
+                  borderColor: "rgba(148, 163, 184, 0.35)",
                   color: "var(--el-muted, #475569)",
                 };
           }
@@ -665,7 +669,9 @@ function TabsWidget({ settings }) {
               className={btnCls}
               style={btnStyle}
             >
-              {item?.icon ? <i className={`${resolveIconClass(item.icon)} text-xs`} /> : null}
+              {item?.icon ? (
+                <i className={`${resolveIconClass(item.icon)} text-xs`} aria-hidden="true" />
+              ) : null}
               <span>{label}</span>
             </button>
           );
@@ -721,7 +727,7 @@ function AlertWidget({ settings, isEditor }) {
       }`}
     >
       {settings.showIcon !== false && (
-        <i className={`${palette.icon} mt-0.5 shrink-0 text-base`} />
+        <i className={`${palette.icon} mt-0.5 shrink-0 text-base`} aria-hidden="true" />
       )}
       <div className="min-w-0 flex-1 space-y-0.5">
         {settings.title ? (
@@ -738,9 +744,13 @@ function AlertWidget({ settings, isEditor }) {
           type="button"
           onClick={() => setDismissed((prev) => !prev)}
           aria-label={dismissed ? "Restore notice" : "Dismiss notice"}
-          className="rounded-lg p-1 text-current/60 transition-colors hover:bg-black/5 hover:text-current"
+          title={dismissed ? "Restore notice" : "Dismiss notice"}
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-current/20 bg-white/60 text-current/80 leading-none transition-colors hover:bg-white hover:text-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
         >
-          <i className={`fa-solid ${dismissed ? "fa-rotate-left" : "fa-xmark"} text-sm`} />
+          <i
+            className={`fa-solid ${dismissed ? "fa-rotate-left" : "fa-xmark"} text-sm`}
+            aria-hidden="true"
+          />
         </button>
       )}
     </div>
@@ -755,6 +765,7 @@ const contactFormSchema = z.object({
 });
 
 function ContactFormWidget({ settings, school, liveData, isEditor }) {
+  const formId = useId();
   const departments = Array.isArray(liveData?.departments) ? liveData.departments : [];
   const showPhone = settings.showPhone !== false;
   const showSubject = Boolean(settings.showSubject);
@@ -874,19 +885,21 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
 
       {submitted ? (
         <div className="mt-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-          <i className="fa-solid fa-circle-check mt-0.5 text-emerald-600" />
-          <div className="space-y-2">
+          <i className="fa-solid fa-circle-check mt-0.5 text-emerald-600" aria-hidden="true" />
+          <div className="space-y-2.5">
             <p className="font-medium">
               {settings.successMessage ||
                 "Thank you! Our admissions office received your inquiry."}
             </p>
-            <button
+            <ActionButton
               type="button"
+              variant="outline"
+              size="xs"
               onClick={() => setSubmitted(false)}
-              className="text-xs font-semibold underline hover:no-underline"
+              className="border-emerald-300 bg-white text-emerald-900 hover:border-emerald-400 hover:bg-emerald-100"
             >
               Send another inquiry
-            </button>
+            </ActionButton>
           </div>
         </div>
       ) : (
@@ -895,10 +908,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Full Name *
+              <label
+                htmlFor={`${formId}-name`}
+                className="mb-1.5 block text-xs font-medium text-slate-700"
+              >
+                Full name *
               </label>
               <input
+                id={`${formId}-name`}
                 type="text"
                 value={form.name}
                 onChange={(e) => updateField("name", e.target.value)}
@@ -909,10 +926,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Email Address *
+              <label
+                htmlFor={`${formId}-email`}
+                className="mb-1.5 block text-xs font-medium text-slate-700"
+              >
+                Email address *
               </label>
               <input
+                id={`${formId}-email`}
                 type="email"
                 value={form.email}
                 onChange={(e) => updateField("email", e.target.value)}
@@ -926,10 +947,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {showPhone && (
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Phone Number *
+                <label
+                  htmlFor={`${formId}-phone`}
+                  className="mb-1.5 block text-xs font-medium text-slate-700"
+                >
+                  Phone number *
                 </label>
                 <input
+                  id={`${formId}-phone`}
                   type="tel"
                   value={form.phone_number}
                   onChange={(e) => updateField("phone_number", e.target.value)}
@@ -942,10 +967,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
 
             {showDept && (
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label
+                  htmlFor={`${formId}-department`}
+                  className="mb-1.5 block text-xs font-medium text-slate-700"
+                >
                   Department
                 </label>
                 <select
+                  id={`${formId}-department`}
                   value={form.department}
                   onChange={(e) => updateField("department", e.target.value)}
                   className={inputCls(false)}
@@ -963,10 +992,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
 
           {showSubject && (
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label
+                htmlFor={`${formId}-subject`}
+                className="mb-1.5 block text-xs font-medium text-slate-700"
+              >
                 Subject
               </label>
               <input
+                id={`${formId}-subject`}
                 type="text"
                 value={form.subject}
                 onChange={(e) => updateField("subject", e.target.value)}
@@ -977,10 +1010,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label
+              htmlFor={`${formId}-message`}
+              className="mb-1.5 block text-xs font-medium text-slate-700"
+            >
               Message *
             </label>
             <textarea
+              id={`${formId}-message`}
               rows={4}
               value={form.message}
               onChange={(e) => updateField("message", e.target.value)}
@@ -992,9 +1029,10 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
 
           <ActionButton
             type="submit"
+            size="lg"
             loading={loading}
             loadingText="Sending..."
-            className="w-full py-2.5 text-sm font-semibold text-white shadow-sm"
+            className="w-full text-sm font-semibold text-white shadow-sm"
             style={{
               backgroundColor: "var(--el-primary, #1d4ed8)",
               borderRadius: "var(--el-radius, 12px)",
@@ -1020,9 +1058,8 @@ function GalleryWidget({ settings, isEditor }) {
   const [activeIndex, setActiveIndex] = useState(null);
 
   useEffect(() => {
-    if (activeIndex === null) return;
+    if (activeIndex === null || items.length === 0) return;
     const onKeyDown = (e) => {
-      if (e.key === "Escape") setActiveIndex(null);
       if (e.key === "ArrowRight") setActiveIndex((prev) => (prev + 1) % items.length);
       if (e.key === "ArrowLeft")
         setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
@@ -1040,20 +1077,32 @@ function GalleryWidget({ settings, isEditor }) {
           ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
           : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
 
+  const activeItem = activeIndex !== null ? items[activeIndex] : null;
+  const activeTitle =
+    activeItem?.caption ||
+    activeItem?.alt ||
+    (activeItem ? `Image ${activeIndex + 1} of ${items.length}` : "Image lightbox");
+
   return (
     <>
       <div className={`grid ${gridColsCls}`} style={{ gap: `${gap}px` }}>
         {items.map((item, idx) => {
           const src = resolveMediaUrl(item?.src || item?.url);
+          const canOpenLightbox = !isEditor && lightboxEnabled && Boolean(src);
           return (
             <button
               key={idx}
               type="button"
               onClick={() => {
-                if (!isEditor && lightboxEnabled && src) setActiveIndex(idx);
+                if (canOpenLightbox) setActiveIndex(idx);
               }}
-              className={`group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 text-start ${aspectCls} ${
-                !isEditor && lightboxEnabled ? "cursor-zoom-in" : "cursor-default"
+              aria-label={
+                canOpenLightbox
+                  ? `View ${item?.caption || item?.alt || `gallery image ${idx + 1}`}`
+                  : undefined
+              }
+              className={`group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-primary,#1d4ed8)] ${aspectCls} ${
+                canOpenLightbox ? "cursor-zoom-in" : "cursor-default"
               }`}
               style={{ borderRadius: "var(--el-radius, 16px)" }}
             >
@@ -1066,7 +1115,7 @@ function GalleryWidget({ settings, isEditor }) {
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-slate-400">
-                  <i className="fa-solid fa-image text-2xl" />
+                  <i className="fa-solid fa-image text-2xl" aria-hidden="true" />
                 </div>
               )}
               {item?.caption ? (
@@ -1079,56 +1128,51 @@ function GalleryWidget({ settings, isEditor }) {
         })}
       </div>
 
-      {activeIndex !== null && items[activeIndex] && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setActiveIndex(null)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[90vh] max-w-4xl flex-col items-center gap-3"
-          >
-            <button
-              type="button"
-              onClick={() => setActiveIndex(null)}
-              aria-label="Close lightbox"
-              className="absolute -top-11 end-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
-            >
-              <i className="fa-solid fa-xmark" />
-            </button>
-            <img
-              src={resolveMediaUrl(items[activeIndex].src || items[activeIndex].url)}
-              alt={items[activeIndex].alt || ""}
-              className="max-h-[78vh] w-auto rounded-2xl object-contain shadow-2xl"
-            />
-            <div className="flex w-full items-center justify-between gap-4 text-sm text-white">
+      <Dialog
+        open={Boolean(activeItem)}
+        onClose={() => setActiveIndex(null)}
+        title={activeTitle}
+        size="xl"
+        fixedHeight
+        tone="dark"
+        closeLabel="Close lightbox"
+        bodyClassName="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4 sm:p-6"
+        footer={
+          activeItem ? (
+            <div className="flex w-full items-center justify-between gap-4">
               <button
                 type="button"
                 onClick={() =>
                   setActiveIndex((prev) => (prev - 1 + items.length) % items.length)
                 }
-                className="rounded-lg bg-white/15 px-3 py-1.5 hover:bg-white/25"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-100 transition-colors hover:border-slate-500 hover:bg-[#2d313d] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <i className="fa-solid fa-chevron-left me-1.5" />
-                Prev
+                <i className="fa-solid fa-chevron-left text-[11px] rtl:rotate-180" aria-hidden="true" />
+                <span>Previous</span>
               </button>
-              <span className="truncate text-slate-200">
-                {items[activeIndex].caption || items[activeIndex].alt || `${activeIndex + 1} / ${items.length}`}
+              <span className="font-mono-num truncate text-xs text-slate-300">
+                {activeIndex + 1} / {items.length}
               </span>
               <button
                 type="button"
                 onClick={() => setActiveIndex((prev) => (prev + 1) % items.length)}
-                className="rounded-lg bg-white/15 px-3 py-1.5 hover:bg-white/25"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-100 transition-colors hover:border-slate-500 hover:bg-[#2d313d] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                Next
-                <i className="fa-solid fa-chevron-right ms-1.5" />
+                <span>Next</span>
+                <i className="fa-solid fa-chevron-right text-[11px] rtl:rotate-180" aria-hidden="true" />
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          ) : null
+        }
+      >
+        {activeItem ? (
+          <img
+            src={resolveMediaUrl(activeItem.src || activeItem.url)}
+            alt={activeItem.alt || activeItem.caption || ""}
+            className="max-h-full max-w-full rounded-xl object-contain shadow-2xl"
+          />
+        ) : null}
+      </Dialog>
     </>
   );
 }
@@ -1332,7 +1376,7 @@ export function WidgetRenderer({
               href={href}
               isEditor={isEditor}
               openInNewTab={Boolean(settings.openInNewTab)}
-              className={`inline-flex items-center justify-center gap-2 font-semibold shadow-xs transition-all hover:opacity-90 ${sizeCls} ${variantCls} ${
+              className={`inline-flex items-center justify-center gap-2 font-semibold leading-none shadow-xs transition-all hover:opacity-90 ${sizeCls} ${variantCls} ${
                 settings.fullWidth ? "w-full" : ""
               }`}
               style={btnStyle}
@@ -1593,7 +1637,7 @@ export function WidgetRenderer({
             <div className="flex flex-col justify-center gap-2.5 p-6">
               {settings.badge ? (
                 <span
-                  className="w-fit rounded-full px-2.5 py-0.5 text-xs font-bold"
+                  className="self-start rounded-full px-2.5 py-0.5 text-xs font-bold"
                   style={{
                     backgroundColor:
                       "color-mix(in srgb, var(--el-primary, #1d4ed8) 12%, transparent)",
@@ -2056,7 +2100,7 @@ export function WidgetRenderer({
                   href={href}
                   isEditor={isEditor}
                   openInNewTab
-                  className={`inline-flex items-center justify-center transition-all hover:-translate-y-0.5 ${sizeCls} ${shapeCls} ${
+                  className={`inline-flex items-center justify-center leading-none transition-all hover:-translate-y-0.5 ${sizeCls} ${shapeCls} ${
                     isGhost
                       ? "bg-transparent hover:bg-black/5"
                       : "border border-slate-200 bg-white text-slate-700 shadow-2xs hover:border-[var(--el-primary,#1d4ed8)] hover:bg-[var(--el-primary,#1d4ed8)] hover:text-white"

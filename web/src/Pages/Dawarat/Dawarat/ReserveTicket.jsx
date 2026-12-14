@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
-import Swal from "sweetalert2";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Building2, CheckCircle2, Clock } from "lucide-react";
 import { extractApiErrors } from "@/config/axios.js";
 import { DawaratPhotos } from "@/Components/Carousels/DawaratPhotos";
 import { Footer } from "@/Components/Footers/Footer";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { Dialog } from "@/Components/UI/Dialog";
+import { StatusBadge } from "@/Components/UI/Primitives";
 import { fetchDawaratPublic, reserveGuestTicket } from "@/services/dawarat.js";
 import { fetchLevels } from "@/services/levels.js";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import {
   ActionButton,
-  DetailSkeleton,
   FieldError,
   FormErrorBanner,
   SafeBoundary,
@@ -33,8 +33,63 @@ const reserveTicketSchema = z.object({
     .refine((val) => val.length > 0, "Level is required"),
 });
 
-const inputCls =
-  "mt-1.5 w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none";
+const getInputClassName = (hasError) =>
+  `h-9 w-full rounded-lg border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+    hasError
+      ? "border-danger focus:border-danger focus:ring-danger/20"
+      : "border-border focus:border-primary focus:ring-primary/20"
+  }`;
+
+const labelCls = "mb-1.5 block text-xs font-medium text-foreground";
+
+function formatFee(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) return "Free";
+  return `${numeric.toFixed(2)} DA`;
+}
+
+function formatSessionStart(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
+function WorkshopCardSkeleton() {
+  return (
+    <div
+      className="animate-pulse space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs"
+      aria-busy="true"
+      aria-label="Loading workshop details"
+    >
+      <div className="aspect-square w-full rounded-lg bg-skeleton" />
+      <div className="space-y-3 border-t border-border pt-4">
+        <div className="flex flex-wrap gap-2">
+          <div className="h-5 w-24 rounded-md bg-skeleton" />
+          <div className="h-5 w-20 rounded-md bg-skeleton" />
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-2 flex-1">
+            <div className="h-5 w-3/4 rounded bg-skeleton" />
+            <div className="h-3.5 w-1/2 rounded bg-skeleton" />
+          </div>
+          <div className="h-5 w-24 rounded bg-skeleton" />
+        </div>
+        <div className="space-y-2 pt-1">
+          <div className="h-3.5 w-2/3 rounded bg-skeleton" />
+          <div className="h-3.5 w-1/2 rounded bg-skeleton" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function ReserveTicket() {
   const { id } = useParams();
@@ -50,44 +105,47 @@ export function ReserveTicket() {
   const [lastName, setLastName] = useState("");
   const [level_id, setLevelId] = useState("");
   const [levels, setLevels] = useState([]);
+  const [loadingLevels, setLoadingLevels] = useState(true);
   const [levelsError, setLevelsError] = useState("");
   const [levelPage, setLevelPage] = useState(1);
   const [levelLastPage, setLevelLastPage] = useState(1);
   const [levelSearch, setLevelSearch] = useState("");
   const [clientErrors, setClientErrors] = useState({});
   const [clientBanner, setClientBanner] = useState("");
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [submittedReservation, setSubmittedReservation] = useState(null);
 
   const {
     execute,
     isPending,
     error: serverError,
     fieldErrors: serverFieldErrors,
-  } = useAsyncAction(
-    (payload) => reserveGuestTicket(payload),
-    {
-      toastOnError: true,
-      onSuccess: () => {
-        Swal.fire({
-          title: "Success!",
-          text: "Ticket reservation successfully",
-          icon: "success",
-          showConfirmButton: false,
-          timer: 3000,
-          didClose: () => navigate("/"),
-        });
-      },
-    }
-  );
+    setError: setServerError,
+    setFieldErrors: setServerFieldErrors,
+  } = useAsyncAction((payload) => reserveGuestTicket(payload), {
+    toastOnError: true,
+  });
 
-  const clearFieldError = (field) => {
-    if (clientErrors[field]) {
-      setClientErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    }
+  const clearFieldError = (...fields) => {
+    setClientErrors((prev) => {
+      if (!fields.some((field) => prev[field])) return prev;
+      const next = { ...prev };
+      for (const field of fields) delete next[field];
+      return next;
+    });
     if (clientBanner) setClientBanner("");
+    if (serverError) setServerError("");
+    setServerFieldErrors((prev) => {
+      if (!prev || !fields.some((field) => prev[field] || prev[field.toLowerCase()])) {
+        return prev;
+      }
+      const next = { ...prev };
+      for (const field of fields) {
+        delete next[field];
+        delete next[field.toLowerCase()];
+      }
+      return next;
+    });
   };
 
   const loadDawarat = useCallback(async () => {
@@ -114,6 +172,7 @@ export function ReserveTicket() {
   }, [loadDawarat]);
 
   const loadLevels = useCallback(async () => {
+    setLoadingLevels(true);
     setLevelsError("");
     try {
       const res = await fetchLevels({ page: levelPage, search: levelSearch });
@@ -127,6 +186,8 @@ export function ReserveTicket() {
     } catch (err) {
       const { message } = extractApiErrors(err);
       setLevelsError(message || "Unable to load academic levels.");
+    } finally {
+      setLoadingLevels(false);
     }
   }, [levelPage, levelSearch]);
 
@@ -137,6 +198,28 @@ export function ReserveTicket() {
   const hasClientErrors = Object.keys(clientErrors).length > 0;
   const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors ?? {};
   const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
+
+  const workshopTitle = dawarat.module || dawarat.name || "Dawarat workshop";
+  const levelLabel = [dawarat.level?.education, dawarat.level?.year, dawarat.level?.specialty]
+    .filter(Boolean)
+    .join(" ");
+  const venueLabel = dawarat.amphi?.name || dawarat.annex || "";
+  const firstSessionLabel = formatSessionStart(dawarat.sessions?.[0]?.starts_at);
+  const ticketsCount = Array.isArray(dawarat.tickets) ? dawarat.tickets.length : 0;
+  const remainingSeats =
+    typeof dawarat.capacity === "number"
+      ? Math.max(0, dawarat.capacity - ticketsCount)
+      : null;
+
+  const handleCloseConfirmation = () => {
+    setConfirmationOpen(false);
+    navigate("/");
+  };
+
+  const handleBrowseWorkshops = () => {
+    setConfirmationOpen(false);
+    navigate("/dawarat");
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -160,7 +243,7 @@ export function ReserveTicket() {
     setClientErrors({});
     setClientBanner("");
 
-    await execute({
+    const result = await execute({
       name: validation.data.name,
       firstname: validation.data.firstName,
       lastname: validation.data.lastName,
@@ -170,20 +253,34 @@ export function ReserveTicket() {
       level_id: validation.data.level_id,
       dawarat_id: dawarat.id,
     });
+
+    if (result?.success) {
+      setSubmittedReservation({
+        name: validation.data.name,
+        email: validation.data.email,
+        phone: validation.data.phone_numbers,
+        workshop: workshopTitle,
+        fee: formatFee(dawarat.price_per_month),
+      });
+      setConfirmationOpen(true);
+    }
   };
+
+  const lastNameError = fieldErrors.lastName || fieldErrors.lastname;
+  const firstNameError = fieldErrors.firstName || fieldErrors.firstname || fieldErrors.name;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
       <IndexNavbar />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         <div className="mb-6 flex items-center justify-between gap-4">
           <Link
             to="/dawarat"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-elevated"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
-            <span>All Dawarat Workshops</span>
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <span>All Dawarat workshops</span>
           </Link>
         </div>
 
@@ -191,9 +288,12 @@ export function ReserveTicket() {
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
               {loadingDawarat ? (
-                <DetailSkeleton />
+                <WorkshopCardSkeleton />
               ) : dawaratError || !dawarat?.id ? (
-                <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-8 text-center">
+                <div
+                  role="alert"
+                  className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-8 text-center"
+                >
                   <div className="space-y-1">
                     <h1 className="font-display text-base font-semibold text-foreground">
                       Workshop unavailable
@@ -202,42 +302,70 @@ export function ReserveTicket() {
                       {dawaratError || "We could not load this workshop's details."}
                     </p>
                   </div>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <ActionButton variant="secondary" onClick={loadDawarat}>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <ActionButton variant="secondary" size="md" onClick={loadDawarat}>
                       Retry
                     </ActionButton>
                     <Link
                       to="/dawarat"
-                      className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-medium text-on-primary hover:bg-primary-hover"
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       Back to Dawarat
                     </Link>
                   </div>
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-lg border border-border bg-surface p-5 space-y-4">
-                  <div className="aspect-square overflow-hidden rounded-md border border-border bg-canvas">
-                    <DawaratPhotos product={dawarat} />
+                <div className="space-y-4 overflow-hidden rounded-xl border border-border bg-surface p-5 shadow-2xs">
+                  <div className="aspect-square overflow-hidden rounded-lg border border-border bg-canvas">
+                    <SafeBoundary variant="inline" fallback={null}>
+                      <DawaratPhotos key={dawarat.id} product={dawarat} />
+                    </SafeBoundary>
                   </div>
-                  <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
-                    <div>
-                      <div className="text-[11px] text-muted">
-                        {[dawarat.level?.education, dawarat.level?.year, dawarat.level?.specialty]
-                          .filter(Boolean)
-                          .join(" ") || "Workshop"}
-                      </div>
-                      <h1 className="font-display text-lg font-semibold text-foreground">
-                        {dawarat.module || dawarat.name || "Dawarat Workshop"}
-                      </h1>
-                      {dawarat.teacher?.user?.firstname ? (
-                        <p className="text-xs text-muted">
-                          With {dawarat.teacher.user.firstname} {dawarat.teacher.user.lastname || ""}
-                        </p>
+
+                  <div className="space-y-3 border-t border-border pt-4">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge tone="primary">{levelLabel || "Workshop"}</StatusBadge>
+                      {remainingSeats !== null ? (
+                        <StatusBadge tone={remainingSeats > 0 ? "success" : "warning"}>
+                          <span className="font-mono-num">
+                            {remainingSeats > 0 ? `${remainingSeats} seats left` : "Waitlist"}
+                          </span>
+                        </StatusBadge>
                       ) : null}
                     </div>
-                    <div className="font-mono-num text-base font-bold text-primary whitespace-nowrap">
-                      {dawarat.price_per_month ? `${dawarat.price_per_month}.00 DA` : "Free"}
+
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <h1 className="font-display text-lg font-semibold text-foreground">
+                          {workshopTitle}
+                        </h1>
+                        {dawarat.teacher?.user?.firstname ? (
+                          <p className="mt-0.5 text-xs text-muted">
+                            With {dawarat.teacher.user.firstname} {dawarat.teacher.user.lastname || ""}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="font-mono-num shrink-0 text-base font-bold text-primary whitespace-nowrap">
+                        {formatFee(dawarat.price_per_month)}
+                      </div>
                     </div>
+
+                    {firstSessionLabel || venueLabel ? (
+                      <div className="space-y-1.5 border-t border-border/70 pt-3 text-xs text-muted">
+                        {firstSessionLabel ? (
+                          <p className="flex items-center gap-2">
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                            <span>{firstSessionLabel}</span>
+                          </p>
+                        ) : null}
+                        {venueLabel ? (
+                          <p className="flex items-center gap-2">
+                            <Building2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                            <span>{venueLabel}</span>
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               )}
@@ -246,11 +374,11 @@ export function ReserveTicket() {
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="rounded-lg border border-border bg-surface p-6 space-y-4 lg:col-span-7"
+              className="space-y-4 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:col-span-7"
             >
               <div className="border-b border-border pb-4">
                 <h2 className="font-display text-xl font-bold text-foreground">
-                  Reserve Workshop Seat
+                  Reserve workshop seat
                 </h2>
                 <p className="mt-1 text-xs text-muted">
                   Complete your registration details to receive a confirmed seat reservation.
@@ -260,86 +388,91 @@ export function ReserveTicket() {
               <FormErrorBanner message={bannerError} />
 
               <div>
-                <label className="block text-xs font-medium text-foreground">Academic Level</label>
-                <div className="mt-1.5">
-                  <SelectOption
-                    value={level_id}
-                    onChange={(option) => {
-                      setLevelId(option?.id || "");
-                      clearFieldError("level_id");
-                    }}
-                    data={levels}
-                    page={levelPage}
-                    setPage={setLevelPage}
-                    withPagination={true}
-                    lastPage={levelLastPage}
-                    setSearch={setLevelSearch}
-                  />
-                </div>
+                <label className={labelCls}>Academic level</label>
+                <SelectOption
+                  value={level_id}
+                  placeholder={loadingLevels ? "Loading academic levels..." : "Select academic level"}
+                  onChange={(option) => {
+                    setLevelId(option?.id || "");
+                    clearFieldError("level_id");
+                  }}
+                  data={levels}
+                  page={levelPage}
+                  setPage={setLevelPage}
+                  withPagination={true}
+                  lastPage={levelLastPage}
+                  setSearch={setLevelSearch}
+                />
                 <FieldError error={fieldErrors.level_id} />
                 {levelsError ? (
-                  <p className="mt-1 flex items-center gap-2 text-xs text-danger">
+                  <p role="alert" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-danger">
                     <span>{levelsError}</span>
-                    <button
+                    <ActionButton
                       type="button"
+                      variant="danger-subtle"
+                      size="xs"
                       onClick={loadLevels}
-                      className="font-medium underline hover:opacity-80"
                     >
                       Retry
-                    </button>
+                    </ActionButton>
                   </p>
                 ) : null}
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-foreground" htmlFor="reserve-lastname">
-                    Last Name
+                  <label className={labelCls} htmlFor="reserve-lastname">
+                    Last name
                   </label>
                   <input
                     id="reserve-lastname"
                     type="text"
-                    className={inputCls}
-                    placeholder="Last Name"
+                    autoComplete="family-name"
+                    className={getInputClassName(Boolean(lastNameError))}
+                    placeholder="Last name"
+                    aria-invalid={Boolean(lastNameError) || undefined}
                     onChange={(e) => {
                       setLastName(e.target.value);
-                      clearFieldError("lastName");
-                      clearFieldError("name");
+                      clearFieldError("lastName", "name");
                     }}
                     value={lastName}
                   />
-                  <FieldError error={fieldErrors.lastName || fieldErrors.lastname} />
+                  <FieldError error={lastNameError} />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground" htmlFor="reserve-firstname">
-                    First Name
+                  <label className={labelCls} htmlFor="reserve-firstname">
+                    First name
                   </label>
                   <input
                     id="reserve-firstname"
                     type="text"
-                    className={inputCls}
-                    placeholder="First Name"
+                    autoComplete="given-name"
+                    className={getInputClassName(Boolean(firstNameError))}
+                    placeholder="First name"
+                    aria-invalid={Boolean(firstNameError) || undefined}
                     onChange={(e) => {
                       setFirstName(e.target.value);
-                      clearFieldError("firstName");
-                      clearFieldError("name");
+                      clearFieldError("firstName", "name");
                     }}
                     value={firstName}
                   />
-                  <FieldError error={fieldErrors.firstName || fieldErrors.firstname || fieldErrors.name} />
+                  <FieldError error={firstNameError} />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-foreground" htmlFor="reserve-phone">
-                  Phone Number
+                <label className={labelCls} htmlFor="reserve-phone">
+                  Phone number
                 </label>
                 <input
                   id="reserve-phone"
                   type="tel"
-                  className={inputCls}
+                  inputMode="tel"
+                  autoComplete="tel"
+                  className={getInputClassName(Boolean(fieldErrors.phone_numbers))}
                   placeholder="0550 00 00 00"
+                  aria-invalid={Boolean(fieldErrors.phone_numbers) || undefined}
                   value={phone_numbers}
                   onChange={(e) => {
                     setPhones(e.target.value);
@@ -351,14 +484,16 @@ export function ReserveTicket() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-foreground" htmlFor="reserve-email">
-                    Email Address
+                  <label className={labelCls} htmlFor="reserve-email">
+                    Email address
                   </label>
                   <input
                     id="reserve-email"
                     type="email"
-                    className={inputCls}
+                    autoComplete="email"
+                    className={getInputClassName(Boolean(fieldErrors.email))}
                     placeholder="you@example.com"
+                    aria-invalid={Boolean(fieldErrors.email) || undefined}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       clearFieldError("email");
@@ -369,19 +504,20 @@ export function ReserveTicket() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground" htmlFor="reserve-gender">
+                  <label className={labelCls} htmlFor="reserve-gender">
                     Gender
                   </label>
                   <select
                     id="reserve-gender"
-                    className={inputCls}
+                    className={getInputClassName(Boolean(fieldErrors.gender))}
+                    aria-invalid={Boolean(fieldErrors.gender) || undefined}
                     onChange={(e) => {
                       setGender(e.target.value);
                       clearFieldError("gender");
                     }}
                     value={gender}
                   >
-                    <option value="">Select Gender</option>
+                    <option value="">Select gender</option>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                   </select>
@@ -391,12 +527,13 @@ export function ReserveTicket() {
 
               <ActionButton
                 type="submit"
+                size="lg"
                 loading={isPending}
                 disabled={loadingDawarat || !dawarat?.id}
                 loadingText="Reserving..."
-                className="w-full py-2.5"
+                className="w-full"
               >
-                Order Ticket Now
+                Reserve ticket now
               </ActionButton>
             </form>
           </div>
@@ -404,6 +541,59 @@ export function ReserveTicket() {
       </main>
 
       <Footer />
+
+      <Dialog
+        open={confirmationOpen}
+        onClose={handleCloseConfirmation}
+        size="sm"
+        title="Reservation confirmed"
+        subtitle="Your workshop seat request has been recorded"
+        footer={
+          <>
+            <ActionButton variant="secondary" size="md" onClick={handleBrowseWorkshops}>
+              Browse workshops
+            </ActionButton>
+            <ActionButton variant="primary" size="md" onClick={handleCloseConfirmation}>
+              Back to home
+            </ActionButton>
+          </>
+        }
+      >
+        <div className="w-full space-y-4">
+          <div className="flex items-start gap-3 rounded-lg border border-success/30 bg-success/10 p-3.5">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
+            <div className="space-y-1 text-xs">
+              <p className="font-semibold text-foreground">
+                Ticket reserved successfully
+              </p>
+              <p className="text-muted">
+                Your seat reservation for {submittedReservation?.workshop || workshopTitle} has been submitted.
+              </p>
+            </div>
+          </div>
+
+          {submittedReservation ? (
+            <dl className="divide-y divide-border rounded-lg border border-border bg-surface-elevated/40 text-xs">
+              <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                <dt className="text-muted">Attendee</dt>
+                <dd className="font-medium text-foreground text-end">{submittedReservation.name}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                <dt className="text-muted">Email</dt>
+                <dd className="font-medium text-foreground text-end">{submittedReservation.email}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                <dt className="text-muted">Phone</dt>
+                <dd className="font-mono-num font-medium text-foreground text-end">{submittedReservation.phone}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                <dt className="text-muted">Workshop fee</dt>
+                <dd className="font-mono-num font-bold text-primary text-end">{submittedReservation.fee}</dd>
+              </div>
+            </dl>
+          ) : null}
+        </div>
+      </Dialog>
     </div>
   );
 }

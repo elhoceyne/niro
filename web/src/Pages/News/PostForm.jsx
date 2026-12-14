@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
+import { Plus, X } from "lucide-react";
 import { z } from "zod";
-import { Loading } from "@/Components/Loaders/Loading";
 import {
 	ActionButton,
 	FieldError,
 	FormErrorBanner,
+	InlineSpinner,
 } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { usePostMutation } from "@/hooks/usePosts.js";
 import { getFileUrl } from "@/services/files.js";
 import { requiredString, validateSchema } from "@/utils/validation.js";
@@ -154,112 +156,148 @@ export function PostForm({ action, data, hide, onSuccess }) {
 	const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors ?? {};
 	const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
 
+	const inputCls =
+		"w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+	const labelCls = "mb-1.5 block text-xs font-medium text-foreground";
+
 	return (
-		<div className="flex-auto p-4">
-			<form onSubmit={handleSubmit} noValidate>
-				<FormErrorBanner message={bannerError} className="mb-4" />
-				<div className="flex flex-wrap">
-					<div className="w-full">
-						<div className="w-full my-2">
-							<label className="block uppercase text-foreground font-bold" htmlFor="post-title">
-								Title
-							</label>
-							<input
-								id="post-title"
-								type="text"
-								className="p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full my-2 ease-linear transition-all duration-150"
-								placeholder="Title"
-								onChange={(event) => {
-									setTitle(event.target.value);
-									clearFieldError("title");
-								}}
-								value={title}
-							/>
-							<FieldError error={fieldErrors.title} />
-						</div>
+		<div className="w-full">
+			<form onSubmit={handleSubmit} noValidate className="space-y-4">
+				<FormErrorBanner message={bannerError} />
+				<div className="space-y-4">
+					<div>
+						<label className={labelCls} htmlFor="post-title">
+							Title
+						</label>
+						<input
+							id="post-title"
+							type="text"
+							aria-invalid={fieldErrors.title ? "true" : undefined}
+							className={inputCls}
+							placeholder="Post title"
+							onChange={(event) => {
+								setTitle(event.target.value);
+								clearFieldError("title");
+							}}
+							value={title}
+						/>
+						<FieldError error={fieldErrors.title} />
 					</div>
-					<div className="w-full">
-						<div className="w-full my-2">
-							<label className="block uppercase text-foreground font-bold" htmlFor="post-content">
-								Content
-							</label>
-							<textarea
-								id="post-content"
-								className="my-2 p-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150 h-20"
-								placeholder="Content"
-								onChange={(event) => {
-									setContent(event.target.value);
-									clearFieldError("content");
-								}}
-								value={content}
-							/>
-							<FieldError error={fieldErrors.content} />
-						</div>
+					<div>
+						<label className={labelCls} htmlFor="post-content">
+							Content
+						</label>
+						<textarea
+							id="post-content"
+							aria-invalid={fieldErrors.content ? "true" : undefined}
+							className={`${inputCls} min-h-28 resize-y`}
+							placeholder="Write your announcement or update..."
+							onChange={(event) => {
+								setContent(event.target.value);
+								clearFieldError("content");
+							}}
+							value={content}
+						/>
+						<FieldError error={fieldErrors.content} />
 					</div>
 				</div>
 				<div>
-					<label className="block uppercase text-foreground font-bold">Upload Photos</label>
-					<div className="flex flex-row w-full my-2 overflow-auto gap-4">
-						<div>
-							<label className="text-foreground">
-								<div className="w-[200px] h-[120px] rounded-lg border-dashed border-2 border-accent text-foreground flex justify-center items-center hover:cursor-pointer hover:border-primary transition-all duration-200 ease-in-out hover:text-foreground hover:border-solid">
+					<label className={labelCls} htmlFor="post-photos">
+						Photos
+					</label>
+					<div className="flex w-full flex-row gap-3 overflow-x-auto pb-1">
+						<div className="shrink-0">
+							<label
+								htmlFor="post-photos"
+								className="group block cursor-pointer text-foreground focus-within:outline-none"
+							>
+								<div className="flex h-[120px] w-[180px] items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-strong bg-surface-elevated/50 px-3 text-xs font-medium text-foreground transition-colors group-hover:border-primary group-hover:bg-surface-elevated group-focus-within:border-primary group-focus-within:ring-2 group-focus-within:ring-primary/20">
 									{imagesLoading ? (
 										<>
-											<Loading width="20px" height="20px" color="black" weight="2px" /> Uploading Image
+											<InlineSpinner className="h-4 w-4 shrink-0 text-primary" label="Processing images" />
+											<span>Processing...</span>
 										</>
 									) : (
 										<>
-											<i className="fa-solid fa-add" /> Add Image
+											<span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-foreground leading-none">
+												<Plus className="h-3.5 w-3.5" aria-hidden="true" />
+											</span>
+											<span>Add images</span>
 										</>
 									)}
 								</div>
-								<input type="file" multiple accept="image/*" onChange={handleFileUpload} className="hidden" />
+								<input
+									id="post-photos"
+									type="file"
+									multiple
+									accept="image/*"
+									onChange={handleFileUpload}
+									className="sr-only"
+								/>
 							</label>
 						</div>
 						{existingPhotos.map((photo) => (
-							<div key={`existing-${photo.id}`} className="relative min-w-fit">
+							<div key={`existing-${photo.id}`} className="relative shrink-0">
 								<img
 									src={getFileUrl(photo.url)}
-									className="w-[200px] h-[120px] object-cover rounded-lg"
-									alt={`existing-post-${photo.id}`}
+									className="h-[120px] w-[180px] rounded-xl border border-border object-cover"
+									alt={`Existing post photo ${photo.id}`}
 								/>
-								<button
-									type="button"
-									className="absolute top-0 right-0 rounded-full bg-black/50 text-foreground w-8 h-8 text-danger transition-all duration-200"
+								<IconButton
+									tone="danger"
+									size="sm"
+									aria-label="Remove image"
+									title="Remove image"
+									className="absolute top-1.5 end-1.5 bg-surface/95 shadow-xs backdrop-blur-xs"
 									onClick={(event) => handleRemoveExisting(event, photo.id)}
 								>
-									<i className="fa-solid fa-close" />
-								</button>
+									<X className="h-3.5 w-3.5" aria-hidden="true" />
+								</IconButton>
 							</div>
 						))}
 						{newImages.map((item, index) => (
-							<div key={`new-${index}`} className="relative min-w-fit">
+							<div key={`new-${index}`} className="relative shrink-0">
 								<img
 									src={item.previewUrl}
-									className="w-[200px] h-[120px] object-cover rounded-lg"
-									alt={`uploaded-image-${index}`}
+									className="h-[120px] w-[180px] rounded-xl border border-border object-cover"
+									alt={`Selected upload ${index + 1}`}
 								/>
-								<button
-									type="button"
-									className="absolute top-0 right-0 rounded-full bg-black/50 text-foreground w-8 h-8 text-danger transition-all duration-200"
+								<IconButton
+									tone="danger"
+									size="sm"
+									aria-label="Remove image"
+									title="Remove image"
+									className="absolute top-1.5 end-1.5 bg-surface/95 shadow-xs backdrop-blur-xs"
 									onClick={(event) => handleRemoveNew(event, index)}
 								>
-									<i className="fa-solid fa-close" />
-								</button>
+									<X className="h-3.5 w-3.5" aria-hidden="true" />
+								</IconButton>
 							</div>
 						))}
 					</div>
 					<FieldError error={fieldErrors.uploaded_images} />
 				</div>
-				<div className="flex justify-center my-4 w-full">
+				<div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
+					{hide ? (
+						<ActionButton
+							type="button"
+							variant="secondary"
+							size="md"
+							disabled={isPending}
+							onClick={hide}
+						>
+							Cancel
+						</ActionButton>
+					) : null}
 					<ActionButton
 						type="submit"
+						variant="primary"
+						size="md"
 						loading={isPending}
 						disabled={imagesLoading}
 						loadingText="Saving..."
-						className="w-full py-2.5 font-bold uppercase shadow hover:shadow-md"
 					>
-						Save
+						{action === "edit" ? "Save changes" : "Publish post"}
 					</ActionButton>
 				</div>
 			</form>

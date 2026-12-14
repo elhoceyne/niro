@@ -1,7 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAtom } from "jotai";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { DawaratForm } from "./DawaratForm";
 import { InfoDawarat } from "./InfoDawarat";
@@ -11,7 +10,10 @@ import { fetchLevels } from "@/services/levels.js";
 import { fetchTeachers } from "@/services/teachers.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { notifyError } from "@/utils/feedback.js";
-import { FormErrorBanner, InlineSpinner, SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 
 export function Dawarats({ minimal = false }) {
 	const navigate = useNavigate();
@@ -37,7 +39,7 @@ export function Dawarats({ minimal = false }) {
 	const [loadingEditId, setLoadingEditId] = useState(null);
 	const loadingEditRef = useRef(false);
 
-	const { isLoading, error } = useDawarats({
+	const { isLoading, error, reload } = useDawarats({
 		page: currentPage,
 		sortBy,
 		sortDirection,
@@ -120,225 +122,246 @@ export function Dawarats({ minimal = false }) {
 	}, [minimal, level?.label, teacherPage, teacherSearch]);
 
 	const isRowActionBlocked = loadingEditId !== null || deletingId !== null;
-	const colCount = minimal ? 4 : 6;
+
+	const groupedRows = useMemo(
+		() =>
+			(dawarats ?? [])
+				.filter((teacher) => teacher.groups?.length > 0)
+				.map((teacher, idx) => ({
+					key: teacher.id ?? teacher.user_id ?? idx,
+					header:
+						[teacher.user?.firstname, teacher.user?.phone_numbers]
+							.filter(Boolean)
+							.join(" / ") || "Teacher",
+					onHeaderClick: teacher.user_id
+						? () => navigate("/users/" + teacher.user_id)
+						: undefined,
+					rows: teacher.groups,
+				})),
+		[dawarats, navigate]
+	);
+
+	const columns = [
+		{
+			key: "module",
+			header: "Dawarat",
+			sortable: true,
+			sortKey: "module",
+			cellClassName: "font-medium",
+			render: (dawarat) =>
+				[dawarat.module, dawarat.name].filter(Boolean).join(" ") || "—",
+		},
+		{
+			key: "capacity",
+			header: "Capacity",
+			sortable: true,
+			sortKey: "capacity",
+			hidden: Boolean(minimal),
+			mono: true,
+			cellClassName: "font-medium",
+			accessor: "capacity",
+		},
+		{
+			key: "type",
+			header: "Type",
+			sortable: true,
+			sortKey: "type",
+			hidden: Boolean(minimal),
+			render: (dawarat) => (
+				<StatusBadge tone="neutral">{dawarat.type}</StatusBadge>
+			),
+		},
+		{
+			key: "level",
+			header: "Level",
+			render: (dawarat) =>
+				[dawarat.level?.year, dawarat.level?.education, dawarat.level?.specialty]
+					.filter(Boolean)
+					.join(" ") || "—",
+		},
+		{
+			key: "price_per_month",
+			header: "Price",
+			mono: true,
+			accessor: "price_per_month",
+		},
+		{
+			key: "actions",
+			header: "Actions",
+			type: "actions",
+			align: "end",
+			skeletonActions: 4,
+			render: (dawarat) => {
+				const isEditLoading = loadingEditId === dawarat.id;
+				const isDeleting = deletingId === dawarat.id;
+				return (
+					<>
+						<Link
+							to={"/dawarat/" + dawarat.id + "/register"}
+							aria-label="Registration link"
+							title="Registration link"
+							onClick={(e) => e.stopPropagation()}
+							className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated/80 text-xs leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+						>
+							<i className="fa-solid fa-link" aria-hidden="true" />
+						</Link>
+						<IconButton
+							tone="info"
+							size="md"
+							aria-label="Dawarat info"
+							title="Info"
+							disabled={isRowActionBlocked}
+							onClick={(e) => {
+								e.stopPropagation();
+								setSelected(dawarat);
+								setInfoCard(true);
+							}}
+						>
+							<i className="fa-solid fa-info" aria-hidden="true" />
+						</IconButton>
+						<IconButton
+							tone="warning"
+							size="md"
+							aria-label="Edit dawarat"
+							title="Edit"
+							loading={isEditLoading}
+							disabled={isRowActionBlocked}
+							onClick={(e) => {
+								e.stopPropagation();
+								openEdit(dawarat.id);
+							}}
+						>
+							<i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+						</IconButton>
+						<IconButton
+							tone="danger"
+							size="md"
+							aria-label="Delete dawarat"
+							title="Delete"
+							loading={isDeleting}
+							disabled={isRowActionBlocked}
+							onClick={(e) => {
+								e.stopPropagation();
+								deleteDawarat(dawarat.id);
+							}}
+						>
+							<i className="fa-solid fa-trash" aria-hidden="true" />
+						</IconButton>
+					</>
+				);
+			},
+		},
+	];
 
 	return (
-		<SafeBoundary variant="section" title="Dawarat list error">
-			{form && (
-				<FormModal hide={hide} title="Dawarat Form">
-					<DawaratForm action={method} data={selected} hide={hide} />
-				</FormModal>
-			)}
-			{infoCard && (
-				<FormModal hide={hide} title="Dawarat Info">
-					<InfoDawarat id={selected.id} hide={hide} />
-				</FormModal>
-			)}
-			<div className="flex w-full justify-between align-middle items-center gap-2">
-				{!minimal ? (
-					<div className="flex flex-row py-4 flex-nowrap w-3/4 gap-2 whitespace-nowrap scrollbar-hide">
-						<div className="flex flex-col">
-							<label>Level Filter:</label>
-							<SelectOption
-								onChange={(option) => setLevel(option || {})}
-								data={levels}
-								page={levelPage}
-								setPage={setLevelPage}
-								withPagination={true}
-								setSearch={setLevelSearch}
-								lastPage={lastLevelPage}
-							/>
-						</div>
-						<div className="flex flex-col">
-							<label>Teacher Filter:</label>
-							<SelectOption
-								onChange={(option) => setTeacherId(option?.id || "")}
-								data={teachers}
-								page={teacherPage}
-								setPage={setTeacherPage}
-								withPagination={true}
-								setSearch={setTeacherSearch}
-								lastPage={lastTeacherPage}
-							/>
-						</div>
-					</div>
-				) : (
-					<div />
-				)}
-				<div className="flex flex-col">
-					<label>Search</label>
-					<div className="flex flex-row flex-nowrap p-2 items-center bg-canvas rounded-lg shadow w-full ease-linear transition-all duration-150">
-						<input
-							className="focus:outline-none"
-							type="text"
-							value={search}
-							onChange={(e) => setSearch(e.target.value)}
-						/>
-						<i className="fa-solid fa-search" />
-					</div>
-				</div>
-			</div>
+		<SafeBoundary variant="section" title="Dawarat list error" onReset={reload}>
+			<Dialog
+				open={form}
+				onClose={hide}
+				size="xl"
+				fixedHeight
+				title={method === "edit" ? "Edit Dawarat" : "Dawarat Form"}
+			>
+				<DawaratForm action={method} data={selected} hide={hide} />
+			</Dialog>
 
-			<FormErrorBanner message={error} className="my-2" />
+			<Dialog
+				open={infoCard}
+				onClose={hide}
+				size="xl"
+				fixedHeight
+				title="Dawarat Info"
+			>
+				{selected?.id ? <InfoDawarat id={selected.id} hide={hide} /> : null}
+			</Dialog>
 
-			<div className="my-2">
-				{isLoading && dawarats.length === 0 ? (
-					<TableSkeleton rows={6} columns={colCount} />
-				) : (
-					<div className="break-words w-full shadow-lg overflow-auto border-0">
-						<div className="w-full">
-							<table className="w-full border-collapse">
-								<thead className="sticky top-0 whitespace-nowrap">
-									<tr>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-											<button type="button" onClick={() => toggleSort("module")}>
-												<i className="fa-solid fa-filter" />
-											</button>{" "}
-											Dawarat
-										</th>
-										{!minimal && (
-											<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-												<button type="button" onClick={() => toggleSort("capacity")}>
-													<i className="fa-solid fa-filter" />
-												</button>{" "}
-												Capacity
-											</th>
-										)}
-										{!minimal && (
-											<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">
-												<button type="button" onClick={() => toggleSort("type")}>
-													<i className="fa-solid fa-filter" />
-												</button>{" "}
-												Type
-											</th>
-										)}
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Level</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Price</th>
-										{minimal ? (
-											<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground" />
-										) : (
-											<th className="uppercase font-semibold flex justify-around transition-all duration-150 bg-primary text-foreground">
-												<button
-													type="button"
-													className="w-full ease-linear"
-													onClick={() => showForm("add")}
-												>
-													Add <i className="fa-solid fa-plus" />
-												</button>
-											</th>
-										)}
-									</tr>
-								</thead>
-								<tbody>
-									{dawarats.map((teacher, idx) =>
-										teacher.groups?.length > 0 && (
-											<Fragment key={teacher.id ?? idx}>
-												<tr
-													className="bg-accent-hover hover:bg-placeholder hover:cursor-grab"
-													onClick={() => navigate("/users/" + teacher.user_id)}
-												>
-													<th className="whitespace-nowrap border-accent text-left align-middle" colSpan={colCount}>
-														{teacher.user?.firstname} / {teacher.user?.phone_numbers}
-													</th>
-												</tr>
-												{teacher.groups.map((dawarat) => {
-													const isEditLoading = loadingEditId === dawarat.id;
-													const isDeleting = deletingId === dawarat.id;
-													return (
-														<tr key={dawarat.id} className="bg-canvas bg-surface">
-															<th className="whitespace-nowrap border-accent text-left align-middle">
-																<span className="font-bold">
-																	{dawarat.module} {dawarat.name}
-																</span>
-															</th>
-															{!minimal && (
-																<th className="whitespace-nowrap border-accent text-left align-middle">
-																	<span className="font-bold">{dawarat.capacity}</span>
-																</th>
-															)}
-															{!minimal && (
-																<td className="whitespace-nowrap border-accent text-left align-middle">
-																	{dawarat.type}
-																</td>
-															)}
-															<td className="whitespace-nowrap border-accent text-left align-middle">
-																{dawarat.level?.year} {dawarat.level?.education} {dawarat.level?.specialty}
-															</td>
-															<td className="whitespace-nowrap border-accent text-left align-middle">
-																{dawarat.price_per_month}
-															</td>
-															<td className="whitespace-nowrap border-accent text-left items-center flex justify-evenly gap-2">
-																<Link
-																	to={"/dawarat/" + dawarat.id + "/register"}
-																	className="text-foreground transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center"
-																>
-																	<i className="fa-solid fa-link" />
-																</Link>
-																<button
-																	type="button"
-																	onClick={(e) => {
-																		e.stopPropagation();
-																		setSelected(dawarat);
-																		setInfoCard(true);
-																	}}
-																	className="hover:text-foreground transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center"
-																>
-																	<i className="fa-solid fa-info" />
-																</button>
-																<button
-																	type="button"
-																	disabled={isRowActionBlocked}
-																	onClick={(e) => {
-																		e.stopPropagation();
-																		openEdit(dawarat.id);
-																	}}
-																	className="hover:text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-																>
-																	{isEditLoading ? <InlineSpinner className="h-3.5 w-3.5" /> : <i className="fa-solid fa-pen-to-square" />}
-																</button>
-																<button
-																	type="button"
-																	disabled={isRowActionBlocked}
-																	onClick={(e) => {
-																		e.stopPropagation();
-																		deleteDawarat(dawarat.id);
-																	}}
-																	className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 flex items-center justify-center disabled:opacity-50"
-																>
-																	{isDeleting ? <InlineSpinner className="h-3.5 w-3.5" /> : <i className="fa-solid fa-trash" />}
-																</button>
-															</td>
-														</tr>
-													);
-												})}
-											</Fragment>
-										)
-									)}
-								</tbody>
-							</table>
-						</div>
-					</div>
-				)}
-			</div>
-
-			<div className="flex flex-row justify-center gap-2 py-4">
-				<button
-					type="button"
-					className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-					disabled={currentPage === 1}
-					onClick={() => setCurrentPage((p) => p - 1)}
-				>
-					<i className="fa-solid fa-backward" /> Previous
-				</button>
-				<button
-					type="button"
-					className="px-4 py-2 flex items-center justify-center gap-4 shadow hover:shadow-lg bg-canvas rounded-lg cursor-pointer disabled:cursor-default bg-accent"
-					disabled={currentPage === totalPages}
-					onClick={() => setCurrentPage((p) => p + 1)}
-				>
-					Next <i className="fa-solid fa-forward" />
-				</button>
-			</div>
+			<DataTable
+				title={
+					!minimal ? (
+						<h4 className="font-display text-base font-semibold text-foreground">
+							Dawarat
+						</h4>
+					) : null
+				}
+				headerActions={
+					!minimal ? (
+						<ActionButton
+							variant="primary"
+							size="sm"
+							onClick={() => showForm("add")}
+						>
+							<i className="fa-solid fa-plus" aria-hidden="true" />
+							<span>Add Dawarat</span>
+						</ActionButton>
+					) : null
+				}
+				toolbar={
+					!minimal ? (
+						<>
+							<div className="flex min-w-[190px] flex-col gap-1">
+								<label className="text-xs font-medium text-muted">
+									Level filter
+								</label>
+								<SelectOption
+									value={level}
+									onChange={(option) => {
+										setLevel(option || {});
+										setCurrentPage(1);
+									}}
+									data={levels}
+									page={levelPage}
+									setPage={setLevelPage}
+									withPagination={true}
+									setSearch={setLevelSearch}
+									lastPage={lastLevelPage}
+								/>
+							</div>
+							<div className="flex min-w-[190px] flex-col gap-1">
+								<label className="text-xs font-medium text-muted">
+									Teacher filter
+								</label>
+								<SelectOption
+									value={teacherId}
+									onChange={(option) => {
+										setTeacherId(option?.id || "");
+										setCurrentPage(1);
+									}}
+									data={teachers}
+									page={teacherPage}
+									setPage={setTeacherPage}
+									withPagination={true}
+									setSearch={setTeacherSearch}
+									lastPage={lastTeacherPage}
+								/>
+							</div>
+						</>
+					) : null
+				}
+				search={search}
+				onSearchChange={(val) => {
+					setSearch(val);
+					setCurrentPage(1);
+				}}
+				searchPlaceholder="Search dawarat..."
+				searchId={minimal ? "dawarat-search-minimal" : "dawarat-search"}
+				error={error}
+				onRetry={reload}
+				loading={isLoading}
+				skeletonRows={6}
+				columns={columns}
+				groups={groupedRows}
+				rowKey={(dawarat, idx) => dawarat.id ?? idx}
+				sortBy={sortBy}
+				sortDirection={sortDirection}
+				onSort={toggleSort}
+				emptyMessage="No dawarat found."
+				pagination={{
+					currentPage,
+					totalPages: totalPages || 1,
+					onPageChange: setCurrentPage,
+					disabled: isLoading,
+				}}
+			/>
 		</SafeBoundary>
 	);
 }

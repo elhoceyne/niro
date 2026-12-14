@@ -1,4 +1,4 @@
-import { lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
@@ -28,7 +28,6 @@ import {
   Ticket,
   Users,
   Wallet,
-  X,
 } from "lucide-react";
 import { activeSchoolIdAtom, schoolsAtom } from "@/config/tenantAtoms.js";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
@@ -40,6 +39,7 @@ import {
   SafeBoundary,
   SectionLoader,
 } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
 import { KpiCard, SectionHeader, SegmentedTabs } from "@/Components/UI/Primitives";
 import { useDashboardStats } from "@/hooks/useStats.js";
 import { useFinancialStats } from "@/hooks/useFinancials.js";
@@ -117,8 +117,8 @@ export function Cards() {
     reload: reloadFin,
   } = useFinancialStats("all", range);
 
-  const open = (id, t) => {
-    setTitle(t);
+  const open = (id, moduleKey) => {
+    setTitle(moduleKey);
     setModalId(id);
   };
 
@@ -126,15 +126,6 @@ export function Cards() {
     reload();
     setModalId(null);
   }, [reload]);
-
-  useEffect(() => {
-    if (!modalId) return;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [modalId, close]);
 
   const cashflowSeries = useMemo(() => {
     const map = new Map();
@@ -179,47 +170,33 @@ export function Cards() {
     ? activeSchool.departments.filter((d) => d.is_active !== false).length
     : 0;
 
+  const activeModule = useMemo(
+    () => QUICK_MODULES.find((mod) => mod.key === title) || null,
+    [title]
+  );
   const ActiveModal = MODAL_COMPONENTS[title] || null;
+  const dialogTitle = activeModule?.title || title;
 
   return (
     <>
-      {modalId ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-xs sm:px-10"
-          onClick={(event) => {
-            if (event.currentTarget === event.target) close();
-          }}
+      <Dialog
+        open={Boolean(modalId)}
+        onClose={close}
+        title={dialogTitle}
+        subtitle={activeModule?.sub}
+        size="full"
+        fixedHeight
+        closeLabel={t("close")}
+      >
+        <SafeBoundary
+          variant="section"
+          title={`Unable to load ${dialogTitle}`}
+          fallback={<SectionLoader label={`Loading ${dialogTitle}...`} />}
+          resetKeys={[title, modalId]}
         >
-          <div className="flex h-[calc(100vh-3rem)] w-full max-w-7xl flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border bg-canvas/70 px-5 py-3.5">
-              <h6 className="font-display text-sm font-semibold capitalize text-foreground">
-                {title}
-              </h6>
-              <button
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
-                type="button"
-                aria-label={t("close")}
-                onClick={close}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-auto p-5">
-              <SafeBoundary
-                variant="section"
-                title={`Unable to load ${title}`}
-                fallback={<SectionLoader label={`Loading ${title}...`} />}
-                resetKeys={[title, modalId]}
-              >
-                {ActiveModal ? <ActiveModal /> : null}
-              </SafeBoundary>
-            </div>
-          </div>
-        </div>
-      ) : null}
+          {ActiveModal ? <ActiveModal /> : null}
+        </SafeBoundary>
+      </Dialog>
 
       <div className="space-y-6">
         <SectionHeader
@@ -236,26 +213,26 @@ export function Cards() {
                   to={`/s/${activeSchool.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground whitespace-nowrap transition-colors hover:bg-surface-elevated"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 text-xs font-medium leading-none text-foreground whitespace-nowrap shadow-2xs transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span dir="ltr">/s/{activeSchool.slug}</span>
                 </Link>
               ) : null}
-              <button
-                type="button"
+              <ActionButton
+                variant="primary"
+                size="md"
                 onClick={() => open(6, "students")}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-medium text-on-primary whitespace-nowrap transition-colors hover:bg-primary-hover"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("manageStudents")}</span>
-              </button>
+              </ActionButton>
             </>
           }
         />
 
         {/* Role-Aware Perspective Strip */}
-        <div className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface px-5 py-4 md:flex-row md:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface px-5 py-4 md:flex-row md:items-center">
           <div className="space-y-0.5">
             <div className="text-xs text-muted">
               {t("activeRolePerspective")} ({permCount})
@@ -269,17 +246,17 @@ export function Cards() {
           </div>
           <Link
             to="/saas/schools"
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md border border-border bg-surface px-3.5 py-2 text-xs font-medium text-primary whitespace-nowrap transition-colors hover:bg-surface-elevated md:self-center"
+            className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-primary whitespace-nowrap transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:self-center"
           >
             <span>{t("manageTenantsBtn")}</span>
-            <ArrowUpRight className="h-3.5 w-3.5 rtl:rotate-270" />
+            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-rotate-90" aria-hidden="true" />
           </Link>
         </div>
 
         {error && !isLoading ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
             <FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
-            <ActionButton variant="secondary" onClick={reload}>
+            <ActionButton variant="secondary" size="sm" onClick={reload}>
               {t("retry")}
             </ActionButton>
           </div>
@@ -287,7 +264,7 @@ export function Cards() {
 
         {/* 4-Column Consolidated KPI Strip */}
         {isLoading ? (
-          <CardGridSkeleton count={4} />
+          <CardGridSkeleton count={4} columns={4} />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard
@@ -328,7 +305,7 @@ export function Cards() {
 
         {/* Interactive Recharts Visualizations */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="rounded-lg border border-border bg-surface p-5 lg:col-span-8">
+          <div className="rounded-xl border border-border bg-surface p-5 lg:col-span-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">
@@ -342,11 +319,11 @@ export function Cards() {
             </div>
 
             {finLoading ? (
-              <ChartSkeleton height="h-64" />
+              <ChartSkeleton height="h-64" className="border-0! bg-transparent! p-0!" />
             ) : finError ? (
               <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-md border border-danger/30 bg-danger/10 p-4 text-center">
                 <FormErrorBanner message={finError} className="border-0 bg-transparent p-0" />
-                <ActionButton variant="secondary" onClick={reloadFin}>
+                <ActionButton variant="secondary" size="sm" onClick={reloadFin}>
                   {t("retry")}
                 </ActionButton>
               </div>
@@ -408,7 +385,7 @@ export function Cards() {
             )}
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-5 lg:col-span-4">
+          <div className="rounded-xl border border-border bg-surface p-5 lg:col-span-4">
             <div className="mb-5">
               <h2 className="text-sm font-semibold text-foreground">
                 {t("campusDistTitle")}
@@ -417,41 +394,45 @@ export function Cards() {
                 {t("campusDistSub")}
               </p>
             </div>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={deptSplitData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.2} />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fontSize: 11, fill: "#64748b" }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: "#64748b" }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={40}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#0f172a",
-                      border: "1px solid #1e293b",
-                      borderRadius: "6px",
-                      fontSize: "12px",
-                      color: "#f8fafc",
-                    }}
-                  />
-                  <Bar dataKey="value" name="Count" fill={primaryColor} radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {isLoading && !activeSchool?.departments?.length ? (
+              <ChartSkeleton height="h-64" className="border-0! bg-transparent! p-0!" />
+            ) : (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={deptSplitData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" strokeOpacity={0.2} />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 11, fill: "#64748b" }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: "#64748b" }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={40}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#0f172a",
+                        border: "1px solid #1e293b",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                        color: "#f8fafc",
+                      }}
+                    />
+                    <Bar dataKey="value" name="Count" fill={primaryColor} radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Quick Operations & Modules Grid (Preserving All 13 Modal Launchers) */}
-        <div className="rounded-lg border border-border bg-surface overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold text-foreground">
                 {t("opsDeckTitle")}
@@ -462,13 +443,13 @@ export function Cards() {
             </div>
             <Link
               to="/stats"
-              className="text-xs font-medium text-primary whitespace-nowrap hover:underline"
+              className="text-xs font-medium text-primary whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("fullAnalytics")}
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-y-0 sm:gap-px sm:bg-border lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
             {QUICK_MODULES.map((mod, idx) => {
               const Icon = mod.icon;
               return (
@@ -476,11 +457,11 @@ export function Cards() {
                   key={mod.key}
                   type="button"
                   onClick={() => open(idx + 1, mod.key)}
-                  className="flex items-center justify-between gap-3 bg-surface p-4 text-start transition-colors hover:bg-surface-elevated/60"
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated/35 p-3.5 text-start transition-colors hover:border-primary/40 hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-canvas text-primary">
-                      <Icon className="h-4 w-4" />
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-primary leading-none">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
                       <div className="truncate text-xs font-semibold text-foreground">
@@ -489,7 +470,7 @@ export function Cards() {
                       <div className="truncate text-[11px] text-muted">{mod.sub}</div>
                     </div>
                   </div>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted rtl:-rotate-90" />
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted rtl:-rotate-90" aria-hidden="true" />
                 </button>
               );
             })}

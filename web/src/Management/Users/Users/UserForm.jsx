@@ -3,6 +3,7 @@ import Select from "react-select";
 import makeAnimated from "react-select/animated";
 import { z } from "zod";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { useUserMutation } from "@/hooks/useUsers.js";
 import {
 	dateSchema,
@@ -112,7 +113,67 @@ const extractPermissionNames = (raw) => {
 };
 
 const inputCls =
-	"my-2 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+
+const selectStyles = {
+	control: (base, state) => ({
+		...base,
+		backgroundColor: "var(--canvas)",
+		borderColor: state.isFocused ? "var(--primary)" : "var(--border)",
+		borderRadius: "0.5rem",
+		minHeight: "42px",
+		boxShadow: state.isFocused
+			? "0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent)"
+			: "none",
+		"&:hover": {
+			borderColor: state.isFocused ? "var(--primary)" : "var(--border-strong)",
+		},
+	}),
+	menu: (base) => ({
+		...base,
+		backgroundColor: "var(--surface)",
+		border: "1px solid var(--border)",
+		borderRadius: "0.5rem",
+		zIndex: 30,
+	}),
+	option: (base, state) => ({
+		...base,
+		backgroundColor: state.isSelected
+			? "var(--primary)"
+			: state.isFocused
+				? "var(--surface-elevated)"
+				: "transparent",
+		color: state.isSelected ? "var(--on-primary)" : "var(--foreground)",
+		cursor: "pointer",
+	}),
+	multiValue: (base) => ({
+		...base,
+		backgroundColor: "var(--surface-elevated)",
+		border: "1px solid var(--border)",
+		borderRadius: "0.375rem",
+	}),
+	multiValueLabel: (base) => ({
+		...base,
+		color: "var(--foreground)",
+		fontSize: "0.75rem",
+	}),
+	multiValueRemove: (base) => ({
+		...base,
+		color: "var(--muted)",
+		"&:hover": {
+			backgroundColor: "var(--accent)",
+			color: "var(--foreground)",
+		},
+	}),
+	input: (base) => ({
+		...base,
+		color: "var(--foreground)",
+	}),
+	placeholder: (base) => ({
+		...base,
+		color: "var(--placeholder)",
+	}),
+};
 
 export function UserForm({ action, data, hide }) {
 	const [email, setEmail] = useState("");
@@ -238,17 +299,18 @@ export function UserForm({ action, data, hide }) {
 	};
 
 	return (
-		<div className="w-full p-4">
+		<div className="w-full">
 			<form onSubmit={handleSubmit} noValidate>
 				<FormErrorBanner message={bannerMessage} className="mb-4" />
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<div className="md:col-span-2">
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-permissions">
+						<label className="block text-xs font-medium text-foreground" htmlFor="user-permissions">
 							Permissions
 						</label>
 						<Select
 							inputId="user-permissions"
-							className="my-2 text-sm text-foreground"
+							className="my-1.5 text-sm text-foreground"
+							styles={selectStyles}
 							closeMenuOnSelect={false}
 							isSearchable
 							components={animatedComponents}
@@ -263,14 +325,14 @@ export function UserForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-lastname">
-							Last Name
+						<label className="block text-xs font-medium text-foreground" htmlFor="user-lastname">
+							Last name
 						</label>
 						<input
 							id="user-lastname"
 							type="text"
 							className={inputCls}
-							placeholder="Last Name"
+							placeholder="Last name"
 							onChange={(event) => {
 								setLastName(event.target.value);
 								if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
@@ -281,14 +343,14 @@ export function UserForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-firstname">
-							First Name
+						<label className="block text-xs font-medium text-foreground" htmlFor="user-firstname">
+							First name
 						</label>
 						<input
 							id="user-firstname"
 							type="text"
 							className={inputCls}
-							placeholder="First Name"
+							placeholder="First name"
 							onChange={(event) => {
 								setFirstName(event.target.value);
 								if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
@@ -299,7 +361,7 @@ export function UserForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-birthdate">
+						<label className="block text-xs font-medium text-foreground" htmlFor="user-birthdate">
 							Birthdate
 						</label>
 						<input
@@ -316,7 +378,7 @@ export function UserForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-birthplace">
+						<label className="block text-xs font-medium text-foreground" htmlFor="user-birthplace">
 							Birthplace
 						</label>
 						<input
@@ -334,7 +396,7 @@ export function UserForm({ action, data, hide }) {
 					</div>
 
 					<div className="md:col-span-2">
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-address">
+						<label className="block text-xs font-medium text-foreground" htmlFor="user-address">
 							Address
 						</label>
 						<input
@@ -352,7 +414,7 @@ export function UserForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-gender">
+						<label className="block text-xs font-medium text-foreground" htmlFor="user-gender">
 							Gender
 						</label>
 						<select
@@ -368,14 +430,14 @@ export function UserForm({ action, data, hide }) {
 					</div>
 
 					<div>
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-phone">
-							Phone Number
+						<label className="block text-xs font-medium text-foreground" htmlFor="user-phone">
+							Phone number
 						</label>
 						<input
 							id="user-phone"
 							type="tel"
 							className={inputCls}
-							placeholder="Phone Number"
+							placeholder="Phone number"
 							value={phone_numbers}
 							onChange={(event) => {
 								setPhoneNumbers(event.target.value);
@@ -386,15 +448,15 @@ export function UserForm({ action, data, hide }) {
 					</div>
 
 					<div className="md:col-span-2">
-						<label className="block text-xs font-bold uppercase text-foreground" htmlFor="user-email">
+						<label className="block text-xs font-medium text-foreground" htmlFor="user-email">
 							Email address
 						</label>
-						<div className="my-2 flex gap-2">
+						<div className="my-1.5 flex items-center gap-2">
 							<input
 								id="user-email"
 								type="email"
 								className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-								placeholder="Email"
+								placeholder="Email address"
 								disabled={action === "edit"}
 								onChange={(event) => {
 									setEmail(event.target.value);
@@ -403,25 +465,28 @@ export function UserForm({ action, data, hide }) {
 								value={email}
 							/>
 							{action === "add" ? (
-								<button
-									type="button"
+								<IconButton
+									tone="neutral"
+									size="lg"
 									title="Generate email"
-									className="flex items-center justify-center rounded-lg border border-border bg-surface-elevated px-3 text-foreground transition-colors hover:bg-accent"
+									aria-label="Generate email"
 									onClick={generateEmail}
+									className="h-[42px] w-[42px]"
 								>
-									<i className="fa-solid fa-gear" />
-								</button>
+									<i className="fa-solid fa-gear" aria-hidden="true" />
+								</IconButton>
 							) : null}
 						</div>
 						<FieldError error={mergedErrors.email} />
 					</div>
 				</div>
 
-				<div className="my-4 flex w-full justify-center">
+				<div className="mt-5 flex w-full justify-end">
 					<ActionButton
 						type="submit"
+						variant="primary"
 						loading={isPending}
-						className="w-full font-bold uppercase"
+						className="w-full"
 					>
 						Save
 					</ActionButton>

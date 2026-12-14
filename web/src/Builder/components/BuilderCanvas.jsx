@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ActionButton } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { COLUMN_PRESETS } from "../core/schema";
 import { buildResponsiveCss, compileElementStyles } from "../core/styleCompiler";
 import { ShapeDivider } from "../core/shapeDividers";
@@ -372,19 +374,22 @@ export function BuilderCanvas({
                     className={`absolute left-1/2 top-0 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-b-md bg-blue-600 px-1.5 py-0.5 text-white shadow-md transition-opacity ${
                       isSectionSelected
                         ? "opacity-100"
-                        : "pointer-events-none opacity-0 group-hover/section:pointer-events-auto group-hover/section:opacity-100"
+                        : "pointer-events-none opacity-0 group-hover/section:pointer-events-auto group-hover/section:opacity-100 group-focus-within/section:pointer-events-auto group-focus-within/section:opacity-100"
                     }`}
                   >
-                    <button
-                      type="button"
+                    <IconButton
+                      size="sm"
+                      tone="neutral"
                       onClick={() => onInsertSectionAbove?.(sIdx)}
                       title="Add Section Above"
-                      className="flex h-5 w-5 items-center justify-center rounded text-[10px] hover:bg-blue-500"
+                      aria-label="Add Section Above"
+                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-blue-500!"
                     >
-                      <i className="fa-solid fa-plus" />
-                    </button>
-                    <button
-                      type="button"
+                      <i className="fa-solid fa-plus" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      size="sm"
+                      tone="neutral"
                       draggable
                       onDragStart={(e) => {
                         e.dataTransfer.setData("niro/section-move", section.id);
@@ -392,42 +397,50 @@ export function BuilderCanvas({
                       }}
                       onDragEnd={() => setSectionDropIdx(null)}
                       title="Drag to Move Section"
-                      className="flex h-5 w-5 cursor-grab items-center justify-center rounded text-[10px] hover:bg-blue-500 active:cursor-grabbing"
+                      aria-label="Drag to Move Section"
+                      className="h-5! w-5! cursor-grab rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-blue-500! active:cursor-grabbing"
                     >
-                      <i className="fa-solid fa-grip-vertical" />
-                    </button>
-                    <button
-                      type="button"
+                      <i className="fa-solid fa-grip-vertical" aria-hidden="true" />
+                    </IconButton>
+                    <ActionButton
+                      variant="ghost"
+                      size="xs"
                       onClick={() => onSelect?.(section.id, "section")}
                       title="Edit Section"
-                      className="px-1.5 text-[10px] font-semibold hover:underline"
+                      className="h-5! rounded! border-0! bg-transparent! px-1.5! text-[10px]! font-semibold text-white! hover:bg-blue-500! hover:underline"
                     >
                       Section
-                    </button>
-                    <button
-                      type="button"
+                    </ActionButton>
+                    <IconButton
+                      size="sm"
+                      tone="neutral"
                       onClick={() => onDuplicateNode?.(section.id, "section")}
                       title="Duplicate Section"
-                      className="flex h-5 w-5 items-center justify-center rounded text-[10px] hover:bg-blue-500"
+                      aria-label="Duplicate Section"
+                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-blue-500!"
                     >
-                      <i className="fa-regular fa-copy" />
-                    </button>
-                    <button
-                      type="button"
+                      <i className="fa-regular fa-copy" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      size="sm"
+                      tone="neutral"
                       onClick={() => onSaveSectionAsTemplate?.(section)}
                       title="Save Section as Template"
-                      className="flex h-5 w-5 items-center justify-center rounded text-[10px] hover:bg-blue-500"
+                      aria-label="Save Section as Template"
+                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-blue-500!"
                     >
-                      <i className="fa-regular fa-bookmark" />
-                    </button>
-                    <button
-                      type="button"
+                      <i className="fa-regular fa-bookmark" aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      size="sm"
+                      tone="danger"
                       onClick={() => onDeleteNode?.(section.id, "section")}
                       title="Delete Section"
-                      className="flex h-5 w-5 items-center justify-center rounded text-[10px] hover:bg-rose-500"
+                      aria-label="Delete Section"
+                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-rose-500!"
                     >
-                      <i className="fa-solid fa-xmark" />
-                    </button>
+                      <i className="fa-solid fa-xmark" aria-hidden="true" />
+                    </IconButton>
                   </div>
 
                   {/* Section Inner Container */}
@@ -536,22 +549,24 @@ export function BuilderCanvas({
                             } ${isColHidden ? "opacity-40" : ""}`}
                           >
                             {/* Column Handle Badge */}
-                            <button
-                              type="button"
+                            <ActionButton
+                              variant="secondary"
+                              size="xs"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onSelect?.(col.id, "column");
                               }}
                               title="Edit Column"
-                              className={`absolute left-1 top-1 z-20 flex h-5 items-center gap-1 rounded bg-slate-700/90 px-1.5 text-[9px] font-semibold text-white shadow transition-opacity ${
+                              aria-label={`Edit Column (${Math.round(liveColWidth)}%)`}
+                              className={`absolute! start-1 top-1 z-20 h-5! gap-1! rounded! border-slate-600! bg-slate-700/90! px-1.5! text-[9px]! font-semibold text-white! shadow transition-opacity hover:bg-slate-600! ${
                                 isColSelected
                                   ? "opacity-100"
-                                  : "opacity-0 group-hover/col:opacity-100"
+                                  : "opacity-0 group-hover/col:opacity-100 group-focus-within/col:opacity-100"
                               }`}
                             >
-                              <i className="fa-solid fa-table-columns" />
+                              <i className="fa-solid fa-table-columns" aria-hidden="true" />
                               <span>{Math.round(liveColWidth)}%</span>
-                            </button>
+                            </ActionButton>
 
                             {colWidgets.length === 0 ? (
                               <div
@@ -561,18 +576,20 @@ export function BuilderCanvas({
                                     : "border-slate-300/70 bg-slate-50/30 hover:border-indigo-400"
                                 }`}
                               >
-                                <button
-                                  type="button"
+                                <IconButton
+                                  size="md"
+                                  tone="neutral"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     onClickAddWidgetInColumn?.(col.id);
                                   }}
                                   title="Add Widget"
-                                  className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-500 shadow-xs transition-all hover:border-indigo-500 hover:bg-indigo-600 hover:text-white"
+                                  aria-label="Add Widget"
+                                  className="rounded-full! border-slate-300! bg-white! text-slate-600! shadow-xs hover:border-indigo-500! hover:bg-indigo-600! hover:text-white!"
                                 >
-                                  <i className="fa-solid fa-plus text-xs" />
-                                </button>
-                                <span className="mt-1.5 text-[10px] font-medium text-slate-400">
+                                  <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+                                </IconButton>
+                                <span className="mt-1.5 text-[10px] font-medium text-slate-500">
                                   Drop widget or click +
                                 </span>
                               </div>
@@ -668,42 +685,48 @@ export function BuilderCanvas({
                                         {/* Floating Top-Right Widget Action Pill */}
                                         <div
                                           onClick={(e) => e.stopPropagation()}
-                                          className={`absolute right-1 top-1 z-20 flex items-center gap-0.5 rounded bg-indigo-600 px-1 py-0.5 text-white shadow transition-opacity ${
+                                          className={`absolute end-1 top-1 z-20 flex items-center gap-0.5 rounded bg-indigo-600 px-1 py-0.5 text-white shadow transition-opacity ${
                                             isWidgetSelected
                                               ? "opacity-100"
-                                              : "pointer-events-none opacity-0 group-hover/widget:pointer-events-auto group-hover/widget:opacity-100"
+                                              : "pointer-events-none opacity-0 group-hover/widget:pointer-events-auto group-hover/widget:opacity-100 group-focus-within/widget:pointer-events-auto group-focus-within/widget:opacity-100"
                                           }`}
                                         >
-                                          <button
-                                            type="button"
+                                          <IconButton
+                                            size="sm"
+                                            tone="neutral"
                                             onClick={() =>
                                               onSelect?.(widget.id, "widget")
                                             }
                                             title="Edit Widget"
-                                            className="flex h-4 w-4 items-center justify-center rounded text-[9px] hover:bg-indigo-500"
+                                            aria-label="Edit Widget"
+                                            className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[9px]! text-white! hover:bg-indigo-500!"
                                           >
-                                            <i className="fa-solid fa-pen" />
-                                          </button>
-                                          <button
-                                            type="button"
+                                            <i className="fa-solid fa-pen" aria-hidden="true" />
+                                          </IconButton>
+                                          <IconButton
+                                            size="sm"
+                                            tone="neutral"
                                             onClick={() =>
                                               onDuplicateNode?.(widget.id, "widget")
                                             }
                                             title="Duplicate Widget"
-                                            className="flex h-4 w-4 items-center justify-center rounded text-[9px] hover:bg-indigo-500"
+                                            aria-label="Duplicate Widget"
+                                            className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[9px]! text-white! hover:bg-indigo-500!"
                                           >
-                                            <i className="fa-regular fa-copy" />
-                                          </button>
-                                          <button
-                                            type="button"
+                                            <i className="fa-regular fa-copy" aria-hidden="true" />
+                                          </IconButton>
+                                          <IconButton
+                                            size="sm"
+                                            tone="danger"
                                             onClick={() =>
                                               onDeleteNode?.(widget.id, "widget")
                                             }
                                             title="Delete Widget"
-                                            className="flex h-4 w-4 items-center justify-center rounded text-[9px] hover:bg-rose-500"
+                                            aria-label="Delete Widget"
+                                            className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[9px]! text-white! hover:bg-rose-500!"
                                           >
-                                            <i className="fa-solid fa-trash" />
-                                          </button>
+                                            <i className="fa-solid fa-trash" aria-hidden="true" />
+                                          </IconButton>
                                         </div>
 
                                         <WidgetRenderer
@@ -732,17 +755,18 @@ export function BuilderCanvas({
                                 })}
 
                                 {/* Quick Append Trigger inside non-empty column */}
-                                <button
-                                  type="button"
+                                <ActionButton
+                                  variant="ghost"
+                                  size="xs"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     onClickAddWidgetInColumn?.(col.id);
                                   }}
-                                  className="mt-1 flex items-center justify-center gap-1 rounded border border-dashed border-transparent py-1 text-[10px] font-medium text-slate-400 opacity-0 transition-all hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-600 group-hover/col:opacity-100"
+                                  className="mt-1 h-6! gap-1! rounded! border! border-dashed! border-transparent! bg-transparent! py-1! text-[10px]! text-slate-500! opacity-0 transition-all hover:border-indigo-400! hover:bg-indigo-50/40! hover:text-indigo-600! group-hover/col:opacity-100 focus-visible:opacity-100"
                                 >
-                                  <i className="fa-solid fa-plus text-[9px]" />
+                                  <i className="fa-solid fa-plus text-[9px]" aria-hidden="true" />
                                   <span>Add Widget</span>
-                                </button>
+                                </ActionButton>
                               </>
                             )}
                           </div>
@@ -785,61 +809,69 @@ export function BuilderCanvas({
           <div className="mx-auto max-w-xl rounded-xl border border-dashed border-slate-300 bg-white/90 p-5 text-center shadow-xs">
             {!showSectionPicker ? (
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
+                <ActionButton
+                  variant="primary"
+                  size="md"
                   onClick={() => setShowSectionPicker(true)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-500"
+                  className="border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                 >
-                  <i className="fa-solid fa-plus" />
+                  <i className="fa-solid fa-plus" aria-hidden="true" />
                   <span>Add New Section</span>
-                </button>
-                <button
-                  type="button"
+                </ActionButton>
+                <ActionButton
+                  variant="outline"
+                  size="md"
                   onClick={onOpenTemplates}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                  className="border-slate-300! bg-white! font-semibold text-slate-700! hover:bg-slate-50!"
                 >
-                  <i className="fa-regular fa-folder-open text-indigo-600" />
+                  <i className="fa-regular fa-folder-open text-indigo-600" aria-hidden="true" />
                   <span>Add Template / Block</span>
-                </button>
+                </ActionButton>
               </div>
             ) : (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <span className="text-xs font-semibold text-slate-600">
                     Select Your Structure
                   </span>
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
+                    <ActionButton
+                      variant="ghost"
+                      size="xs"
                       onClick={onOpenTemplates}
-                      className="text-xs font-semibold text-indigo-600 hover:underline"
+                      className="h-auto! border-0! bg-transparent! px-1.5! py-1! text-xs font-semibold text-indigo-600! hover:bg-indigo-50! hover:underline"
                     >
-                      <i className="fa-regular fa-folder-open mr-1" />
-                      Add Template / Block
-                    </button>
+                      <i className="fa-regular fa-folder-open" aria-hidden="true" />
+                      <span>Add Template / Block</span>
+                    </ActionButton>
                     {sections.length > 0 && (
-                      <button
-                        type="button"
+                      <IconButton
+                        size="sm"
+                        tone="neutral"
                         onClick={() => setShowSectionPicker(false)}
-                        className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                        aria-label="Close structure picker"
+                        title="Close structure picker"
+                        className="border-transparent! bg-transparent! text-slate-500! hover:border-slate-200! hover:bg-slate-100! hover:text-slate-700!"
                       >
-                        <i className="fa-solid fa-xmark text-xs" />
-                      </button>
+                        <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
+                      </IconButton>
                     )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
                   {columnPresets.map((preset) => (
-                    <button
+                    <ActionButton
                       key={preset.id}
-                      type="button"
+                      variant="outline"
+                      size="md"
                       title={preset.label}
+                      aria-label={`Add ${preset.label} section`}
                       onClick={() => {
                         onAddSection?.(preset.widths);
                         setShowSectionPicker(false);
                       }}
-                      className="group flex h-12 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1.5 transition-all hover:border-indigo-500 hover:bg-indigo-50/40"
+                      className="group h-12! w-full gap-1! rounded-lg! border-slate-200! bg-slate-50! p-1.5! hover:border-indigo-500! hover:bg-indigo-50/40!"
                     >
                       {preset.widths.map((w, i) => (
                         <span
@@ -848,7 +880,7 @@ export function BuilderCanvas({
                           className="h-full rounded-[2px] bg-slate-300 transition-colors group-hover:bg-indigo-400"
                         />
                       ))}
-                    </button>
+                    </ActionButton>
                   ))}
                 </div>
               </div>

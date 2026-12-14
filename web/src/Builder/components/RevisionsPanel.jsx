@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import moment from "moment";
 import * as landingPagesService from "@/services/landingPages.js";
 import { ActionButton, FormErrorBanner, InlineSpinner } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { notifyError } from "@/utils/feedback.js";
 
 export function RevisionsPanel({
@@ -64,66 +65,81 @@ export function RevisionsPanel({
   };
 
   return (
-    <aside className="flex h-full w-80 shrink-0 flex-col border-l border-[#2d313d] bg-[#1e2128] text-slate-200 select-none">
+    <aside className="flex h-full w-80 shrink-0 flex-col border-s border-[#2d313d] bg-[#1e2128] text-slate-200 select-none">
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
-          <i className="fa-solid fa-clock-rotate-left text-xs text-indigo-400" />
-          <span className="text-xs font-bold uppercase tracking-wider">History</span>
+          <i className="fa-solid fa-clock-rotate-left text-xs text-indigo-400" aria-hidden="true" />
+          <span className="text-xs font-semibold text-slate-100">History</span>
         </div>
         {onClose && (
-          <button
-            type="button"
+          <IconButton
+            size="sm"
+            tone="neutral"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-[#2c303b] hover:text-slate-100"
+            aria-label="Close History"
+            title="Close History"
+            className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
-            <i className="fa-solid fa-xmark text-xs" />
-          </button>
+            <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
+          </IconButton>
         )}
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-2 border-b border-[#2d313d] bg-[#16181e]">
+      <div
+        role="tablist"
+        aria-label="History mode"
+        className="grid grid-cols-2 border-b border-[#2d313d] bg-[#16181e]"
+      >
         {[
           { id: "history", label: "Actions" },
           { id: "revisions", label: "Revisions" },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`border-b-2 py-2 text-xs font-semibold transition-colors ${
-              activeTab === tab.id
-                ? "border-indigo-500 bg-[#1e2128] text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        ].map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <ActionButton
+              key={tab.id}
+              role="tab"
+              aria-selected={isActive}
+              variant="ghost"
+              size="sm"
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-none! border-0! border-b-2! font-semibold transition-colors ${
+                isActive
+                  ? "border-indigo-500! bg-[#1e2128]! text-white!"
+                  : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#222630]! hover:text-slate-200!"
+              }`}
+            >
+              {tab.label}
+            </ActionButton>
+          );
+        })}
       </div>
 
       <div className="flex-1 overflow-y-auto p-3">
         {activeTab === "history" ? (
           <div className="space-y-2">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <button
-                type="button"
+              <ActionButton
+                variant="secondary"
+                size="sm"
                 disabled={pastSnapshots.length === 0}
                 onClick={onUndo}
-                className="flex-1 rounded border border-[#353945] bg-[#262932] py-1.5 text-[11px] font-medium text-slate-200 hover:bg-[#2d313d] disabled:opacity-40"
+                className="flex-1 border-[#353945]! bg-[#262932]! text-[11px]! text-slate-200! hover:bg-[#2d313d]!"
               >
-                <i className="fa-solid fa-rotate-left mr-1.5" />
-                Undo ({pastSnapshots.length})
-              </button>
-              <button
-                type="button"
+                <i className="fa-solid fa-rotate-left" aria-hidden="true" />
+                <span>Undo ({pastSnapshots.length})</span>
+              </ActionButton>
+              <ActionButton
+                variant="secondary"
+                size="sm"
                 disabled={futureSnapshots.length === 0}
                 onClick={onRedo}
-                className="flex-1 rounded border border-[#353945] bg-[#262932] py-1.5 text-[11px] font-medium text-slate-200 hover:bg-[#2d313d] disabled:opacity-40"
+                className="flex-1 border-[#353945]! bg-[#262932]! text-[11px]! text-slate-200! hover:bg-[#2d313d]!"
               >
-                <i className="fa-solid fa-rotate-right mr-1.5" />
-                Redo ({futureSnapshots.length})
-              </button>
+                <i className="fa-solid fa-rotate-right" aria-hidden="true" />
+                <span>Redo ({futureSnapshots.length})</span>
+              </ActionButton>
             </div>
 
             {pastSnapshots.length === 0 && futureSnapshots.length === 0 ? (
@@ -133,34 +149,36 @@ export function RevisionsPanel({
             ) : (
               <div className="space-y-1">
                 {futureSnapshots.map((snap, fIdx) => (
-                  <button
+                  <ActionButton
                     key={`future-${fIdx}`}
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={onRedo}
-                    className="flex w-full items-center justify-between rounded border border-[#2d313d] bg-[#16181e] px-2.5 py-2 text-left text-xs text-slate-500 hover:bg-[#262932]"
+                    className="w-full justify-between! border-[#2d313d]! bg-[#16181e]! px-2.5! text-start text-xs font-normal! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
                   >
                     <span>Redo Step #{fIdx + 1}</span>
                     <span className="text-[10px]">
                       {snap?.sections?.length ?? 0} sec
                     </span>
-                  </button>
+                  </ActionButton>
                 ))}
                 <div className="flex items-center justify-between rounded border border-indigo-500 bg-indigo-600/20 px-2.5 py-2 text-xs text-indigo-200">
                   <span className="font-semibold">Current State</span>
                   <span className="text-[10px]">Active</span>
                 </div>
                 {[...pastSnapshots].reverse().map((snap, pIdx) => (
-                  <button
+                  <ActionButton
                     key={`past-${pIdx}`}
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={onUndo}
-                    className="flex w-full items-center justify-between rounded border border-[#2d313d] bg-[#262932] px-2.5 py-2 text-left text-xs text-slate-200 hover:border-slate-500"
+                    className="w-full justify-between! border-[#2d313d]! bg-[#262932]! px-2.5! text-start text-xs font-normal! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
                   >
                     <span>Undo Snapshot #{pastSnapshots.length - pIdx}</span>
                     <span className="text-[10px] text-slate-400">
                       {snap?.sections?.length ?? 0} sec
                     </span>
-                  </button>
+                  </ActionButton>
                 ))}
               </div>
             )}
@@ -171,22 +189,24 @@ export function RevisionsPanel({
               <span className="text-[11px] text-slate-400">
                 Server snapshots ({revisions.length})
               </span>
-              <button
-                type="button"
+              <ActionButton
+                variant="ghost"
+                size="xs"
                 onClick={loadRevisions}
-                className="text-[11px] text-indigo-400 hover:underline"
+                loading={isLoading}
+                className="h-auto! border-0! px-1.5! py-1! text-[11px]! text-indigo-400! hover:bg-indigo-500/10! hover:text-indigo-300!"
               >
-                <i className="fa-solid fa-arrows-rotate mr-1 text-[10px]" />
-                Refresh
-              </button>
+                <i className="fa-solid fa-arrows-rotate text-[10px]" aria-hidden="true" />
+                <span>Refresh</span>
+              </ActionButton>
             </div>
 
             {error && <FormErrorBanner message={error} />}
 
             {isLoading ? (
-              <div className="flex items-center justify-center py-8 text-xs text-slate-400">
+              <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-400">
                 <InlineSpinner className="h-4 w-4 text-indigo-400" />
-                <span className="ml-2">Loading revisions...</span>
+                <span>Loading revisions...</span>
               </div>
             ) : revisions.length === 0 ? (
               <p className="py-8 text-center text-xs text-slate-500">
@@ -218,9 +238,10 @@ export function RevisionsPanel({
                         </div>
                         <ActionButton
                           variant="secondary"
+                          size="xs"
                           loading={isRestoring}
                           onClick={() => handleRestore(rev)}
-                          className="h-7 shrink-0 border-[#3d4251] bg-[#1e2128] px-2.5 py-1 text-[11px] text-slate-100 hover:border-indigo-500 hover:bg-indigo-600/20"
+                          className="shrink-0 border-[#3d4251] bg-[#1e2128] text-slate-100 hover:border-indigo-500 hover:bg-indigo-600/20"
                         >
                           Restore
                         </ActionButton>

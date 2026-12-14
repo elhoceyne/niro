@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Moon, Sun } from "lucide-react";
+import { ActionButton } from "@/Components/Resilience";
 
 function getTheme() {
   if (typeof window === "undefined") return "light";
@@ -13,8 +15,6 @@ function applyTheme(nextTheme) {
   document.documentElement.classList.toggle("dark", isDark);
   document.documentElement.setAttribute("data-theme", nextTheme);
 }
-
-import { useTranslation } from "react-i18next";
 
 export function ThemeSwitcher({ className = "", showLabel = false }) {
   const { t } = useTranslation();
@@ -48,22 +48,24 @@ export function ThemeSwitcher({ className = "", showLabel = false }) {
   const label = theme === "dark" ? t("themeLight") : t("themeDark");
 
   return (
-    <button
+    <ActionButton
       type="button"
+      variant="secondary"
+      size={showLabel ? "sm" : "icon"}
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground whitespace-nowrap transition-colors hover:bg-surface-elevated active:scale-[0.98] ${className}`}
+      className={`rounded-lg ${showLabel ? "px-2.5" : ""} ${className}`}
     >
       {theme === "dark" ? (
-        <Sun className="h-3.5 w-3.5 text-amber-400" />
+        <Sun className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
       ) : (
-        <Moon className="h-3.5 w-3.5 text-muted" />
+        <Moon className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
       )}
       {showLabel ? (
         <span className="hidden sm:inline">{label}</span>
       ) : null}
-    </button>
+    </ActionButton>
   );
 }
 

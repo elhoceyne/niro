@@ -106,60 +106,70 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
   };
 
   return (
-    <div className="flex-auto p-4 min-w-96">
-      <form onSubmit={addEvent} noValidate>
-        <div className="flex flex-wrap gap-3">
-          <h6 className="text-foreground uppercase font-semibold">
-            {moment(selectedInfo?.startStr).format("dddd HH:mm")}
-            {" - "}
-            {moment(selectedInfo?.endStr).format("HH:mm")}
-          </h6>
-          <FormErrorBanner message={bannerError} className="w-full" />
-          <div className="w-full my-2">
-            {!defaultGroup && (
-              <div className="w-full mb-3">
-                <label className="block uppercase text-foreground font-bold mb-1">Group</label>
-                <SelectOption
-                  value={group}
-                  onChange={(option) => {
-                    setGroup(option);
-                    clearFieldError("group_id");
-                  }}
-                  data={groups}
-                />
-                <FieldError error={fieldErrors.group_id} />
-              </div>
-            )}
-            <div className="w-full my-2">
-              <label className="block uppercase text-foreground font-bold">repeating</label>
-              <select
-                className="p-2 my-2 placeholder-accent text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                onChange={(e) => {
-                  setRepeating(e.target.value);
-                  clearFieldError("repeating");
-                }}
-                value={repeating}
-              >
-                <option value="">Select Session Type</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="once">One-time</option>
-              </select>
-              <FieldError error={fieldErrors.repeating} />
-            </div>
+    <form onSubmit={addEvent} noValidate className="w-full space-y-4">
+      <div className="flex items-center justify-between rounded-lg border border-border bg-surface-elevated/60 px-3.5 py-2.5">
+        <span className="text-xs font-medium text-muted">Time slot</span>
+        <span className="font-mono-num text-sm font-semibold text-foreground">
+          {moment(selectedInfo?.startStr).format("dddd HH:mm")}
+          {" - "}
+          {moment(selectedInfo?.endStr).format("HH:mm")}
+        </span>
+      </div>
+
+      <FormErrorBanner message={bannerError} className="w-full" />
+
+      <div className="space-y-4">
+        {!defaultGroup && (
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-foreground">
+              Group
+            </label>
+            <SelectOption
+              value={group}
+              onChange={(option) => {
+                setGroup(option);
+                clearFieldError("group_id");
+              }}
+              data={groups}
+            />
+            <FieldError error={fieldErrors.group_id} />
           </div>
-        </div>
-        <div className="flex justify-center w-full my-4">
-          <ActionButton
-            type="submit"
-            loading={isPending}
-            loadingText="Adding session..."
-            className="w-full uppercase font-bold"
+        )}
+        <div>
+          <label
+            htmlFor="session-repeating"
+            className="mb-1.5 block text-xs font-medium text-foreground"
           >
-            Add Session
-          </ActionButton>
+            Repeating
+          </label>
+          <select
+            id="session-repeating"
+            className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            onChange={(e) => {
+              setRepeating(e.target.value);
+              clearFieldError("repeating");
+            }}
+            value={repeating}
+          >
+            <option value="">Select session type</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="once">One-time</option>
+          </select>
+          <FieldError error={fieldErrors.repeating} />
         </div>
-      </form>
-    </div>
+      </div>
+
+      <div className="flex w-full justify-end pt-2">
+        <ActionButton
+          type="submit"
+          loading={isPending}
+          loadingText="Adding session..."
+          className="w-full"
+        >
+          Add session
+        </ActionButton>
+      </div>
+    </form>
   );
 }

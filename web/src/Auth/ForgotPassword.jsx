@@ -1,6 +1,7 @@
 import { startTransition, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
@@ -30,6 +31,15 @@ export function ForgotPassword() {
   const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors;
   const bannerError = clientErrorMessage || (!hasClientErrors ? serverError : "");
 
+  const clearEmailError = () => {
+    if (clientErrors.email) {
+      setClientErrors({});
+    }
+    if (clientErrorMessage) {
+      setClientErrorMessage("");
+    }
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     const validation = validateSchema(forgotSchema, { email });
@@ -55,7 +65,7 @@ export function ForgotPassword() {
         <FormErrorBanner message={bannerError} />
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="forgot-email">
+          <label className="mb-1.5 block text-start text-sm font-medium text-foreground" htmlFor="forgot-email">
             {t("authEmailLabel")}
           </label>
           <input
@@ -63,13 +73,11 @@ export function ForgotPassword() {
             name="email"
             type="email"
             autoComplete="email"
+            aria-invalid={Boolean(fieldErrors.email) || undefined}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
-              if (clientErrors.email) {
-                setClientErrors({});
-                setClientErrorMessage("");
-              }
+              clearEmailError();
             }}
             className={inputClass(fieldErrors.email)}
             placeholder="you@example.com"
@@ -79,23 +87,35 @@ export function ForgotPassword() {
 
         <ActionButton
           type="submit"
+          variant="primary"
+          size="lg"
           loading={isPending}
           loadingText="Sending code..."
-          className="w-full py-2.5 text-sm font-semibold"
+          className="w-full font-semibold"
         >
           Send reset code
         </ActionButton>
       </form>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs">
-        <Link to="/login" className="font-medium text-muted hover:text-foreground hover:underline">
-          {t("login")}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs">
+        <Link
+          to="/login"
+          className="inline-flex items-center gap-1.5 rounded-xs font-medium leading-none text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+          <span>{t("login")}</span>
         </Link>
         <div className="flex items-center gap-3">
-          <Link to="/reset.password" className="font-medium text-primary hover:underline">
+          <Link
+            to="/reset.password"
+            className="rounded-xs font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
             {t("authResetTitle")}
           </Link>
-          <Link to="/contact" className="text-muted hover:text-foreground hover:underline">
+          <Link
+            to="/contact"
+            className="rounded-xs text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
             {t("contact")}
           </Link>
         </div>

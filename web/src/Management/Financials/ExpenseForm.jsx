@@ -19,6 +19,14 @@ const expenseSchema = z.object({
 	description: requiredString("Description"),
 });
 
+const inputCls =
+	"mt-1.5 w-full rounded-lg border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-all duration-150 focus:outline-none focus:ring-2";
+
+const fieldStateCls = (hasError) =>
+	hasError
+		? "border-danger focus:border-danger focus:ring-danger/20"
+		: "border-border focus:border-primary focus:ring-primary/20";
+
 export function ExpenseForm({ action, data, hide }) {
 	const [type, setType] = useState("");
 	const [description, setDescription] = useState("");
@@ -106,57 +114,62 @@ export function ExpenseForm({ action, data, hide }) {
 	};
 
 	return (
-		<div className="min-w-[280px] flex-auto p-2 sm:min-w-[420px]">
+		<div className="w-full">
 			<form onSubmit={submit} noValidate className="space-y-4">
 				<FormErrorBanner message={bannerMessage} />
 
-				<div>
-					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="expense-total">
-						Amount
-					</label>
-					<input
-						id="expense-total"
-						type="number"
-						min="0"
-						step="any"
-						onWheel={(e) => e.target.blur()}
-						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-						placeholder="Amount"
-						onChange={(e) => {
-							setTotal(e.target.value);
-							clearFieldError("total");
-						}}
-						value={total}
-					/>
-					<FieldError error={mergedFieldErrors.total} />
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<div>
+						<label className="block text-xs font-medium text-foreground" htmlFor="expense-total">
+							Amount
+						</label>
+						<input
+							id="expense-total"
+							type="number"
+							min="0"
+							step="any"
+							aria-invalid={Boolean(mergedFieldErrors.total) || undefined}
+							onWheel={(e) => e.target.blur()}
+							className={`font-mono-num ${inputCls} ${fieldStateCls(mergedFieldErrors.total)}`}
+							placeholder="0.00"
+							onChange={(e) => {
+								setTotal(e.target.value);
+								clearFieldError("total");
+							}}
+							value={total}
+						/>
+						<FieldError error={mergedFieldErrors.total} />
+					</div>
+
+					<div>
+						<label className="block text-xs font-medium text-foreground" htmlFor="expense-type">
+							Type
+						</label>
+						<input
+							id="expense-type"
+							type="text"
+							aria-invalid={Boolean(mergedFieldErrors.type) || undefined}
+							className={`${inputCls} ${fieldStateCls(mergedFieldErrors.type)}`}
+							placeholder="e.g. Supplies, Utilities"
+							onChange={(e) => {
+								setType(e.target.value);
+								clearFieldError("type");
+							}}
+							value={type}
+						/>
+						<FieldError error={mergedFieldErrors.type} />
+					</div>
 				</div>
 
 				<div>
-					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="expense-type">
-						Type
-					</label>
-					<input
-						id="expense-type"
-						type="text"
-						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-						placeholder="Type"
-						onChange={(e) => {
-							setType(e.target.value);
-							clearFieldError("type");
-						}}
-						value={type}
-					/>
-					<FieldError error={mergedFieldErrors.type} />
-				</div>
-
-				<div>
-					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="expense-date">
+					<label className="block text-xs font-medium text-foreground" htmlFor="expense-date">
 						Date
 					</label>
 					<input
 						id="expense-date"
 						type="date"
-						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						aria-invalid={Boolean(mergedFieldErrors.date) || undefined}
+						className={`${inputCls} ${fieldStateCls(mergedFieldErrors.date)}`}
 						onChange={(e) => {
 							setDate(e.target.value);
 							clearFieldError("date");
@@ -167,14 +180,15 @@ export function ExpenseForm({ action, data, hide }) {
 				</div>
 
 				<div>
-					<label className="block text-xs font-semibold uppercase text-foreground" htmlFor="expense-description">
+					<label className="block text-xs font-medium text-foreground" htmlFor="expense-description">
 						Description
 					</label>
 					<textarea
 						id="expense-description"
 						rows={3}
-						className="mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-						placeholder="Description"
+						aria-invalid={Boolean(mergedFieldErrors.description) || undefined}
+						className={`${inputCls} ${fieldStateCls(mergedFieldErrors.description)}`}
+						placeholder="Add details about this expense"
 						value={description}
 						onChange={(e) => {
 							setDescription(e.target.value);
@@ -184,14 +198,26 @@ export function ExpenseForm({ action, data, hide }) {
 					<FieldError error={mergedFieldErrors.description} />
 				</div>
 
-				<div className="pt-2">
+				<div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+					{hide ? (
+						<ActionButton
+							type="button"
+							variant="secondary"
+							size="md"
+							onClick={hide}
+							disabled={isPending}
+						>
+							Cancel
+						</ActionButton>
+					) : null}
 					<ActionButton
 						type="submit"
+						variant="primary"
+						size="md"
 						loading={isPending}
 						loadingText="Saving..."
-						className="w-full uppercase"
 					>
-						Save
+						{action === "edit" ? "Save changes" : "Add expense"}
 					</ActionButton>
 				</div>
 			</form>

@@ -480,6 +480,7 @@
 
   "usersTitle": "Users",
   "usersAddUser": "Add User",
+  "usersFormDialog": "User Form",
   "usersFormModal": "User Form",
   "usersRoleFilter": "Role Filter:",
   "usersSearchPlaceholder": "Search users...",

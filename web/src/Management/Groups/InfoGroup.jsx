@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GroupSessions } from "./GroupSessions";
 import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
 import { ProgramEditing } from "@/Management/Sessions/ProgramEditing";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
 import {
   ActionButton,
   DetailSkeleton,
   FormErrorBanner,
-  InlineSpinner,
   SafeBoundary,
-  TableSkeleton,
 } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import {
+  IconButton,
+  SegmentedTabs,
+  StatusBadge,
+} from "@/Components/UI/Primitives";
 import { extractApiErrors } from "@/config/axios.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import { useGroupDetail } from "@/hooks/useGroups.js";
@@ -19,6 +23,12 @@ import {
   fetchUnenrolledStudents,
   removeGroupStudent,
 } from "@/services/groups.js";
+
+const GROUP_TABS = [
+  { id: "members", label: "Group Members" },
+  { id: "sessions", label: "Group Sessions" },
+  { id: "editing_sessions", label: "Edit Group Sessions" },
+];
 
 export function InfoGroup({ id }) {
   const [option, setOption] = useState("members");
@@ -131,257 +141,255 @@ export function InfoGroup({ id }) {
     setStep("");
   };
 
+  const formatPhones = (phones) =>
+    Array.isArray(phones)
+      ? phones
+          .map((p) => (typeof p === "string" ? p : p?.value))
+          .filter(Boolean)
+          .join(", ")
+      : phones;
+
+  const computeBalance = (s) =>
+    group?.nb_session
+      ? ((s.pivot?.nb_session ?? 0) * (group.price_per_month ?? 0)) /
+        group.nb_session
+      : 0;
+
+  const candidateStudents = useMemo(
+    () => [
+      ...(group?.students ?? []).map((s, idx) => ({
+        ...s,
+        _rowKey: `m-${s.id ?? idx}`,
+      })),
+      ...unenrolledStudents.map((s, idx) => ({
+        ...s,
+        _rowKey: `u-${s.id ?? idx}`,
+      })),
+    ],
+    [group?.students, unenrolledStudents],
+  );
+
+  const addMemberColumns = [
+    {
+      key: "name",
+      header: "Name",
+      skeletonWidth: "w-40",
+      render: (s) => (
+        <label className="inline-flex cursor-pointer items-center gap-3 font-semibold text-foreground">
+          <input
+            checked={Boolean(members[s.id])}
+            type="checkbox"
+            disabled={savingMembers}
+            className="h-4 w-4 rounded border-border bg-surface text-primary focus:ring-2 focus:ring-primary"
+            onChange={(e) => {
+              setMembers((prev) => {
+                const next = { ...prev };
+                if (e.target.checked) next[s.id] = s;
+                else delete next[s.id];
+                return next;
+              });
+            }}
+          />
+          <span>{s.user?.firstname}</span>
+        </label>
+      ),
+    },
+    {
+      key: "email",
+      header: "Email",
+      skeletonWidth: "w-48",
+      render: (s) => s.user?.email || "—",
+    },
+    {
+      key: "phone",
+      header: "Phone Number",
+      mono: true,
+      skeletonWidth: "w-32",
+      render: (s) => formatPhones(s.user?.phone_numbers) || "—",
+    },
+  ];
+
+  const memberColumns = [
+    {
+      key: "name",
+      header: "Name",
+      cellClassName: "font-semibold",
+      render: (s) => s.user?.firstname || "—",
+    },
+    {
+      key: "email",
+      header: "Email",
+      render: (s) => s.user?.email || "—",
+    },
+    {
+      key: "phone",
+      header: "Phone Number",
+      mono: true,
+      render: (s) => formatPhones(s.user?.phone_numbers) || "—",
+    },
+    {
+      key: "balance",
+      header: "Balance",
+      mono: true,
+      render: (s) => computeBalance(s),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (s) =>
+        s.pivot?.status ? (
+          <StatusBadge
+            tone={
+              s.pivot.status === "active"
+                ? "success"
+                : s.pivot.status === "pending"
+                  ? "warning"
+                  : "neutral"
+            }
+          >
+            {s.pivot.status}
+          </StatusBadge>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      type: "actions",
+      align: "end",
+      skeletonActions: 2,
+      render: (s) => {
+        const isRemoving = removingId === s.id;
+        return (s.pivot?.debt ?? 0) > 0 ? (
+          <>
+            <IconButton
+              tone="success"
+              size="sm"
+              disabled={removingId !== null}
+              onClick={() => {
+                setStudent(s);
+                setStep("groups");
+              }}
+              aria-label="Pay student debt"
+              title="Pay student debt"
+            >
+              <i className="fa-solid fa-check" aria-hidden="true" />
+            </IconButton>
+            <IconButton
+              tone="danger"
+              size="sm"
+              loading={isRemoving}
+              disabled={removingId !== null}
+              onClick={() => removeMember(s.id)}
+              aria-label="Remove member"
+              title="Remove member"
+            >
+              <i className="fa-solid fa-trash" aria-hidden="true" />
+            </IconButton>
+          </>
+        ) : null;
+      },
+    },
+  ];
+
   return (
     <SafeBoundary title="Unable to display group details" onReset={reload}>
-      {step !== "" && (
-        <FormModal hide={hideInfo} title="Student Info">
-          <InfoStudent student={student} hide={hideInfo} step={step} setStep={setStep} />
-        </FormModal>
-      )}
+      <Dialog
+        open={step !== ""}
+        onClose={hideInfo}
+        title="Student Info"
+        size="xl"
+        fixedHeight
+      >
+        <InfoStudent student={student} hide={hideInfo} step={step} setStep={setStep} />
+      </Dialog>
 
       {isLoading ? (
-        <DetailSkeleton />
+        <DetailSkeleton variant="modal" />
       ) : error && !group ? (
-        <div className="flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-3">
           <FormErrorBanner message={error} />
           <div>
-            <ActionButton variant="secondary" onClick={reload}>
+            <ActionButton variant="secondary" size="sm" onClick={reload}>
               Retry
             </ActionButton>
           </div>
         </div>
       ) : (
-        <div className="flex gap-4 w-full flex-col p-4">
-          <div className="flex flex-row items-center justify-between flex-wrap gap-2">
-            <div className="flex flex-wrap flex-row gap-4">
-              {["members", "sessions", "editing_sessions"].map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  className={`ease-linear transition-all duration-150 font-bold uppercase ${
-                    option === opt ? "text-primary underline" : "text-foreground"
-                  }`}
-                  onClick={() => setOption(opt)}
-                >
-                  {opt === "members"
-                    ? "Group Members"
-                    : opt === "sessions"
-                      ? "Group Sessions"
-                      : "Edit Group Sessions"}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-row items-center gap-4">
+        <div className="flex w-full flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SegmentedTabs
+              items={GROUP_TABS}
+              activeId={option}
+              onChange={setOption}
+            />
+            <div className="flex flex-wrap items-center gap-2">
               {option === "add_members" ? (
                 <>
-                  <button
-                    type="button"
-                    disabled={savingMembers}
-                    className="text-foreground ease-linear transition-all duration-150 font-bold uppercase disabled:opacity-50"
-                    onClick={() => setOption("members")}
-                  >
-                    <i className="fa-solid fa-close" /> cancel
-                  </button>
                   <ActionButton
                     type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={savingMembers}
+                    onClick={() => setOption("members")}
+                  >
+                    <i className="fa-solid fa-xmark" aria-hidden="true" />
+                    <span>Cancel</span>
+                  </ActionButton>
+                  <ActionButton
+                    type="button"
+                    variant="primary"
+                    size="sm"
                     loading={savingMembers}
                     loadingText="Saving..."
                     onClick={handleAddMember}
-                    className="font-bold uppercase"
                   >
-                    <i className="fa-solid fa-check" /> Save
+                    <i className="fa-solid fa-check" aria-hidden="true" />
+                    <span>Save</span>
                   </ActionButton>
                 </>
               ) : (
-                <button
+                <ActionButton
                   type="button"
-                  className="text-foreground ease-linear transition-all duration-150 font-bold uppercase"
+                  variant="primary"
+                  size="sm"
                   onClick={() => setOption("add_members")}
                 >
-                  <i className="fa-solid fa-plus" /> Add Member
-                </button>
+                  <i className="fa-solid fa-plus" aria-hidden="true" />
+                  <span>Add Member</span>
+                </ActionButton>
               )}
             </div>
           </div>
 
-          <div className="overflow-auto p-4 bg-canvas rounded-lg">
-            {option === "add_members" ? (
-              loadingUnenrolled ? (
-                <TableSkeleton rows={4} columns={3} />
-              ) : unenrolledError ? (
-                <div className="flex flex-col gap-2">
-                  <FormErrorBanner message={unenrolledError} />
-                  <div>
-                    <ActionButton variant="secondary" onClick={loadUnenrolled}>
-                      Retry
-                    </ActionButton>
-                  </div>
-                </div>
-              ) : (
-                <table className="items-center w-full border-collapse">
-                  <thead>
-                    <tr>
-                      <th className=" align-middle uppercase whitespace-nowrap font-semibold text-start text-foreground bg-surface border-acccent">
-                        Name
-                      </th>
-                      <th className=" align-middle uppercase whitespace-nowrap font-semibold text-start text-foreground bg-surface border-acccent">
-                        Email
-                      </th>
-                      <th className=" align-middle uppercase whitespace-nowrap font-semibold text-start text-foreground bg-surface border-acccent">
-                        Phone Number
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(group?.students ?? []).map((s, i) => (
-                      <tr key={s.id ?? i}>
-                        <th className=" align-middle whitespace-nowrap text-start bg-canvas">
-                          <input
-                            checked={Boolean(members[s.id])}
-                            type="checkbox"
-                            disabled={savingMembers}
-                            className="w-4 h-4 text-foreground-hover bg-surface border-accent rounded-lg focus:ring-primary focus:ring-2"
-                            onChange={(e) => {
-                              setMembers((prev) => {
-                                const next = { ...prev };
-                                if (e.target.checked) next[s.id] = s;
-                                else delete next[s.id];
-                                return next;
-                              });
-                            }}
-                          />
-                          <span className="ms-3 font-bold text-foreground">
-                            {s.user?.firstname}
-                          </span>
-                        </th>
-                        <td className=" align-middle whitespace-nowrap bg-canvas">
-                          {s.user?.email}
-                        </td>
-                        <td className=" align-middle whitespace-nowrap bg-canvas">
-                          {Array.isArray(s.user?.phone_numbers)
-                            ? s.user.phone_numbers.map((p) => (typeof p === "string" ? p : p?.value)).filter(Boolean).join(", ")
-                            : s.user?.phone_numbers}
-                        </td>
-                      </tr>
-                    ))}
-                    {unenrolledStudents.map((s, i) => (
-                      <tr key={`u-${s.id ?? i}`}>
-                        <th className=" align-middle whitespace-nowrap text-start bg-canvas">
-                          <input
-                            checked={Boolean(members[s.id])}
-                            type="checkbox"
-                            disabled={savingMembers}
-                            className="w-4 h-4 text-foreground-hover bg-surface border-accent rounded-lg focus:ring-primary focus:ring-2"
-                            onChange={(e) => {
-                              setMembers((prev) => {
-                                const next = { ...prev };
-                                if (e.target.checked) next[s.id] = s;
-                                else delete next[s.id];
-                                return next;
-                              });
-                            }}
-                          />
-                          <span className="ms-3 font-bold text-foreground">
-                            {s.user?.firstname}
-                          </span>
-                        </th>
-                        <td className=" align-middle whitespace-nowrap bg-canvas">
-                          {s.user?.email}
-                        </td>
-                        <td className=" align-middle whitespace-nowrap bg-canvas">
-                          {Array.isArray(s.user?.phone_numbers)
-                            ? s.user.phone_numbers.map((p) => (typeof p === "string" ? p : p?.value)).filter(Boolean).join(", ")
-                            : s.user?.phone_numbers}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )
-            ) : option === "members" ? (
-              <table className="items-center w-full bg-transparent border-collapse">
-                <thead>
-                  <tr>
-                    {["Name", "Email", "Phone Number", "Balance", "Status", "Actions"].map((h) => (
-                      <th
-                        key={h}
-                        className="align-middle uppercase whitespace-nowrap font-semibold text-start bg-surface text-foreground border-acccent"
-                      >
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {(group?.students ?? []).map((s, i) => {
-                    const balance = group?.nb_session
-                      ? ((s.pivot?.nb_session ?? 0) * (group.price_per_month ?? 0)) /
-                        group.nb_session
-                      : 0;
-                    const rowClass =
-                      balance > 0
-                        ? "bg-canvas hover:bg-surface-elevated"
-                        : balance === 0
-                          ? "bg-surface-elevated/60 hover:bg-surface-elevated"
-                          : "bg-danger/10 hover:bg-danger/20";
-                    const isRemoving = removingId === s.id;
-                    return (
-                      <tr key={s.id ?? i} className={rowClass}>
-                        <th className=" align-middle whitespace-nowrap text-start flex items-center">
-                          <span className="ms-3 font-bold text-foreground">
-                            {s.user?.firstname}
-                          </span>
-                        </th>
-                        <td className=" align-middle whitespace-nowrap">{s.user?.email}</td>
-                        <td className=" align-middle whitespace-nowrap">
-                          {Array.isArray(s.user?.phone_numbers)
-                            ? s.user.phone_numbers.map((p) => (typeof p === "string" ? p : p?.value)).filter(Boolean).join(", ")
-                            : s.user?.phone_numbers}
-                        </td>
-                        <td className=" align-middle whitespace-nowrap">{balance}</td>
-                        <td className=" align-middle whitespace-nowrap">{s.pivot?.status}</td>
-                        <td className=" align-middle whitespace-nowrap">
-                          {(s.pivot?.debt ?? 0) > 0 && (
-                            <div className="flex justify-around items-center">
-                              <button
-                                type="button"
-                                disabled={removingId !== null}
-                                onClick={() => {
-                                  setStudent(s);
-                                  setStep("groups");
-                                }}
-                                aria-label="Pay student debt"
-                                className="hover:text-success-hover transition duration-150 ease-in-out disabled:opacity-50"
-                              >
-                                <i className="fa-solid fa-check" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={removingId !== null}
-                                onClick={() => removeMember(s.id)}
-                                aria-label="Remove member"
-                                className="text-danger transition duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                {isRemoving ? (
-                                  <InlineSpinner className="h-3.5 w-3.5" />
-                                ) : (
-                                  <i className="fa-solid fa-trash" />
-                                )}
-                              </button>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            ) : option === "sessions" ? (
-              <GroupSessions group={group} />
-            ) : option === "editing_sessions" ? (
-              <ProgramEditing defaultGroup={group} />
-            ) : null}
-          </div>
+          {option === "add_members" ? (
+            <DataTable
+              columns={addMemberColumns}
+              data={candidateStudents}
+              rowKey={(s, idx) => s._rowKey ?? s.id ?? idx}
+              loading={loadingUnenrolled}
+              skeletonRows={4}
+              error={unenrolledError}
+              onRetry={loadUnenrolled}
+              emptyMessage="No students available."
+            />
+          ) : option === "members" ? (
+            <DataTable
+              columns={memberColumns}
+              data={group?.students ?? []}
+              rowKey={(s, idx) => s.id ?? idx}
+              getRowTone={(s) => {
+                const balance = computeBalance(s);
+                return balance > 0 ? "default" : balance === 0 ? "group" : "danger";
+              }}
+              emptyMessage="No members in this group."
+            />
+          ) : option === "sessions" ? (
+            <GroupSessions group={group} />
+          ) : option === "editing_sessions" ? (
+            <ProgramEditing defaultGroup={group} />
+          ) : null}
         </div>
       )}
     </SafeBoundary>

@@ -20,6 +20,10 @@ const levelSchema = z.object({
   specialty: z.string().optional().default(""),
 });
 
+const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-muted";
+const SELECT_CLASS =
+  "w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
 export function LevelForm({ action, data, getLevels, hide }) {
   const [education, setEducation] = useState("");
   const [year, setYear] = useState("");
@@ -89,98 +93,97 @@ export function LevelForm({ action, data, getLevels, hide }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="w-full p-4 sm:min-w-96">
-      <div className="flex flex-wrap gap-2">
-        <FormErrorBanner message={bannerError} className="w-full" />
-        <div className="w-full">
-          <div className="w-full my-2">
-            <label htmlFor="level-education" className="block uppercase text-foreground font-bold">Education</label>
-            <select
-              id="level-education"
-              className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-              onChange={(e) => {
-                const nextEdu = e.target.value;
-                setEducation(nextEdu);
-                if (nextEdu !== "high school") {
-                  setSpecialty("");
-                }
-                if (
-                  (nextEdu === "high school" && Number(year) > 3) ||
-                  (nextEdu === "middle school" && Number(year) > 4)
-                ) {
-                  setYear("");
-                }
-                clearFieldError("education");
-              }}
-              value={education}
-            >
-              <option value="">Select Education</option>
-              <option value="preschool">Preschool</option>
-              <option value="primary school">Primary School</option>
-              <option value="middle school">Middle School</option>
-              <option value="high school">High School</option>
-              <option value="higher education">Higher Education</option>
-            </select>
-            <FieldError error={fieldErrors.education} />
-          </div>
+    <form onSubmit={submit} noValidate className="w-full space-y-4">
+      <FormErrorBanner message={bannerError} className="w-full" />
 
-          <div className="w-full my-2">
-            <label htmlFor="level-year" className="block uppercase text-foreground font-bold">Year</label>
-            <select
-              id="level-year"
-              className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-              onChange={(e) => {
-                setYear(e.target.value);
-                clearFieldError("year");
-              }}
-              value={year}
-            >
-              <option value="">Select Year</option>
-              <option value="1">Year 1</option>
-              <option value="2">Year 2</option>
-              <option value="3">Year 3</option>
-              {education !== "high school" && <option value="4">Year 4</option>}
-              {education !== "middle school" && education !== "high school" && (
-                <option value="5">Year 5</option>
-              )}
-            </select>
-            <FieldError error={fieldErrors.year} />
-          </div>
-
-          {education === "high school" && (
-            <div className="w-full my-2">
-              <label htmlFor="level-specialty" className="block uppercase text-foreground font-bold">Specialty</label>
-              <select
-                id="level-specialty"
-                className="my-2 p-2 text-foreground bg-canvas rounded-lg shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150"
-                value={specialty}
-                onChange={(e) => {
-                  setSpecialty(e.target.value);
-                  clearFieldError("specialty");
-                }}
-              >
-                <option value="">Select Specialty</option>
-                <option value="CCST">Common Core Science and Technology</option>
-                <option value="ES">Experimental Sciences</option>
-                <option value="TS">Technical Science</option>
-                <option value="mathematics">Mathematics</option>
-                <option value="CCL">Common Core Literature</option>
-                <option value="literature">Literature</option>
-                <option value="languages">Foreign Languages</option>
-                <option value="philosophy">Philosophy</option>
-              </select>
-              <FieldError error={fieldErrors.specialty} />
-            </div>
-          )}
+      <div className="space-y-4">
+        <div>
+          <label htmlFor="level-education" className={LABEL_CLASS}>Education</label>
+          <select
+            id="level-education"
+            className={SELECT_CLASS}
+            onChange={(e) => {
+              const nextEdu = e.target.value;
+              setEducation(nextEdu);
+              if (nextEdu !== "high school") {
+                setSpecialty("");
+              }
+              if (
+                (nextEdu === "high school" && Number(year) > 3) ||
+                (nextEdu === "middle school" && Number(year) > 4)
+              ) {
+                setYear("");
+              }
+              clearFieldError("education");
+            }}
+            value={education}
+          >
+            <option value="">Select Education</option>
+            <option value="preschool">Preschool</option>
+            <option value="primary school">Primary School</option>
+            <option value="middle school">Middle School</option>
+            <option value="high school">High School</option>
+            <option value="higher education">Higher Education</option>
+          </select>
+          <FieldError error={fieldErrors.education} />
         </div>
+
+        <div>
+          <label htmlFor="level-year" className={LABEL_CLASS}>Year</label>
+          <select
+            id="level-year"
+            className={SELECT_CLASS}
+            onChange={(e) => {
+              setYear(e.target.value);
+              clearFieldError("year");
+            }}
+            value={year}
+          >
+            <option value="">Select Year</option>
+            <option value="1">Year 1</option>
+            <option value="2">Year 2</option>
+            <option value="3">Year 3</option>
+            {education !== "high school" && <option value="4">Year 4</option>}
+            {education !== "middle school" && education !== "high school" && (
+              <option value="5">Year 5</option>
+            )}
+          </select>
+          <FieldError error={fieldErrors.year} />
+        </div>
+
+        {education === "high school" && (
+          <div>
+            <label htmlFor="level-specialty" className={LABEL_CLASS}>Specialty</label>
+            <select
+              id="level-specialty"
+              className={SELECT_CLASS}
+              value={specialty}
+              onChange={(e) => {
+                setSpecialty(e.target.value);
+                clearFieldError("specialty");
+              }}
+            >
+              <option value="">Select Specialty</option>
+              <option value="CCST">Common Core Science and Technology</option>
+              <option value="ES">Experimental Sciences</option>
+              <option value="TS">Technical Science</option>
+              <option value="mathematics">Mathematics</option>
+              <option value="CCL">Common Core Literature</option>
+              <option value="literature">Literature</option>
+              <option value="languages">Foreign Languages</option>
+              <option value="philosophy">Philosophy</option>
+            </select>
+            <FieldError error={fieldErrors.specialty} />
+          </div>
+        )}
       </div>
 
-      <div className="flex justify-center w-full my-4">
+      <div className="flex w-full justify-end pt-2">
         <ActionButton
           type="submit"
           loading={isPending}
           loadingText="Saving..."
-          className="w-full font-bold uppercase"
+          className="w-full"
         >
           Save
         </ActionButton>

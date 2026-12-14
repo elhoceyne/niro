@@ -1,19 +1,37 @@
-import React, { useRef } from "react";
+import React from "react";
+import { IconButton } from "@/Components/UI/Primitives";
 
 export const TicketChair = ({ onClick, row, col, chairs }) => {
-	const chairRef = useRef(null);
+	const cell = chairs?.[row]?.[col] ?? { selected: false, selecting: false, color: null };
+
 	return (
-		<div
-			ref={chairRef}
+		<IconButton
+			tone={cell.selecting ? "warning" : "neutral"}
+			size="lg"
+			aria-label={`Row ${row + 1} Seat ${col + 1}`}
+			aria-pressed={Boolean(cell.selecting)}
+			title={`Row ${row + 1}, Seat ${col + 1}`}
+			disabled={!cell.selected}
 			onClick={() => onClick(row, col)}
-			style={{
-				backgroundColor: chairs[row][col].selecting ? "#f7aa02" : chairs[row][col].color,
-			}}
-			className={`w-12! h-12!  text-3xl cursor-pointer rounded flex items-center justify-center select-none ${chairs[row][col].selecting ? " text-foreground" : chairs[row][col].selected ? "" : "bg-surface"
-				}`}
+			style={
+				cell.selecting
+					? { backgroundColor: "#f7aa02" }
+					: cell.color
+						? { backgroundColor: cell.color }
+						: undefined
+			}
+			className={`m-0.5 h-11! w-11! text-lg! select-none ${
+				cell.selecting
+					? "border-warning text-slate-950 ring-2 ring-warning/40"
+					: cell.selected
+						? "border-black/15 text-white shadow-2xs"
+						: "border-border/60 bg-surface-elevated/50 text-muted/40"
+			}`}
 		>
-			{chairs[row][col].selected ? <i className="fa-solid fa-chair" /> : ""}
-		</div>
+			{cell.selected ? (
+				<i className="fa-solid fa-chair inline-flex items-center justify-center leading-none" aria-hidden="true" />
+			) : null}
+		</IconButton>
 	);
 };
 

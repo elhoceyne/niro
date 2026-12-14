@@ -1,12 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api, { extractApiErrors } from "@/config/axios.js";
-import {
-  ActionButton,
-  DetailSkeleton,
-  FormErrorBanner,
-  SafeBoundary,
-} from "@/Components/Resilience";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
 import { CardLevels } from "./CardLevels";
 
 export function Level() {
@@ -15,6 +11,7 @@ export function Level() {
   const [level, setLevel] = useState(null);
   const [isLoading, setIsLoading] = useState(Boolean(id));
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
   const requestIdRef = useRef(0);
 
   const loadLevel = useCallback(async () => {
@@ -48,94 +45,136 @@ export function Level() {
     };
   }, [id, loadLevel]);
 
+  const filteredGroups = useMemo(() => {
+    const list = Array.isArray(level?.groups) ? level.groups : [];
+    const q = search.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((grp) =>
+      [grp.name, grp.module, grp.type]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(q)),
+    );
+  }, [level?.groups, search]);
+
+  const columns = useMemo(
+    () => [
+      {
+        key: "name",
+        header: "Group",
+        accessor: "name",
+        cellClassName: "font-semibold",
+        render: (grp) => grp.name || "—",
+        skeletonWidth: "w-28",
+      },
+      {
+        key: "module",
+        header: "Module",
+        accessor: "module",
+        render: (grp) => grp.module || "—",
+        skeletonWidth: "w-32",
+      },
+      {
+        key: "type",
+        header: "Type",
+        accessor: "type",
+        cellClassName: "capitalize",
+        render: (grp) => grp.type || "—",
+        skeletonWidth: "w-20",
+      },
+      {
+        key: "capacity",
+        header: "Capacity",
+        accessor: "capacity",
+        mono: true,
+        render: (grp) => grp.capacity ?? "—",
+        skeletonWidth: "w-16",
+      },
+      {
+        key: "price_per_month",
+        header: "Price",
+        accessor: "price_per_month",
+        mono: true,
+        render: (grp) => grp.price_per_month ?? "—",
+        skeletonWidth: "w-20",
+      },
+    ],
+    [],
+  );
+
   if (!id) {
     return <CardLevels data-title="All levels" />;
   }
 
+  const levelTitle = level
+    ? [level.education, level.year ? `Year ${level.year}` : "", level.specialty]
+        .filter(Boolean)
+        .join(" - ")
+    : "Level Details";
+
   return (
     <SafeBoundary title="Unable to load level details" onReset={loadLevel}>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-row items-center justify-between">
-          <ActionButton variant="primary" onClick={() => navigate("/levels")}>
-            <i className="fa-solid fa-arrow-left" /> Return to Levels
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <ActionButton variant="primary" size="sm" onClick={() => navigate("/levels")}>
+            <i
+              className="fa-solid fa-arrow-left inline-flex items-center justify-center leading-none rtl:rotate-180"
+              aria-hidden="true"
+            />
+            <span>Return to Levels</span>
           </ActionButton>
-          <h4 className="font-bold capitalize">
-            {level
-              ? [level.education, level.year ? `Year ${level.year}` : "", level.specialty]
-                  .filter(Boolean)
-                  .join(" - ")
-              : "Level Details"}
+          <h4 className="font-display text-lg font-semibold capitalize text-foreground">
+            {levelTitle}
           </h4>
         </div>
 
-        {error && (
-          <div className="flex flex-col gap-2">
-            <FormErrorBanner message={error} />
-            <div>
-              <ActionButton variant="secondary" onClick={loadLevel}>
-                Retry
-              </ActionButton>
+        {level ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-border bg-surface p-4 text-start shadow-2xs">
+              <span className="text-xs font-medium text-muted">Education</span>
+              <p className="mt-1.5 text-base font-semibold capitalize text-foreground">
+                {level.education || "—"}
+              </p>
             </div>
-          </div>
-        )}
-
-        {isLoading ? (
-          <DetailSkeleton />
-        ) : level ? (
-          <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-lg bg-canvas p-4">
-                <span className="text-xs font-semibold uppercase text-muted">Education</span>
-                <p className="mt-1 font-bold capitalize text-foreground">{level.education}</p>
-              </div>
-              <div className="rounded-lg bg-canvas p-4">
-                <span className="text-xs font-semibold uppercase text-muted">Year</span>
-                <p className="mt-1 font-bold text-foreground">{level.year}</p>
-              </div>
-              <div className="rounded-lg bg-canvas p-4">
-                <span className="text-xs font-semibold uppercase text-muted">Specialty</span>
-                <p className="mt-1 font-bold text-foreground">{level.specialty || "—"}</p>
-              </div>
+            <div className="rounded-xl border border-border bg-surface p-4 text-start shadow-2xs">
+              <span className="text-xs font-medium text-muted">Year</span>
+              <p className="font-mono-num mt-1.5 text-base font-semibold text-foreground">
+                {level.year ?? "—"}
+              </p>
             </div>
-
-            <div className="overflow-auto rounded-lg border border-border bg-canvas">
-              <table className="w-full border-collapse">
-                <thead className="bg-surface">
-                  <tr>
-                    <th className="p-3 text-left text-xs font-semibold uppercase text-foreground">Group</th>
-                    <th className="p-3 text-left text-xs font-semibold uppercase text-foreground">Module</th>
-                    <th className="p-3 text-left text-xs font-semibold uppercase text-foreground">Type</th>
-                    <th className="p-3 text-left text-xs font-semibold uppercase text-foreground">Capacity</th>
-                    <th className="p-3 text-left text-xs font-semibold uppercase text-foreground">Price</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {(level.groups ?? []).length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="p-4 text-center text-sm text-muted">
-                        No groups assigned to this level.
-                      </td>
-                    </tr>
-                  ) : (
-                    level.groups.map((grp) => (
-                      <tr
-                        key={grp.id}
-                        onClick={() => navigate(`/groups/${grp.id}`)}
-                        className="cursor-pointer hover:bg-accent"
-                      >
-                        <td className="p-3 font-semibold text-foreground">{grp.name}</td>
-                        <td className="p-3 text-foreground">{grp.module}</td>
-                        <td className="p-3 capitalize text-foreground">{grp.type}</td>
-                        <td className="p-3 text-foreground">{grp.capacity}</td>
-                        <td className="p-3 text-foreground">{grp.price_per_month}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+            <div className="rounded-xl border border-border bg-surface p-4 text-start shadow-2xs">
+              <span className="text-xs font-medium text-muted">Specialty</span>
+              <p className="mt-1.5 text-base font-semibold text-foreground">
+                {level.specialty || "—"}
+              </p>
             </div>
           </div>
         ) : null}
+
+        <DataTable
+          title="Groups"
+          subtitle={
+            level
+              ? `${(level.groups ?? []).length} assigned`
+              : undefined
+          }
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search groups..."
+          searchId="level-groups-search"
+          error={error}
+          onRetry={loadLevel}
+          loading={isLoading}
+          skeletonRows={5}
+          columns={columns}
+          data={filteredGroups}
+          rowKey={(grp, idx) => grp?.id ?? idx}
+          onRowClick={(grp) => grp?.id && navigate(`/groups/${grp.id}`)}
+          emptyMessage={
+            search.trim()
+              ? "No matching groups found."
+              : "No groups assigned to this level."
+          }
+        />
       </div>
     </SafeBoundary>
   );

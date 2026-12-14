@@ -17,7 +17,9 @@ const feeSchema = z.object({
 });
 
 const inputCls =
-	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+	"mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
+const labelCls = "block text-xs font-medium text-muted";
 
 export function StudentInscriptionFee({ student, next, hide }) {
 	const [amount, setAmount] = useState(500);
@@ -74,35 +76,35 @@ export function StudentInscriptionFee({ student, next, hide }) {
 		Number.isFinite(numericAmount) && numericAmount > 0 ? numericAmount : 0;
 
 	return (
-		<div className="h-fit flex-auto space-y-4 p-2">
+		<div className="w-full space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h6 className="font-bold uppercase text-foreground">Inscription Fee</h6>
-				<div className="flex flex-wrap items-center gap-3">
+				<h6 className="font-display text-sm font-semibold text-foreground">Inscription Fee</h6>
+				<div className="flex flex-wrap items-center gap-2">
 					<ActionButton
 						type="button"
+						size="sm"
 						loading={isPending}
 						onClick={handlePay}
-						className="font-bold uppercase"
 					>
 						Pay
 					</ActionButton>
 					<ActionButton
 						type="button"
 						variant="secondary"
+						size="sm"
 						disabled={isPending}
 						onClick={() => next?.()}
-						className="font-bold uppercase"
 					>
 						Next
 					</ActionButton>
 					<ActionButton
 						type="button"
 						variant="ghost"
+						size="sm"
 						disabled={isPending}
 						onClick={() => hide?.()}
-						className="font-bold uppercase"
 					>
-						<i className="fa-solid fa-close" />
+						<i className="fa-solid fa-close" aria-hidden="true" />
 						<span>Cancel</span>
 					</ActionButton>
 				</div>
@@ -112,7 +114,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div>
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-fee-amount">
+					<label className={labelCls} htmlFor="student-fee-amount">
 						Amount
 					</label>
 					<input
@@ -133,7 +135,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 				</div>
 
 				<div>
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-fee-date">
+					<label className={labelCls} htmlFor="student-fee-date">
 						Date
 					</label>
 					<input
@@ -150,7 +152,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 				</div>
 
 				<div>
-					<label className="block text-xs font-bold uppercase text-foreground" htmlFor="student-fee-type">
+					<label className={labelCls} htmlFor="student-fee-type">
 						Type
 					</label>
 					<input

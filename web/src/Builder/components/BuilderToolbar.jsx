@@ -1,5 +1,6 @@
 import React from "react";
 import { ActionButton } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 
 export function BuilderToolbar({
   schoolName,
@@ -40,21 +41,23 @@ export function BuilderToolbar({
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[#2d313d] bg-[#1e2128] px-3 text-slate-200 select-none">
       {/* Left: Back + Breadcrumb + Editable Title + Status */}
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <button
-          type="button"
+        <ActionButton
+          variant="secondary"
+          size="sm"
           onClick={onBack}
           title="Back to Pages"
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#353945] bg-[#262932] px-2.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 hover:bg-[#2d313d]"
+          aria-label="Back to Pages"
+          className="border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
-          <i className="fa-solid fa-arrow-left text-[11px]" />
+          <i className="fa-solid fa-arrow-left text-[11px] rtl:rotate-180" aria-hidden="true" />
           <span className="hidden sm:inline">Pages</span>
-        </button>
+        </ActionButton>
 
         <div className="hidden items-center gap-1.5 text-[11px] text-slate-400 lg:flex">
           {schoolName && <span className="max-w-[130px] truncate">{schoolName}</span>}
-          {schoolName && <i className="fa-solid fa-chevron-right text-[8px] text-slate-600" />}
+          {schoolName && <i className="fa-solid fa-chevron-right text-[8px] text-slate-600 rtl:rotate-180" />}
           <span className="max-w-[120px] truncate">{departmentName || "School-wide"}</span>
-          <i className="fa-solid fa-chevron-right text-[8px] text-slate-600" />
+          <i className="fa-solid fa-chevron-right text-[8px] text-slate-600 rtl:rotate-180" />
         </div>
 
         <input
@@ -94,102 +97,124 @@ export function BuilderToolbar({
 
       {/* Center: Responsive Device Switcher & Undo/Redo */}
       <div className="flex items-center gap-2">
-        <div className="flex items-center rounded-md border border-[#353945] bg-[#16181e] p-0.5">
+        <div
+          role="group"
+          aria-label="Preview device"
+          className="flex items-center gap-0.5 rounded-md border border-[#353945] bg-[#16181e] p-0.5"
+        >
           {devices.map((d) => {
             const active = device === d.id;
             return (
-              <button
+              <IconButton
                 key={d.id}
-                type="button"
+                size="sm"
+                tone={active ? "primary" : "neutral"}
                 onClick={() => onDeviceChange?.(d.id)}
                 title={d.label}
-                className={`flex h-7 w-8 items-center justify-center rounded text-xs transition-colors ${
+                aria-label={d.label}
+                aria-pressed={active}
+                className={
                   active
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-400 hover:bg-[#262932] hover:text-slate-100"
-                }`}
+                    ? "border-indigo-500! bg-indigo-600! text-white! shadow-sm"
+                    : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-100!"
+                }
               >
-                <i className={`fa-solid ${d.icon}`} />
-              </button>
+                <i className={`fa-solid ${d.icon}`} aria-hidden="true" />
+              </IconButton>
             );
           })}
         </div>
 
-        <div className="flex items-center rounded-md border border-[#353945] bg-[#16181e] p-0.5">
-          <button
-            type="button"
+        <div className="flex items-center gap-0.5 rounded-md border border-[#353945] bg-[#16181e] p-0.5">
+          <IconButton
+            size="sm"
+            tone="neutral"
             disabled={!canUndo}
             onClick={onUndo}
             title="Undo (Ctrl/Cmd+Z)"
-            className="flex h-7 w-7 items-center justify-center rounded text-xs text-slate-300 transition-colors hover:bg-[#262932] disabled:cursor-not-allowed disabled:opacity-35"
+            aria-label="Undo"
+            className="border-transparent! bg-transparent! text-slate-200! hover:bg-[#262932]! disabled:opacity-35!"
           >
-            <i className="fa-solid fa-rotate-left" />
-          </button>
-          <button
-            type="button"
+            <i className="fa-solid fa-rotate-left" aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            size="sm"
+            tone="neutral"
             disabled={!canRedo}
             onClick={onRedo}
             title="Redo (Ctrl/Cmd+Y)"
-            className="flex h-7 w-7 items-center justify-center rounded text-xs text-slate-300 transition-colors hover:bg-[#262932] disabled:cursor-not-allowed disabled:opacity-35"
+            aria-label="Redo"
+            className="border-transparent! bg-transparent! text-slate-200! hover:bg-[#262932]! disabled:opacity-35!"
           >
-            <i className="fa-solid fa-rotate-right" />
-          </button>
+            <i className="fa-solid fa-rotate-right" aria-hidden="true" />
+          </IconButton>
         </div>
       </div>
 
       {/* Right: Studio Tools + Live Preview + Save Draft + Publish */}
       <div className="flex flex-1 items-center justify-end gap-1.5">
-        <button
-          type="button"
+        <ActionButton
+          variant="secondary"
+          size="sm"
           onClick={onToggleNavigator}
           title="Navigator Tree"
-          className={`flex h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors ${
+          aria-label="Navigator Tree"
+          aria-pressed={showNavigator}
+          className={
             showNavigator
-              ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
-              : "border-[#353945] bg-[#262932] text-slate-300 hover:bg-[#2d313d]"
-          }`}
+              ? "border-indigo-500! bg-indigo-600/20! px-2.5! text-indigo-300!"
+              : "border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
+          }
         >
-          <i className="fa-solid fa-layer-group text-[11px]" />
+          <i className="fa-solid fa-layer-group text-[11px]" aria-hidden="true" />
           <span className="hidden xl:inline">Navigator</span>
-        </button>
+        </ActionButton>
 
-        <button
-          type="button"
+        <ActionButton
+          variant="secondary"
+          size="sm"
           onClick={onToggleRevisions}
           title="History & Revisions"
-          className={`flex h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors ${
+          aria-label="History & Revisions"
+          aria-pressed={showRevisions}
+          className={
             showRevisions
-              ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
-              : "border-[#353945] bg-[#262932] text-slate-300 hover:bg-[#2d313d]"
-          }`}
+              ? "border-indigo-500! bg-indigo-600/20! px-2.5! text-indigo-300!"
+              : "border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
+          }
         >
-          <i className="fa-solid fa-clock-rotate-left text-[11px]" />
+          <i className="fa-solid fa-clock-rotate-left text-[11px]" aria-hidden="true" />
           <span className="hidden xl:inline">History</span>
-        </button>
+        </ActionButton>
 
-        <button
-          type="button"
+        <ActionButton
+          variant="secondary"
+          size="sm"
           onClick={onOpenTemplates}
           title="Templates & Section Blocks"
-          className="flex h-8 items-center gap-1.5 rounded-md border border-[#353945] bg-[#262932] px-2 text-xs font-medium text-slate-300 transition-colors hover:bg-[#2d313d]"
+          aria-label="Templates & Section Blocks"
+          className="border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
-          <i className="fa-regular fa-folder-open text-[11px]" />
+          <i className="fa-regular fa-folder-open text-[11px]" aria-hidden="true" />
           <span className="hidden xl:inline">Templates</span>
-        </button>
+        </ActionButton>
 
-        <button
-          type="button"
+        <ActionButton
+          variant="secondary"
+          size="sm"
           onClick={onToggleGlobalSettings}
           title="Global Site Settings & SEO"
-          className={`flex h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors ${
+          aria-label="Global Site Settings & SEO"
+          aria-pressed={showGlobalSettings}
+          className={
             showGlobalSettings
-              ? "border-indigo-500 bg-indigo-600/20 text-indigo-300"
-              : "border-[#353945] bg-[#262932] text-slate-300 hover:bg-[#2d313d]"
-          }`}
+              ? "border-indigo-500! bg-indigo-600/20! px-2.5! text-indigo-300!"
+              : "border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
+          }
         >
-          <i className="fa-solid fa-gear text-[11px]" />
+          <i className="fa-solid fa-gear text-[11px]" aria-hidden="true" />
           <span className="hidden 2xl:inline">Site Settings</span>
-        </button>
+        </ActionButton>
 
         {liveUrl && (
           <a
@@ -197,32 +222,35 @@ export function BuilderToolbar({
             target="_blank"
             rel="noopener noreferrer"
             title="Open Live Page in New Tab"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#353945] bg-[#262932] px-2.5 text-xs font-medium text-slate-200 transition-colors hover:bg-[#2d313d]"
+            aria-label="Open Live Page in New Tab"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-[#353945] bg-[#262932] px-2.5 text-xs font-medium leading-none text-slate-200 transition-colors hover:border-slate-500 hover:bg-[#2d313d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <i className="fa-regular fa-eye text-[11px] text-indigo-400" />
+            <i className="fa-regular fa-eye text-[11px] text-indigo-400" aria-hidden="true" />
             <span className="hidden md:inline">Preview</span>
           </a>
         )}
 
         <ActionButton
           variant="secondary"
+          size="sm"
           loading={isSaving}
           disabled={isPublishing}
           onClick={onSaveDraft}
           loadingText="Saving..."
           title="Save Draft (Ctrl/Cmd+S)"
-          className="h-8 border-[#353945] bg-[#262932] px-3 py-1 text-xs text-slate-100 hover:bg-[#2d313d]"
+          className="border-[#353945]! bg-[#262932]! text-slate-100! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
           Save Draft
         </ActionButton>
 
         <ActionButton
           variant="primary"
+          size="sm"
           loading={isPublishing}
           disabled={isSaving}
           onClick={onPublish}
           loadingText="Publishing..."
-          className="h-8 bg-indigo-600 px-3.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500"
+          className="border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
         >
           Publish
         </ActionButton>

@@ -3,16 +3,17 @@ import { useNavigate } from "react-router-dom";
 import moment from "moment/moment";
 import {
   ActionButton,
+  CardGridSkeleton,
   FormErrorBanner,
-  InlineSpinner,
   SafeBoundary,
-  TableSkeleton,
 } from "@/Components/Resilience";
+import { EmptyState, IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { examsAtom, useExams, useExamActions } from "@/hooks/useExams.js";
 
 export function Exams() {
   const [exams] = useAtom(examsAtom);
   const role = localStorage.getItem("role");
+  const canManage = role !== "student" && role !== "supervisor";
   const navigate = useNavigate();
 
   const { isLoading, error, reload } = useExams();
@@ -21,160 +22,173 @@ export function Exams() {
 
   return (
     <SafeBoundary title="Unable to load exams" onReset={reload}>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-row justify-between items-center">
-          <h4 className="font-bold text-foreground">Exams</h4>
-          {role !== "student" && role !== "supervisor" && (
-            <button
-              type="button"
+      <div className="flex w-full flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <div className="flex items-center gap-2.5">
+            <h4 className="font-display text-lg font-semibold text-foreground">Exams</h4>
+            {!isLoading && exams.length > 0 && (
+              <span className="font-mono-num rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-xs font-medium text-muted">
+                {exams.length}
+              </span>
+            )}
+          </div>
+          {canManage && (
+            <ActionButton
+              variant="primary"
+              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 navigate("/exams/create");
               }}
-              className="text-on-primary bg-primary hover:bg-primary-hover rounded-lg h-fit px-4 py-2 font-medium"
             >
-              Create Exam
-            </button>
+              <i className="fa-solid fa-plus leading-none" aria-hidden="true" />
+              <span>Create exam</span>
+            </ActionButton>
           )}
         </div>
 
-        {error && (
-          <div className="flex flex-col gap-2">
-            <FormErrorBanner message={error} />
-            <div>
-              <ActionButton variant="secondary" onClick={reload}>
-                Retry
-              </ActionButton>
-            </div>
+        {error && !isLoading && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3">
+            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <ActionButton variant="secondary" size="sm" onClick={reload}>
+              Retry
+            </ActionButton>
           </div>
         )}
 
         {isLoading ? (
-          <TableSkeleton rows={4} columns={3} />
-        ) : exams.length === 0 && !error ? (
-          <p className="rounded-lg border border-dashed border-border bg-canvas/40 py-8 text-center text-sm text-muted">
-            No exams found.
-          </p>
+          <CardGridSkeleton count={3} columns={3} />
+        ) : exams.length === 0 ? (
+          !error ? (
+            <EmptyState
+              title="No exams found"
+              description="There are no exams available yet."
+              actionLabel={canManage ? "Create exam" : undefined}
+              onAction={canManage ? () => navigate("/exams/create") : undefined}
+            />
+          ) : null
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {exams.map((exam, id) => {
               const isToggling = pendingId === exam.id;
               const isDeleting = deletingId === exam.id;
+              const statusTone =
+                exam.status === "closed"
+                  ? "danger"
+                  : exam.status === "pending"
+                    ? "warning"
+                    : "success";
               return (
                 <div
                   key={exam.id ?? id}
-                  className="rounded-lg border border-border bg-surface text-foreground shadow-sm flex flex-col gap-4 p-4 hover:shadow-md"
+                  className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-5 text-foreground shadow-2xs transition-colors hover:border-border-strong"
                 >
-                  <div className="flex flex-row justify-between">
-                    <h4 className="font-medium flex flex-col">
-                      {exam.title}
-                      <span
-                        className={
-                          exam.status === "closed"
-                            ? "text-danger"
-                            : exam.status === "pending"
-                              ? "text-warning"
-                              : "text-success"
-                        }
-                      >
-                        {exam.status}
-                      </span>
-                    </h4>
-                    <div className="flex flex-row items-center justify-center gap-4">
-                      <button
-                        type="button"
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1.5">
+                      <h5 className="truncate font-display text-base font-semibold text-foreground">
+                        {exam.title || "Untitled exam"}
+                      </h5>
+                      <StatusBadge tone={statusTone} className="capitalize">
+                        {exam.status || "unknown"}
+                      </StatusBadge>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <IconButton
+                        tone="neutral"
+                        size="md"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate("/exams/" + exam.id);
                         }}
                         aria-label="Exam details"
+                        title="Exam details"
                       >
-                        <i className="fa-solid fa-info text-foreground hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
-                      </button>
-                      {role !== "student" && role !== "supervisor" && (
+                        <i className="fa-solid fa-info leading-none" aria-hidden="true" />
+                      </IconButton>
+                      {canManage && (
                         <>
                           {exam.status === "opened" ? (
-                            <button
-                              type="button"
+                            <IconButton
+                              tone="warning"
+                              size="md"
+                              loading={isToggling}
                               disabled={isPending}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 closeExam(exam.id);
                               }}
                               aria-label="Close exam"
-                              className="disabled:opacity-50 disabled:cursor-not-allowed"
+                              title="Close exam"
                             >
-                              {isToggling ? (
-                                <InlineSpinner className="h-4 w-4 text-warning" />
-                              ) : (
-                                <i className="fa-solid fa-lock text-warning hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
-                              )}
-                            </button>
+                              <i className="fa-solid fa-lock leading-none" aria-hidden="true" />
+                            </IconButton>
                           ) : (
-                            <button
-                              type="button"
+                            <IconButton
+                              tone="success"
+                              size="md"
+                              loading={isToggling}
                               disabled={isPending}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 openExam(exam.id);
                               }}
                               aria-label="Open exam"
-                              className="disabled:opacity-50 disabled:cursor-not-allowed"
+                              title="Open exam"
                             >
-                              {isToggling ? (
-                                <InlineSpinner className="h-4 w-4 text-success" />
-                              ) : (
-                                <i className="fa-solid fa-lock-open text-success hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
-                              )}
-                            </button>
+                              <i className="fa-solid fa-lock-open leading-none" aria-hidden="true" />
+                            </IconButton>
                           )}
-                          <button
-                            type="button"
+                          <IconButton
+                            tone="danger"
+                            size="md"
+                            loading={isDeleting}
                             disabled={isPending}
                             onClick={(e) => {
                               e.stopPropagation();
                               deleteExam(exam.id);
                             }}
                             aria-label="Delete exam"
-                            className="disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Delete exam"
                           >
-                            {isDeleting ? (
-                              <InlineSpinner className="h-4 w-4 text-danger" />
-                            ) : (
-                              <i className="fa-solid fa-trash text-danger hover:bg-accent hover:shadow-md p-2 rounded-full text-center" />
-                            )}
-                          </button>
+                            <i className="fa-solid fa-trash leading-none" aria-hidden="true" />
+                          </IconButton>
                         </>
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-row gap-2">
-                      <label>date: </label>
-                      <p>{moment(exam.date).format("DD-MMMM hh:mm")}</p>
+
+                  <div className="space-y-1.5 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted">Date</span>
+                      <span className="font-mono-num font-medium text-foreground">
+                        {exam.date ? moment(exam.date).format("DD-MMMM hh:mm") : "—"}
+                      </span>
                     </div>
-                    <div className="flex flex-row gap-2">
-                      <label>duration: </label>
-                      <p>{exam.duration} min</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted">Duration</span>
+                      <span className="font-mono-num font-medium text-foreground">
+                        {exam.duration != null ? `${exam.duration} min` : "—"}
+                      </span>
                     </div>
-                    <div className="flex flex-row gap-2">
-                      <label>questions: </label>
-                      <p>{exam.nb_question}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted">Questions</span>
+                      <span className="font-mono-num font-medium text-foreground">
+                        {exam.nb_question ?? 0}
+                      </span>
                     </div>
                   </div>
+
                   {exam.status === "opened" && (
-                    <div className="flex flex-row w-full">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate("/exams/" + exam.id + "/take");
-                        }}
-                        className="text-on-primary w-full bg-primary hover:bg-primary-hover rounded-lg px-4 py-2 font-medium"
-                      >
-                        Take Exam
-                      </button>
-                    </div>
+                    <ActionButton
+                      variant="primary"
+                      className="w-full"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate("/exams/" + exam.id + "/take");
+                      }}
+                    >
+                      Take exam
+                    </ActionButton>
                   )}
                 </div>
               );

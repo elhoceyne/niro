@@ -1,8 +1,11 @@
-import { useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import moment from "moment/moment";
-import { FormModal } from "@/Components/Dropdowns/FormModal";
-import { SafeBoundary, TableSkeleton } from "@/Components/Resilience";
+import { Ban, DollarSign, Info, Plus, Receipt, Trash2 } from "lucide-react";
+import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
+import { Dialog } from "@/Components/UI/Dialog";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { extractApiErrors } from "@/config/axios.js";
 import { useOrders } from "@/hooks/useOrders.js";
 import { payOrder, fetchOrderReceipt, updateOrder, deleteOrder } from "@/services/orders.js";
@@ -10,45 +13,56 @@ import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import { Form } from "./Form";
 import { OrderReceipt } from "./OrderReceipt";
 
-function OrdersTable({ displayOrders = [], isLoading = false, onReload }) {
+function getStatusTone(status) {
+	if (status === "paid") return "success";
+	if (status === "canceled") return "danger";
+	if (status === "pending") return "warning";
+	return "neutral";
+}
+
+function OrdersTable({ displayOrders = [], isLoading = false, error = null, onReload }) {
 	const [form, setForm] = useState(false);
 	const [receiptForm, setReceiptForm] = useState(false);
 	const [order, setOrder] = useState({});
 	const [receipt, setReceipt] = useState({});
+	const [search, setSearch] = useState("");
 	const [actioningId, setActioningId] = useState(null);
 	const actioningRef = useRef(null);
 	const navigate = useNavigate();
 
-	const pay = async (o) => {
-		if (!o?.id || actioningRef.current !== null) return;
+	const pay = useCallback(
+		async (o) => {
+			if (!o?.id || actioningRef.current !== null) return;
 
-		const confirmed = await confirmAction({
-			title: "Confirm payment",
-			text: `Mark this order (${o.total ?? 0} DA) as paid?`,
-			confirmText: "Yes, pay order",
-			icon: "question",
-			confirmButtonColor: "#16a34a",
-		});
-		if (!confirmed) return;
+			const confirmed = await confirmAction({
+				title: "Confirm payment",
+				text: `Mark this order (${o.total ?? 0} DA) as paid?`,
+				confirmText: "Yes, pay order",
+				icon: "question",
+				confirmButtonColor: "#16a34a",
+			});
+			if (!confirmed) return;
 
-		actioningRef.current = o.id;
-		setActioningId(o.id);
-		try {
-			const res = await payOrder(o.id, { total: o.total });
-			setReceipt(res?.order ?? {});
-			setOrder(res?.order ?? {});
-			setReceiptForm(true);
-			notifySuccess("Order paid successfully");
-			onReload?.();
-		} catch (err) {
-			notifyError(extractApiErrors(err).message);
-		} finally {
-			actioningRef.current = null;
-			setActioningId(null);
-		}
-	};
+			actioningRef.current = o.id;
+			setActioningId(o.id);
+			try {
+				const res = await payOrder(o.id, { total: o.total });
+				setReceipt(res?.order ?? {});
+				setOrder(res?.order ?? {});
+				setReceiptForm(true);
+				notifySuccess("Order paid successfully");
+				onReload?.();
+			} catch (err) {
+				notifyError(extractApiErrors(err).message);
+			} finally {
+				actioningRef.current = null;
+				setActioningId(null);
+			}
+		},
+		[onReload]
+	);
 
-	const print = async (o) => {
+	const print = useCallback(async (o) => {
 		if (!o?.id || actioningRef.current !== null) return;
 
 		actioningRef.current = o.id;
@@ -64,179 +78,236 @@ function OrdersTable({ displayOrders = [], isLoading = false, onReload }) {
 			actioningRef.current = null;
 			setActioningId(null);
 		}
-	};
+	}, []);
 
-	const cancelOrder = async (id) => {
-		if (!id || actioningRef.current !== null) return;
+	const cancelOrder = useCallback(
+		async (id) => {
+			if (!id || actioningRef.current !== null) return;
 
-		const confirmed = await confirmAction({
-			title: "Cancel order?",
-			text: "Do you want to mark this order as canceled?",
-			confirmText: "Yes, cancel it",
-			confirmButtonColor: "#d97706",
+			const confirmed = await confirmAction({
+				title: "Cancel order?",
+				text: "Do you want to mark this order as canceled?",
+				confirmText: "Yes, cancel it",
+				confirmButtonColor: "#d97706",
+			});
+			if (!confirmed) return;
+
+			actioningRef.current = id;
+			setActioningId(id);
+			try {
+				await updateOrder(id, { action: "canceled" });
+				notifySuccess("Order canceled");
+				onReload?.();
+			} catch (err) {
+				notifyError(extractApiErrors(err).message);
+			} finally {
+				actioningRef.current = null;
+				setActioningId(null);
+			}
+		},
+		[onReload]
+	);
+
+	const destroy = useCallback(
+		async (id) => {
+			if (!id || actioningRef.current !== null) return;
+
+			const confirmed = await confirmAction({
+				title: "Delete order?",
+				text: "Do you really want to delete this order? This action cannot be undone!",
+				confirmText: "Yes, delete it!",
+			});
+			if (!confirmed) return;
+
+			actioningRef.current = id;
+			setActioningId(id);
+			try {
+				await deleteOrder(id);
+				notifySuccess("Order deleted");
+				onReload?.();
+			} catch (err) {
+				notifyError(extractApiErrors(err).message);
+			} finally {
+				actioningRef.current = null;
+				setActioningId(null);
+			}
+		},
+		[onReload]
+	);
+
+	const filteredOrders = useMemo(() => {
+		const term = search.trim().toLowerCase();
+		if (!term) return displayOrders;
+		return displayOrders.filter((o) => {
+			const name = (o.client?.user?.firstname || o.client?.name || "").toLowerCase();
+			const phone = String(o.client?.user?.phone_numbers ?? o.client?.user?.phone_num ?? "").toLowerCase();
+			const status = (o.status ?? "").toLowerCase();
+			const total = String(o.total ?? "").toLowerCase();
+			return name.includes(term) || phone.includes(term) || status.includes(term) || total.includes(term);
 		});
-		if (!confirmed) return;
+	}, [displayOrders, search]);
 
-		actioningRef.current = id;
-		setActioningId(id);
-		try {
-			await updateOrder(id, { action: "canceled" });
-			notifySuccess("Order canceled");
-			onReload?.();
-		} catch (err) {
-			notifyError(extractApiErrors(err).message);
-		} finally {
-			actioningRef.current = null;
-			setActioningId(null);
-		}
-	};
-
-	const destroy = async (id) => {
-		if (!id || actioningRef.current !== null) return;
-
-		const confirmed = await confirmAction({
-			title: "Delete order?",
-			text: "Do you really want to delete this order? This action cannot be undone!",
-			confirmText: "Yes, delete it!",
-		});
-		if (!confirmed) return;
-
-		actioningRef.current = id;
-		setActioningId(id);
-		try {
-			await deleteOrder(id);
-			notifySuccess("Order deleted");
-			onReload?.();
-		} catch (err) {
-			notifyError(extractApiErrors(err).message);
-		} finally {
-			actioningRef.current = null;
-			setActioningId(null);
-		}
-	};
+	const columns = useMemo(
+		() => [
+			{
+				key: "client",
+				header: "Client name",
+				cellClassName: "font-semibold",
+				render: (o) => o.client?.user?.firstname || o.client?.name || "—",
+			},
+			{
+				key: "phone",
+				header: "Phone number",
+				mono: true,
+				cellClassName: "text-muted",
+				render: (o) => o.client?.user?.phone_numbers ?? o.client?.user?.phone_num ?? "—",
+			},
+			{
+				key: "total",
+				header: "Total",
+				mono: true,
+				cellClassName: "font-semibold",
+				render: (o) => o.total ?? "—",
+			},
+			{
+				key: "status",
+				header: "Status",
+				render: (o) => (
+					<StatusBadge tone={getStatusTone(o.status)} className="capitalize">
+						{o.status}
+					</StatusBadge>
+				),
+			},
+			{
+				key: "date",
+				header: "Date",
+				cellClassName: "text-muted",
+				render: (o) => (o.created_at ? moment(o.created_at).format("MMMM Do YYYY, h:mm") : "—"),
+			},
+			{
+				key: "actions",
+				header: "Actions",
+				type: "actions",
+				skeletonActions: 3,
+				render: (o) => {
+					const isRowBusy = actioningId === o.id;
+					return (
+						<>
+							<IconButton
+								tone="info"
+								size="sm"
+								onClick={() => navigate("/library/orders/" + o.id)}
+								aria-label="Order details"
+								title="Order details"
+							>
+								<Info className="h-3.5 w-3.5" aria-hidden="true" />
+							</IconButton>
+							{o.status !== "paid" && (
+								<IconButton
+									tone="success"
+									size="sm"
+									loading={isRowBusy}
+									disabled={isRowBusy}
+									onClick={() => pay(o)}
+									aria-label="Pay order"
+									title="Pay order"
+								>
+									<DollarSign className="h-3.5 w-3.5" aria-hidden="true" />
+								</IconButton>
+							)}
+							{o.status === "paid" && (
+								<IconButton
+									tone="primary"
+									size="sm"
+									loading={isRowBusy}
+									disabled={isRowBusy}
+									onClick={() => print(o)}
+									aria-label="Print receipt"
+									title="Print receipt"
+								>
+									<Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+								</IconButton>
+							)}
+							{o.status === "pending" && (
+								<>
+									<IconButton
+										tone="warning"
+										size="sm"
+										disabled={isRowBusy}
+										onClick={() => cancelOrder(o.id)}
+										aria-label="Cancel order"
+										title="Cancel order"
+									>
+										<Ban className="h-3.5 w-3.5" aria-hidden="true" />
+									</IconButton>
+									<IconButton
+										tone="danger"
+										size="sm"
+										disabled={isRowBusy}
+										onClick={() => destroy(o.id)}
+										aria-label="Delete order"
+										title="Delete order"
+									>
+										<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+									</IconButton>
+								</>
+							)}
+						</>
+					);
+				},
+			},
+		],
+		[actioningId, navigate, pay, print, cancelOrder, destroy]
+	);
 
 	return (
 		<>
-			{form && (
-				<FormModal hide={() => setForm(false)} title="Order Form">
-					<Form hide={() => setForm(false)} />
-				</FormModal>
-			)}
-			{receiptForm && (
-				<FormModal hide={() => setReceiptForm(false)} title="Print Order's Receipt">
-					<SafeBoundary title="Unable to render order receipt">
-						<OrderReceipt receipt={receipt} order={order} hide={() => setReceiptForm(false)} />
-					</SafeBoundary>
-				</FormModal>
-			)}
-			<h4 className="font-bold">Orders</h4>
+			<Dialog
+				open={form}
+				onClose={() => setForm(false)}
+				size="lg"
+				title="New order"
+			>
+				<Form hide={() => setForm(false)} />
+			</Dialog>
+			<Dialog
+				open={receiptForm}
+				onClose={() => setReceiptForm(false)}
+				size="md"
+				title="Order receipt"
+			>
+				<SafeBoundary title="Unable to render order receipt">
+					<OrderReceipt receipt={receipt} order={order} hide={() => setReceiptForm(false)} />
+				</SafeBoundary>
+			</Dialog>
 			<SafeBoundary title="Unable to display orders table" onReset={onReload}>
-				{isLoading ? (
-					<TableSkeleton rows={6} columns={6} />
-				) : (
-					<div className="w-full shadow-lg overflow-auto border-0">
-						<div className="w-full">
-							<table className="w-full border-collapse">
-								<thead className="sticky top-0 whitespace-nowrap">
-									<tr>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Client name</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Phone number</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Total</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Status</th>
-										<th className="align-middle uppercase font-semibold text-left bg-surface text-foreground">Date</th>
-										<th className="px-3 py-2 text-start text-xs font-semibold uppercase text-on-primary bg-primary">
-											<div className="flex items-center justify-between gap-2">
-												<span>Actions</span>
-												<button
-													type="button"
-													aria-label="Add Order"
-													title="Add Order"
-													className="inline-flex h-6 w-6 items-center justify-center rounded bg-white/20 text-on-primary transition-colors hover:bg-white/30"
-													onClick={() => setForm(true)}
-												>
-													<i className="fa-solid fa-plus text-[11px]" />
-												</button>
-											</div>
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									{displayOrders.map((o, idx) => {
-										const isRowBusy = actioningId === o.id;
-										return (
-											<tr key={o.id ?? idx} className="bg-canvas bg-surface">
-												<th className="whitespace-nowrap border-accent text-left align-middle">
-													<span className="font-bold">{o.client?.user?.firstname}</span>
-												</th>
-												<td className="whitespace-nowrap border-accent text-left align-middle">
-													{o.client?.user?.phone_numbers}
-												</td>
-												<td className="whitespace-nowrap border-accent text-left align-middle">{o.total}</td>
-												<td className="whitespace-nowrap border-accent text-left align-middle">{o.status}</td>
-												<td className="whitespace-nowrap border-accent text-left align-middle">
-													{moment(o.created_at).format("MMMM Do YYYY, h:mm")}
-												</td>
-												<td className="whitespace-nowrap border-accent text-left items-center flex justify-evenly gap-2">
-													<button
-														type="button"
-														onClick={() => navigate("/library/orders/" + o.id)}
-														className="hover:text-foreground transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center"
-													>
-														<i className="fa-solid fa-info" />
-													</button>
-													{o.status !== "paid" && (
-														<button
-															type="button"
-															disabled={isRowBusy}
-															onClick={() => pay(o)}
-															title="Pay Order"
-															className="hover:text-success transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center disabled:opacity-50"
-														>
-															<i className="fa-solid fa-dollar" />
-														</button>
-													)}
-													{o.status === "paid" && (
-														<button
-															type="button"
-															disabled={isRowBusy}
-															onClick={() => print(o)}
-															title="Print Receipt"
-															className="hover:text-accent transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center disabled:opacity-50"
-														>
-															<i className="fa-solid fa-receipt" />
-														</button>
-													)}
-													{o.status === "pending" && (
-														<>
-															<button
-																type="button"
-																disabled={isRowBusy}
-																onClick={() => cancelOrder(o.id)}
-																title="Cancel Order"
-																className="text-warning transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center disabled:opacity-50"
-															>
-																<i className="fa-solid fa-ban" />
-															</button>
-															<button
-																type="button"
-																disabled={isRowBusy}
-																onClick={() => destroy(o.id)}
-																title="Delete Order"
-																className="text-danger transition duration-150 ease-in-out bg-canvas rounded-full shadow-md hover:shadow-lg w-8 h-8 text-center disabled:opacity-50"
-															>
-																<i className="fa-solid fa-trash" />
-															</button>
-														</>
-													)}
-												</td>
-											</tr>
-										);
-									})}
-								</tbody>
-							</table>
-						</div>
-					</div>
-				)}
+				<DataTable
+					title="Orders"
+					headerActions={
+						<ActionButton
+							type="button"
+							variant="primary"
+							size="sm"
+							aria-label="Add order"
+							onClick={() => setForm(true)}
+						>
+							<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+							<span>Add order</span>
+						</ActionButton>
+					}
+					search={search}
+					onSearchChange={setSearch}
+					searchPlaceholder="Search orders..."
+					searchId="library-orders-search"
+					columns={columns}
+					data={filteredOrders}
+					rowKey={(o, idx) => o.id ?? idx}
+					loading={isLoading}
+					skeletonRows={6}
+					error={error}
+					onRetry={onReload}
+					emptyMessage={search.trim() ? "No matching orders found." : "No orders found."}
+				/>
 			</SafeBoundary>
 		</>
 	);
@@ -248,6 +319,7 @@ function FetchedOrders() {
 		<OrdersTable
 			displayOrders={ordersQuery.orders ?? []}
 			isLoading={ordersQuery.isLoading}
+			error={ordersQuery.error}
 			onReload={ordersQuery.reload}
 		/>
 	);

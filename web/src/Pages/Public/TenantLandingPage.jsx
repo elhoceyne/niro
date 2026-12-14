@@ -12,10 +12,10 @@ import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
 import { SchoolAiChatWidget } from "@/Components/AiAgent/SchoolAiChatWidget";
 import {
   ActionButton,
-  DetailSkeleton,
   PageLoader,
   SafeBoundary,
 } from "@/Components/Resilience";
+import { IconButton } from "@/Components/UI/Primitives";
 import { Error404 } from "@/Pages/Errors/Error404";
 
 function hasAuthToken() {
@@ -41,6 +41,26 @@ function resolveLogoUrl(url) {
   return getFileUrl(trimmed);
 }
 
+function getContrastTextColor(color) {
+  if (typeof color !== "string") return "#ffffff";
+  const hex = color.trim().replace(/^#/, "");
+  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(hex)) {
+    return "#ffffff";
+  }
+  const fullHex =
+    hex.length === 3
+      ? hex
+          .split("")
+          .map((ch) => ch + ch)
+          .join("")
+      : hex;
+  const r = parseInt(fullHex.slice(0, 2), 16);
+  const g = parseInt(fullHex.slice(2, 4), 16);
+  const b = parseInt(fullHex.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.65 ? "#0f172a" : "#ffffff";
+}
+
 export function TenantLandingPage() {
   const { t } = useTranslation();
   const { schoolSlug, departmentSlug, pageSlug } = useParams();
@@ -51,6 +71,7 @@ export function TenantLandingPage() {
   const [notFound, setNotFound] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   const isAuthenticated = hasAuthToken();
 
@@ -92,8 +113,20 @@ export function TenantLandingPage() {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setLogoError(false);
     loadPage();
   }, [loadPage]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
 
   const school = payload?.school || null;
   const department = payload?.department || null;
@@ -131,11 +164,8 @@ export function TenantLandingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas text-foreground">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas text-foreground">
         <PageLoader label="Loading campus portal..." />
-        <div className="mx-auto max-w-5xl px-6 pb-16">
-          <DetailSkeleton />
-        </div>
       </div>
     );
   }
@@ -147,14 +177,16 @@ export function TenantLandingPage() {
   if (errorMessage) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 py-16 text-foreground">
-        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 text-center">
-          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-danger/10 text-danger">
-            <TriangleAlert className="h-5 w-5" />
+        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-danger/25 bg-danger/10 text-danger">
+            <TriangleAlert className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="font-display text-lg font-bold text-foreground">
-            Unable to Load Campus Page
+            Unable to load campus page
           </h1>
-          <p className="mt-2 text-xs text-muted">{errorMessage}</p>
+          <p role="alert" className="mt-2 text-xs text-muted">
+            {errorMessage}
+          </p>
           <div className="mt-6 flex items-center justify-center gap-3">
             <ActionButton onClick={loadPage} variant="primary">
               {t("tryAgain")}
@@ -174,7 +206,10 @@ export function TenantLandingPage() {
 
   const brandColor =
     school.primary_color || page?.global_styles?.primaryColor || "#1d4ed8";
+  const brandTextColor = getContrastTextColor(brandColor);
+  const isLightBrand = brandTextColor === "#0f172a";
   const logoSrc = resolveLogoUrl(school.logo_url);
+  const showLogo = Boolean(logoSrc && !logoError);
   const schoolInitials = String(school.name || "N")
     .split(/\s+/)
     .filter(Boolean)
@@ -194,16 +229,17 @@ export function TenantLandingPage() {
             to={`/s/${school.slug}`}
             className="flex min-w-0 items-center gap-2.5"
           >
-            {logoSrc ? (
+            {showLogo ? (
               <img
                 src={logoSrc}
                 alt={school.name}
+                onError={() => setLogoError(true)}
                 className="h-8 w-8 shrink-0 rounded-md border border-border object-cover"
               />
             ) : (
               <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
-                style={{ backgroundColor: brandColor }}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-black/10 text-xs font-bold"
+                style={{ backgroundColor: brandColor, color: brandTextColor }}
               >
                 {schoolInitials || "N"}
               </span>
@@ -215,7 +251,7 @@ export function TenantLandingPage() {
 
           {/* Desktop Department Nav */}
           <nav
-            aria-label="Campus Departments"
+            aria-label="Campus departments"
             className="hidden items-center gap-5 lg:flex"
           >
             <Link
@@ -253,26 +289,31 @@ export function TenantLandingPage() {
 
             <Link
               to={isAuthenticated ? "/dashboard" : "/login"}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium text-white whitespace-nowrap transition-opacity hover:opacity-90"
-              style={{ backgroundColor: brandColor }}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium leading-none whitespace-nowrap transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              style={{
+                backgroundColor: brandColor,
+                borderColor: isLightBrand ? "rgba(15, 23, 42, 0.18)" : brandColor,
+                color: brandTextColor,
+              }}
             >
               {isAuthenticated ? (
-                <LayoutDashboard className="h-3.5 w-3.5" />
+                <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               ) : (
-                <LogIn className="h-3.5 w-3.5" />
+                <LogIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               )}
               <span>{isAuthenticated ? t("dashboard") : t("login")}</span>
             </Link>
 
-            <button
-              type="button"
+            <IconButton
+              tone="neutral"
+              size="md"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-surface-elevated lg:hidden"
+              className="lg:hidden"
             >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
+              {mobileMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
+            </IconButton>
           </div>
         </div>
 
@@ -320,7 +361,10 @@ export function TenantLandingPage() {
       {/* Tenant Sub-Route Bar (/s/:slug & /s/:slug/:deptSlug) */}
       <div className="border-b border-border bg-canvas/70">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs sm:px-6">
-          <div className="font-mono-num min-w-0 max-w-full truncate text-muted">
+          <div
+            dir="ltr"
+            className="font-mono-num min-w-0 max-w-full truncate text-muted"
+          >
             {school.domain ? `https://${school.domain}` : ""}/s/{school.slug}
             {department ? `/${department.slug}` : ""}
           </div>
@@ -328,10 +372,10 @@ export function TenantLandingPage() {
             <div className="flex flex-wrap items-center gap-1">
               <Link
                 to={`/s/${school.slug}`}
-                className={`rounded-sm px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+                className={`rounded-sm border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   !department
-                    ? "bg-surface text-foreground shadow-2xs"
-                    : "text-muted hover:text-foreground"
+                    ? "border-border bg-surface text-foreground shadow-2xs"
+                    : "border-transparent text-muted hover:border-border/60 hover:bg-surface/60 hover:text-foreground"
                 }`}
               >
                 {t("tenantOverview")}
@@ -340,10 +384,10 @@ export function TenantLandingPage() {
                 <Link
                   key={dept.id || dept.slug}
                   to={`/s/${school.slug}/${dept.slug}`}
-                  className={`rounded-sm px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+                  className={`rounded-sm border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                     department?.slug === dept.slug
-                      ? "bg-surface text-foreground shadow-2xs"
-                      : "text-muted hover:text-foreground"
+                      ? "border-border bg-surface text-foreground shadow-2xs"
+                      : "border-transparent text-muted hover:border-border/60 hover:bg-surface/60 hover:text-foreground"
                   }`}
                 >
                   {dept.name}
@@ -374,16 +418,17 @@ export function TenantLandingPage() {
           <div className="flex flex-col justify-between gap-8 md:flex-row md:items-start">
             <div className="max-w-sm space-y-2">
               <div className="flex items-center gap-2.5">
-                {logoSrc ? (
+                {showLogo ? (
                   <img
                     src={logoSrc}
                     alt={school.name}
-                    className="h-7 w-7 rounded-md object-cover"
+                    onError={() => setLogoError(true)}
+                    className="h-7 w-7 shrink-0 rounded-md border border-border object-cover"
                   />
                 ) : (
                   <span
-                    className="flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold text-white"
-                    style={{ backgroundColor: brandColor }}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-black/10 text-xs font-bold"
+                    style={{ backgroundColor: brandColor, color: brandTextColor }}
                   >
                     {schoolInitials || "N"}
                   </span>
@@ -401,7 +446,7 @@ export function TenantLandingPage() {
 
             {departments.length > 0 ? (
               <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <h3 className="text-xs font-semibold text-foreground">
                   Departments
                 </h3>
                 <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2 text-xs">
@@ -439,17 +484,25 @@ export function TenantLandingPage() {
       {isAuthenticated && page?.id ? (
         <Link
           to={`/builder/${page.id}`}
-          className="fixed bottom-5 start-5 z-40 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium text-white shadow-xl transition-opacity hover:opacity-95"
-          style={{ backgroundColor: brandColor }}
+          className="fixed bottom-5 start-5 z-40 inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium leading-none shadow-xl transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          style={{
+            backgroundColor: brandColor,
+            borderColor: isLightBrand ? "rgba(15, 23, 42, 0.18)" : brandColor,
+            color: brandTextColor,
+          }}
         >
-          <Paintbrush className="h-3.5 w-3.5" />
+          <Paintbrush className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{t("tenantEditBuilder")}</span>
         </Link>
       ) : null}
 
       {/* Per-School AI Assistant Chat Widget */}
       <SafeBoundary variant="inline" fallback={null}>
-        <SchoolAiChatWidget school={school} department={department} />
+        <SchoolAiChatWidget
+          school={school}
+          department={department}
+          hasBottomStartFloatingAction={Boolean(isAuthenticated && page?.id)}
+        />
       </SafeBoundary>
     </div>
   );

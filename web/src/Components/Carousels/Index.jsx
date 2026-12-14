@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { IconButton, SegmentedTabs } from "@/Components/UI/Primitives";
 import { Niro } from "./Niro";
 import { NiroAcademy } from "./NiroAcademy";
 import { NiroProfession } from "./NiroProfession";
@@ -40,6 +41,8 @@ export function Index() {
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
       className="w-full border-b border-border bg-surface py-12 sm:py-16"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -49,41 +52,32 @@ export function Index() {
         {currentKey === "school" ? <NiroSchool t={t} /> : null}
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-md bg-surface-elevated p-1">
-            {SLIDE_KEYS.map((slide, idx) => (
-              <button
-                key={slide.id}
-                type="button"
-                aria-label={`View ${slide.label} showcase`}
-                onClick={() => setActiveIndex(idx)}
-                className={`rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                  idx === activeIndex
-                    ? "bg-surface text-foreground shadow-2xs"
-                    : "text-muted hover:text-foreground"
-                }`}
-              >
-                {slide.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            items={SLIDE_KEYS}
+            activeId={currentKey}
+            onChange={(id) => {
+              const nextIdx = SLIDE_KEYS.findIndex((slide) => slide.id === id);
+              if (nextIdx !== -1) setActiveIndex(nextIdx);
+            }}
+          />
 
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
+            <IconButton
+              tone="neutral"
+              size="md"
               onClick={prev}
               aria-label="Previous slide"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
             >
-              <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
-            </button>
-            <button
-              type="button"
+              <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+            </IconButton>
+            <IconButton
+              tone="neutral"
+              size="md"
               onClick={next}
               aria-label="Next slide"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
             >
-              <ChevronRight className="h-4 w-4 rtl:rotate-180" />
-            </button>
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+            </IconButton>
           </div>
         </div>
       </div>

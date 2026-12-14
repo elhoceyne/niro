@@ -9,6 +9,7 @@ import { Translate } from "@/Components/Translate";
 import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
 import { NotificationDropdown } from "@/Components/Dropdowns/NotificationDropdown";
 import { UserDropdown } from "@/Components/Dropdowns/UserDropdown";
+import { IconButton } from "@/Components/UI/Primitives";
 
 const ROUTE_TITLES = [
   ["/dashboard", "navExecutiveOverview"],
@@ -91,31 +92,33 @@ export function Navbar({
       <nav className="flex h-full w-full items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           {/* Mobile drawer toggle */}
-          <button
-            type="button"
+          <IconButton
+            tone="neutral"
+            size="md"
             onClick={handleMobileToggle}
             aria-label={isMobileOpen ? "Close sidebar" : "Open sidebar"}
             aria-expanded={isMobileOpen}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground lg:hidden"
+            className="lg:hidden"
           >
-            <Menu className="h-4 w-4" />
-          </button>
+            <Menu className="h-4 w-4" aria-hidden="true" />
+          </IconButton>
 
           {/* Desktop sidebar collapse toggle */}
           {typeof onToggleCollapse === "function" ? (
-            <button
-              type="button"
+            <IconButton
+              tone="neutral"
+              size="md"
               onClick={onToggleCollapse}
               aria-label={t("collapseSidebar")}
               title={t("collapseSidebar")}
-              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:bg-surface-elevated hover:text-foreground lg:inline-flex"
+              className="hidden lg:inline-flex"
             >
               {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4 rtl:rotate-180" />
+                <PanelLeftOpen className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
               ) : (
-                <PanelLeftClose className="h-4 w-4 rtl:rotate-180" />
+                <PanelLeftClose className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
               )}
-            </button>
+            </IconButton>
           ) : null}
 
           {/* Contextual Breadcrumb */}
@@ -123,7 +126,7 @@ export function Navbar({
             <span className="truncate font-semibold text-foreground">
               {activeSchool?.name || "Niro"}
             </span>
-            <span className="text-border">/</span>
+            <span className="text-border-strong" aria-hidden="true">/</span>
             <span className="truncate">{pageTitle}</span>
           </div>
         </div>
@@ -136,10 +139,10 @@ export function Navbar({
             to={portalUrl}
             target={activeSchool?.slug ? "_blank" : undefined}
             rel={activeSchool?.slug ? "noopener noreferrer" : undefined}
-            className="hidden items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-on-primary whitespace-nowrap transition-colors hover:bg-primary-hover sm:inline-flex"
+            className="hidden h-8 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary whitespace-nowrap shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
           >
             <span>{t("viewPublicPortal")}</span>
-            <ExternalLink className="h-3.5 w-3.5" />
+            <ExternalLink className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
           </Link>
           <UserDropdown />
         </div>
