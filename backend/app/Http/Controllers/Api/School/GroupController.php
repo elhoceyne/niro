@@ -17,6 +17,7 @@ use App\Models\Session;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\Transaction;
+use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -134,6 +135,9 @@ class GroupController extends Controller
         $levelId = $request->query('level_id');
         $teacherId = $request->query('teacher_id');
 
+        $schoolScopeId = app(TenantContext::class)->schoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+
         $teachersQuery = Teacher::with(['groups' => function ($query) use ($levelId, $search, $sortBy, $sortDirection) {
             $query->when($levelId, function ($q) use ($levelId) {
                 $q->where('level_id', $levelId);
@@ -143,7 +147,9 @@ class GroupController extends Controller
                 ->orderBy($sortBy, $sortDirection)
                 ->withCount('students')
                 ->with(['level']);
-        }, 'user'])->has('groups');
+        }, 'user'])
+            ->when($schoolScopeId, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('school_id', $schoolScopeId)))
+            ->has('groups');
 
         if ($teacherId) {
             $teachersQuery->where('id', $teacherId);

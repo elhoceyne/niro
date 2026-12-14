@@ -11,6 +11,7 @@ use App\Models\Group;
 use App\Models\Level;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -74,8 +75,12 @@ class LevelController extends Controller
                 ->get();
         }
 
+        $schoolScopeId = app(TenantContext::class)->schoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+
         if (in_array('teachers', $requested, true)) {
             $result['teachers'] = Teacher::with(['user:id,firstname,lastname,email'])
+                ->when($schoolScopeId, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('school_id', $schoolScopeId)))
                 ->select(['id', 'user_id', 'modules', 'levels', 'percentage'])
                 ->get();
         }

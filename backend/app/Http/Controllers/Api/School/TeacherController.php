@@ -8,6 +8,7 @@ use App\Http\Requests\School\RejectSessionRequest;
 use App\Models\Session;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 
 class TeacherController extends Controller
@@ -31,8 +32,12 @@ class TeacherController extends Controller
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
 
+        $schoolScopeId = app(TenantContext::class)->schoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+
         $teachersQuery = Teacher::join('users', 'teachers.user_id', '=', 'users.id')
             ->select('teachers.*', "users.$sortBy as sorted_column")
+            ->when($schoolScopeId, fn ($q) => $q->where('users.school_id', $schoolScopeId))
             ->when($search, function ($query) use ($search) {
                 return $query->where(function ($subQuery) use ($search) {
                     $subQuery->where('firstname', 'like', "%$search%")

@@ -14,6 +14,7 @@ use App\Models\Session;
 use App\Models\Teacher;
 use App\Models\Amphi;
 use App\Models\Transaction;
+use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -56,6 +57,9 @@ class DawaratController extends Controller
         $levelId = $request->query('level_id');
         $teacherId = $request->query('teacher_id');
 
+        $schoolScopeId = app(TenantContext::class)->schoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+
         $teachersQuery = Teacher::with(['user', 'groups' => function ($query) use ($levelId, $search, $sortBy, $sortDirection) {
             $query->when($levelId, function ($q) use ($levelId) {
                 $q->where('level_id', $levelId);
@@ -64,7 +68,9 @@ class DawaratController extends Controller
                 ->whereRaw('LOWER(module) LIKE ?', ["%$search%"])
                 ->orderBy($sortBy, $sortDirection)
                 ->with(['level', 'photos', 'amphi', 'tickets']);
-        }, 'user'])->has('groups');
+        }, 'user'])
+            ->when($schoolScopeId, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('school_id', $schoolScopeId)))
+            ->has('groups');
 
         if ($teacherId) {
             $teachersQuery->where('id', $teacherId);
@@ -410,8 +416,12 @@ class DawaratController extends Controller
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
 
+        $schoolScopeId = app(TenantContext::class)->schoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+
         $teachersQuery = Teacher::join('users', 'teachers.user_id', '=', 'users.id')
             ->select('teachers.*', "users.$sortBy as sorted_column")
+            ->when($schoolScopeId, fn ($q) => $q->where('users.school_id', $schoolScopeId))
             ->when($search, function ($query) use ($search) {
                 return $query->where(function ($subQuery) use ($search) {
                     $subQuery->where('firstname', 'like', "%$search%")
