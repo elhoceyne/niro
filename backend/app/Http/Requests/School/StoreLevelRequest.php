@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\School;
 
+use App\Services\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +20,9 @@ class StoreLevelRequest extends FormRequest
                 'required',
                 'string',
                 Rule::unique('levels', 'education')->where(function ($query) {
-                    return $query->where('year', $this->input('year'))
+                    return $query
+                        ->where('school_id', app(TenantContext::class)->schoolId())
+                        ->where('year', $this->input('year'))
                         ->where('specialty', $this->input('specialty'));
                 }),
             ],

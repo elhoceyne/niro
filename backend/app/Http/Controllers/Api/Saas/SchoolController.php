@@ -304,7 +304,168 @@ class SchoolController extends Controller
             abort(403, 'You are not authorized to delete this school.');
         }
 
-        $school->delete();
+        DB::transaction(function () use ($school) {
+            $schoolId = $school->id;
+
+            $groupIds = Schema::hasTable('groups')
+                ? DB::table('groups')->where('school_id', $schoolId)->pluck('id')->all()
+                : [];
+            $amphiIds = Schema::hasTable('amphis')
+                ? DB::table('amphis')->where('school_id', $schoolId)->pluck('id')->all()
+                : [];
+            $orderIds = Schema::hasTable('orders')
+                ? DB::table('orders')->where('school_id', $schoolId)->pluck('id')->all()
+                : [];
+            $tenantUserIds = Schema::hasTable('users')
+                ? DB::table('users')
+                    ->where('school_id', $schoolId)
+                    ->where('role', '!=', 'admin')
+                    ->pluck('id')
+                    ->all()
+                : [];
+            $studentIds = (!empty($tenantUserIds) && Schema::hasTable('students'))
+                ? DB::table('students')->whereIn('user_id', $tenantUserIds)->pluck('id')->all()
+                : [];
+            $clientIds = (!empty($tenantUserIds) && Schema::hasTable('clients'))
+                ? DB::table('clients')->whereIn('user_id', $tenantUserIds)->pluck('id')->all()
+                : [];
+
+            if (!empty($clientIds) && Schema::hasTable('orders')) {
+                $clientOrderIds = DB::table('orders')->whereIn('client_id', $clientIds)->pluck('id')->all();
+                $orderIds = array_values(array_unique(array_merge($orderIds, $clientOrderIds)));
+            }
+
+            if (!empty($orderIds) && Schema::hasTable('order_product')) {
+                DB::table('order_product')->whereIn('order_id', $orderIds)->delete();
+            }
+            if (Schema::hasTable('orders')) {
+                DB::table('orders')
+                    ->where(function ($q) use ($schoolId, $orderIds) {
+                        $q->where('school_id', $schoolId);
+                        if (!empty($orderIds)) {
+                            $q->orWhereIn('id', $orderIds);
+                        }
+                    })
+                    ->delete();
+            }
+
+            if (Schema::hasTable('tickets')) {
+                DB::table('tickets')
+                    ->where(function ($q) use ($schoolId, $groupIds, $studentIds) {
+                        $q->where('school_id', $schoolId);
+                        if (!empty($groupIds)) {
+                            $q->orWhereIn('dawarat_id', $groupIds);
+                        }
+                        if (!empty($studentIds)) {
+                            $q->orWhereIn('student_id', $studentIds);
+                        }
+                    })
+                    ->delete();
+            }
+
+            if (Schema::hasTable('dawarat_presences') && (!empty($groupIds) || !empty($studentIds))) {
+                DB::table('dawarat_presences')
+                    ->where(function ($q) use ($groupIds, $studentIds) {
+                        if (!empty($groupIds)) {
+                            $q->orWhereIn('dawarat_id', $groupIds);
+                        }
+                        if (!empty($studentIds)) {
+                            $q->orWhereIn('student_id', $studentIds);
+                        }
+                    })
+                    ->delete();
+            }
+
+            if (Schema::hasTable('presences') && !empty($groupIds)) {
+                $presenceIds = DB::table('presences')->whereIn('group_id', $groupIds)->pluck('id')->all();
+                if (!empty($presenceIds) && Schema::hasTable('presence_student')) {
+                    DB::table('presence_student')->whereIn('presence_id', $presenceIds)->delete();
+                }
+                DB::table('presences')->whereIn('group_id', $groupIds)->delete();
+            }
+
+            if (Schema::hasTable('schedule_sessions') && !empty($groupIds)) {
+                $sessionIds = DB::table('schedule_sessions')->whereIn('group_id', $groupIds)->pluck('id')->all();
+                if (!empty($sessionIds) && Schema::hasTable('exception_sessions')) {
+                    DB::table('exception_sessions')->whereIn('session_id', $sessionIds)->delete();
+                }
+                DB::table('schedule_sessions')->whereIn('group_id', $groupIds)->delete();
+            }
+
+            if (Schema::hasTable('checkouts')) {
+                DB::table('checkouts')
+                    ->where(function ($q) use ($schoolId, $groupIds, $studentIds) {
+                        $q->where('school_id', $schoolId);
+                        if (!empty($groupIds)) {
+                            $q->orWhereIn('group_id', $groupIds);
+                        }
+                        if (!empty($studentIds)) {
+                            $q->orWhereIn('student_id', $studentIds);
+                        }
+                    })
+                    ->delete();
+            }
+
+            if (Schema::hasTable('group_student') && (!empty($groupIds) || !empty($studentIds))) {
+                DB::table('group_student')
+                    ->where(function ($q) use ($groupIds, $studentIds) {
+                        if (!empty($groupIds)) {
+                            $q->orWhereIn('group_id', $groupIds);
+                        }
+                        if (!empty($studentIds)) {
+                            $q->orWhereIn('student_id', $studentIds);
+                        }
+                    })
+                    ->delete();
+            }
+
+            if (Schema::hasTable('sections') && !empty($amphiIds)) {
+                DB::table('sections')->whereIn('amphi_id', $amphiIds)->delete();
+            }
+
+            if (Schema::hasTable('groups')) {
+                DB::table('groups')->where('school_id', $schoolId)->delete();
+            }
+            if (Schema::hasTable('amphis')) {
+                DB::table('amphis')->where('school_id', $schoolId)->delete();
+            }
+
+            foreach (['fee_inscriptions', 'receipts', 'expenses', 'products', 'posts', 'exams', 'contacts'] as $tableName) {
+                if (Schema::hasTable($tableName)) {
+                    DB::table($tableName)->where('school_id', $schoolId)->delete();
+                }
+            }
+
+            if (!empty($tenantUserIds)) {
+                if (Schema::hasTable('receipts')) {
+                    DB::table('receipts')->whereIn('user_id', $tenantUserIds)->delete();
+                }
+                if (Schema::hasTable('fee_inscriptions')) {
+                    DB::table('fee_inscriptions')->whereIn('user_id', $tenantUserIds)->delete();
+                }
+                foreach (['clients', 'students', 'teachers', 'supervisors', 'phone_numbers', 'permissions', 'wallets', 'activities', 'notifications'] as $userChildTable) {
+                    if (Schema::hasTable($userChildTable)) {
+                        DB::table($userChildTable)->whereIn('user_id', $tenantUserIds)->delete();
+                    }
+                }
+                if (Schema::hasTable('school_user')) {
+                    DB::table('school_user')->whereIn('user_id', $tenantUserIds)->delete();
+                }
+                DB::table('users')->whereIn('id', $tenantUserIds)->delete();
+            }
+
+            if (Schema::hasTable('levels')) {
+                DB::table('levels')->where('school_id', $schoolId)->delete();
+            }
+
+            if (Schema::hasTable('users')) {
+                DB::table('users')
+                    ->where('school_id', $schoolId)
+                    ->update(['school_id' => null, 'department_id' => null]);
+            }
+
+            $school->delete();
+        });
 
         return response()->json(['message' => 'School deleted successfully.'], 200);
     }
