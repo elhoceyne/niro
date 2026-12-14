@@ -350,7 +350,7 @@ class DawaratController extends Controller
     {
         return DB::transaction(function () use ($id, $student_id) {
             $group = Group::findOrFail($id);
-            $student = $group->students()->where("student_id", $student_id)->first();
+            $student = $group->students()->where("student_id", $student_id)->firstOrFail();
 
             $student->groups()->updateExistingPivot($group->id, ['status' => 'stopped', 'last_session' => $group->current_nb_session, 'last_month' => $group->current_month]);
             $rest_session = $group->nb_session - $group->current_nb_session + 1;
@@ -364,22 +364,26 @@ class DawaratController extends Controller
             if ($checkoutToRemove) {
                 $amount = $checkoutToRemove->price - $checkoutToRemove->discount;
                 $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+                if ($user) {
+                    $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                    $wallet->balance += $amount;
+                    $wallet->save();
 
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
+                    $user->transactions()->save(new Transaction([
+                        "amount" => $amount,
+                    ]));
+                }
 
                 $checkoutToRemove->delete();
             }
 
+            $existingDebt = $student->groups()->where('group_id', $id)->first()?->pivot?->debt ?? 0;
             $students[$student_id] = [
                 'first_session' => $group->current_nb_session,
                 'first_month' => $group->current_month,
                 'debt' => $checkoutToRemove ?
-                    $student->groups()->where('group_id', $id)->first()->pivot->debt + $checkoutToRemove->price - $checkoutToRemove->discount
-                    : $student->groups()->where('group_id', $id)->first()->pivot->debt,
+                    $existingDebt + $checkoutToRemove->price - $checkoutToRemove->discount
+                    : $existingDebt,
             ];
 
             $group->students()->syncWithoutDetaching($students);

@@ -253,29 +253,35 @@ class GroupController extends Controller
             $students = [];
             foreach ($studentIds as $studentId) {
                 $student = Student::with('user.wallet')->findOrFail($studentId);
-                $rest_session = $group->nb_session - $group->current_nb_session + 1;
+                $nbSessions = max(1, (int) ($group->nb_session ?? 1));
+                $currentSession = max(1, (int) ($group->current_nb_session ?? 1));
+                $rest_session = max(0, $nbSessions - $currentSession + 1);
                 if (!$group->students->contains($studentId)) {
                     $checkout = Checkout::create([
-                        'price' => $group->price_per_month / $group->nb_session * $rest_session,
+                        'price' => round(((float) ($group->price_per_month ?? 0) / $nbSessions) * $rest_session, 2),
                         'month' => $group->current_month,
                         'teacher_percentage' => $group->percentage,
                         'nb_session' => $rest_session,
+                        'school_id' => $group->school_id,
                     ]);
 
                     $amount = -($checkout->price - $checkout->discount);
                     $user = $student->user;
-                    $wallet = $user->wallet;
-                    $wallet->balance += $amount;
-                    $wallet->save();
+                    if ($user) {
+                        $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                        $wallet->balance += $amount;
+                        $wallet->save();
 
-                    $user->transactions()->save(new Transaction([
-                        "amount" => $amount,
-                    ]));
+                        $user->transactions()->save(new Transaction([
+                            "amount" => $amount,
+                        ]));
+                    }
                     $student->checkouts()->save($checkout);
                     $group->checkouts()->save($checkout);
                     $students[$studentId] = [
                         'first_session' => $group->current_nb_session,
                         'first_month' => $group->current_month,
+                        'status' => 'active',
                         'debt' => ($checkout->price - $checkout->discount),
                     ];
                 } else {
@@ -297,13 +303,15 @@ class GroupController extends Controller
                 if ($checkoutToRemove) {
                     $amount = $checkoutToRemove->price - $checkoutToRemove->discount;
                     $user = $removedStudent->user;
-                    $wallet = $user->wallet;
-                    $wallet->balance += $amount;
-                    $wallet->save();
+                    if ($user) {
+                        $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                        $wallet->balance += $amount;
+                        $wallet->save();
 
-                    $user->transactions()->save(new Transaction([
-                        "amount" => $amount,
-                    ]));
+                        $user->transactions()->save(new Transaction([
+                            "amount" => $amount,
+                        ]));
+                    }
                     $checkoutToRemove->delete();
                 }
 
@@ -343,13 +351,15 @@ class GroupController extends Controller
             if ($checkoutToRemove) {
                 $amount = $checkoutToRemove->price - $checkoutToRemove->discount;
                 $user = $student->user;
-                $wallet = $user->wallet;
-                $wallet->balance += $amount;
-                $wallet->save();
+                if ($user) {
+                    $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                    $wallet->balance += $amount;
+                    $wallet->save();
 
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
+                    $user->transactions()->save(new Transaction([
+                        "amount" => $amount,
+                    ]));
+                }
                 $checkoutToRemove->delete();
             }
 

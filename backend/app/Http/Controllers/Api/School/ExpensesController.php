@@ -76,8 +76,9 @@ class ExpensesController extends Controller
 
             $amount = -$request->total;
             $user = $admin;
-            $user->wallet->balance += $amount;
-            $user->wallet->save();
+            $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+            $wallet->balance += $amount;
+            $wallet->save();
 
             $user->transactions()->save(new Transaction([
                 "amount" => $amount,

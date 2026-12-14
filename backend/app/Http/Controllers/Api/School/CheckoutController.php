@@ -117,11 +117,11 @@ class CheckoutController extends Controller
                     ->findOrFail($payment['id']);
                 $group = $checkout->group;
                 $student = $checkout->student;
-                $teacher = $group->teacher;
+                $teacher = $group?->teacher;
                 $admin = User::where('role', 'admin')->with('wallet')->firstOrFail();
 
-                if (!$group || !$student || !$teacher || !$teacher->user || !$teacher->user->wallet || !$student->user->wallet || !$admin->wallet) {
-                    abort(422, 'A checkout must have a group, student, teacher, and wallets before it can be paid.');
+                if (!$group || !$student || !$teacher || !$teacher->user || !$student->user) {
+                    abort(422, 'A checkout must have a group, student, and teacher before it can be paid.');
                 }
 
                 $discount = array_key_exists('discount', $payment) ? (float) $payment['discount'] : (float) $checkout->discount;
@@ -155,19 +155,27 @@ class CheckoutController extends Controller
                 ]);
 
                 $receipt->save();
+                $teacherName = trim(($teacher?->user?->firstname ?? '') . ' ' . ($teacher?->user?->lastname ?? ''));
+                $levelLabel = trim(($group->level?->year ?? '') . ' ' . ($group->level?->education ?? '') . ' ' . ($group->level?->specialty ?? ''));
                 $receipt->services()->create([
-                        'text' => $group->name . ' ' . $group->type . ' ' . $teacher->user->firstname . ' ' . $teacher->user->lastname . ' ' . $group->level->year . ' ' . $group->level->education . ' ' . $group->level->specialty,
+                        'text' => trim($group->name . ' ' . $group->type . ' ' . $teacherName . ' ' . $levelLabel),
                         'price' => $paidPrice,
                     ]);
 
                 $teacherAmount = $paidPrice * $checkout->teacher_percentage / 100;
                 $adminAmount = $paidPrice - $teacherAmount;
-                $teacher->user->wallet->increment('balance', $teacherAmount);
-                $teacher->user->transactions()->create(['amount' => $teacherAmount]);
-                $admin->wallet->increment('balance', $adminAmount);
-                $admin->transactions()->create(['amount' => $adminAmount]);
-                $student->user->wallet->increment('balance', $paidPrice);
-                $student->user->transactions()->create(['amount' => $paidPrice]);
+                if ($teacher?->user) {
+                    $teacher->user->wallet()->firstOrCreate([], ['balance' => 0])->increment('balance', $teacherAmount);
+                    $teacher->user->transactions()->create(['amount' => $teacherAmount]);
+                }
+                if ($admin) {
+                    $admin->wallet()->firstOrCreate([], ['balance' => 0])->increment('balance', $adminAmount);
+                    $admin->transactions()->create(['amount' => $adminAmount]);
+                }
+                if ($student->user) {
+                    $student->user->wallet()->firstOrCreate([], ['balance' => 0])->increment('balance', $paidPrice);
+                    $student->user->transactions()->create(['amount' => $paidPrice]);
+                }
                 $total += $paidPrice;
                 $studentUserId ??= $student->user->id;
             }
@@ -201,14 +209,20 @@ class CheckoutController extends Controller
                 $nb_paid_session = $groupData['nb_paid_session'];
                 $group = Group::findOrFail($groupData['id']);
 
-                // Check if the student has no remaining debt for the group
-                $pivot = $student->groups()->where('group_id', $group->id)->first()->pivot;
+                // Check if the student is enrolled in the group
+                $studentGroup = $student->groups()->where('group_id', $group->id)->first();
+                if (! $studentGroup) {
+                    abort(422, 'Student is not enrolled in this group.');
+                }
+                $pivot = $studentGroup->pivot;
                 if ($nb_paid_session > 0) {
                     $hasPayment = true;
                     // Update the receipt and total
                     $total += $paid_price;
+                    $teacherName = trim(($group->teacher?->user?->lastname ?? '') . ' ' . ($group->teacher?->user?->firstname ?? ''));
+                    $levelLabel = trim(($group->level?->year ?? '') . ' ' . ($group->level?->education ?? '') . ' ' . ($group->level?->specialty ?? ''));
                     $receipt->services()->save(ReceiptService::create([
-                        'text' => $group->name . ' ' . $group->type . ' ' . $group->teacher->user->lastname . ' ' . $group->teacher->user->firstname . ' ' . $group->level->year . ' ' . $group->level->education . ' ' . $group->level->specialty,
+                        'text' => trim($group->name . ' ' . $group->type . ' ' . $teacherName . ' ' . $levelLabel),
                         'price' => $paid_price,
                         'qte' => $nb_paid_session,
                         'receipt_id' => $receipt->id,

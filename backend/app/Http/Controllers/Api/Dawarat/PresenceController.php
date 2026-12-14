@@ -213,7 +213,7 @@ class PresenceController extends Controller
                 $studentGroup = $student->groups()->where('group_id', $group_id)->first();
                 $type = $ticket->status !== "canceled" ? ($presence->type === "free" ? "free" : ($ticket->status === 'pending' ? 'in debt' : 'normal')) : "stopped";
                 if (!$student->presences()->wherePivot('presence_id', $presence->id)->exists()) {
-                    $student->presences()->attach($presence->id, ['status' => 'absent', 'type' => $type]);
+                    $student->presences()->syncWithoutDetaching([$presence->id => ['status' => 'absent', 'type' => $type]]);
                 }
             }
 

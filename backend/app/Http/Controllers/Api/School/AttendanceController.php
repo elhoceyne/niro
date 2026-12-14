@@ -184,34 +184,41 @@ class AttendanceController extends Controller
                                         'current_month' => $group->type === "revision" || $group->type === "dawarat" ? $group->current_month : $group->current_month + 1,
                                     ]);
                                     if ($group->type !== 'revision' && $group->type !== "dawarat") {
-                                        $rest_session = $group->nb_session - $group->current_nb_session + 1;
+                                        $nbSessions = max(1, (int) ($group->nb_session ?? 1));
+                                        $currentSession = max(1, (int) ($group->current_nb_session ?? 1));
+                                        $rest_session = max(0, $nbSessions - $currentSession + 1);
+                                        $netPrice = (float) ($group->price_per_month ?? 0) - (float) ($group->discount ?? 0);
+                                        $perSessionPrice = $netPrice / $nbSessions;
                                         $checkout = Checkout::create([
                                             'paid_price' => 0,
-                                            'price' => ($group->price_per_month - $group->discount) / $group->nb_session * $rest_session,
+                                            'price' => $perSessionPrice * $rest_session,
                                             'month' => $group->current_month,
                                             'discount' => $student->pivot->discount,
                                             'teacher_percentage' => $group->percentage,
                                             'nb_session' => $rest_session,
+                                            'school_id' => $group->school_id,
                                         ]);
 
                                         $price = 0;
+                                        $studentWallet = $student->user?->wallet()->firstOrCreate([], ['balance' => 0]);
                                         if ($student->pivot->nb_paid_session >= $rest_session) {
-                                            $checkout->paid_price += $rest_session * ($group->price_per_month - $group->discount) / $group->nb_session;
+                                            $checkout->paid_price += $rest_session * $perSessionPrice;
                                             $checkout->status = "paid";
-                                            $price = -$rest_session * ($group->price_per_month - $group->discount) / $group->nb_session;
+                                            $price = -$rest_session * $perSessionPrice;
                                             $group->students()->updateExistingPivot($student->id, [
                                                 "nb_session" => $student->pivot->nb_session - 1,
                                             ]);
                                         } elseif ($student->pivot->nb_paid_session > 0) {
+                                            $currentDebt = $student->groups()->where('group_id', $group->id)->first()?->pivot?->debt ?? 0;
                                             $student->groups()->updateExistingPivot($group->id, [
-                                                'debt' => $student->groups()->where('group_id', $group->id)->first()->pivot->debt + ($rest_session - $student->pivot->nb_paid_session) * ($group->price_per_month - $group->discount) / $group->nb_session,
+                                                'debt' => $currentDebt + ($rest_session - $student->pivot->nb_paid_session) * $perSessionPrice,
                                             ]);
 
-                                            $checkout->paid_price += $student->pivot->nb_paid_session * ($group->price_per_month - $group->discount) / $group->nb_session;
-                                            $price = -$rest_session * ($group->price_per_month - $group->discount) / $group->nb_session;
+                                            $checkout->paid_price += $student->pivot->nb_paid_session * $perSessionPrice;
+                                            $price = -$rest_session * $perSessionPrice;
                                             $checkout->status = "paying";
                                         } else {
-                                            $balance = $student->user->wallet->balance;
+                                            $balance = $studentWallet?->balance ?? 0;
 
                                             if ($balance >= $checkout->price - $checkout->discount - $checkout->paid_price) {
                                                 $checkout->paid_price += $checkout->price - $checkout->discount - $checkout->paid_price;
@@ -221,16 +228,18 @@ class AttendanceController extends Controller
                                                     "nb_session" => $student->pivot->nb_session - 1,
                                                 ]);
                                             } elseif ($balance > 0) {
+                                                $currentDebt = $student->groups()->where('group_id', $group->id)->first()?->pivot?->debt ?? 0;
                                                 $student->groups()->updateExistingPivot($group->id, [
-                                                    'debt' => $student->groups()->where('group_id', $group->id)->first()->pivot->debt + ($checkout->price - $checkout->discount - $balance)
+                                                    'debt' => $currentDebt + ($checkout->price - $checkout->discount - $balance)
                                                 ]);
                                                 $checkout->paid_price += $balance;
                                                 $price = $balance;
                                                 $checkout->status = "paying";
                                             } else {
+                                                $currentDebt = $student->groups()->where('group_id', $group->id)->first()?->pivot?->debt ?? 0;
                                                 $price = -$checkout->price + $checkout->discount;
                                                 $student->groups()->updateExistingPivot($group->id, [
-                                                    'debt' => $student->groups()->where('group_id', $group->id)->first()->pivot->debt + ($checkout->price - $checkout->discount)
+                                                    'debt' => $currentDebt + ($checkout->price - $checkout->discount)
                                                 ]);
                                             }
                                         }
@@ -239,31 +248,39 @@ class AttendanceController extends Controller
                                             $admin = User::where("role", "admin")->first();
                                             // Update teacher's wallet
                                             $amount = ($checkout->teacher_percentage * $price) / 100;
-                                            $user = $checkout->group->teacher->user;
-                                            $user->wallet->balance += $amount;
-                                            $user->wallet->save();
+                                            $teacherUser = $group->teacher?->user;
+                                            if ($teacherUser) {
+                                                $teacherWallet = $teacherUser->wallet()->firstOrCreate([], ['balance' => 0]);
+                                                $teacherWallet->balance += $amount;
+                                                $teacherWallet->save();
 
-                                            $user->transactions()->save(new Transaction([
-                                                "amount" => $amount,
-                                            ]));
+                                                $teacherUser->transactions()->save(new Transaction([
+                                                    "amount" => $amount,
+                                                ]));
+                                            }
                                             // Update admin's wallet
                                             $amount = ((100 - $checkout->teacher_percentage) * $price) / 100;
-                                            $user = $admin;
-                                            $user->wallet->balance += $amount;
-                                            $user->wallet->save();
+                                            if ($admin) {
+                                                $adminWallet = $admin->wallet()->firstOrCreate([], ['balance' => 0]);
+                                                $adminWallet->balance += $amount;
+                                                $adminWallet->save();
+
+                                                $admin->transactions()->save(new Transaction([
+                                                    "amount" => $amount,
+                                                ]));
+                                            }
+                                        }
+                                        $amount = $price;
+                                        $user = $student->user;
+                                        if ($user) {
+                                            $wallet = $studentWallet ?? $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                                            $wallet->balance += $amount;
+                                            $wallet->save();
 
                                             $user->transactions()->save(new Transaction([
                                                 "amount" => $amount,
                                             ]));
                                         }
-                                        $amount = $price;
-                                        $user = $student->user;
-                                        $user->wallet->balance += $amount;
-                                        $user->wallet->save();
-
-                                        $user->transactions()->save(new Transaction([
-                                            "amount" => $amount,
-                                        ]));
                                         $student->checkouts()->save($checkout);
                                         $group->checkouts()->save($checkout);
                                     }
@@ -363,7 +380,7 @@ class AttendanceController extends Controller
                     $studentGroup = $student->groups()->where('group_id', $group_id)->first();
                     $type = $studentGroup->pivot->status === "active" ? ($presence->type === "free" ? "free" : ($studentGroup->pivot->debt > 0 ? 'in debt' : 'normal')) : "stopped";
                     if (!$student->presences()->wherePivot('presence_id', $presence->id)->exists()) {
-                        $student->presences()->attach($presence->id, ['status' => 'absent', 'type' => $type]);
+                        $student->presences()->syncWithoutDetaching([$presence->id => ['status' => 'absent', 'type' => $type]]);
                     }
                 }
             }

@@ -99,13 +99,15 @@ class TicketController extends Controller
             }
 
             $dawarat = Group::findOrFail($validated['dawarat_id']);
+            $teacherName = trim(($dawarat->teacher?->user?->lastname ?? '') . ' ' . ($dawarat->teacher?->user?->firstname ?? ''));
+            $levelLabel = trim(($dawarat->level?->year ?? '') . ' ' . ($dawarat->level?->education ?? '') . ' ' . ($dawarat->level?->specialty ?? ''));
             $ticket = Ticket::create([
                 'school_id' => $dawarat->school_id,
                 'row' => null,
                 'seat' => null,
                 'location' => $dawarat->amphi->location ?? null,
                 'discount' => 0,
-                'title' => 'dawarat: ' . $dawarat->teacher->user->lastname . " " . $dawarat->teacher->user->firstname . '\nsubject: ' . $dawarat->module . '\nlevel: ' . $dawarat->level->year . ' ' . $dawarat->level->education . ' ' . $dawarat->level->specialty,
+                'title' => 'dawarat: ' . $teacherName . '\nsubject: ' . $dawarat->module . '\nlevel: ' . $levelLabel,
                 'date' => $dawarat->sessions()->orderBy('starts_at', 'desc')->first() ? $dawarat->sessions()->orderBy('starts_at', 'desc')->first()->starts_at : null,
                 'price' => $dawarat->price_per_month,
             ]);
@@ -114,12 +116,15 @@ class TicketController extends Controller
 
             $amount = -($ticket->price - $ticket->discount);
             $user = $student->user;
-            $user->wallet->balance += $amount;
-            $user->wallet->save();
+            if ($user) {
+                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                $wallet->balance += $amount;
+                $wallet->save();
 
-            $user->transactions()->save(new Transaction([
-                "amount" => $amount,
-            ]));
+                $user->transactions()->save(new Transaction([
+                    "amount" => $amount,
+                ]));
+            }
 
             return response()->json(['data' => $ticket], 201);
         });
@@ -132,13 +137,15 @@ class TicketController extends Controller
         return DB::transaction(function () use ($validated) {
             $student = Student::findOrFail($validated['student_id']);
             $dawarat = Group::findOrFail($validated['dawarat_id']);
+            $teacherName = trim(($dawarat->teacher?->user?->lastname ?? '') . ' ' . ($dawarat->teacher?->user?->firstname ?? ''));
+            $levelLabel = trim(($dawarat->level?->year ?? '') . ' ' . ($dawarat->level?->education ?? '') . ' ' . ($dawarat->level?->specialty ?? ''));
             $ticket = Ticket::create([
                 'school_id' => $dawarat->school_id,
                 'row' => $validated['row'] ?? null,
                 'seat' => $validated['seat'] ?? null,
                 'location' => $validated['location'] ?? null,
                 'discount' => $validated['discount'] ?? 0,
-                'title' => 'dawarat: ' . $dawarat->teacher->user->lastname . " " . $dawarat->teacher->user->firstname . '\nsubject: ' . $dawarat->module . '\nlevel: ' . $dawarat->level->year . ' ' . $dawarat->level->education . ' ' . $dawarat->level->specialty,
+                'title' => 'dawarat: ' . $teacherName . '\nsubject: ' . $dawarat->module . '\nlevel: ' . $levelLabel,
                 'date' => $dawarat->sessions()->orderBy('starts_at', 'desc')->first() ? $dawarat->sessions()->orderBy('starts_at', 'desc')->first()->starts_at : null,
                 'price' => $dawarat->price_per_month,
             ]);
@@ -147,12 +154,15 @@ class TicketController extends Controller
 
             $amount = -($ticket->price - $ticket->discount);
             $user = $student->user;
-            $user->wallet->balance += $amount;
-            $user->wallet->save();
+            if ($user) {
+                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                $wallet->balance += $amount;
+                $wallet->save();
 
-            $user->transactions()->save(new Transaction([
-                "amount" => $amount,
-            ]));
+                $user->transactions()->save(new Transaction([
+                    "amount" => $amount,
+                ]));
+            }
 
             return response()->json(['data' => $ticket], 201);
         });
@@ -237,13 +247,16 @@ class TicketController extends Controller
             $newDiscount = $validated['discount'] ?? $ticket->discount;
 
             $amount = (($ticket->price - $ticket->discount) - ($newPrice - $newDiscount));
-            $user = $ticket->student->user;
-            $user->wallet->balance += $amount;
-            $user->wallet->save();
+            $user = $ticket->student?->user;
+            if ($user) {
+                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                $wallet->balance += $amount;
+                $wallet->save();
 
-            $user->transactions()->save(new Transaction([
-                "amount" => $amount,
-            ]));
+                $user->transactions()->save(new Transaction([
+                    "amount" => $amount,
+                ]));
+            }
             $updated = $ticket->update([
                 'row' => array_key_exists('row', $validated) ? $validated['row'] : $ticket->row,
                 'seat' => array_key_exists('seat', $validated) ? $validated['seat'] : $ticket->seat,
@@ -287,21 +300,25 @@ class TicketController extends Controller
             $employee = User::findOrFail($employeeId);
             $employee->receipts()->save($receipt);
 
+            $ticketTeacherName = trim(($ticket->dawarat?->teacher?->user?->lastname ?? '') . ' ' . ($ticket->dawarat?->teacher?->user?->firstname ?? ''));
             $receipt->services()->save(ReceiptService::create([
                 'discount' => $ticket->discount,
-                'text' => 'dawarat: ' . $ticket->dawarat->teacher->user->lastname . " " . $ticket->dawarat->teacher->user->firstname . ' ' . $ticket->dawarat->module,
+                'text' => trim('dawarat: ' . $ticketTeacherName . ' ' . ($ticket->dawarat?->module ?? '')),
                 'qte' => 1,
                 'price' => $ticket->price,
             ]));
 
-            $user->receipts()->save($receipt);
-            $amount = $total;
-            $user->wallet->balance += $amount;
-            $user->wallet->save();
+            if ($user) {
+                $user->receipts()->save($receipt);
+                $amount = $total;
+                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                $wallet->balance += $amount;
+                $wallet->save();
 
-            $user->transactions()->save(new Transaction([
-                "amount" => $amount,
-            ]));
+                $user->transactions()->save(new Transaction([
+                    "amount" => $amount,
+                ]));
+            }
 
             if ($updated) {
                 return response()->json($receipt, 200);

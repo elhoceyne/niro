@@ -130,8 +130,9 @@ class OrderController extends Controller
 
             if ($admin) {
                 $user = $admin;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                $wallet->balance += $amount;
+                $wallet->save();
 
                 $user->transactions()->save(new Transaction([
                     "amount" => $amount,

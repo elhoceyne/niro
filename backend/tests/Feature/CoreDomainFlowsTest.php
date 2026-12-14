@@ -598,3 +598,98 @@ test('student group unenrolled lookup and re-enrollment handle cross-tenant admi
         ->postJson("/api/students/{$nullLevelStudent->id}/groups", $payload)
         ->assertOk();
 });
+
+test('checkout pay, expenses, and ticket payments auto-initialize missing wallets and pay_by_sessions rejects unenrolled groups cleanly', function () {
+    $this->seed(DemoDataSeeder::class);
+
+    $niro = School::where('slug', 'niro-complex')->firstOrFail();
+    $superAdmin = User::where('email', 'admin@admin.com')->firstOrFail();
+    $teacherUser = User::where('email', 'amine.mansouri@niro.test')->firstOrFail();
+    $studentUser = User::where('email', 'lina.student@niro.test')->firstOrFail();
+    $student = Student::where('user_id', $studentUser->id)->firstOrFail();
+
+    // Remove wallets to confirm controllers recover without 500 or 422
+    Wallet::whereIn('user_id', [$superAdmin->id, $teacherUser->id, $studentUser->id])->delete();
+
+    Passport::actingAs($superAdmin, [], 'api');
+    $headers = ['X-School-Id' => $niro->id];
+
+    // 1. Create an expense while admin wallet is missing
+    $this->withHeaders($headers)
+        ->postJson('/api/expenses', [
+            'total' => 500,
+            'type' => 'supplies',
+            'date' => '2026-12-14',
+            'description' => 'Whiteboard markers',
+        ])
+        ->assertCreated();
+    expect(Wallet::where('user_id', $superAdmin->id)->exists())->toBeTrue();
+
+    // Remove wallets again before paying a checkout
+    Wallet::whereIn('user_id', [$superAdmin->id, $teacherUser->id, $studentUser->id])->delete();
+
+    $pendingCheckout = \App\Models\Checkout::withoutGlobalScope('tenant')
+        ->where('student_id', $student->id)
+        ->where('status', '!=', 'paid')
+        ->first();
+
+    if ($pendingCheckout) {
+        $remaining = max(1, (float) $pendingCheckout->price - (float) $pendingCheckout->discount - (float) $pendingCheckout->paid_price);
+        $this->withHeaders($headers)
+            ->postJson('/api/checkouts/pay', [
+                'checkouts' => [[
+                    'id' => $pendingCheckout->id,
+                    'paid_price' => $remaining,
+                    'discount' => (float) $pendingCheckout->discount,
+                ]],
+            ])
+            ->assertOk();
+
+        expect(Wallet::where('user_id', $superAdmin->id)->exists())->toBeTrue()
+            ->and(Wallet::where('user_id', $teacherUser->id)->exists())->toBeTrue()
+            ->and(Wallet::where('user_id', $studentUser->id)->exists())->toBeTrue();
+    }
+
+    // 2. Unenrolled group within active school in pay_by_sessions returns 422 (never 500)
+    $enrolledGroupIds = $student->groups()->withoutGlobalScope('tenant')->pluck('groups.id');
+    $unrelatedGroup = Group::withoutGlobalScope('tenant')
+        ->where('school_id', $niro->id)
+        ->whereNotIn('id', $enrolledGroupIds)
+        ->firstOrFail();
+
+    $this->withHeaders($headers)
+        ->postJson("/api/checkouts/pay_by_sessions/{$student->id}", [
+            'groups' => [[
+                'id' => $unrelatedGroup->id,
+                'paid_price' => 1000,
+                'nb_paid_session' => 1,
+            ]],
+        ])
+        ->assertStatus(422);
+
+    // 3. Create & pay a Dawarat ticket with missing student wallet
+    $dawarat = Group::withoutGlobalScope('tenant')
+        ->where('school_id', $niro->id)
+        ->where('type', 'dawarat')
+        ->firstOrFail();
+
+    Wallet::where('user_id', $studentUser->id)->delete();
+
+    $ticketRes = $this->withHeaders($headers)
+        ->postJson('/api/tickets', [
+            'student_id' => $student->id,
+            'dawarat_id' => $dawarat->id,
+            'price' => 1500,
+            'discount' => 0,
+        ])
+        ->assertCreated();
+
+    $ticketId = $ticketRes->json('data.id');
+    Wallet::where('user_id', $studentUser->id)->delete();
+
+    $this->withHeaders($headers)
+        ->postJson("/api/tickets/{$ticketId}/pay", [])
+        ->assertOk();
+
+    expect(Wallet::where('user_id', $studentUser->id)->exists())->toBeTrue();
+});
