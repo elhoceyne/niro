@@ -1,6 +1,7 @@
 import { startTransition, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { GoogleSignInButton } from "@/Auth/GoogleSignInButton";
@@ -479,7 +480,7 @@ export function Register() {
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-password">
-                Password
+                {t("authPasswordLabel")}
               </label>
               <div className="relative">
                 <input
@@ -490,15 +491,15 @@ export function Register() {
                   value={form.password}
                   onChange={(e) => updateField("password", e.target.value)}
                   className={`${inputClass(fieldErrors.password)} pe-10`}
-                  placeholder="At least 6 characters"
+                  placeholder={t("authPasswordMinPlaceholder")}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? t("authHidePassword") : t("authShowPassword")}
                   className="absolute end-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
                 >
-                  <i className={`fa-solid ${showPassword ? "fa-eye-slash" : "fa-eye"} text-sm`} />
+                  {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
               <FieldError error={fieldErrors.password} />
@@ -506,7 +507,7 @@ export function Register() {
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor="reg-password-confirm">
-                Confirm password
+                {t("authConfirmPassword")}
               </label>
               <input
                 id="reg-password-confirm"
@@ -516,7 +517,7 @@ export function Register() {
                 value={form.password_confirmation}
                 onChange={(e) => updateField("password_confirmation", e.target.value)}
                 className={inputClass(fieldErrors.password_confirmation)}
-                placeholder="Re-enter your password"
+                placeholder={t("authReenterPasswordPlaceholder")}
               />
               <FieldError error={fieldErrors.password_confirmation} />
             </div>

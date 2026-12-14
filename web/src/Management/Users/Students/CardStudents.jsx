@@ -1,4 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAtomValue } from "jotai";
+import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { WalletReceipt } from "@/Components/Receipts/WalletReceipt";
@@ -29,6 +31,7 @@ function formatPhones(raw) {
 
 export function CardStudents() {
 	const userRef = useRef(null);
+	const activeSchoolId = useAtomValue(activeSchoolIdAtom);
 	const [selectedUserId, setSelectedUserId] = useState(null);
 	const [currentPage, setCurrentPage] = useState(1);
 	const [perPage] = useState("5");
@@ -38,6 +41,13 @@ export function CardStudents() {
 	const [step, setStep] = useState(false);
 	const [form, setForm] = useState(false);
 	const [avatarError, setAvatarError] = useState(false);
+
+	useEffect(() => {
+		setSelectedUserId(null);
+		setStep(false);
+		setInfo("none");
+		setOption("");
+	}, [activeSchoolId]);
 
 	const {
 		users,

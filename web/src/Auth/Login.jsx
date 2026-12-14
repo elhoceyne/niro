@@ -1,6 +1,7 @@
 import { startTransition, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { GoogleSignInButton } from "@/Auth/GoogleSignInButton";
@@ -155,15 +156,15 @@ export function Login() {
                 clearFieldError("password");
               }}
               className={`${inputClass(fieldErrors.password)} pe-10`}
-              placeholder="Enter your password"
+              placeholder={t("authPasswordPlaceholder")}
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t("authHidePassword") : t("authShowPassword")}
               className="absolute end-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
             >
-              <i className={`fa-solid ${showPassword ? "fa-eye-slash" : "fa-eye"} text-sm`} />
+              {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
             </button>
           </div>
           <FieldError error={fieldErrors.password} />

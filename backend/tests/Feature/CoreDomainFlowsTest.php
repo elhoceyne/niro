@@ -497,3 +497,104 @@ test('financial flows cover wallet/add, expenses, inscription_fees, and statisti
             'groups',
         ]);
 });
+
+test('student group unenrolled lookup and re-enrollment handle cross-tenant admin header, null level, and missing wallet safely', function () {
+    $this->seed(DemoDataSeeder::class);
+
+    $niro = School::where('slug', 'niro-complex')->firstOrFail();
+    $atlas = School::where('slug', 'atlas-stem')->firstOrFail();
+
+    $superAdmin = User::where('email', 'admin@admin.com')->firstOrFail();
+    $niroAdmin = User::where('email', 'admin.niro@niro.test')->firstOrFail();
+    $mayaUser = User::where('email', 'maya.student@niro.test')->firstOrFail();
+    $mayaStudent = Student::where('user_id', $mayaUser->id)->firstOrFail();
+
+    // Create a second unenrolled group under Maya's school & level
+    $atlasTeacher = Teacher::whereHas('user', fn ($q) => $q->where('school_id', $atlas->id))->firstOrFail();
+    $atlasGroup = Group::create([
+        'name' => 'Olympiad Robotics Lab',
+        'annex' => 'school',
+        'type' => 'school',
+        'module' => 'Robotics',
+        'capacity' => 15,
+        'price_per_month' => 5000,
+        'percentage' => 70,
+        'nb_session' => 4,
+        'current_month' => 1,
+        'current_nb_session' => 1,
+        'teacher_id' => $atlasTeacher->id,
+        'level_id' => $mayaStudent->level_id,
+        'school_id' => $atlas->id,
+    ]);
+
+    // Super Admin with Niro X-School-Id header must get 200 (never 500 on null $student->level)
+    Passport::actingAs($superAdmin, [], 'api');
+    $this->withHeaders(['X-School-Id' => $niro->id])
+        ->getJson("/api/students/{$mayaStudent->id}/groups/unenrolled")
+        ->assertOk()
+        ->assertJsonFragment(['id' => $atlasGroup->id]);
+
+    // Niro School Admin cannot access Atlas student's unenrolled groups (403)
+    Passport::actingAs($niroAdmin, [], 'api');
+    $this->withHeaders(['X-School-Id' => $niro->id])
+        ->getJson("/api/students/{$mayaStudent->id}/groups/unenrolled")
+        ->assertForbidden();
+
+    // Student with null level_id returns 200 without crashing
+    $nullLevelUser = User::create([
+        'firstname' => 'NoLevel',
+        'lastname' => 'Student',
+        'gender' => 'male',
+        'birthplace' => 'Algiers',
+        'birthdate' => '2007-01-01',
+        'address' => 'Algiers',
+        'role' => 'student',
+        'email' => 'nolevel.student@niro.test',
+        'password' => bcrypt('password'),
+        'school_id' => $atlas->id,
+    ]);
+    $nullLevelStudent = new Student();
+    $nullLevelStudent->user_id = $nullLevelUser->id;
+    $nullLevelStudent->level_id = null;
+    $nullLevelStudent->save();
+
+    Passport::actingAs($superAdmin, [], 'api');
+    $this->withHeaders(['X-School-Id' => $atlas->id])
+        ->getJson("/api/students/{$nullLevelStudent->id}/groups/unenrolled")
+        ->assertOk();
+
+    // Group add succeeds even when student's wallet is missing, sets checkout school_id, and supports remove + re-enroll
+    $payload = [
+        'groups' => [[
+            'id' => $atlasGroup->id,
+            'price_per_month' => 5000,
+            'nb_session' => 4,
+            'rest_session' => 4,
+            'discount' => 0,
+            'current_month' => 1,
+            'current_nb_session' => 1,
+            'percentage' => 70,
+        ]],
+    ];
+
+    $this->withHeaders(['X-School-Id' => $atlas->id])
+        ->postJson("/api/students/{$nullLevelStudent->id}/groups", $payload)
+        ->assertOk();
+
+    $createdCheckout = \App\Models\Checkout::withoutGlobalScope('tenant')
+        ->where('student_id', $nullLevelStudent->id)
+        ->where('group_id', $atlasGroup->id)
+        ->first();
+    expect($createdCheckout)->not->toBeNull()
+        ->and((string) $createdCheckout->school_id)->toBe((string) $atlas->id)
+        ->and(Wallet::where('user_id', $nullLevelUser->id)->exists())->toBeTrue();
+
+    // Remove and re-enroll without duplicate pivot SQL 500
+    $this->withHeaders(['X-School-Id' => $atlas->id])
+        ->deleteJson("/api/students/{$nullLevelStudent->id}/groups/{$atlasGroup->id}")
+        ->assertOk();
+
+    $this->withHeaders(['X-School-Id' => $atlas->id])
+        ->postJson("/api/students/{$nullLevelStudent->id}/groups", $payload)
+        ->assertOk();
+});

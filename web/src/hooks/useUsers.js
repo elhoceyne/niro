@@ -1,6 +1,7 @@
 import { startTransition, useCallback, useEffect, useOptimistic, useRef, useState } from "react";
-import { atom, useAtom, useSetAtom } from "jotai";
+import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import { z } from "zod";
+import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import { emailSchema, requiredString, validateSchema } from "@/utils/validation.js";
@@ -82,6 +83,7 @@ export function useUsers({ page, sortBy, sortDirection, perPage, search, gender,
   const setUsers = useSetAtom(usersAtom);
   const setIsLoading = useSetAtom(usersLoadingAtom);
   const setError = useSetAtom(usersErrorAtom);
+  const activeSchoolId = useAtomValue(activeSchoolIdAtom);
   const [refresh] = useAtom(usersRefreshAtom);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -107,7 +109,7 @@ export function useUsers({ page, sortBy, sortDirection, perPage, search, gender,
     return () => {
       cancelled = true;
     };
-  }, [refresh, page, sortBy, sortDirection, perPage, search, gender, role, setError, setIsLoading, setUsers]);
+  }, [refresh, activeSchoolId, page, sortBy, sortDirection, perPage, search, gender, role, setError, setIsLoading, setUsers]);
 
   return totalPages;
 }

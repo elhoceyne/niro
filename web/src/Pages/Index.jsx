@@ -458,6 +458,8 @@ export function Index() {
                 <SafeImage
                   src={campusHero}
                   alt={t("heroImageAlt")}
+                  loading="eager"
+                  fetchPriority="high"
                   className="h-full min-h-[300px] w-full rounded-lg border border-border object-cover lg:min-h-[400px]"
                 />
               </div>

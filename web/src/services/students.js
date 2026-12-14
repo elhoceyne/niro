@@ -16,7 +16,7 @@ export async function fetchStudentCheckouts(studentId, params = {}) {
 }
 
 export async function fetchUnenrolledGroups(studentId) {
-  const { data } = await api.get(`/students/${studentId}/groups/unenrolled`);
+  const { data } = await api.get(`/students/${studentId}/groups/unenrolled`, { silent: true });
   return data;
 }
 

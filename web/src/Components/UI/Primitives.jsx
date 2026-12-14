@@ -115,6 +115,7 @@ export function SafeImage({
   alt,
   className = "",
   fallbackTitle,
+  ...rest
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -136,6 +137,7 @@ export function SafeImage({
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
+      {...rest}
     />
   );
 }

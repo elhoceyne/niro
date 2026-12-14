@@ -10,12 +10,32 @@ use App\Models\Group;
 use App\Models\Level;
 use App\Models\Student;
 use App\Models\Transaction;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class StudentController extends Controller
 {
     use ValidatesSorting;
+
+    private function currentTenantSchoolId(): ?string
+    {
+        return app(TenantContext::class)->schoolId();
+    }
+
+    private function assertCanAccessStudent(Request $request, Student $student): void
+    {
+        $authUser = $request->user();
+        if (! $authUser || $authUser->role === 'admin') {
+            return;
+        }
+
+        $allowedSchoolId = $this->currentTenantSchoolId() ?? $authUser->school_id;
+        $studentSchoolId = $student->user?->school_id;
+        if ($allowedSchoolId && $studentSchoolId && (string) $studentSchoolId !== (string) $allowedSchoolId) {
+            abort(403, 'Forbidden');
+        }
+    }
 
     public function index(Request $request)
     {
@@ -42,8 +62,12 @@ class StudentController extends Controller
             $query = $level->students();
         }
 
+        $schoolScopeId = $this->currentTenantSchoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+
         $students = $query->join('users', 'students.user_id', '=', 'users.id')
             ->select('students.*', "users.$sortBy as sorted_column")
+            ->when($schoolScopeId, fn ($q) => $q->where('users.school_id', $schoolScopeId))
             ->where(function ($query) use ($gender, $search) {
                 $query->where('users.gender', 'like', "%$gender%")
                     ->where(function ($subQuery) use ($search) {
@@ -90,35 +114,54 @@ class StudentController extends Controller
     {
         $groups = $request->validated('groups');
 
-        return DB::transaction(function () use ($groups, $student_id) {
+        return DB::transaction(function () use ($request, $groups, $student_id) {
             $student = Student::with('user.wallet')->findOrFail($student_id);
+            $this->assertCanAccessStudent($request, $student);
+            $user = $student->user;
+            $wallet = $user ? $user->wallet()->firstOrCreate([], ['balance' => 0]) : null;
+            $authUser = $request->user();
 
             foreach ($groups as $group) {
                 $group = (object) $group;
-                $discount = $group->discount ?? 0;
+                $groupModel = Group::withoutGlobalScope('tenant')->findOrFail($group->id);
+                if ($authUser && $authUser->role !== 'admin') {
+                    $allowedSchoolId = $this->currentTenantSchoolId() ?? $authUser->school_id;
+                    if ($allowedSchoolId && $groupModel->school_id && (string) $groupModel->school_id !== (string) $allowedSchoolId) {
+                        abort(403, 'Forbidden');
+                    }
+                }
+
+                $nbSessions = max(1, (int) ($group->nb_session ?? $groupModel->nb_session ?? 1));
+                $restSessions = max(0, (int) ($group->rest_session ?? 0));
+                $discount = (float) ($group->discount ?? 0);
+                $price = round(((float) ($group->price_per_month ?? $groupModel->price_per_month ?? 0) / $nbSessions) * $restSessions, 2);
 
                 $checkout = Checkout::create([
-                    'price' => $group->price_per_month / $group->nb_session * $group->rest_session,
+                    'price' => $price,
                     'discount' => $discount,
                     'month' => $group->current_month,
                     'teacher_percentage' => $group->percentage,
-                    'nb_session' => $group->rest_session,
+                    'nb_session' => $restSessions,
+                    'school_id' => $groupModel->school_id ?? $user?->school_id,
                 ]);
-                $student->groups()->attach([$group->id => [
+                $student->groups()->syncWithoutDetaching([$groupModel->id => [
                     'first_session' => $group->current_nb_session,
                     'first_month' => $group->current_month,
+                    'status' => 'active',
                     'debt' => ($checkout->price - $checkout->discount),
                 ]]);
                 $amount = (-$checkout->price + $checkout->discount);
-                $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+                if ($wallet) {
+                    $wallet->balance += $amount;
+                    $wallet->save();
+                }
 
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
+                if ($user) {
+                    $user->transactions()->save(new Transaction([
+                        "amount" => $amount,
+                    ]));
+                }
                 $student->checkouts()->save($checkout);
-                $groupModel = Group::findOrFail($group->id);
                 $groupModel->checkouts()->save($checkout);
             }
 
@@ -128,11 +171,13 @@ class StudentController extends Controller
 
     public function student_group_remove(Request $request, $student_id, $group_id)
     {
-        return DB::transaction(function () use ($student_id, $group_id) {
-            $student = Student::findOrFail($student_id);
-            $group = Group::findOrFail($group_id);
+        return DB::transaction(function () use ($request, $student_id, $group_id) {
+            $student = Student::with('user.wallet')->findOrFail($student_id);
+            $this->assertCanAccessStudent($request, $student);
+            $group = Group::withoutGlobalScope('tenant')->findOrFail($group_id);
 
-            $checkoutToRemove = Checkout::where('student_id', $student_id)
+            $checkoutToRemove = Checkout::withoutGlobalScope('tenant')
+                ->where('student_id', $student_id)
                 ->where('group_id', $group->id)
                 ->where('status', 'pending')
                 ->where('paid_price', 0)
@@ -141,16 +186,19 @@ class StudentController extends Controller
             if ($checkoutToRemove) {
                 $amount = ($checkoutToRemove->price - $checkoutToRemove->discount);
                 $user = $student->user;
-                $user->wallet->balance += $amount;
-                $user->wallet->save();
+                if ($user) {
+                    $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                    $wallet->balance += $amount;
+                    $wallet->save();
 
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
+                    $user->transactions()->save(new Transaction([
+                        "amount" => $amount,
+                    ]));
+                }
                 $checkoutToRemove->delete();
             }
 
-            $existingGroup = $student->groups()->where('group_id', $group_id)->first();
+            $existingGroup = $student->groups()->withoutGlobalScope('tenant')->where('group_id', $group_id)->first();
             $currentDebt = $existingGroup?->pivot?->debt ?? 0;
 
             $student->groups()->syncWithoutDetaching([$group->id => [
@@ -191,19 +239,44 @@ class StudentController extends Controller
         return response()->json($groups, 200);
     }
 
-    public function group_notin_student($id)
+    public function group_notin_student(Request $request, $id)
     {
-        $student = Student::findOrFail($id);
-        $level = $student->level;
+        $student = Student::with('user')->findOrFail($id);
+        $this->assertCanAccessStudent($request, $student);
 
-        $groups = $level->groups()
-            ->whereNotIn('id', $student->groups->modelKeys())
-            ->whereNot('type', 'dawarat')
-            ->with("level", "teacher.user", 'students')
+        $studentSchoolId = $student->user?->school_id ?? $this->currentTenantSchoolId();
+        $level = $student->level_id
+            ? Level::withoutGlobalScope('tenant')->find($student->level_id)
+            : null;
+
+        $enrolledIds = $student->groups()
+            ->withoutGlobalScope('tenant')
+            ->wherePivot('status', '!=', 'stopped')
+            ->pluck('groups.id');
+
+        $groups = Group::withoutGlobalScope('tenant')
+            ->when($studentSchoolId, fn ($q) => $q->where('groups.school_id', $studentSchoolId))
+            ->when($level, fn ($q) => $q->where('groups.level_id', $level->id))
+            ->whereNotIn('groups.id', $enrolledIds)
+            ->where('groups.type', '!=', 'dawarat')
+            ->with([
+                'level' => fn ($q) => $q->withoutGlobalScope('tenant'),
+                'teacher.user',
+                'students',
+            ])
             ->get();
+
         foreach ($groups as $group) {
-            $group['price'] = $group->price_per_month / $group->nb_session * $group->rest_session;
+            $nbSessions = max(1, (int) ($group->nb_session ?? 1));
+            $currentSession = max(1, (int) ($group->current_nb_session ?? 1));
+            $restSessions = max(1, $nbSessions - $currentSession + 1);
+            $group->setAttribute('rest_session', $restSessions);
+            $group->setAttribute(
+                'price',
+                round(((float) ($group->price_per_month ?? 0) / $nbSessions) * $restSessions, 2)
+            );
         }
+
         return response()->json($groups, 200);
     }
 

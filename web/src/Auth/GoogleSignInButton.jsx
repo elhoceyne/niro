@@ -1,18 +1,22 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/Components/Resilience";
 
 export function GoogleSignInButton({
   onClick,
   loading = false,
   disabled = false,
-  label = "Continue with Google",
+  label,
 }) {
+  const { t } = useTranslation();
+  const displayLabel = label || t("authContinueWithGoogle");
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-border" />
         <span className="text-xs font-medium text-muted whitespace-nowrap">
-          or continue with email
+          {t("authOrContinueWith")}
         </span>
         <div className="h-px flex-1 bg-border" />
       </div>
@@ -22,7 +26,7 @@ export function GoogleSignInButton({
         variant="secondary"
         loading={loading}
         disabled={disabled}
-        loadingText="Connecting to Google..."
+        loadingText={t("authConnectingGoogle")}
         onClick={onClick}
         className="w-full py-2.5 font-semibold"
       >
@@ -44,7 +48,7 @@ export function GoogleSignInButton({
             d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.2 0 3.05 2.8 1.01 6.84l4.01 3.14C6 6.95 8.75 4.75 12 4.75Z"
           />
         </svg>
-        <span>{label}</span>
+        <span>{displayLabel}</span>
       </ActionButton>
     </div>
   );

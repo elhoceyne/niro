@@ -509,5 +509,15 @@
   "aiTabAnalytics": "تحليلات التوفير والمسار",
   "aiTabAnalyticsShort": "التحليلات",
   "aiTabKillSwitches": "مفاتيح الإيقاف وحدود التكلفة",
-  "aiTabKillSwitchesShort": "مفاتيح الإيقاف"
+  "aiTabKillSwitchesShort": "مفاتيح الإيقاف",
+
+  "authPasswordPlaceholder": "أدخل كلمة المرور",
+  "authShowPassword": "إظهار كلمة المرور",
+  "authHidePassword": "إخفاء كلمة المرور",
+  "authOrContinueWith": "أو المتابعة عبر البريد الإلكتروني",
+  "authContinueWithGoogle": "المتابعة عبر Google",
+  "authConnectingGoogle": "جاري الاتصال بـ Google...",
+  "authConfirmPassword": "تأكيد كلمة المرور",
+  "authPasswordMinPlaceholder": "6 أحرف على الأقل",
+  "authReenterPasswordPlaceholder": "أعد إدخال كلمة المرور"
 }

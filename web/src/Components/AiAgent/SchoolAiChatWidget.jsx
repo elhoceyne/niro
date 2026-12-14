@@ -18,6 +18,99 @@ import {
   InlineSpinner,
   SafeBoundary,
 } from "@/Components/Resilience";
+
+function renderInlineMarkdown(text, keyPrefix) {
+  const parts = String(text ?? "").split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-foreground">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={`${keyPrefix}-c-${idx}`}
+          className="rounded bg-canvas px-1 py-0.5 font-mono text-[11px] text-primary"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={`${keyPrefix}-t-${idx}`}>{part}</React.Fragment>;
+  });
+}
+
+function renderMarkdownContent(text) {
+  const lines = String(text ?? "").split(/\r?\n/);
+  const blocks = [];
+  let listType = null;
+  let listItems = [];
+
+  const flushList = () => {
+    if (listItems.length === 0) return;
+    blocks.push({ type: listType, items: listItems });
+    listType = null;
+    listItems = [];
+  };
+
+  for (const rawLine of lines) {
+    const bulletMatch = rawLine.match(/^\s*[*-]\s+(.*)$/);
+    const orderedMatch = rawLine.match(/^\s*\d+\.\s+(.*)$/);
+
+    if (bulletMatch) {
+      if (listType && listType !== "ul") flushList();
+      listType = "ul";
+      listItems.push(bulletMatch[1]);
+    } else if (orderedMatch) {
+      if (listType && listType !== "ol") flushList();
+      listType = "ol";
+      listItems.push(orderedMatch[1]);
+    } else {
+      flushList();
+      if (rawLine.trim() !== "") {
+        blocks.push({ type: "p", text: rawLine });
+      }
+    }
+  }
+  flushList();
+
+  if (blocks.length === 0) {
+    return <p className="whitespace-pre-wrap break-words">{text}</p>;
+  }
+
+  return (
+    <div className="space-y-1.5 break-words">
+      {blocks.map((block, bIdx) => {
+        if (block.type === "ul") {
+          return (
+            <ul key={`b-${bIdx}`} className="list-disc space-y-1 ps-4">
+              {block.items.map((item, iIdx) => (
+                <li key={`b-${bIdx}-i-${iIdx}`}>{renderInlineMarkdown(item, `b-${bIdx}-${iIdx}`)}</li>
+              ))}
+            </ul>
+          );
+        }
+        if (block.type === "ol") {
+          return (
+            <ol key={`b-${bIdx}`} className="list-decimal space-y-1 ps-4">
+              {block.items.map((item, iIdx) => (
+                <li key={`b-${bIdx}-i-${iIdx}`}>{renderInlineMarkdown(item, `b-${bIdx}-${iIdx}`)}</li>
+              ))}
+            </ol>
+          );
+        }
+        return (
+          <p key={`b-${bIdx}`} className="whitespace-pre-wrap break-words">
+            {renderInlineMarkdown(block.text, `b-${bIdx}`)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
 import { usePublicAiChat } from "@/hooks/useAiAgent.js";
 
 const chatMessageSchema = z.object({
@@ -248,7 +341,11 @@ function ChatDrawerContent({
                     : undefined
                 }
               >
-                <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                {isUser ? (
+                  <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                ) : (
+                  renderMarkdownContent(msg.content)
+                )}
               </div>
 
               {sources.length > 0 ? (

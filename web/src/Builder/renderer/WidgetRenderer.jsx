@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { z } from "zod";
 import { compileElementStyles } from "../core/styleCompiler";
+import { campusHero } from "@/assets/images";
 import { sendContact } from "@/services/contacts.js";
 import { getFileUrl } from "@/services/files.js";
 import { extractApiErrors } from "@/config/axios.js";
@@ -336,32 +337,26 @@ function ImageWidget({ settings, isEditor }) {
         ? "object-fill"
         : "object-cover";
 
-  const mediaNode =
-    src && !failed ? (
+  const effectiveSrc = src && !failed ? src : campusHero;
+  const mediaNode = (
+    <div className="relative h-full w-full" style={{ borderRadius: "inherit" }}>
       <img
-        src={src}
-        alt={settings.alt || ""}
-        onError={() => setFailed(true)}
-        className={`w-full h-full ${fitCls}`}
+        src={effectiveSrc}
+        alt={settings.alt || "Campus"}
+        onError={() => {
+          if (src && !failed) setFailed(true);
+        }}
+        className={`h-full min-h-[200px] w-full ${fitCls}`}
         style={{ borderRadius: "inherit" }}
-        loading="lazy"
+        loading="eager"
       />
-    ) : (
-      <div
-        className="flex h-full min-h-[200px] w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 via-blue-50 to-amber-50 p-6 text-center text-slate-500"
-        style={{ borderRadius: "inherit" }}
-      >
-        <div
-          className="flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-sm"
-          style={{ backgroundColor: "var(--el-primary, #1d4ed8)" }}
-        >
-          <i className="fa-solid fa-image text-lg" />
-        </div>
-        <span className="text-xs font-medium text-slate-600">
-          {settings.alt || "Campus Media Preview"}
+      {isEditor && !src ? (
+        <span className="pointer-events-none absolute bottom-2 end-2 rounded bg-slate-900/75 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+          Default campus preview
         </span>
-      </div>
-    );
+      ) : null}
+    </div>
+  );
 
   const frame = (
     <div

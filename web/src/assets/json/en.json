@@ -509,5 +509,15 @@
   "aiTabAnalytics": "Token Savings & Routing Analytics",
   "aiTabAnalyticsShort": "Analytics",
   "aiTabKillSwitches": "Kill Switches & Cost Guards",
-  "aiTabKillSwitchesShort": "Kill Switches"
+  "aiTabKillSwitchesShort": "Kill Switches",
+
+  "authPasswordPlaceholder": "Enter your password",
+  "authShowPassword": "Show password",
+  "authHidePassword": "Hide password",
+  "authOrContinueWith": "or continue with email",
+  "authContinueWithGoogle": "Continue with Google",
+  "authConnectingGoogle": "Connecting to Google...",
+  "authConfirmPassword": "Confirm password",
+  "authPasswordMinPlaceholder": "At least 6 characters",
+  "authReenterPasswordPlaceholder": "Re-enter your password"
 }
