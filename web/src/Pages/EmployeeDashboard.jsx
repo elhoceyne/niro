@@ -175,7 +175,7 @@ export function EmployeeDashboard() {
                 return (
                   <div
                     key={item.id ?? presIdx}
-                    className={`inline-flex flex-col items-center rounded-md border px-2 py-1 text-[11px] leading-tight ${toneCls}`}
+                    className={`inline-flex flex-col items-center rounded-md border px-2 py-1 text-xs leading-tight ${toneCls}`}
                   >
                     <span className="font-mono-num font-semibold">
                       {moment().month((item.month || 1) - 1).format("MMM")} /{" "}
@@ -382,10 +382,10 @@ export function EmployeeDashboard() {
             ) : user?.id ? (
               <div ref={UserRef} className="print-surface space-y-5">
                 <div
-                  className={`flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4 ${
+                  className={`flex flex-wrap items-center justify-between gap-4 ${
                     (user.wallet?.balance ?? 0) >= 0
-                      ? "border-border bg-surface-elevated/50"
-                      : "border-danger/30 bg-danger/10"
+                      ? "border-b border-border pb-5"
+                      : "rounded-lg border border-danger/30 bg-danger/10 p-4"
                   }`}
                 >
                   <div>
@@ -515,40 +515,43 @@ export function EmployeeDashboard() {
                   </div>
                 </div>
 
-                <DataTable
-                  compact
-                  title="Groups"
-                  subtitle={
-                    group
-                      ? `Filtering checkouts by ${group.module}. Click again to show all.`
-                      : "Click a group row to filter checkouts."
-                  }
-                  headerActions={
-                    <ActionButton
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => setStep("register")}
-                      className="no-print"
-                    >
-                      <i className="fa-solid fa-plus" aria-hidden="true" />
-                      <span>Register Group</span>
-                    </ActionButton>
-                  }
-                  columns={studentGroupColumns}
-                  data={user?.student?.groups ?? []}
-                  rowKey={(g, idx) => g.id ?? idx}
-                  getRowTone={(g) => (group?.id === g.id ? "selected" : "default")}
-                  getRowClassName={(g) =>
-                    g.pivot?.status === "active" ? "" : "opacity-75"
-                  }
-                  onRowClick={(g) =>
-                    setGroup((prev) => (prev?.id === g.id ? null : g))
-                  }
-                  emptyMessage="No groups enrolled."
-                />
+                <div className="border-t border-border pt-4">
+                  <DataTable
+                    bare
+                    compact
+                    title="Groups"
+                    subtitle={
+                      group
+                        ? `Filtering checkouts by ${group.module}. Click again to show all.`
+                        : "Click a group row to filter checkouts."
+                    }
+                    headerActions={
+                      <ActionButton
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => setStep("register")}
+                        className="no-print"
+                      >
+                        <i className="fa-solid fa-plus" aria-hidden="true" />
+                        <span>Register Group</span>
+                      </ActionButton>
+                    }
+                    columns={studentGroupColumns}
+                    data={user?.student?.groups ?? []}
+                    rowKey={(g, idx) => g.id ?? idx}
+                    getRowTone={(g) => (group?.id === g.id ? "selected" : "default")}
+                    getRowClassName={(g) =>
+                      g.pivot?.status === "active" ? "" : "opacity-75"
+                    }
+                    onRowClick={(g) =>
+                      setGroup((prev) => (prev?.id === g.id ? null : g))
+                    }
+                    emptyMessage="No groups enrolled."
+                  />
+                </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2 border-t border-border pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h6 className="font-display text-sm font-semibold text-foreground">
                       Checkouts
@@ -579,14 +582,17 @@ export function EmployeeDashboard() {
                   </SafeBoundary>
                 </div>
 
-                <DataTable
-                  compact
-                  title="Presences"
-                  columns={presenceColumns}
-                  data={user?.student?.groups ?? []}
-                  rowKey={(g, idx) => g.id ?? idx}
-                  emptyMessage="No presence records."
-                />
+                <div className="border-t border-border pt-4">
+                  <DataTable
+                    bare
+                    compact
+                    title="Presences"
+                    columns={presenceColumns}
+                    data={user?.student?.groups ?? []}
+                    rowKey={(g, idx) => g.id ?? idx}
+                    emptyMessage="No presence records."
+                  />
+                </div>
               </div>
             ) : null}
           </SafeBoundary>

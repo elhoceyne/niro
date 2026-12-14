@@ -74,7 +74,32 @@ const schoolFormSchema = z.object({
       "Max departments must be a whole number between 1 and 200"
     ),
   seed_defaults: z.boolean().optional(),
+  module_scopes: z
+    .object({
+      groups: z.enum(["department", "global"]),
+      teachers: z.enum(["department", "global"]),
+      library: z.enum(["department", "global"]),
+      dawarat: z.enum(["department", "global"]),
+    })
+    .optional(),
 });
+
+const MODULE_SCOPE_OPTIONS = [
+  { key: "groups", label: "Groups & Levels", help: "Academic cohorts, schedules & levels" },
+  { key: "teachers", label: "Teachers", help: "Faculty roster & assignment splits" },
+  { key: "library", label: "Library & Bookstore", help: "Catalog, stock SKUs & POS orders" },
+  { key: "dawarat", label: "Dawarat", help: "Workshops, amphitheaters & QR tickets" },
+];
+
+function resolveModuleScopes(school) {
+  const src = school?.module_scopes || school?.settings?.module_scopes || {};
+  return {
+    groups: src.groups === "global" ? "global" : "department",
+    teachers: src.teachers === "global" ? "global" : "department",
+    library: src.library === "department" ? "department" : "global",
+    dawarat: src.dawarat === "department" ? "department" : "global",
+  };
+}
 
 function buildInitialValues(school) {
   return {
@@ -91,6 +116,7 @@ function buildInitialValues(school) {
         ? String(school.max_departments)
         : "20",
     seed_defaults: true,
+    module_scopes: resolveModuleScopes(school),
   };
 }
 
@@ -153,6 +179,7 @@ function SchoolForm({ action, school, onClose }) {
       secondary_color: v.secondary_color || "#f59e0b",
       plan: v.plan,
       max_departments: v.max_departments ? Number(v.max_departments) : null,
+      module_scopes: v.module_scopes || resolveModuleScopes(school),
       ...(isEdit ? {} : { seed_defaults: Boolean(v.seed_defaults) }),
     };
 
@@ -325,6 +352,67 @@ function SchoolForm({ action, school, onClose }) {
         </div>
       </div>
 
+      <div className="space-y-2.5 border-t border-border pt-4">
+        <div>
+          <span className="block text-xs font-semibold text-foreground">
+            Module Sharing Preferences
+          </span>
+          <span className="block text-xs text-muted">
+            Choose whether each resource is isolated per department or shared globally across all departments in this complex.
+          </span>
+        </div>
+        <div className="divide-y divide-border rounded-lg border border-border bg-surface">
+          {MODULE_SCOPE_OPTIONS.map((mod) => {
+            const currentScope = form.module_scopes?.[mod.key] || "department";
+            return (
+              <div
+                key={mod.key}
+                className="flex flex-col justify-between gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-foreground">{mod.label}</div>
+                  <div className="text-xs text-muted">{mod.help}</div>
+                </div>
+                <div className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface-elevated p-0.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateField("module_scopes", {
+                        ...form.module_scopes,
+                        [mod.key]: "department",
+                      })
+                    }
+                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                      currentScope === "department"
+                        ? "bg-surface text-foreground"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    Per Department
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateField("module_scopes", {
+                        ...form.module_scopes,
+                        [mod.key]: "global",
+                      })
+                    }
+                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                      currentScope === "global"
+                        ? "bg-primary text-on-primary"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    Global Shared
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {!isEdit && (
         <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-surface-elevated/60 p-3">
           <input
@@ -493,7 +581,7 @@ export function SchoolsManager() {
                 <article
                   key={school.id}
                   className={`flex flex-col overflow-hidden rounded-lg border bg-surface transition-colors ${
-                    isActive ? "border-primary ring-1 ring-primary/30" : "border-border"
+                    isActive ? "border-primary bg-primary/[0.03]" : "border-border"
                   }`}
                 >
                   <div className="flex flex-1 flex-col p-5">
@@ -504,8 +592,8 @@ export function SchoolsManager() {
                             {school.name}
                           </h2>
                           {isActive && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-on-primary">
-                              <i className="fa-solid fa-check text-[9px]" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-on-primary">
+                              <i className="fa-solid fa-check text-xs" aria-hidden="true" />
                               Active
                             </span>
                           )}
@@ -527,7 +615,7 @@ export function SchoolsManager() {
                         </StatusBadge>
                         <StatusBadge
                           tone={STATUS_TONES[statusKey] || "success"}
-                          className="text-[10px] capitalize"
+                          className="capitalize"
                         >
                           {school.status || "active"}
                         </StatusBadge>
@@ -538,21 +626,21 @@ export function SchoolsManager() {
                       {school.tagline || school.description || "No tagline provided."}
                     </p>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-border/80 py-2.5 text-xs text-muted">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-border/80 py-2.5 text-xs text-muted">
                       <span className="font-mono-num inline-flex items-center gap-1.5 font-medium text-foreground">
                         <i className="fa-solid fa-sitemap text-primary" aria-hidden="true" />
                         {deptCount} {deptCount === 1 ? "Department" : "Departments"}
                       </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          className="h-3 w-3 rounded-full border border-border"
-                          style={{ backgroundColor: school.primary_color || "#1d4ed8" }}
-                        />
-                        <span
-                          className="h-3 w-3 rounded-full border border-border"
-                          style={{ backgroundColor: school.secondary_color || "#f59e0b" }}
-                        />
-                        <span>Brand colors</span>
+                      <span className="truncate text-xs text-muted">
+                        {(() => {
+                          const s = resolveModuleScopes(school);
+                          const globals = MODULE_SCOPE_OPTIONS.filter((m) => s[m.key] === "global").map(
+                            (m) => m.label.split(" ")[0]
+                          );
+                          return globals.length
+                            ? `Global: ${globals.join(", ")}`
+                            : "All modules per-department";
+                        })()}
                       </span>
                     </div>
 
@@ -565,7 +653,7 @@ export function SchoolsManager() {
                         loadingText="Switching..."
                         onClick={() => handleSwitchActive(school.id)}
                       >
-                        <i className="fa-solid fa-right-left text-[11px]" aria-hidden="true" />
+                        <i className="fa-solid fa-right-left text-xs" aria-hidden="true" />
                         <span>{isActive ? "Current Active" : "Switch Active"}</span>
                       </ActionButton>
 
@@ -573,7 +661,7 @@ export function SchoolsManager() {
                         to={`/saas/schools/${school.id}/departments`}
                         className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        <i className="fa-solid fa-sitemap text-[11px] text-primary" aria-hidden="true" />
+                        <i className="fa-solid fa-sitemap text-xs text-primary" aria-hidden="true" />
                         <span>Departments</span>
                       </Link>
 
@@ -581,7 +669,7 @@ export function SchoolsManager() {
                         to={`/saas/pages?school_id=${school.id}`}
                         className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        <i className="fa-solid fa-file-lines text-[11px] text-primary" aria-hidden="true" />
+                        <i className="fa-solid fa-file-lines text-xs text-primary" aria-hidden="true" />
                         <span>Pages</span>
                       </Link>
 
@@ -592,7 +680,7 @@ export function SchoolsManager() {
                         className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <span>Live Site</span>
-                        <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" aria-hidden="true" />
+                        <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />
                       </Link>
                     </div>
 
@@ -603,7 +691,7 @@ export function SchoolsManager() {
                         disabled={deletingId !== null}
                         onClick={() => openEditModal(school)}
                       >
-                        <i className="fa-solid fa-pen-to-square text-[11px]" aria-hidden="true" />
+                        <i className="fa-solid fa-pen-to-square text-xs" aria-hidden="true" />
                         <span>Edit</span>
                       </ActionButton>
                       <ActionButton
@@ -614,7 +702,7 @@ export function SchoolsManager() {
                         loadingText="Deleting..."
                         onClick={() => deleteSchool(school.id)}
                       >
-                        <i className="fa-solid fa-trash text-[11px]" aria-hidden="true" />
+                        <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
                         <span>Delete</span>
                       </ActionButton>
                     </div>

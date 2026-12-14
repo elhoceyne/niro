@@ -101,20 +101,20 @@ function TeacherDirectorySkeleton({ count = 3 }) {
 
           <div className="space-y-3 lg:col-span-8">
             <div className="h-3.5 w-28 rounded bg-skeleton" />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="divide-y divide-border border-t border-border">
               {Array.from({ length: 2 }).map((__, cardIdx) => (
                 <div
                   key={cardIdx}
-                  className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-surface-elevated/40 p-4"
+                  className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
                 >
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
                       <div className="h-4 w-28 rounded bg-skeleton" />
                       <div className="h-5 w-14 rounded-md bg-skeleton" />
                     </div>
                     <div className="h-3 w-24 rounded bg-skeleton" />
                   </div>
-                  <div className="flex items-center justify-between border-t border-border pt-2.5">
+                  <div className="flex items-center gap-2">
                     <div className="h-7 w-28 rounded-md bg-skeleton" />
                     <div className="h-4 w-12 rounded bg-skeleton" />
                   </div>
@@ -303,6 +303,7 @@ export function OurTeachers() {
                     <div className="lg:col-span-8">
                       {activeGroup ? (
                         <DataTable
+                          bare
                           title={`${activeGroup.module || activeGroup.name} — ${formatLevel(activeGroup.level)}`}
                           subtitle={`${formatGroupType(activeGroup.type)} format`}
                           headerActions={
@@ -345,14 +346,14 @@ export function OurTeachers() {
                             Assigned groups
                           </h4>
                           {groups.length > 0 ? (
-                            <div className="grid gap-3 sm:grid-cols-2">
+                            <ul className="divide-y divide-border border-t border-border">
                               {groups.map((group) => (
-                                <div
+                                <li
                                   key={group.id}
-                                  className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-surface-elevated/45 p-4"
+                                  className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
                                 >
-                                  <div>
-                                    <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
                                       <span className="font-display text-sm font-semibold text-foreground">
                                         {group.module || group.name}
                                       </span>
@@ -366,7 +367,7 @@ export function OurTeachers() {
                                       {formatLevel(group.level)}
                                     </p>
                                   </div>
-                                  <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
+                                  <div className="flex shrink-0 items-center gap-2 text-xs">
                                     <ActionButton
                                       type="button"
                                       variant="secondary"
@@ -393,9 +394,9 @@ export function OurTeachers() {
                                       <ArrowRight className="h-3 w-3 shrink-0 rtl:rotate-180" aria-hidden="true" />
                                     </Link>
                                   </div>
-                                </div>
+                                </li>
                               ))}
-                            </div>
+                            </ul>
                           ) : (
                             <p className="rounded-lg border border-dashed border-border bg-surface-elevated/30 p-4 text-center text-xs text-muted">
                               No public study groups assigned yet.

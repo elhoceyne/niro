@@ -407,17 +407,17 @@ function DecisionBadge({ decision }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${meta.badgeClass}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold ${meta.badgeClass}`}
     >
-      <i className={`${meta.icon} text-[10px]`} />
+      <i className={`${meta.icon} text-xs`} aria-hidden="true" />
       <span>{meta.label}</span>
     </span>
   );
 }
 
-function ToggleSwitch({ id, checked, onChange, label, description }) {
+function ToggleSwitch({ id, checked, onChange, label, description, className = "" }) {
   return (
-    <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-canvas p-3.5">
+    <div className={`flex items-start justify-between gap-4 ${className}`}>
       <div className="min-w-0">
         <label htmlFor={id} className="block cursor-pointer text-sm font-semibold text-foreground">
           {label}
@@ -629,11 +629,6 @@ function ConfigStudioTab({
                 </p>
               </div>
               <StatusBadge tone={form.enabled ? "success" : "neutral"}>
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    form.enabled ? "bg-success" : "bg-muted"
-                  }`}
-                />
                 {form.enabled ? "Live" : "Disabled"}
               </StatusBadge>
             </div>
@@ -644,6 +639,7 @@ function ConfigStudioTab({
               onChange={(val) => updateField("enabled", val)}
               label="Enable Campus AI Assistant"
               description="When disabled, Stage 0 returns a polite offline notice at 0 Gemini tokens."
+              className="border-b border-border pb-4"
             />
 
             <div>
@@ -679,7 +675,7 @@ function ConfigStudioTab({
                 placeholder="Hello! Ask me about departments, programs, teachers, workshops, or books..."
                 className={inputClass}
               />
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-xs text-muted">
                 Also returned at 0 tokens whenever a visitor says hello, salam, bonjour, or marhaba.
               </p>
               <FieldError error={mergedFieldErrors.welcome_message} />
@@ -709,6 +705,7 @@ function ConfigStudioTab({
               onChange={(val) => updateField("strict_grounding", val)}
               label="Strict School-Catalog Grounding"
               description="Force Gemini to answer strictly from Stage 2 retrieved records—never invent prices, teachers, or schedules."
+              className="border-t border-border pt-4"
             />
           </section>
 
@@ -848,7 +845,7 @@ function ConfigStudioTab({
                 onChange={(e) => updateField("monthly_token_budget", e.target.value)}
                 className={inputClass}
               />
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-xs text-muted">
                 Current month usage: {formatNumber(config?.tokens_used_month ?? 0)} tokens
               </p>
               <FieldError error={mergedFieldErrors.monthly_token_budget} />
@@ -1048,7 +1045,7 @@ function ConfigStudioTab({
                 Custom Zero-Token FAQ Builder
               </h2>
               <StatusBadge tone="success">
-                <i className="fa-solid fa-bolt text-[10px]" aria-hidden="true" />
+                <i className="fa-solid fa-bolt text-xs" aria-hidden="true" />
                 0 Gemini Tokens
               </StatusBadge>
             </div>
@@ -1079,15 +1076,15 @@ function ConfigStudioTab({
             </ActionButton>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="divide-y divide-border">
             {form.custom_faq.map((faq, index) => (
               <div
                 key={index}
-                className="space-y-3 rounded-lg border border-border bg-canvas p-4"
+                className="space-y-3 py-4 first:pt-0 last:pb-0"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
-                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 font-mono text-[11px] text-primary">
+                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 font-mono text-xs text-primary">
                       {index + 1}
                     </span>
                     FAQ rule #{index + 1}
@@ -1097,7 +1094,7 @@ function ConfigStudioTab({
                     size="xs"
                     onClick={() => removeFaqRow(index)}
                   >
-                    <i className="fa-solid fa-trash text-[11px]" aria-hidden="true" />
+                    <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
                     <span>Remove</span>
                   </ActionButton>
                 </div>
@@ -1251,13 +1248,13 @@ function OrchestratorTracePanel({ message, configModel }) {
   })();
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
-      <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+    <div className="divide-y divide-border rounded-lg border border-border bg-surface">
+      <div className="flex items-center justify-between gap-2 p-4">
         <div>
           <h3 className="text-sm font-bold text-foreground">
             4-Stage Orchestrator Trace
           </h3>
-          <p className="text-[11px] text-muted">
+          <p className="text-xs text-muted">
             Inspecting assistant response ({formatTimestamp(message.createdAt)})
           </p>
         </div>
@@ -1265,7 +1262,7 @@ function OrchestratorTracePanel({ message, configModel }) {
       </div>
 
       {/* Stage 0 */}
-      <div className="space-y-2 rounded-lg border border-border bg-canvas p-3.5">
+      <div className="space-y-2 p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-foreground">
             Stage 0 — Pre-Filter
@@ -1280,18 +1277,18 @@ function OrchestratorTracePanel({ message, configModel }) {
             </strong>
           </span>
           {isStage0Stopped ? (
-            <span className="rounded-md bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">
+            <span className="rounded-md bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
               Short-circuited before LLM
             </span>
           ) : (
-            <span className="text-[11px] text-muted">Passed deterministic checks</span>
+            <span className="text-xs text-muted">Passed deterministic checks</span>
           )}
         </div>
       </div>
 
       {/* Stage 1 */}
       <div
-        className={`space-y-2 rounded-lg border border-border bg-canvas p-3.5 ${
+        className={`space-y-2 p-4 ${
           isStage0Stopped ? "opacity-60" : ""
         }`}
       >
@@ -1302,7 +1299,7 @@ function OrchestratorTracePanel({ message, configModel }) {
           {isStage0Stopped ? (
             <StatusBadge tone="neutral">Skipped</StatusBadge>
           ) : (
-            <span className="rounded-full border border-info/30 bg-info/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-info">
+            <span className="rounded-full border border-info/30 bg-info/10 px-2 py-0.5 font-mono text-xs font-semibold text-info">
               {stage1Method === "llm_router" ? "gemini_micro_router" : stage1Method}
             </span>
           )}
@@ -1316,7 +1313,7 @@ function OrchestratorTracePanel({ message, configModel }) {
                 routedDomains.map((dom) => (
                   <span
                     key={dom}
-                    className="rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-medium text-primary"
+                    className="rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 font-mono text-xs font-medium text-primary"
                   >
                     {dom}
                   </span>
@@ -1332,7 +1329,7 @@ function OrchestratorTracePanel({ message, configModel }) {
                 extractedTerms.map((term, idx) => (
                   <span
                     key={`${term}-${idx}`}
-                    className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-[11px] text-foreground"
+                    className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-xs text-foreground"
                   >
                     {term}
                   </span>
@@ -1343,7 +1340,7 @@ function OrchestratorTracePanel({ message, configModel }) {
             </div>
 
             {trace.router_tokens !== undefined && (
-              <p className="text-[11px] text-muted">
+              <p className="text-xs text-muted">
                 Router Tokens:{" "}
                 <strong className="font-mono text-foreground">
                   {formatNumber(trace.router_tokens)}
@@ -1356,7 +1353,7 @@ function OrchestratorTracePanel({ message, configModel }) {
 
       {/* Stage 2 */}
       <div
-        className={`space-y-2 rounded-lg border border-border bg-canvas p-3.5 ${
+        className={`space-y-2 p-4 ${
           isStage0Stopped || isStage1Blocked ? "opacity-60" : ""
         }`}
       >
@@ -1367,7 +1364,7 @@ function OrchestratorTracePanel({ message, configModel }) {
           {isStage0Stopped || isStage1Blocked ? (
             <StatusBadge tone="neutral">Skipped</StatusBadge>
           ) : (
-            <span className="font-mono-num text-[11px] font-semibold text-foreground">
+            <span className="font-mono-num text-xs font-semibold text-foreground">
               {formatNumber(contextChars)} chars
             </span>
           )}
@@ -1381,7 +1378,7 @@ function OrchestratorTracePanel({ message, configModel }) {
                 rowCountsByDomain.map(([domainKey, count]) => (
                   <span
                     key={domainKey}
-                    className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-[11px] text-foreground"
+                    className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-xs text-foreground"
                   >
                     {domainKey}: {count}
                   </span>
@@ -1393,7 +1390,7 @@ function OrchestratorTracePanel({ message, configModel }) {
 
             {sources.length > 0 && (
               <div className="space-y-1">
-                <span className="block text-[11px] font-medium text-muted">
+                <span className="block text-xs font-medium text-muted">
                   Matched Sources ({sources.length}):
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -1404,16 +1401,16 @@ function OrchestratorTracePanel({ message, configModel }) {
                         to={src.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-accent"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-canvas px-2 py-0.5 text-xs font-medium text-primary hover:bg-accent"
                       >
                         <span className="text-muted">{src.type}:</span>
                         <span className="max-w-[140px] truncate">{src.title}</span>
-                        <i className="fa-solid fa-arrow-up-right-from-square text-[9px]" aria-hidden="true" />
+                        <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true" />
                       </Link>
                     ) : (
                       <span
                         key={`${src?.title || "src"}-${idx}`}
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-[11px] text-foreground"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-canvas px-2 py-0.5 text-xs text-foreground"
                       >
                         <span className="text-muted">{src?.type}:</span>
                         <span className="max-w-[140px] truncate">{src?.title}</span>
@@ -1434,7 +1431,7 @@ function OrchestratorTracePanel({ message, configModel }) {
                   <i
                     className={`fa-solid ${
                       showContextPreview ? "fa-chevron-up" : "fa-code"
-                    } text-[10px]`}
+                    } text-xs`}
                     aria-hidden="true"
                   />
                   <span>
@@ -1442,7 +1439,7 @@ function OrchestratorTracePanel({ message, configModel }) {
                   </span>
                 </ActionButton>
                 {showContextPreview && (
-                  <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-surface p-2.5 font-mono text-[11px] text-muted">
+                  <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-canvas p-2.5 font-mono text-xs text-muted">
                     {trace.context_preview}
                   </pre>
                 )}
@@ -1453,50 +1450,50 @@ function OrchestratorTracePanel({ message, configModel }) {
       </div>
 
       {/* Stage 3 */}
-      <div className="space-y-2.5 rounded-lg border border-border bg-canvas p-3.5">
+      <div className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-foreground">
             Stage 3 — Gemini Telemetry
           </span>
-          <span className="font-mono text-[11px] text-muted">
+          <span className="font-mono text-xs text-muted">
             {trace.model || (isStage0Stopped || isStage1Blocked ? "0-token bypass" : configModel || "gemini")}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
-            <span className="block text-[11px] font-medium text-muted">Prompt</span>
-            <span className="font-mono-num text-sm font-bold text-foreground">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 sm:grid-cols-3">
+          <div>
+            <dt className="text-xs font-medium text-muted">Prompt</dt>
+            <dd className="font-mono-num mt-0.5 text-sm font-bold text-foreground">
               {formatNumber(routing.prompt_tokens ?? 0)}
-            </span>
+            </dd>
           </div>
-          <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
-            <span className="block text-[11px] font-medium text-muted">Completion</span>
-            <span className="font-mono-num text-sm font-bold text-foreground">
+          <div>
+            <dt className="text-xs font-medium text-muted">Completion</dt>
+            <dd className="font-mono-num mt-0.5 text-sm font-bold text-foreground">
               {formatNumber(routing.completion_tokens ?? 0)}
-            </span>
+            </dd>
           </div>
-          <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
-            <span className="block text-[11px] font-medium text-muted">Total Tokens</span>
-            <span className="font-mono-num text-sm font-bold text-foreground">
+          <div>
+            <dt className="text-xs font-medium text-muted">Total Tokens</dt>
+            <dd className="font-mono-num mt-0.5 text-sm font-bold text-foreground">
               {formatNumber(routing.total_tokens ?? 0)}
-            </span>
+            </dd>
           </div>
-          <div className="rounded-lg border border-success/30 bg-success/10 px-2.5 py-2 sm:col-span-2">
-            <span className="block text-[11px] font-medium text-success">
+          <div className="sm:col-span-2">
+            <dt className="text-xs font-medium text-success">
               Estimated Tokens Saved
-            </span>
-            <span className="font-mono-num text-sm font-bold text-success">
+            </dt>
+            <dd className="font-mono-num mt-0.5 text-sm font-bold text-success">
               {formatNumber(routing.estimated_tokens_saved ?? 0)}
-            </span>
+            </dd>
           </div>
-          <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
-            <span className="block text-[11px] font-medium text-muted">Latency</span>
-            <span className="font-mono-num text-sm font-bold text-foreground">
+          <div>
+            <dt className="text-xs font-medium text-muted">Latency</dt>
+            <dd className="font-mono-num mt-0.5 text-sm font-bold text-foreground">
               {formatNumber(routing.latency_ms ?? 0)} ms
-            </span>
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
     </div>
   );
@@ -1616,7 +1613,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
               onClick={() => submitPrompt(chip.message)}
               className="rounded-full"
             >
-              <i className={`${chip.icon} text-[11px] text-primary`} aria-hidden="true" />
+              <i className={`${chip.icon} text-xs text-primary`} aria-hidden="true" />
               <span>{chip.label}</span>
             </ActionButton>
           ))}
@@ -1637,7 +1634,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
                 <h3 className="text-sm font-bold text-foreground">
                   {config?.name || "Campus AI Assistant"} Playground
                 </h3>
-                <p className="text-[11px] text-muted">
+                <p className="text-xs text-muted">
                   Click any assistant message to inspect its 4-stage routing trace.
                 </p>
               </div>
@@ -1682,16 +1679,16 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
                       className={`max-w-[85%] rounded-lg px-4 py-3 text-sm transition-colors ${
                         isUser
                           ? "bg-primary text-on-primary"
-                          : `cursor-pointer border bg-surface text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                          : `cursor-pointer border text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                               isInspected
-                                ? "border-primary ring-2 ring-primary/20"
-                                : "border-border hover:border-primary/40"
+                                ? "border-primary bg-primary/5"
+                                : "border-border bg-surface hover:border-primary/40"
                             }`
                       }`}
                     >
                       <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
                       {!isUser && msg.routing && (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-border/70 pt-2 text-[11px]">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-border/70 pt-2 text-xs">
                           <DecisionBadge decision={msg.routing.decision} />
                           <span className="font-mono-num text-muted">
                             {formatNumber(msg.routing.total_tokens ?? 0)} tok
@@ -1805,7 +1802,7 @@ function AnalyticsStudioTab({ schoolId }) {
               {domains.map((dom) => (
                 <span
                   key={dom}
-                  className="rounded border border-border bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-foreground"
+                  className="rounded border border-border bg-canvas px-1.5 py-0.5 font-mono text-xs text-foreground"
                 >
                   {dom}
                 </span>
@@ -2062,7 +2059,7 @@ function AnalyticsStudioTab({ schoolId }) {
                           contentStyle={{
                             backgroundColor: "var(--surface)",
                             borderColor: "var(--border)",
-                            borderRadius: "0.75rem",
+                            borderRadius: "0.5rem",
                             color: "var(--foreground)",
                             fontSize: "12px",
                           }}
@@ -2113,7 +2110,7 @@ function AnalyticsStudioTab({ schoolId }) {
                             contentStyle={{
                               backgroundColor: "var(--surface)",
                               borderColor: "var(--border)",
-                              borderRadius: "0.75rem",
+                              borderRadius: "0.5rem",
                               color: "var(--foreground)",
                               fontSize: "12px",
                             }}
@@ -2138,11 +2135,11 @@ function AnalyticsStudioTab({ schoolId }) {
                         </PieChart>
                       </ResponsiveContainer>
                     </div>
-                    <div className="space-y-2 sm:col-span-5">
+                    <div className="divide-y divide-border sm:col-span-5">
                       {domainChartData.map((entry, idx) => (
                         <div
                           key={entry.domain}
-                          className="flex items-center justify-between rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs"
+                          className="flex items-center justify-between py-2 text-xs"
                         >
                           <div className="flex items-center gap-2">
                             <span
@@ -2261,7 +2258,7 @@ export function AiAgentManager() {
               <Link to="/saas/schools" className="font-medium hover:text-primary">
                 {t("schoolComplexes")}
               </Link>
-              <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" aria-hidden="true" />
+              <i className="fa-solid fa-chevron-right text-xs opacity-70 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-foreground">
                 {currentSchool?.name || t("navAiStudio")}
               </span>
@@ -2272,11 +2269,6 @@ export function AiAgentManager() {
               </h1>
               {config && (
                 <StatusBadge tone={config.enabled ? "success" : "neutral"}>
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      config.enabled ? "bg-success" : "bg-muted"
-                    }`}
-                  />
                   {config.enabled ? t("active") : t("paused")}
                 </StatusBadge>
               )}
@@ -2323,7 +2315,7 @@ export function AiAgentManager() {
                 className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent"
               >
                 <span>{t("aiOpenPublicPortal")}</span>
-                <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" aria-hidden="true" />
+                <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />
               </Link>
             )}
           </div>

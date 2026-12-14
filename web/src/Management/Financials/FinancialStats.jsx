@@ -25,7 +25,7 @@ import {
 	FormErrorBanner,
 	SafeBoundary,
 } from "@/Components/Resilience";
-import { SegmentedTabs } from "@/Components/UI/Primitives";
+import { SectionHeader, SegmentedTabs } from "@/Components/UI/Primitives";
 import { useFinancialStats } from "@/hooks/useFinancials.js";
 
 const PERIOD_ITEMS = [
@@ -59,7 +59,7 @@ function ChartPanel({ title, headerAction, isLoading, height = "h-72", resetKeys
   return (
     <div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h6 className="text-sm font-semibold text-foreground">{title}</h6>
+        <h2 className="font-display text-sm font-semibold text-foreground">{title}</h2>
         {headerAction}
       </div>
       <SafeBoundary
@@ -96,19 +96,10 @@ export function FinancialStats() {
 	} = useFinancialStats(period, grouping);
 
 	return (
-		<div className="flex w-full flex-col gap-8">
-			{error && !isLoading ? (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
-					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
-					<ActionButton variant="secondary" size="sm" onClick={reload}>
-						{t("retry")}
-					</ActionButton>
-				</div>
-			) : null}
-
-			<div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h6 className="font-display text-base font-semibold text-foreground">{t("navFinancialStats")}</h6>
+		<div className="flex w-full flex-col gap-6">
+			<SectionHeader
+				title={t("navFinancialStats")}
+				action={
 					<ActionButton
 						type="button"
 						variant="secondary"
@@ -124,21 +115,38 @@ export function FinancialStats() {
 						/>
 						<span>Change to {chart === "bar" ? "line" : "bar"} chart</span>
 					</ActionButton>
-				</div>
+				}
+			/>
 
-				<div className="flex flex-col gap-2">
-					<SegmentedTabs
-						items={PERIOD_ITEMS}
-						activeId={period}
-						onChange={setPeriod}
-						className="max-w-full"
-					/>
-					<SegmentedTabs
-						items={GROUPING_ITEMS}
-						activeId={grouping}
-						onChange={setGrouping}
-						className="max-w-full"
-					/>
+			{error && !isLoading ? (
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
+					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+					<ActionButton variant="secondary" size="sm" onClick={reload}>
+						{t("retry")}
+					</ActionButton>
+				</div>
+			) : null}
+
+			<div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+				<div className="flex flex-wrap items-end gap-4 border-b border-border/70 pb-3">
+					<div className="flex max-w-full flex-col gap-1.5">
+						<span className="text-xs font-medium text-muted">Time range</span>
+						<SegmentedTabs
+							items={PERIOD_ITEMS}
+							activeId={period}
+							onChange={setPeriod}
+							className="max-w-full"
+						/>
+					</div>
+					<div className="flex max-w-full flex-col gap-1.5">
+						<span className="text-xs font-medium text-muted">Group by</span>
+						<SegmentedTabs
+							items={GROUPING_ITEMS}
+							activeId={grouping}
+							onChange={setGrouping}
+							className="max-w-full"
+						/>
+					</div>
 				</div>
 
 				<SafeBoundary
@@ -150,7 +158,7 @@ export function FinancialStats() {
 					{isLoading ? (
 						<ChartSkeleton height="h-80" />
 					) : transactions.length === 0 ? (
-						<div className="flex h-80 items-center justify-center rounded-lg border border-dashed border-border bg-canvas/50 text-xs text-muted">
+						<div className="flex h-80 items-center justify-center text-xs text-muted">
 							{t("noSeriesYet")}
 						</div>
 					) : (
@@ -162,11 +170,11 @@ export function FinancialStats() {
 										<XAxis dataKey="date" tick={AXIS_TICK} padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
 										<YAxis domain={domain} tick={AXIS_TICK} />
 										<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
-										<ReferenceLine y={0} stroke="var(--muted)" />
-										<Brush dataKey="name" height={30} stroke="#3483eb" />
-										<Bar dataKey="total">
-											{transactions.map((t, i) => (
-												<Cell key={`cell-${i}`} fill={t.total > 0 ? "#3483eb" : "#f71111"} />
+										<ReferenceLine y={0} stroke="var(--border-strong)" />
+										<Brush dataKey="name" height={28} stroke="var(--primary)" fill="var(--surface-elevated)" />
+										<Bar dataKey="total" radius={[4, 4, 0, 0]}>
+											{transactions.map((tx, i) => (
+												<Cell key={`cell-${i}`} fill={tx.total > 0 ? "var(--primary)" : "var(--danger)"} />
 											))}
 										</Bar>
 									</BarChart>
@@ -178,14 +186,14 @@ export function FinancialStats() {
 										<XAxis dataKey="date" tick={AXIS_TICK} padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
 										<YAxis domain={domain} tick={AXIS_TICK} />
 										<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
-										<ReferenceLine y={0} stroke="var(--muted)" />
-										<Brush dataKey="name" height={30} stroke="#3483eb" />
+										<ReferenceLine y={0} stroke="var(--border-strong)" />
+										<Brush dataKey="name" height={28} stroke="var(--primary)" fill="var(--surface-elevated)" />
 										<Line
 											type="monotone"
 											dataKey="total"
-											stroke="#06c416"
-											strokeWidth={3}
-											activeDot={{ r: 8 }}
+											stroke="var(--success)"
+											strokeWidth={2.5}
+											activeDot={{ r: 6 }}
 										/>
 									</LineChart>
 								</ResponsiveContainer>
@@ -260,10 +268,10 @@ export function FinancialStats() {
 								<YAxis tick={AXIS_TICK} padding={{ top: 50, bottom: 50 }} />
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<ReferenceLine y={0} stroke="var(--muted)" />
-								<Bar dataKey="expenses" name="Expenses" fill="#f71111" />
-								<Bar dataKey="checkouts_paid" name="Paid checkouts" stackId="a" fill="#71da00" />
-								<Bar dataKey="fees_paid" stackId="b" name="Paid inscription fees" fill="#0077ff" />
+								<ReferenceLine y={0} stroke="var(--border-strong)" />
+								<Bar dataKey="expenses" name="Expenses" fill="var(--danger)" />
+								<Bar dataKey="checkouts_paid" name="Paid checkouts" stackId="a" fill="var(--success)" />
+								<Bar dataKey="fees_paid" stackId="b" name="Paid inscription fees" fill="var(--primary)" />
 							</BarChart>
 						</ResponsiveContainer>
 					</div>
@@ -284,8 +292,8 @@ export function FinancialStats() {
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
 								<Line type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" />
-								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="#10b981" />
-								<Line type="monotone" dataKey="total_price_not_paid" name="Not paid" stroke="#ef4444" />
+								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="var(--success)" />
+								<Line type="monotone" dataKey="total_price_not_paid" name="Not paid" stroke="var(--danger)" />
 							</LineChart>
 						</ResponsiveContainer>
 					</div>
@@ -306,8 +314,8 @@ export function FinancialStats() {
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
 								<Line type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" />
-								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="#10b981" />
-								<Line type="monotone" dataKey="total_price_not_paid" name="Not paid" stroke="#ef4444" />
+								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="var(--success)" />
+								<Line type="monotone" dataKey="total_price_not_paid" name="Not paid" stroke="var(--danger)" />
 							</LineChart>
 						</ResponsiveContainer>
 					</div>

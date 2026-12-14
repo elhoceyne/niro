@@ -36,7 +36,7 @@ function ProductDetailSkeleton() {
 						<div className="h-4 w-full rounded bg-skeleton" />
 						<div className="h-4 w-5/6 rounded bg-skeleton" />
 					</div>
-					<div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-surface-elevated/40 p-4 sm:grid-cols-4">
+					<div className="grid grid-cols-2 gap-4 border-t border-border pt-4 sm:grid-cols-4">
 						{Array.from({ length: 4 }).map((_, idx) => (
 							<div key={idx} className="space-y-2">
 								<div className="h-3 w-16 rounded bg-skeleton" />
@@ -225,7 +225,7 @@ export function Product() {
 									</p>
 								) : null}
 
-								<dl className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-surface-elevated/50 p-4 sm:grid-cols-4">
+								<dl className="grid grid-cols-2 gap-4 border-t border-border pt-4 sm:grid-cols-4">
 									<div className="space-y-1">
 										<dt className="text-xs font-medium text-muted">Purchase price</dt>
 										<dd className="font-mono-num text-sm font-semibold text-foreground">

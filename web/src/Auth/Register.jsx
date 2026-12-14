@@ -244,7 +244,7 @@ export function Register() {
           }`}
         >
           <span
-            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${
+            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold leading-none ${
               step === 1 ? "bg-primary text-on-primary" : "bg-success text-white"
             }`}
           >
@@ -260,7 +260,7 @@ export function Register() {
           }`}
         >
           <span
-            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${
+            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold leading-none ${
               step === 2
                 ? "bg-primary text-on-primary"
                 : "border border-border bg-surface text-muted"
@@ -474,7 +474,7 @@ export function Register() {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-xs text-muted">
+            <div className="flex items-center justify-between gap-3 border-b border-border pb-3 text-xs text-muted">
               <span className="min-w-0 truncate">
                 Registering{" "}
                 <strong className="font-semibold text-foreground">

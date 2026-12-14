@@ -94,12 +94,12 @@ export const UserDropdown = () => {
       {open ? (
         <div
           role="menu"
-          className="absolute end-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-lg"
+          className="absolute end-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-border-strong bg-surface text-foreground"
         >
           <div className="border-b border-border px-4 py-3">
-            <p className="truncate text-xs font-semibold text-foreground">{displayName}</p>
+            <p className="truncate text-sm font-semibold text-foreground">{displayName}</p>
             {roleLabel ? (
-              <p className="mt-0.5 truncate text-[11px] capitalize text-muted">{roleLabel}</p>
+              <p className="mt-0.5 truncate text-xs capitalize text-muted">{roleLabel}</p>
             ) : null}
           </div>
 

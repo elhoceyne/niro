@@ -225,9 +225,9 @@ export function Form({ hide }) {
 							</ActionButton>
 						</div>
 						<FieldError error={fieldErrors.products} />
-						<div className="space-y-3">
+						<div className="divide-y divide-border rounded-lg border border-border bg-surface-elevated/40">
 							{products.map((product, index) => (
-								<div key={index} className="rounded-lg border border-border bg-surface-elevated/40 p-3">
+								<div key={index} className="p-3">
 									<div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12">
 										<div className="sm:col-span-6">
 											<SelectOption

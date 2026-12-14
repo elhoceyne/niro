@@ -178,7 +178,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
           </select>
         ) : null}
 
-        <div className="font-mono-num flex min-w-0 items-center justify-between gap-2 text-[11px] text-muted">
+        <div className="font-mono-num flex min-w-0 items-center justify-between gap-2 text-xs text-muted">
           <span className="min-w-0 truncate" title={activeSchool?.id ?? ""}>
             ID: {activeSchool?.id ? `${String(activeSchool.id).slice(0, 8)}…` : "—"}
           </span>
@@ -219,7 +219,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
           {activeSchool?.name || (isLoadingSchools ? "Loading..." : "Select school")}
         </span>
         {activeDepartment ? (
-          <span className="hidden max-w-[110px] truncate rounded-sm border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary sm:inline-block">
+          <span className="hidden max-w-[110px] truncate rounded-sm border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary sm:inline-block">
             {activeDepartment.name}
           </span>
         ) : null}
@@ -239,14 +239,14 @@ export function TenantSwitcher({ variant = "dropdown" }) {
         <div
           role="dialog"
           aria-label="Workspace switcher"
-          className="absolute end-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-lg sm:w-96"
+          className="absolute end-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-lg border border-border-strong bg-surface text-foreground shadow-xs sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-border bg-surface-elevated/60 px-4 py-2.5">
             <div>
               <p className="text-xs font-semibold text-foreground">
                 {t("schoolComplexes")}
               </p>
-              <p className="font-mono-num text-[11px] text-muted">
+              <p className="font-mono-num text-xs text-muted">
                 {schoolList.length} {schoolList.length === 1 ? t("workspace") : t("workspaces")}
               </p>
             </div>
@@ -325,7 +325,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                               <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                             ) : null}
                           </div>
-                          <p className="font-mono-num truncate text-[11px] text-muted">
+                          <p className="font-mono-num truncate text-xs text-muted">
                             <span dir="ltr">/{school.slug}</span> — {departments.length}{" "}
                             {departments.length === 1 ? "dept" : "depts"}
                           </p>
@@ -407,7 +407,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                               <span className="flex shrink-0 items-center gap-1.5 leading-none">
                                 {dept.type ? (
                                   <span
-                                    className={`rounded-sm border px-1.5 py-0.5 text-[10px] capitalize ${
+                                    className={`rounded-sm border px-1.5 py-0.5 text-xs capitalize ${
                                       isSelectedDept
                                         ? "border-white/25 bg-white/20 text-on-primary"
                                         : "border-border bg-surface-elevated text-muted"
@@ -427,7 +427,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                         })}
 
                         {departments.length === 0 ? (
-                          <p className="px-2.5 py-1 text-[11px] text-muted">
+                          <p className="px-2.5 py-1 text-xs text-muted">
                             {t("noDeptsConfigured")}
                           </p>
                         ) : null}

@@ -32,7 +32,7 @@ import {
 } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
-import { IconButton, SegmentedTabs } from "@/Components/UI/Primitives";
+import { IconButton, SegmentedTabs, StatusBadge } from "@/Components/UI/Primitives";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { useUserDetail } from "@/hooks/useUsers.js";
 import { getFileUrl } from "@/services/files.js";
@@ -403,7 +403,7 @@ export function User({ userId }) {
 								</div>
 
 								<div className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-foreground">
-									<h6 className="font-display flex flex-wrap items-center gap-2 text-base font-semibold capitalize text-foreground">
+									<h2 className="font-display flex flex-wrap items-center gap-2 text-base font-semibold capitalize text-foreground">
 										<span>
 											{user?.firstname} {user?.lastname}
 										</span>
@@ -425,7 +425,7 @@ export function User({ userId }) {
 												content={() => userRef}
 											/>
 										)}
-									</h6>
+									</h2>
 									<p className="break-words text-muted">
 										{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
 									</p>
@@ -447,9 +447,9 @@ export function User({ userId }) {
 
 						<div className="flex h-auto w-full flex-col gap-4 rounded-lg border border-border bg-surface p-4">
 							<div className="flex flex-wrap items-center justify-between gap-3">
-								<h6 className="font-display text-sm font-semibold text-foreground">
+								<h3 className="font-display text-sm font-semibold text-foreground">
 									User transactions
-								</h6>
+								</h3>
 								<ActionButton
 									type="button"
 									variant="secondary"
@@ -569,12 +569,12 @@ export function User({ userId }) {
 
 					<div className="flex flex-1 flex-col gap-4">
 						<div className="flex w-full flex-row justify-between">
-							<div className="flex w-full flex-auto flex-row items-center justify-between gap-4 rounded-lg border border-border bg-surface-elevated p-4">
+							<div className="flex w-full flex-auto flex-row items-center justify-between gap-4 rounded-lg border border-border bg-surface p-4">
 								<div>
-									<h6 className="text-xs font-medium text-muted">Wallet balance</h6>
-									<h6 className="font-mono-num mt-1 text-lg font-bold text-foreground">
+									<p className="text-xs font-medium text-muted">Wallet balance</p>
+									<p className="font-mono-num mt-1 text-lg font-bold text-foreground">
 										{user?.wallet?.balance ?? 0}.00 DA
-									</h6>
+									</p>
 								</div>
 								{!userId && (
 									<div className="flex flex-col gap-2">
@@ -601,17 +601,16 @@ export function User({ userId }) {
 
 						{user?.role === "student" && !userId ? (
 							<div className="flex h-fit flex-row justify-between">
-								<div
-									className={`flex w-full flex-col justify-between gap-3 rounded-lg border border-border p-4 ${
-										user?.student?.fee_inscription?.paid
-											? "bg-surface"
-											: "bg-surface-elevated"
-									}`}
-								>
-									<div className="flex w-full items-center justify-between">
-										<h6 className="font-display text-sm font-semibold text-foreground">
-											Inscription fee
-										</h6>
+								<div className="flex w-full flex-col justify-between gap-3 rounded-lg border border-border bg-surface p-4">
+									<div className="flex w-full items-center justify-between gap-2">
+										<div className="flex items-center gap-2">
+											<h3 className="font-display text-sm font-semibold text-foreground">
+												Inscription fee
+											</h3>
+											<StatusBadge tone={user?.student?.fee_inscription?.paid ? "success" : "warning"}>
+												{user?.student?.fee_inscription?.paid ? "Paid" : "Unpaid"}
+											</StatusBadge>
+										</div>
 										{!user?.student?.fee_inscription?.paid ? (
 											<IconButton
 												tone="success"
@@ -624,12 +623,12 @@ export function User({ userId }) {
 											</IconButton>
 										) : null}
 									</div>
-									<h6 className="font-mono-num text-lg font-bold text-foreground">
+									<p className="font-mono-num text-lg font-bold text-foreground">
 										{user?.student?.fee_inscription
 											? user.student.fee_inscription.total
 											: "00"}
 										.00 DA
-									</h6>
+									</p>
 									{user?.student?.fee_inscription?.paid ? (
 										<p className="font-display text-sm font-semibold text-success">
 											{user?.student?.fee_inscription?.pay_date}
@@ -644,9 +643,9 @@ export function User({ userId }) {
 						) : null}
 
 						<div className="flex flex-1 flex-col justify-center rounded-lg border border-border bg-surface p-4">
-							<h4 className="mb-3 font-display text-sm font-semibold text-foreground">
+							<h3 className="mb-3 font-display text-sm font-semibold text-foreground">
 								General information
-							</h4>
+							</h3>
 							<form
 								onSubmit={(event) => {
 									event.preventDefault();

@@ -247,7 +247,7 @@ export function TemplateLibraryModal({
                     : "border-transparent! bg-transparent! text-slate-300! hover:bg-[#313542]! hover:text-white!"
                 }
               >
-                <i className={`${tab.icon} text-[11px]`} aria-hidden="true" />
+                <i className={`${tab.icon} text-xs`} aria-hidden="true" />
                 <span>{tab.label}</span>
               </ActionButton>
             );
@@ -257,7 +257,7 @@ export function TemplateLibraryModal({
         {activeTab !== "save" && (
           <div className="relative w-full sm:w-56">
             <i
-              className="fa-solid fa-magnifying-glass pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500"
+              className="fa-solid fa-magnifying-glass pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500"
               aria-hidden="true"
             />
             <input
@@ -276,7 +276,7 @@ export function TemplateLibraryModal({
                 aria-label="Clear template search"
                 className="absolute! end-1.5 top-1/2 -translate-y-1/2 h-5! w-5! border-transparent! bg-transparent! text-slate-400! hover:text-slate-200!"
               >
-                <i className="fa-solid fa-xmark text-[10px]" aria-hidden="true" />
+                <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
               </IconButton>
             )}
           </div>
@@ -309,10 +309,10 @@ export function TemplateLibraryModal({
                   >
                     <div>
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[11px] font-medium text-indigo-300">
+                        <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-xs font-medium text-indigo-300">
                           {tpl.category || "Page"}
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-xs text-slate-400">
                           {getSectionCount(tpl)} sections
                         </span>
                       </div>
@@ -365,7 +365,7 @@ export function TemplateLibraryModal({
                   >
                     <div>
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                        <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
                           {block.category || "Block"}
                         </span>
                       </div>
@@ -385,7 +385,7 @@ export function TemplateLibraryModal({
                       onClick={() => handleInsertBlock(block)}
                       className="mt-4 w-full border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                     >
-                      <i className="fa-solid fa-plus text-[10px]" aria-hidden="true" />
+                      <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
                       <span>Insert Block</span>
                     </ActionButton>
                   </div>
@@ -425,10 +425,10 @@ export function TemplateLibraryModal({
                   >
                     <div>
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="rounded bg-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+                        <span className="rounded bg-slate-700 px-2 py-0.5 text-xs font-medium text-slate-300">
                           {tpl.category || "Custom"}
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-xs text-slate-400">
                           {getSectionCount(tpl)} sections
                         </span>
                       </div>
@@ -457,7 +457,7 @@ export function TemplateLibraryModal({
                         title="Delete template"
                         aria-label="Delete template"
                       >
-                        <i className="fa-solid fa-trash text-[11px]" aria-hidden="true" />
+                        <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
                       </ActionButton>
                     </div>
                   </div>

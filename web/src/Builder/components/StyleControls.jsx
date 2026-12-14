@@ -83,8 +83,8 @@ export function ControlSection({ title, icon, defaultOpen = true, children, righ
         }}
         className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-start transition-colors hover:bg-[#2c303b]"
       >
-        <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-200">
-          {icon && <i className={`${icon} text-[11px] text-indigo-400`} />}
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+          {icon && <i className={`${icon} text-xs text-indigo-400`} />}
           <span>{title}</span>
         </div>
         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -93,7 +93,7 @@ export function ControlSection({ title, icon, defaultOpen = true, children, righ
             size="sm"
             tone="neutral"
             onClick={() => setOpen((prev) => !prev)}
-            className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#353945]! hover:text-slate-200!"
+            className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-slate-200!"
             aria-label={open ? "Collapse section" : "Expand section"}
             aria-expanded={open}
           >
@@ -131,7 +131,7 @@ export function ResponsiveBreakpointToggle({ device = "desktop", onChange }) {
             title={opt.label}
             aria-label={opt.label}
             aria-pressed={active}
-            className={`h-5! w-6! rounded-sm! text-[10px]! ${
+            className={`h-5! w-6! rounded-sm! text-xs! ${
               active
                 ? "border-indigo-500! bg-indigo-600! text-white!"
                 : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
@@ -150,7 +150,7 @@ export function ColorPickerInput({ label, value = "", onChange, allowClear = tru
 
   return (
     <div className="flex items-center justify-between gap-2">
-      {label && <span className="text-[11px] font-medium text-slate-300">{label}</span>}
+      {label && <span className="text-xs font-medium text-slate-300">{label}</span>}
       <div className="flex items-center gap-1.5">
         <label className="relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded border border-[#353945] bg-[#16181e]">
           <span
@@ -169,7 +169,7 @@ export function ColorPickerInput({ label, value = "", onChange, allowClear = tru
           value={value}
           placeholder="auto"
           onChange={(e) => onChange?.(e.target.value)}
-          className="w-20 rounded border border-[#353945] bg-[#16181e] px-1.5 py-1 font-mono text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
+          className="w-20 rounded border border-[#353945] bg-[#16181e] px-1.5 py-1 font-mono text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
         />
         {allowClear && value && (
           <IconButton
@@ -180,7 +180,7 @@ export function ColorPickerInput({ label, value = "", onChange, allowClear = tru
             aria-label={`Clear ${label || "color"}`}
             className="h-6! w-6! border-transparent! bg-transparent! text-slate-400! hover:bg-[#2e323d]! hover:text-slate-200!"
           >
-            <i className="fa-solid fa-rotate-left text-[10px]" aria-hidden="true" />
+            <i className="fa-solid fa-rotate-left text-xs" aria-hidden="true" />
           </IconButton>
         )}
       </div>
@@ -263,7 +263,7 @@ export function BoxModelControl({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-medium text-slate-300">{label}</span>
+          <span className="text-xs font-medium text-slate-300">{label}</span>
           {onDeviceChange && (
             <ResponsiveBreakpointToggle device={device} onChange={onDeviceChange} />
           )}
@@ -278,7 +278,7 @@ export function BoxModelControl({
                 variant={active ? "primary" : "secondary"}
                 aria-pressed={active}
                 onClick={() => handleUnitChange(u)}
-                className={`h-5! px-1.5! text-[10px]! ${
+                className={`h-5! px-1.5! text-xs! ${
                   active
                     ? "border-indigo-500! bg-indigo-600! text-white!"
                     : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:text-slate-200!"
@@ -302,9 +302,9 @@ export function BoxModelControl({
                 placeholder="0"
                 aria-label={`${label} ${side.short}`}
                 onChange={(e) => handleSideChange(side.key, e.target.value)}
-                className="w-full rounded border border-[#353945] bg-[#16181e] px-1 py-1 text-center text-[11px] text-slate-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded border border-[#353945] bg-[#16181e] px-1 py-1 text-center text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
               />
-              <span className="block text-[10px] font-medium text-slate-400">
+              <span className="block text-xs font-medium text-slate-400">
                 {side.short}
               </span>
             </div>
@@ -318,7 +318,7 @@ export function BoxModelControl({
             title={linked ? "Unlink sides" : "Link all sides"}
             aria-label={linked ? "Unlink sides" : "Link all sides"}
             aria-pressed={linked}
-            className={`h-[26px]! w-full! text-[11px]! ${
+            className={`h-[26px]! w-full! text-xs! ${
               linked
                 ? "border-indigo-500! bg-indigo-600/20! text-indigo-300!"
                 : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:text-slate-200!"
@@ -326,7 +326,7 @@ export function BoxModelControl({
           >
             <i className={`fa-solid ${linked ? "fa-link" : "fa-link-slash"}`} aria-hidden="true" />
           </IconButton>
-          <span className="block text-[10px] font-medium text-slate-400">Link</span>
+          <span className="block text-xs font-medium text-slate-400">Link</span>
         </div>
       </div>
     </div>
@@ -361,7 +361,7 @@ export function TypographyControl({
       }
     >
       <div className="space-y-1">
-        <label className="block text-[11px] font-medium text-slate-300">Font Family</label>
+        <label className="block text-xs font-medium text-slate-300">Font Family</label>
         <select
           value={styles.fontFamily || ""}
           onChange={(e) => onChange?.({ fontFamily: e.target.value })}
@@ -377,7 +377,7 @@ export function TypographyControl({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-300">Size</label>
+          <label className="block text-xs font-medium text-slate-300">Size</label>
           <div className="flex items-center gap-1">
             <input
               type="number"
@@ -397,7 +397,7 @@ export function TypographyControl({
                 fontSizeParsed.num !== "" &&
                 updateStyle("fontSize", `${fontSizeParsed.num}${e.target.value}`)
               }
-              className="rounded border border-[#353945] bg-[#16181e] px-1 py-1.5 text-[11px] text-slate-300"
+              className="rounded border border-[#353945] bg-[#16181e] px-1 py-1.5 text-xs text-slate-300"
             >
               <option value="px">px</option>
               <option value="rem">rem</option>
@@ -406,7 +406,7 @@ export function TypographyControl({
         </div>
 
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-300">Weight</label>
+          <label className="block text-xs font-medium text-slate-300">Weight</label>
           <select
             value={styles.fontWeight || ""}
             onChange={(e) => onChange?.({ fontWeight: e.target.value })}
@@ -425,7 +425,7 @@ export function TypographyControl({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-300">Line Height</label>
+          <label className="block text-xs font-medium text-slate-300">Line Height</label>
           <input
             type="text"
             value={styles.lineHeight || ""}
@@ -436,7 +436,7 @@ export function TypographyControl({
         </div>
 
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-300">Letter Spacing</label>
+          <label className="block text-xs font-medium text-slate-300">Letter Spacing</label>
           <input
             type="number"
             step="0.5"
@@ -455,7 +455,7 @@ export function TypographyControl({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-300">Alignment</label>
+          <label className="block text-xs font-medium text-slate-300">Alignment</label>
           <div className="grid grid-cols-4 gap-1">
             {[
               { id: "left", icon: "fa-align-left" },
@@ -473,7 +473,7 @@ export function TypographyControl({
                   aria-pressed={active}
                   title={`Align ${a.id}`}
                   onClick={() => updateStyle("textAlign", active ? "" : a.id)}
-                  className={`h-7! w-full! text-[11px]! ${
+                  className={`h-7! w-full! text-xs! ${
                     active
                       ? "border-indigo-500! bg-indigo-600/20! text-indigo-300!"
                       : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:text-slate-200!"
@@ -487,7 +487,7 @@ export function TypographyControl({
         </div>
 
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-300">Transform</label>
+          <label className="block text-xs font-medium text-slate-300">Transform</label>
           <select
             value={styles.textTransform || ""}
             onChange={(e) => onChange?.({ textTransform: e.target.value })}
@@ -543,7 +543,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
             setMode("classic");
             onChange?.({ backgroundType: "classic", background: "" });
           }}
-          className={`h-6! rounded! border-0! text-[11px]! ${
+          className={`h-6! rounded! border-0! text-xs! ${
             mode === "classic"
               ? "bg-indigo-600! text-white!"
               : "bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
@@ -559,7 +559,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
             setMode("gradient");
             applyGradient(gradStart, gradEnd, gradAngle);
           }}
-          className={`h-6! rounded! border-0! text-[11px]! ${
+          className={`h-6! rounded! border-0! text-xs! ${
             mode === "gradient"
               ? "bg-indigo-600! text-white!"
               : "bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
@@ -577,7 +577,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
             onChange={(val) => onChange?.({ backgroundColor: val, background: "" })}
           />
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium text-slate-300">
+            <label className="block text-xs font-medium text-slate-300">
               Background Image URL
             </label>
             <input
@@ -591,7 +591,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
           {styles.backgroundImage && (
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="block text-[11px] text-slate-400">Size</label>
+                <label className="block text-xs text-slate-400">Size</label>
                 <select
                   value={styles.backgroundSize || "cover"}
                   onChange={(e) => onChange?.({ backgroundSize: e.target.value })}
@@ -603,7 +603,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="block text-[11px] text-slate-400">Position</label>
+                <label className="block text-xs text-slate-400">Position</label>
                 <select
                   value={styles.backgroundPosition || "center center"}
                   onChange={(e) => onChange?.({ backgroundPosition: e.target.value })}
@@ -640,7 +640,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
             onChange={(val) => applyGradient(gradStart, val || "#7c3aed", gradAngle)}
           />
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <span className="text-slate-300">Angle</span>
               <span className="font-mono text-slate-400">{gradAngle}°</span>
             </div>
@@ -657,7 +657,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
       )}
 
       <div className="mt-2 space-y-2 border-t border-[#2d313d] pt-2.5">
-        <span className="block text-[11px] font-semibold text-slate-400">
+        <span className="block text-xs font-semibold text-slate-400">
           Background Overlay
         </span>
         <ColorPickerInput
@@ -666,7 +666,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
           onChange={(val) => onChange?.({ overlayColor: val })}
         />
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-slate-300">Overlay Opacity</span>
             <span className="font-mono text-slate-400">
               {Number(styles.overlayOpacity ?? 0.4).toFixed(2)}
@@ -755,7 +755,7 @@ export function BorderShadowControl({ styles = {}, onChange }) {
     <ControlSection title="Border & Shadow" icon="fa-regular fa-square">
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-300">Border Type</label>
+          <label className="block text-xs font-medium text-slate-300">Border Type</label>
           <select
             value={styles.borderStyle || "none"}
             onChange={(e) => onChange?.({ borderStyle: e.target.value })}
@@ -770,7 +770,7 @@ export function BorderShadowControl({ styles = {}, onChange }) {
         </div>
 
         <div className="space-y-1">
-          <label className="block text-[11px] font-medium text-slate-300">Width (px)</label>
+          <label className="block text-xs font-medium text-slate-300">Width (px)</label>
           <input
             type="number"
             min="0"
@@ -796,7 +796,7 @@ export function BorderShadowControl({ styles = {}, onChange }) {
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-slate-300">Border Radius (px)</span>
+          <span className="text-xs font-medium text-slate-300">Border Radius (px)</span>
         </div>
         <div className="grid grid-cols-5 gap-1">
           {radiusCorners.map((c) => {
@@ -810,9 +810,9 @@ export function BorderShadowControl({ styles = {}, onChange }) {
                   value={num}
                   placeholder="0"
                   onChange={(e) => handleRadiusChange(c.key, e.target.value)}
-                  className="w-full rounded border border-[#353945] bg-[#16181e] px-1 py-1 text-center text-[11px] text-slate-100 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded border border-[#353945] bg-[#16181e] px-1 py-1 text-center text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
                 />
-                <span className="block text-[9px] text-slate-500">{c.short}</span>
+                <span className="block text-xs text-slate-500">{c.short}</span>
               </div>
             );
           })}
@@ -824,7 +824,7 @@ export function BorderShadowControl({ styles = {}, onChange }) {
               title={radiusLinked ? "Unlink corners" : "Link all corners"}
               aria-label={radiusLinked ? "Unlink corners" : "Link all corners"}
               aria-pressed={radiusLinked}
-              className={`h-[26px]! w-full! text-[11px]! ${
+              className={`h-[26px]! w-full! text-xs! ${
                 radiusLinked
                   ? "border-indigo-500! bg-indigo-600/20! text-indigo-300!"
                   : "border-[#353945]! bg-[#16181e]! text-slate-400! hover:text-slate-200!"
@@ -832,18 +832,18 @@ export function BorderShadowControl({ styles = {}, onChange }) {
             >
               <i className={`fa-solid ${radiusLinked ? "fa-link" : "fa-link-slash"}`} aria-hidden="true" />
             </IconButton>
-            <span className="block text-[9px] text-slate-400">Link</span>
+            <span className="block text-xs text-slate-400">Link</span>
           </div>
         </div>
       </div>
 
       <div className="space-y-2 border-t border-[#2d313d] pt-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-slate-300">Box Shadow</span>
+          <span className="text-xs font-medium text-slate-300">Box Shadow</span>
           <select
             value={shadowMode}
             onChange={(e) => applyShadowPreset(e.target.value)}
-            className="w-28 rounded border border-[#353945] bg-[#16181e] px-2 py-1 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
+            className="w-28 rounded border border-[#353945] bg-[#16181e] px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
           >
             <option value="none">None</option>
             <option value="sm">Soft (SM)</option>
@@ -868,9 +868,9 @@ export function BorderShadowControl({ styles = {}, onChange }) {
                     type="number"
                     value={customShadow[s.key]}
                     onChange={(e) => updateCustomShadow(s.key, Number(e.target.value))}
-                    className="w-full rounded border border-[#2d313d] bg-[#1e2128] px-1 py-1 text-center text-[11px] text-slate-100"
+                    className="w-full rounded border border-[#2d313d] bg-[#1e2128] px-1 py-1 text-center text-xs text-slate-100"
                   />
-                  <span className="block text-[9px] text-slate-500">{s.label}</span>
+                  <span className="block text-xs text-slate-500">{s.label}</span>
                 </div>
               ))}
             </div>
@@ -938,7 +938,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
               size="xs"
               aria-pressed={active}
               onClick={() => setPosition(pos)}
-              className={`h-6! rounded! border-0! text-[11px]! capitalize ${
+              className={`h-6! rounded! border-0! text-xs! capitalize ${
                 active
                   ? "bg-indigo-600! text-white!"
                   : "bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
@@ -951,7 +951,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
       </div>
 
       <div className="space-y-1">
-        <label className="block text-[11px] font-medium text-slate-300">Type</label>
+        <label className="block text-xs font-medium text-slate-300">Type</label>
         <select
           value={activeType}
           onChange={(e) => updateDivider({ type: e.target.value })}
@@ -975,7 +975,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
           />
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <span className="text-slate-300">Height</span>
               <span className="font-mono text-slate-400">
                 {currentDivider.height ?? 60}px
@@ -992,7 +992,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-300">Flip Horizontally</span>
+            <span className="text-xs font-medium text-slate-300">Flip Horizontally</span>
             <input
               type="checkbox"
               checked={Boolean(currentDivider.flip)}
@@ -1002,7 +1002,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-slate-300">Invert Shape</span>
+            <span className="text-xs font-medium text-slate-300">Invert Shape</span>
             <input
               type="checkbox"
               checked={Boolean(currentDivider.invert)}
@@ -1078,20 +1078,20 @@ export function RepeaterControl({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold text-slate-300">{label}</span>
+        <span className="text-xs font-semibold text-slate-300">{label}</span>
         <ActionButton
           variant="secondary"
           size="xs"
           onClick={handleAdd}
-          className="h-6! border-indigo-500/30! bg-indigo-600/20! px-2! text-[10px]! font-semibold text-indigo-300! hover:bg-indigo-600/30!"
+          className="h-6! border-indigo-500/30! bg-indigo-600/20! px-2! text-xs! font-semibold text-indigo-300! hover:bg-indigo-600/30!"
         >
-          <i className="fa-solid fa-plus text-[9px]" aria-hidden="true" />
+          <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
           <span>Add</span>
         </ActionButton>
       </div>
 
       {safeItems.length === 0 ? (
-        <p className="rounded border border-dashed border-[#353945] px-3 py-2 text-center text-[11px] text-slate-500">
+        <p className="rounded border border-dashed border-[#353945] px-3 py-2 text-center text-xs text-slate-400">
           No items yet. Click Add to create one.
         </p>
       ) : (
@@ -1118,10 +1118,10 @@ export function RepeaterControl({
                     size="xs"
                     aria-expanded={isOpen}
                     onClick={() => setExpandedIndex(isOpen ? -1 : idx)}
-                    className="h-auto! min-w-0 flex-1 justify-start! gap-2 truncate border-0! bg-transparent! px-1! py-0.5! text-start text-[11px]! font-medium text-slate-200! hover:bg-transparent! hover:text-white!"
+                    className="h-auto! min-w-0 flex-1 justify-start! gap-2 truncate border-0! bg-transparent! px-1! py-0.5! text-start text-xs! font-medium text-slate-200! hover:bg-transparent! hover:text-white!"
                   >
                     <i
-                      className={`fa-solid text-[9px] text-slate-400 ${
+                      className={`fa-solid text-xs text-slate-400 ${
                         isOpen ? "fa-chevron-down" : "fa-chevron-right rtl:rotate-180"
                       }`}
                       aria-hidden="true"
@@ -1134,7 +1134,7 @@ export function RepeaterControl({
                       tone="neutral"
                       onClick={() => handleMove(idx, -1)}
                       disabled={idx === 0}
-                      className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
+                      className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
                       title="Move up"
                       aria-label="Move up"
                     >
@@ -1145,7 +1145,7 @@ export function RepeaterControl({
                       tone="neutral"
                       onClick={() => handleMove(idx, 1)}
                       disabled={idx === safeItems.length - 1}
-                      className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
+                      className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
                       title="Move down"
                       aria-label="Move down"
                     >
@@ -1155,7 +1155,7 @@ export function RepeaterControl({
                       size="sm"
                       tone="danger"
                       onClick={() => handleRemove(idx)}
-                      className="h-5! w-5! border-transparent! bg-transparent! text-[10px]! text-rose-400! hover:bg-rose-500/10! hover:text-rose-300!"
+                      className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-rose-400! hover:bg-rose-500/10! hover:text-rose-300!"
                       title="Remove item"
                       aria-label="Remove item"
                     >
@@ -1179,7 +1179,7 @@ export function RepeaterControl({
                         const val = item?.[fieldKey] ?? "";
                         return (
                           <div key={fieldKey} className="space-y-1">
-                            <label className="block text-[10px] font-medium text-slate-400">
+                            <label className="block text-xs font-medium text-slate-400">
                               {field.label || fieldKey}
                             </label>
                             {field.type === "textarea" ? (
@@ -1250,7 +1250,7 @@ export function CustomCssControl({ value = "", onChange }) {
   return (
     <ControlSection title="Custom CSS" icon="fa-solid fa-code" defaultOpen={false}>
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <span className="text-[10px] text-slate-400">
+        <span className="text-xs text-slate-400">
           Use <code className="rounded bg-[#16181e] px-1 text-indigo-300">selector</code> to
           target this element
         </span>
@@ -1258,7 +1258,7 @@ export function CustomCssControl({ value = "", onChange }) {
           variant="secondary"
           size="xs"
           onClick={() => appendSnippet("selector {\n  \n}")}
-          className="h-5! border-[#353945]! bg-[#16181e]! px-1.5! text-[10px]! text-indigo-300! hover:bg-[#2c303b]!"
+          className="h-5! border-[#353945]! bg-[#16181e]! px-1.5! text-xs! text-indigo-300! hover:bg-[#2c303b]!"
         >
           + selector
         </ActionButton>
@@ -1269,7 +1269,7 @@ export function CustomCssControl({ value = "", onChange }) {
         onChange={(e) => onChange?.(e.target.value)}
         spellCheck={false}
         placeholder={"selector {\n  border-radius: 16px;\n}"}
-        className="w-full rounded border border-[#353945] bg-[#12141a] p-2.5 font-mono text-[11px] leading-relaxed text-emerald-300 placeholder-slate-600 focus:border-indigo-500 focus:outline-none"
+        className="w-full rounded border border-[#353945] bg-[#12141a] p-2.5 font-mono text-xs leading-relaxed text-emerald-300 placeholder-slate-600 focus:border-indigo-500 focus:outline-none"
       />
     </ControlSection>
   );

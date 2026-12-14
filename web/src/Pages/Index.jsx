@@ -18,29 +18,21 @@ import {
 } from "@/assets/images";
 
 const COMPARISON_ROWS_EN = [
-  { metric: "Isolated School Tenants (X-School-Id)", single: "1 School", complex: "1 Complex + 3 Annexes", enterprise: "Unlimited Complexes" },
-  { metric: "Active Academic Departments", single: "Up to 2", complex: "Up to 6", enterprise: "Unlimited" },
-  { metric: "Enrolled Student Capacity", single: "500 students", complex: "2,500 students", enterprise: "Unlimited" },
-  { metric: "Visual Landing Builder Studio", single: "1 Portal + 3 Revisions", complex: "School + Dept Portals", enterprise: "Multi-Domain White-Label" },
-  { metric: "AI Concierge Daily Token Quota", single: "50,000 / day", complex: "250,000 / day", enterprise: "2,000,000+ / day" },
-  { metric: "3-Tier Cost Kill Switches & Pre-Filter", single: "School + FAQ Filter", complex: "All 3 Tiers + Trace Lab", enterprise: "Global + Custom Quotas" },
-  { metric: "Amphitheater Dawarat & QR Seating Map", single: "Add-on available", complex: "Included (Unlimited)", enterprise: "Included (Multi-Venue)" },
-  { metric: "Institutional Library & Bookstore POS", single: "Add-on available", complex: "Included (Full POS)", enterprise: "Included (Multi-Branch)" },
-  { metric: "RBAC Granular Permissions", single: "5 Roles (Preset)", complex: "All 81 Keys Editable", enterprise: "81 Keys + Audit Export" },
-  { metric: "Real-Time Reverb WebSockets & RTL", single: "Included", complex: "Included", enterprise: "Dedicated Reverb Worker" },
+  { metric: "Multi-Tenant Isolation (X-School-Id)", single: "1 School", complex: "1 Complex + 3 Annexes", enterprise: "Unlimited Complexes" },
+  { metric: "Departments & Module Sharing Scope", single: "Up to 2 Depts (Per-Dept / Global)", complex: "Up to 6 Depts (Full Rules)", enterprise: "Unlimited (Cross-Campus)" },
+  { metric: "Active Students & Cohorts", single: "500 students", complex: "2,500 students", enterprise: "Unlimited" },
+  { metric: "Visual Landing Studio & Portals", single: "1 Portal + 3 Revisions", complex: "School + Dept Portals", enterprise: "Multi-Domain White-Label" },
+  { metric: "AI Concierge & Cost Guardrails", single: "50k tokens/day + FAQ Filter", complex: "250k tokens/day + 3-Tier Kill", enterprise: "2M+ tokens/day + Custom Cap" },
+  { metric: "RBAC Permissions & Reverb Alerts", single: "5 Roles (Preset)", complex: "81 Editable Keys + Reverb", enterprise: "81 Keys + Dedicated Worker" },
 ];
 
 const COMPARISON_ROWS_AR = [
-  { metric: "مجمعات معزولة (X-School-Id)", single: "مدرسة واحدة", complex: "مجمع + 3 ملحقات", enterprise: "مجمعات غير محدودة" },
-  { metric: "الأقسام الأكاديمية النشطة", single: "حتى قسمين", complex: "حتى 6 أقسام", enterprise: "غير محدودة" },
-  { metric: "سعة الطلبة المسجلين", single: "500 طالب", complex: "2,500 طالب", enterprise: "غير محدودة" },
-  { metric: "مصمم صفحات الهبوط المرئي", single: "بوابة واحدة + 3 مراجعات", complex: "بوابة المجمع + الأقسام", enterprise: "نطاقات متعددة مخصصة" },
-  { metric: "الحصة اليومية للمساعد الذكي", single: "50,000 / يوم", complex: "250,000 / يوم", enterprise: "2,000,000+ / يوم" },
-  { metric: "مفاتيح الإيقاف والمرشح الصفري", single: "المجمع + الأسئلة الشائعة", complex: "المستويات الثلاثة + التتبع", enterprise: "إيقاف شامل + حصص مخصصة" },
-  { metric: "تذاكر الدورات والمدرجات QR", single: "إضافة اختيارية", complex: "متضمن (غير محدود)", enterprise: "متضمن (متعدد القاعات)" },
-  { metric: "المكتبة الأكاديمية ونقطة البيع", single: "إضافة اختيارية", complex: "متضمن (نظام كامل)", enterprise: "متضمن (متعدد الفروع)" },
-  { metric: "صلاحيات RBAC الدقيقة", single: "5 أدوار جاهزة", complex: "81 صلاحية قابلة للتعديل", enterprise: "81 صلاحية + تصدير التدقيق" },
-  { metric: "إشعارات Reverb الفورية ودعم RTL", single: "متضمن", complex: "متضمن", enterprise: "خادم Reverb مخصص" },
+  { metric: "عزل المجمعات (X-School-Id)", single: "مدرسة واحدة", complex: "مجمع + 3 ملحقات", enterprise: "مجمعات غير محدودة" },
+  { metric: "الأقسام ونطاق المشاركة", single: "حتى قسمين (قسمي / مشترك)", complex: "حتى 6 أقسام (تحكم كامل)", enterprise: "غير محدودة عبر الفروع" },
+  { metric: "الطلبة النشطون والأفواج", single: "500 طالب", complex: "2,500 طالب", enterprise: "غير محدود" },
+  { metric: "مصمم الصفحات والبوابات", single: "بوابة واحدة + 3 مراجعات", complex: "بوابة المجمع + الأقسام", enterprise: "نطاقات متعددة مخصصة" },
+  { metric: "المساعد الذكي وحماية التكلفة", single: "50 ألف توكن + مرشح صفري", complex: "250 ألف + إيقاف ثلاثي", enterprise: "2 مليون+ توكن وسقف مخصص" },
+  { metric: "صلاحيات RBAC وتنبيهات Reverb", single: "5 أدوار جاهزة", complex: "81 صلاحية + Reverb فوري", enterprise: "81 صلاحية + خادم مخصص" },
 ];
 
 function SegmentedToggle({ options, value, onChange, ariaLabel, mono = false }) {
@@ -119,20 +111,16 @@ export function Index() {
         },
         included: isAr
           ? [
-              "المستويات، الأفواج، نسب الأساتذة والجدول الأسبوعي FullCalendar",
-              "كشوف الحضور والغياب مع تتبع حالة الدفع",
-              "تسوية الأقساط، رسوم التسجيل والوصولات القابلة للطباعة",
-              "مصمم الصفحات المرئي (صفحة منشورة + قوالب جاهزة)",
-              "مساعد ذكي للمدرسة مع مرشح صفري للتحيات والأسئلة الشائعة",
-              "واجهة عربية RTL وإنجليزية LTR مع لوحات حسب الدور",
+              "الأفواج والمستويات ونسب الأساتذة وجدول FullCalendar",
+              "كشوف الحضور وتحصيل الأقساط والوصولات القابلة للطباعة",
+              "اختيار مشاركة المكتبة والدورات (قسمي أو عالمي)",
+              "مصمم الصفحات المرئي مع قوالب جاهزة ومساعد ذكي مضبوط",
             ]
           : [
-              "Academic levels, groups, teacher % splits & weekly FullCalendar",
-              "Session attendance sheets with paid/unpaid tracking",
-              "Tuition checkouts, registration fees & printable receipts",
-              "Visual Landing Builder (1 published page + starter templates)",
-              "Per-school AI Concierge with zero-token FAQ & greeting router",
-              "English + Arabic (RTL) interface with role-based dashboards",
+              "Academic levels, groups, teacher % splits & FullCalendar",
+              "Attendance flags, tuition checkouts & printable receipts",
+              "Per-department or global Library & Dawarat scope toggle",
+              "Visual Landing Studio + FAQ-filtered per-school AI assistant",
             ],
         cta: t("tier1Cta"),
       },
@@ -154,22 +142,18 @@ export function Index() {
         },
         included: isAr
           ? [
-              "كل مزايا المركز المستقل، مع تفعيل الأنظمة الخمسة بالكامل",
-              "مخطط مقاعد المدرجات (الصفوف، الفئات، تذاكر QR/باركود)",
-              "المكتبة الأكاديمية ونقطة البيع POS مع هوامش المخزون",
-              "امتحانات إلكترونية بتصحيح تلقائي وكشوف نقاط الطلبة",
-              "استوديو الصفحات المرئي الكامل مع سجل المراجعات وSEO",
-              "مفاتيح إيقاف الذكاء ثلاثية المستويات ومتتبع التوجيه",
-              "81 صلاحية RBAC دقيقة وتنبيهات Laravel Reverb الفورية",
+              "جميع أنظمة نيرو الخمسة في منصة واحدة لكل قسم",
+              "مكتبة عالمية مشتركة أو مخزون مستقل لكل قسم",
+              "دورات مكثفة بمخطط المدرجات وتذاكر QR وباركود",
+              "امتحانات إلكترونية تلقائية وكشوف نقاط الطلبة",
+              "مصمم صفحات غير محدود المراجعات مع 81 صلاحية RBAC",
             ]
           : [
-              "Everything in Single Branch, plus all 5 campus systems unlocked",
-              "Amphitheater seating maps (amphis, sections, QR/barcode tickets)",
-              "Institutional Library & Bookstore POS, stock margins & orders",
-              "Online MCQ Exams with auto-scoring & student term mark sheets",
-              "Full Visual Studio with unlimited revisions & SEO metadata",
-              "3-Tier AI Kill Switches, budget caps & live trace inspector",
-              "81 granular RBAC permissions & Laravel Reverb push alerts",
+              "All campus systems unlocked across up to 6 departments",
+              "Global shared bookstore/library or isolated branch inventory",
+              "Dawarat amphitheater seating grids & QR gate check-in",
+              "Online MCQ exams with auto-scoring & student mark sheets",
+              "Full Landing Studio + 3-tier AI kill switches + 81 RBAC keys",
             ],
         cta: t("tier2Cta"),
       },
@@ -192,18 +176,14 @@ export function Index() {
           ? [
               "تبديل فوري بين المجمعات المعزولة عبر X-School-Id",
               "تقارير مالية مجمّعة وتوزيع عوائد الأساتذة والموظفين",
-              "مفاتيح إيقاف طارئة على مستوى المنصة والمجمع والزائر",
-              "عنقود WebSockets مخصص عبر Reverb وعمال خلفية",
-              "تسجيل دخول Google عبر Firebase + رموز OAuth2 Passport",
-              "تهيئة إنتاجية نظيفة ودعم مباشر لنشر النطاقات الخاصة",
+              "سياسات مشاركة موحدة ومفاتيح إيقاف ذكاء على كل المستويات",
+              "خادم Reverb مخصص مع تسجيل Google SSO وOAuth2",
             ]
           : [
-              "Strict X-School-Id multi-tenant switching from one executive console",
-              "Consolidated cross-school financial & employee payout analytics",
-              "Global + Per-School + Per-Visitor AI emergency kill switches",
-              "Dedicated Reverb WebSocket cluster & background queue workers",
-              "Firebase Google Sign-In SSO + OAuth2 Passport API token access",
-              "Clean production seeder provisioning & custom onboarding SLA",
+              "Strict X-School-Id switching across unlimited school tenants",
+              "Consolidated cross-campus revenue & teacher payout reporting",
+              "Enterprise-wide Global / Per-Dept policies & AI kill switches",
+              "Dedicated Reverb WebSocket workers + Google SSO & OAuth2 API",
             ],
         cta: t("tier3Cta"),
       },
@@ -215,7 +195,6 @@ export function Index() {
     () => [
       {
         id: "sys-school",
-        index: "01.",
         name: t("sys1Name"),
         idealFor: t("sys1Ideal"),
         capacity: t("sys1Cap"),
@@ -238,7 +217,6 @@ export function Index() {
       },
       {
         id: "sys-languages",
-        index: "02.",
         name: t("sys2Name"),
         idealFor: t("sys2Ideal"),
         capacity: t("sys2Cap"),
@@ -261,7 +239,6 @@ export function Index() {
       },
       {
         id: "sys-dawarat",
-        index: "03.",
         name: t("sys3Name"),
         idealFor: t("sys3Ideal"),
         capacity: t("sys3Cap"),
@@ -284,7 +261,6 @@ export function Index() {
       },
       {
         id: "sys-library",
-        index: "04.",
         name: t("sys4Name"),
         idealFor: t("sys4Ideal"),
         capacity: t("sys4Cap"),
@@ -307,7 +283,6 @@ export function Index() {
       },
       {
         id: "sys-ai-cms",
-        index: "05.",
         name: t("sys5Name"),
         idealFor: t("sys5Ideal"),
         capacity: t("sys5Cap"),
@@ -573,7 +548,7 @@ export function Index() {
         </section>
 
         {/* SECTION 2: ASYMMETRIC CAPABILITIES BENTO */}
-        <section id="niro-capabilities" className="border-b border-border py-16">
+        <section id="niro-capabilities" className="scroll-mt-20 border-b border-border py-16">
           <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
             <div className="max-w-2xl space-y-2">
               <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -684,106 +659,127 @@ export function Index() {
           </div>
         </section>
 
-        {/* SECTION 3: PLANS FOR SCHOOL COMPLEXES & INDIVIDUAL SYSTEMS */}
-        <section id="niro-plans" className="border-b border-border bg-surface py-16">
-          <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
-            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-              <div className="max-w-2xl space-y-2">
-                <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        {/* SECTION 3: PLANS FOR SCHOOL COMPLEXES & MODULAR ADD-ONS */}
+        <section id="niro-plans" className="scroll-mt-20 border-b border-border bg-surface py-20">
+          <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-6">
+            <div className="space-y-6">
+              <div className="max-w-2xl space-y-2.5">
+                <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                   {t("plansTitle")}
                 </h2>
-                <p className="text-sm text-muted">{t("plansSubtitle")}</p>
+                <p className="text-sm leading-relaxed text-muted sm:text-base">
+                  {t("plansSubtitle")}
+                </p>
               </div>
 
-              {/* Plan Mode + Billing + Currency Controls */}
-              <div className="flex shrink-0 flex-wrap items-center gap-3">
-                <SegmentedToggle
-                  options={planModeOptions}
-                  value={planMode}
-                  onChange={setPlanMode}
-                  ariaLabel={t("plansEyebrow")}
-                />
-                <SegmentedToggle
-                  options={billingOptions}
-                  value={billing}
-                  onChange={setBilling}
-                  ariaLabel={t("billingAnnual")}
-                />
-                <SegmentedToggle
-                  options={currencyOptions}
-                  value={currency}
-                  onChange={setCurrency}
-                  ariaLabel="Currency"
-                  mono
-                />
+              <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 sm:flex-row sm:items-center">
+                {/* Clean Editorial Mode Tabs */}
+                <div role="tablist" aria-label={t("plansTitle")} className="flex items-center gap-6">
+                  {planModeOptions.map((opt) => {
+                    const active = planMode === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setPlanMode(opt.value)}
+                        className={`relative -mb-[17px] cursor-pointer border-b-2 pb-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                          active
+                            ? "border-primary text-foreground"
+                            : "border-transparent text-muted hover:text-foreground"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Billing + Currency Controls */}
+                <div className="flex flex-wrap items-center gap-4">
+                  <SegmentedToggle
+                    options={billingOptions}
+                    value={billing}
+                    onChange={setBilling}
+                    ariaLabel={t("billingAnnual")}
+                  />
+                  <SegmentedToggle
+                    options={currencyOptions}
+                    value={currency}
+                    onChange={setCurrency}
+                    ariaLabel="Currency"
+                    mono
+                  />
+                </div>
               </div>
             </div>
 
             {planMode === "school_tiers" ? (
-              <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+              <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-3">
                 {schoolTiers.map((tier) => {
                   const dzd = billing === "annual" ? tier.annualDzd : tier.monthlyDzd;
                   const usd = billing === "annual" ? tier.annualUsd : tier.monthlyUsd;
                   return (
                     <div
                       key={tier.id}
-                      className={`flex flex-col justify-between gap-6 rounded-lg border p-6 ${
+                      className={`flex flex-col justify-between gap-8 rounded-lg border p-7 sm:p-8 ${
                         tier.featured
-                          ? "border-primary bg-canvas/70 ring-1 ring-primary/20"
-                          : "border-border bg-surface"
+                          ? "border-primary bg-canvas"
+                          : "border-border bg-canvas/40"
                       }`}
                     >
-                      <div className="space-y-5">
-                        <div>
-                          <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                            <span>{tier.limits.schools}</span>
+                      <div className="space-y-6">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-muted">
+                              {tier.limits.schools}
+                            </span>
                             {tier.featured ? (
                               <StatusBadge tone="primary">{t("mostPopular")}</StatusBadge>
                             ) : null}
                           </div>
-                          <h3 className="font-display mt-1 text-lg font-bold text-foreground">
+                          <h3 className="font-display text-2xl font-semibold tracking-tight text-foreground">
                             {tier.name}
                           </h3>
-                          <p className="mt-1 text-xs leading-relaxed text-muted">
+                          <p className="text-sm leading-relaxed text-muted">
                             {tier.audience}
                           </p>
                         </div>
 
-                        <div className="border-y border-border py-4">
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="font-mono-num text-3xl font-bold text-foreground">
-                              {formatPrice(dzd, usd)}
-                            </span>
-                            <span className="text-xs text-muted">{t("perMonth")}</span>
-                          </div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-mono-num text-4xl font-semibold tracking-tight text-foreground">
+                            {formatPrice(dzd, usd)}
+                          </span>
+                          <span className="text-sm text-muted">{t("perMonth")}</span>
                         </div>
 
-                        <div className="space-y-2 rounded-lg border border-border bg-surface-elevated/60 p-3.5 text-xs text-muted">
-                          <div className="flex justify-between gap-2">
-                            <span>{t("departmentsLabel")}</span>
-                            <span className="font-mono-num font-semibold text-foreground">
+                        <dl className="divide-y divide-border border-y border-border text-sm">
+                          <div className="flex items-center justify-between gap-3 py-2.5">
+                            <dt className="text-muted">{t("departmentsLabel")}</dt>
+                            <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
                               {tier.limits.departments}
-                            </span>
+                            </dd>
                           </div>
-                          <div className="flex justify-between gap-2">
-                            <span>{t("studentsLabel")}</span>
-                            <span className="font-mono-num font-semibold text-foreground">
+                          <div className="flex items-center justify-between gap-3 py-2.5">
+                            <dt className="text-muted">{t("studentsLabel")}</dt>
+                            <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
                               {tier.limits.students}
-                            </span>
+                            </dd>
                           </div>
-                          <div className="flex justify-between gap-2">
-                            <span>{t("aiQuotaLabel")}</span>
-                            <span className="font-mono-num font-semibold text-foreground">
+                          <div className="flex items-center justify-between gap-3 py-2.5">
+                            <dt className="text-muted">{t("aiQuotaLabel")}</dt>
+                            <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
                               {tier.limits.aiTokensDaily}
-                            </span>
+                            </dd>
                           </div>
-                        </div>
+                        </dl>
 
-                        <ul className="space-y-2 text-xs text-foreground">
+                        <ul className="space-y-3 text-sm text-foreground">
                           {tier.included.map((item, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                              <span>{item}</span>
+                            <li key={idx} className="flex items-start gap-2.5">
+                              <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                              <span className="leading-snug">{item}</span>
                             </li>
                           ))}
                         </ul>
@@ -792,7 +788,7 @@ export function Index() {
                       <ActionButton
                         type="button"
                         variant={tier.featured ? "primary" : "secondary"}
-                        size="md"
+                        size="lg"
                         onClick={() => pickPlan(tier.name)}
                         className="w-full"
                       >
@@ -803,46 +799,44 @@ export function Index() {
                 })}
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-surface-elevated/60 p-4 text-xs text-muted sm:flex-row sm:items-center">
+              <div className="space-y-8">
+                <div className="flex flex-col justify-between gap-3 border-b border-border pb-4 text-sm text-muted sm:flex-row sm:items-center">
                   <span>{t("bundleNotice")}</span>
-                  <span className="font-mono-num font-medium text-foreground whitespace-nowrap">
+                  <span className="font-medium text-primary whitespace-nowrap">
                     {t("bundleHighlight")}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                   {systemModules.map((sys) => {
                     const dzd = billing === "annual" ? sys.annualDzd : sys.monthlyDzd;
                     const usd = billing === "annual" ? sys.annualUsd : sys.monthlyUsd;
                     return (
                       <div
                         key={sys.id}
-                        className="flex flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-6"
+                        className="flex flex-col justify-between gap-6 rounded-lg border border-border bg-canvas/40 p-7"
                       >
-                        <div className="space-y-4">
+                        <div className="space-y-5">
                           <div className="flex items-start justify-between gap-4">
-                            <div>
-                              <div className="font-mono-num text-xs text-muted">
-                                <span>{sys.index}</span> <span>{sys.capacity}</span>
-                              </div>
-                              <h3 className="font-display mt-1 text-lg font-bold text-foreground">
+                            <div className="space-y-1.5">
+                              <h3 className="font-display text-xl font-semibold text-foreground">
                                 {sys.name}
                               </h3>
-                              <p className="mt-0.5 text-xs text-muted">{sys.idealFor}</p>
+                              <p className="text-sm leading-relaxed text-muted">{sys.idealFor}</p>
+                              <div className="text-xs font-medium text-primary">{sys.capacity}</div>
                             </div>
                             <div className="shrink-0 text-end">
-                              <div className="font-mono-num text-xl font-bold text-foreground">
+                              <div className="font-mono-num text-2xl font-semibold text-foreground">
                                 {formatPrice(dzd, usd)}
                               </div>
-                              <div className="text-[11px] text-muted">{t("perMonth")}</div>
+                              <div className="text-xs text-muted">{t("perMonth")}</div>
                             </div>
                           </div>
 
-                          <ul className="space-y-2 border-t border-border pt-3 text-xs text-foreground">
+                          <ul className="space-y-2.5 border-t border-border pt-4 text-sm text-foreground">
                             {sys.highlights.map((h, i) => (
-                              <li key={i} className="flex items-start gap-2">
-                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                              <li key={i} className="flex items-start gap-2.5">
+                                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                                 <span>{h}</span>
                               </li>
                             ))}
@@ -852,10 +846,10 @@ export function Index() {
                         <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
                           <Link
                             to={sys.to}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-muted whitespace-nowrap hover:text-primary"
+                            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted whitespace-nowrap hover:text-primary"
                           >
                             <span>{t("previewLiveModule")}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+                            <ArrowUpRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
                           </Link>
                           <ActionButton
                             type="button"
@@ -873,11 +867,12 @@ export function Index() {
               </div>
             )}
 
-            {/* Concrete Feature & Quota Comparison Matrix */}
-            <div id="niro-matrix" className="pt-6">
+            {/* Concrete Specification Matrix */}
+            <div id="niro-matrix" className="border-t border-border pt-10">
               <DataTable
+                bare
                 title={
-                  <h3 className="font-display text-lg font-semibold text-foreground">
+                  <h3 className="font-display text-xl font-semibold text-foreground">
                     {t("matrixTitle")}
                   </h3>
                 }
@@ -885,20 +880,20 @@ export function Index() {
                 columns={comparisonColumns}
                 data={comparisonRows}
                 rowKey={(row) => row.metric}
-                compact
               />
             </div>
           </div>
         </section>
 
-        {/* SECTION 4: LIVE CAMPUS BRANCHES */}
-        <section id="niro-proof" className="border-b border-border py-16">
+        {/* SECTION 4: LIVE EXAMPLE MULTI-DEPARTMENT DEPLOYMENT */}
+        <section id="niro-proof" className="scroll-mt-20 border-b border-border py-16">
           <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div className="max-w-2xl space-y-2">
                 <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                   {t("branchesTitle")}
                 </h2>
+                <p className="text-sm leading-relaxed text-muted">{t("branchesSubtitle")}</p>
               </div>
               <Link
                 to="/program"
@@ -946,7 +941,7 @@ export function Index() {
         </section>
 
         {/* SECTION 5: CAMPUS PROVISIONING & WALKTHROUGH FORM */}
-        <section id="niro-contact" className="bg-surface py-16">
+        <section id="niro-contact" className="scroll-mt-20 bg-surface py-16">
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-5">
               <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -1061,7 +1056,7 @@ export function Index() {
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                      <span className="text-[11px] text-muted">
+                      <span className="text-xs text-muted">
                         {t("walkthroughFootnote")}
                       </span>
                       <ActionButton

@@ -14,9 +14,22 @@ class School extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
 
+    public const DEFAULT_MODULE_SCOPES = [
+        'groups' => 'department',
+        'teachers' => 'department',
+        'library' => 'global',
+        'dawarat' => 'global',
+        'exams' => 'department',
+        'news' => 'global',
+    ];
+
     protected $keyType = 'string';
 
     public $incrementing = false;
+
+    protected $appends = [
+        'module_scopes',
+    ];
 
     protected $fillable = [
         'id',
@@ -45,6 +58,45 @@ class School extends Model
         'max_students' => 'integer',
         'trial_ends_at' => 'datetime',
     ];
+
+    public static function normalizeModuleScopes(?array $input = null): array
+    {
+        $normalized = self::DEFAULT_MODULE_SCOPES;
+        if (! is_array($input)) {
+            return $normalized;
+        }
+
+        foreach (array_keys(self::DEFAULT_MODULE_SCOPES) as $module) {
+            $value = $input[$module] ?? null;
+            if (in_array($value, ['global', 'department'], true)) {
+                $normalized[$module] = $value;
+            }
+        }
+
+        return $normalized;
+    }
+
+    public function moduleScopes(): array
+    {
+        $settings = is_array($this->settings) ? $this->settings : [];
+        return self::normalizeModuleScopes($settings['module_scopes'] ?? null);
+    }
+
+    public function moduleScope(string $module): string
+    {
+        $scopes = $this->moduleScopes();
+        return $scopes[$module] ?? 'department';
+    }
+
+    public function isDepartmentScoped(string $module): bool
+    {
+        return $this->moduleScope($module) === 'department';
+    }
+
+    public function getModuleScopesAttribute(): array
+    {
+        return $this->moduleScopes();
+    }
 
     public function owner(): BelongsTo
     {

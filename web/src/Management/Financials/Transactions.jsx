@@ -146,7 +146,7 @@ export function Transactions() {
               <EmptyState
                 title="No transactions recorded"
                 description="No transactions match the selected time range and grouping."
-                className="flex h-80 flex-col items-center justify-center sm:h-96"
+                className="flex h-80 flex-col items-center justify-center border-0 bg-transparent sm:h-96"
               />
             ) : (
               <div className="h-80 w-full sm:h-96">

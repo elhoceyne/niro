@@ -223,7 +223,7 @@ export function TenantLandingPage() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-xs">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:gap-6 sm:px-6">
           <Link
             to={`/s/${school.slug}`}
@@ -484,7 +484,7 @@ export function TenantLandingPage() {
       {isAuthenticated && page?.id ? (
         <Link
           to={`/builder/${page.id}`}
-          className="fixed bottom-5 start-5 z-40 inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium leading-none shadow-lg transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="fixed bottom-5 start-5 z-40 inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium leading-none shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           style={{
             backgroundColor: brandColor,
             borderColor: isLightBrand ? "rgba(15, 23, 42, 0.18)" : brandColor,

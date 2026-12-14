@@ -173,7 +173,7 @@ export function Dialog({
           ...(width ? { width } : {}),
           ...(height ? { height } : {}),
         }}
-        className={`flex flex-col overflow-hidden border shadow-lg ${surfaceClass} ${sizeClass} ${heightClass} ${className}`}
+        className={`flex flex-col overflow-hidden border ${surfaceClass} ${sizeClass} ${heightClass} ${className}`}
       >
         {!hideHeader ? (
           <div

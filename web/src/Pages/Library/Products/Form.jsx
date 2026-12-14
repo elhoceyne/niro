@@ -351,7 +351,7 @@ export function Form({ action, data, hide, onSuccess }) {
 						<div className="shrink-0">
 							<label
 								htmlFor={`${formId}-photos`}
-								className="flex h-[120px] w-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong bg-surface-elevated/60 px-3 text-center text-xs font-medium text-foreground transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 hover:border-primary hover:bg-surface-elevated"
+								className="flex h-[120px] w-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong bg-surface-elevated/60 px-3 text-center text-xs font-medium text-foreground transition-colors focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary hover:border-primary hover:bg-surface-elevated"
 							>
 								{loadingImages ? (
 									<>

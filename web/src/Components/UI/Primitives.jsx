@@ -354,7 +354,7 @@ export function TableHeaderCell({
                 ? sortDirection === "asc"
                   ? "fa-solid fa-arrow-up-short-wide text-primary"
                   : "fa-solid fa-arrow-down-wide-short text-primary"
-                : "fa-solid fa-sort text-[11px] opacity-60"
+                : "fa-solid fa-sort text-xs opacity-60"
             }
             aria-hidden="true"
           />
@@ -473,7 +473,7 @@ export function TablePagination({
           disabled={disabled || safePage <= 1}
           onClick={() => onPageChange?.(safePage - 1)}
         >
-          <i className="fa-solid fa-chevron-left text-[11px] rtl:rotate-180" aria-hidden="true" />
+          <i className="fa-solid fa-chevron-left text-xs rtl:rotate-180" aria-hidden="true" />
           <span>{prevLabel}</span>
         </ActionButton>
         <ActionButton
@@ -484,7 +484,7 @@ export function TablePagination({
           onClick={() => onPageChange?.(safePage + 1)}
         >
           <span>{nextLabel}</span>
-          <i className="fa-solid fa-chevron-right text-[11px] rtl:rotate-180" aria-hidden="true" />
+          <i className="fa-solid fa-chevron-right text-xs rtl:rotate-180" aria-hidden="true" />
         </ActionButton>
       </div>
     </div>
@@ -504,7 +504,7 @@ export function SearchInput({
 }) {
   return (
     <div
-      className={`flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 ${className}`}
+      className={`flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-primary/25 ${className}`}
     >
       <Search className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
       <input

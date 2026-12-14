@@ -18,7 +18,7 @@ export function NiroLocation() {
           <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
             {t("locationHeading")}
           </h2>
-          <p className="text-xs leading-relaxed text-muted">
+          <p className="text-sm leading-relaxed text-muted">
             {t("locationDesc")}
           </p>
         </div>
@@ -77,13 +77,13 @@ export function NiroLocation() {
           <div className="absolute inset-0 bg-slate-950/65" />
           <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 p-4 text-white">
             <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center rounded-md border border-white/20 bg-slate-950/75 px-2.5 py-1 text-[11px] font-medium text-white">
+              <span className="inline-flex items-center rounded-md border border-white/20 bg-slate-950/75 px-2.5 py-1 text-xs font-medium text-white">
                 {t("locationOpenBadge")}
               </span>
               <p className="font-display mt-1.5 text-sm font-semibold text-white">
                 {t("locationCampusName")}
               </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-200">
+              <p className="mt-0.5 text-xs leading-snug text-slate-200">
                 {t("locationBranches")}
               </p>
             </div>

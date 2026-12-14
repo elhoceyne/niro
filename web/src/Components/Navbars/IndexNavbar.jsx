@@ -66,7 +66,7 @@ export function IndexNavbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-surface/95 text-foreground backdrop-blur-xs">
+      <header className="sticky top-0 z-40 w-full border-b border-border bg-surface text-foreground">
         <nav
           aria-label="Primary navigation"
           className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3.5 sm:px-6"

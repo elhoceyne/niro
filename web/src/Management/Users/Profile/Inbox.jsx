@@ -17,10 +17,12 @@ const TYPE_TONE = {
   info: "info",
 };
 
-function InboxListSkeleton() {
+function InboxListSkeleton({ embedded = false }) {
   return (
     <div
-      className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface"
+      className={`divide-y divide-border ${
+        embedded ? "" : "overflow-hidden rounded-lg border border-border bg-surface"
+      }`}
       aria-busy="true"
       aria-label="Loading notifications"
     >
@@ -47,7 +49,7 @@ function InboxListSkeleton() {
   );
 }
 
-export function Inbox() {
+export function Inbox({ embedded = false } = {}) {
   const { t } = useTranslation();
   const [pendingAction, setPendingAction] = useState(null);
   const {
@@ -74,37 +76,45 @@ export function Inbox() {
     }
   };
 
+  const actions = (
+    <>
+      <ActionButton
+        type="button"
+        variant="secondary"
+        size="sm"
+        loading={pendingAction === "markAll"}
+        disabled={busy || notifications.length === 0}
+        onClick={() => runAction("markAll", markAllSeen)}
+      >
+        {t("markAllSeen")}
+      </ActionButton>
+      <ActionButton
+        type="button"
+        variant="danger"
+        size="sm"
+        loading={pendingAction === "clearAll"}
+        disabled={busy || notifications.length === 0}
+        onClick={() => runAction("clearAll", clearAll)}
+      >
+        {t("clearAll")}
+      </ActionButton>
+    </>
+  );
+
   return (
     <SafeBoundary>
-      <div className="space-y-6">
-        <SectionHeader
-          title={t("liveAlerts")}
-          subtitle={t("liveAlertsSub")}
-          action={
-            <>
-              <ActionButton
-                type="button"
-                variant="secondary"
-                size="sm"
-                loading={pendingAction === "markAll"}
-                disabled={busy || notifications.length === 0}
-                onClick={() => runAction("markAll", markAllSeen)}
-              >
-                {t("markAllSeen")}
-              </ActionButton>
-              <ActionButton
-                type="button"
-                variant="danger"
-                size="sm"
-                loading={pendingAction === "clearAll"}
-                disabled={busy || notifications.length === 0}
-                onClick={() => runAction("clearAll", clearAll)}
-              >
-                {t("clearAll")}
-              </ActionButton>
-            </>
-          }
-        />
+      <div className={embedded ? "space-y-4" : "space-y-6"}>
+        {embedded ? (
+          notifications.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
+          ) : null
+        ) : (
+          <SectionHeader
+            title={t("liveAlerts")}
+            subtitle={t("liveAlertsSub")}
+            action={actions}
+          />
+        )}
 
         {error ? (
           <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -116,14 +126,18 @@ export function Inbox() {
         ) : null}
 
         {isLoading ? (
-          <InboxListSkeleton />
+          <InboxListSkeleton embedded={embedded} />
         ) : notifications.length === 0 ? (
           <EmptyState
             title={t("allCaughtUp")}
             description={t("noNotificationsHint")}
           />
         ) : (
-          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+          <div
+            className={`divide-y divide-border ${
+              embedded ? "" : "overflow-hidden rounded-lg border border-border bg-surface"
+            }`}
+          >
             {notifications.map((notification, idx) => {
               const isUnread = !notification.displayed;
               return (

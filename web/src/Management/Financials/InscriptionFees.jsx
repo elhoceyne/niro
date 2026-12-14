@@ -203,7 +203,7 @@ export function InscriptionFees() {
 								<SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 								<span>Filters</span>
 								{hasActiveFilters ? (
-									<span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-on-primary/20 px-1 text-[10px] font-semibold leading-none">
+									<span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-on-primary/20 px-1.5 text-xs font-semibold leading-none">
 										{activeFilterCount}
 									</span>
 								) : null}

@@ -284,7 +284,7 @@ export function Sidebar({
         <div
           onClick={closeMobile}
           aria-hidden="true"
-          className="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/75 lg:hidden"
         />
       ) : null}
 
@@ -343,7 +343,7 @@ export function Sidebar({
             return (
             <div key={section.id} className="space-y-1">
               {!collapsed ? (
-                <div className="mb-1.5 px-2.5 text-[11px] font-medium text-muted">
+                <div className="mb-1.5 px-2.5 text-xs font-medium text-muted">
                   {sectionTitle}
                 </div>
               ) : (
@@ -397,7 +397,7 @@ export function Sidebar({
         {/* Footer Brand Kit, Role & Collapse Control */}
         <div className="space-y-2 border-t border-border p-3">
           {!collapsed ? (
-            <div className="flex items-center justify-between rounded-md border border-border bg-surface-elevated/60 px-2.5 py-1.5 text-[11px]">
+            <div className="flex items-center justify-between px-1 py-0.5 text-xs">
               <span className="text-muted">{t("roleLabel")}</span>
               <span className="font-semibold capitalize text-foreground">{role}</span>
             </div>
@@ -420,7 +420,7 @@ export function Sidebar({
               size="sm"
               onClick={() => setBrandKitOpen(true)}
               title={t("brandKitShort")}
-              className="w-full text-[11px]"
+              className="w-full"
             >
               <Palette className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>{t("brandKitShort")}</span>
@@ -445,7 +445,7 @@ export function Sidebar({
                 size="sm"
                 onClick={onToggleCollapse}
                 title={t("collapseSidebar")}
-                className="hidden w-full text-[11px] text-muted hover:text-foreground lg:inline-flex"
+                className="hidden w-full text-muted hover:text-foreground lg:inline-flex"
               >
                 <PanelLeftClose className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
                 <span>{t("collapseSidebar")}</span>

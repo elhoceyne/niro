@@ -259,7 +259,7 @@ export function Program() {
                     </div>
                     <div className="mt-4 space-y-2">
                       <div className="h-3.5 w-24 animate-pulse rounded bg-skeleton" />
-                      <DataTable columns={sessionColumns} loading skeletonRows={3} compact />
+                      <DataTable bare columns={sessionColumns} loading skeletonRows={3} compact />
                     </div>
                   </div>
                   <div className="mt-4 flex animate-pulse items-center justify-between gap-3 border-t border-border pt-4">
@@ -366,12 +366,14 @@ export function Program() {
                         </h3>
                         {formattedSessions.length > 0 ? (
                           <DataTable
+                            bare
                             columns={sessionColumns}
                             data={formattedSessions}
                             rowKey={(row, idx) => row.id ?? idx}
                             getRowTone={(row) => (row.highlighted ? "selected" : "default")}
                             getRowClassName={(row) => (row.highlighted ? "font-medium" : "")}
                             compact
+                            className="border-t border-border"
                           />
                         ) : (
                           <p className="rounded-lg border border-dashed border-border bg-canvas/40 px-3 py-4 text-center text-xs text-muted">

@@ -341,7 +341,7 @@ export function ProductDetails() {
     <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
       <IndexNavbar />
 
-      <div className="sticky top-[61px] z-20 border-b border-border bg-surface/95 backdrop-blur-xs">
+      <div className="sticky top-[61px] z-20 border-b border-border bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             to="/library"
@@ -368,7 +368,7 @@ export function ProductDetails() {
               <ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t("quickCart")}</span>
               {cartCount > 0 ? (
-                <span className="font-mono-num rounded-sm bg-white/20 px-1.5 py-0.5 text-[10px] font-bold leading-none">
+                <span className="font-mono-num rounded-sm bg-white/20 px-1.5 py-0.5 text-xs font-bold leading-none">
                   {cartCount}
                 </span>
               ) : null}
@@ -440,7 +440,7 @@ export function ProductDetails() {
                       {productTags.map((tag, tagIndex) => (
                         <span
                           key={`${tag}-${tagIndex}`}
-                          className="rounded-md border border-border bg-surface-elevated px-2.5 py-0.5 text-[11px] font-medium text-muted"
+                          className="rounded-md border border-border bg-surface-elevated px-2.5 py-0.5 text-xs font-medium text-muted"
                         >
                           {tag}
                         </span>

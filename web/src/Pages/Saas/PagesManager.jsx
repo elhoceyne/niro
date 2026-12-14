@@ -248,7 +248,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
             onClick={() => updateField("template_selection", "")}
             className={`flex flex-col items-start rounded-lg border p-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
               form.template_selection === ""
-                ? "border-primary bg-primary/10 ring-1 ring-primary"
+                ? "border-primary bg-primary/10"
                 : "border-border bg-canvas hover:border-primary/40 hover:bg-surface-elevated"
             }`}
           >
@@ -278,18 +278,18 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
                 onClick={() => updateField("template_selection", String(tpl.id))}
                 className={`flex flex-col items-start rounded-lg border p-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   isSelected
-                    ? "border-primary bg-primary/10 ring-1 ring-primary"
+                    ? "border-primary bg-primary/10"
                     : "border-border bg-canvas hover:border-primary/40 hover:bg-surface-elevated"
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-2">
-                  <span className="rounded-full border border-border bg-surface-elevated px-2 py-0.5 text-[10px] font-semibold capitalize text-muted">
+                  <span className="rounded-full border border-border bg-surface-elevated px-2 py-0.5 text-xs font-semibold capitalize text-muted">
                     {tpl.category || "page"}
                   </span>
                   {isSelected ? (
                     <i className="fa-solid fa-circle-check text-sm text-primary" aria-hidden="true" />
                   ) : tpl.is_preset ? (
-                    <span className="text-[10px] font-medium text-primary">Starter</span>
+                    <span className="text-xs font-medium text-primary">Starter</span>
                   ) : null}
                 </div>
                 <p className="mt-2 line-clamp-1 text-sm font-semibold text-foreground">
@@ -500,7 +500,7 @@ export function PagesManager() {
               <span className="font-semibold text-foreground">{page.title}</span>
               {page.is_home && (
                 <StatusBadge tone="primary">
-                  <i className="fa-solid fa-house text-[9px]" aria-hidden="true" />
+                  <i className="fa-solid fa-house text-xs" aria-hidden="true" />
                   <span>Home</span>
                 </StatusBadge>
               )}
@@ -559,7 +559,7 @@ export function PagesManager() {
                 to={`/builder/${page.id}`}
                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover"
               >
-                <i className="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true" />
+                <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
                 <span>Open Elementor Builder</span>
               </Link>
 
@@ -571,7 +571,7 @@ export function PagesManager() {
                   className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent"
                 >
                   <span>View live</span>
-                  <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" aria-hidden="true" />
+                  <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />
                 </Link>
               )}
 
@@ -599,7 +599,7 @@ export function PagesManager() {
                 onClick={() => runPageAction(page.id, "duplicate", duplicate)}
                 title="Duplicate page"
               >
-                <i className="fa-regular fa-copy text-[11px]" aria-hidden="true" />
+                <i className="fa-regular fa-copy text-xs" aria-hidden="true" />
                 <span>Duplicate</span>
               </ActionButton>
 
@@ -611,7 +611,7 @@ export function PagesManager() {
                 onClick={() => runPageAction(page.id, "delete", remove)}
                 title="Delete page"
               >
-                <i className="fa-solid fa-trash text-[11px]" aria-hidden="true" />
+                <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
                 <span>Delete</span>
               </ActionButton>
             </>
@@ -648,7 +648,7 @@ export function PagesManager() {
               <Link to="/saas/schools" className="font-medium hover:text-primary">
                 {t("schoolComplexes")}
               </Link>
-              <i className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180" aria-hidden="true" />
+              <i className="fa-solid fa-chevron-right text-xs opacity-70 rtl:rotate-180" aria-hidden="true" />
               <span className="font-semibold text-foreground">
                 {currentSchool?.name || t("pagesShort")}
               </span>
@@ -670,7 +670,7 @@ export function PagesManager() {
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent"
               >
                 <span>View live site</span>
-                <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" aria-hidden="true" />
+                <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />
               </Link>
             )}
             <ActionButton
@@ -874,17 +874,12 @@ export function PagesManager() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <StatusBadge tone={isPublished ? "success" : "warning"}>
-                              <span
-                                className={`h-1.5 w-1.5 rounded-full ${
-                                  isPublished ? "bg-success" : "bg-warning"
-                                }`}
-                              />
                               <span>{isPublished ? "Published" : "Draft"}</span>
                             </StatusBadge>
 
                             {page.is_home && (
                               <StatusBadge tone="primary">
-                                <i className="fa-solid fa-house text-[9px]" aria-hidden="true" />
+                                <i className="fa-solid fa-house text-xs" aria-hidden="true" />
                                 <span>Home</span>
                               </StatusBadge>
                             )}
@@ -914,7 +909,7 @@ export function PagesManager() {
                             to={`/builder/${page.id}`}
                             className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-semibold leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover"
                           >
-                            <i className="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true" />
+                            <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
                             <span>Open Elementor Builder</span>
                           </Link>
 
@@ -926,7 +921,7 @@ export function PagesManager() {
                               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent"
                             >
                               <span>View live</span>
-                              <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" aria-hidden="true" />
+                              <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />
                             </Link>
                           )}
                         </div>
@@ -948,7 +943,7 @@ export function PagesManager() {
                             <i
                               className={`fa-solid ${
                                 isPublished ? "fa-eye-slash" : "fa-globe"
-                              } text-[11px]`}
+                              } text-xs`}
                               aria-hidden="true"
                             />
                             <span>{isPublished ? "Unpublish" : "Publish"}</span>
@@ -962,7 +957,7 @@ export function PagesManager() {
                               loading={busyType === "duplicate"}
                               onClick={() => runPageAction(page.id, "duplicate", duplicate)}
                             >
-                              <i className="fa-regular fa-copy text-[11px]" aria-hidden="true" />
+                              <i className="fa-regular fa-copy text-xs" aria-hidden="true" />
                               <span>Duplicate</span>
                             </ActionButton>
 
@@ -973,7 +968,7 @@ export function PagesManager() {
                               loading={busyType === "delete"}
                               onClick={() => runPageAction(page.id, "delete", remove)}
                             >
-                              <i className="fa-solid fa-trash text-[11px]" aria-hidden="true" />
+                              <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
                               <span>Delete</span>
                             </ActionButton>
                           </div>

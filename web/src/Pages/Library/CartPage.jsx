@@ -103,11 +103,9 @@ export function CartPage() {
             </Link>
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-5 sm:p-6">
-            <SafeBoundary title="Cart form unavailable">
-              <CartPageForm />
-            </SafeBoundary>
-          </div>
+          <SafeBoundary title="Cart form unavailable">
+            <CartPageForm />
+          </SafeBoundary>
         </section>
 
         <section className="space-y-6">

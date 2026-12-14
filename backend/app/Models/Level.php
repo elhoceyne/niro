@@ -12,6 +12,8 @@ class Level extends Model
 {
     use BelongsToTenant, HasFactory, HasUuids;
 
+    protected static ?string $tenantModule = 'groups';
+
     protected $fillable = [
         'education',
         'specialty',

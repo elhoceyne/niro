@@ -32,13 +32,9 @@ export function Parent({ user, getUser }) {
 	}, [search, user?.supervisor?.students]);
 
 	return (
-		<div className="flex flex-col rounded-lg border border-border bg-surface">
-			<div
-				className={`flex w-full flex-wrap items-center justify-between gap-4 px-5 py-4 ${
-					show ? "border-b border-border" : ""
-				}`}
-			>
-				<h6 className="font-display text-sm font-semibold text-foreground">My Students</h6>
+		<div className="flex flex-col gap-4">
+			<div className="flex w-full flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-surface px-5 py-4">
+				<h3 className="font-display text-sm font-semibold text-foreground">My Students</h3>
 				<div className="flex w-full flex-1 sm:max-w-sm">
 					<SearchInput
 						placeholder="Search students..."
@@ -64,13 +60,15 @@ export function Parent({ user, getUser }) {
 			</div>
 
 			{show ? (
-				<div className="flex w-full flex-col gap-5 p-5">
+				<div className="flex w-full flex-col gap-6">
 					{students.length === 0 ? (
-						<p className="py-6 text-center text-sm text-muted">No students found.</p>
+						<div className="rounded-lg border border-border bg-surface p-6 text-center text-sm text-muted">
+							No students found.
+						</div>
 					) : (
 						students.map((student, idx) => (
 							<div key={student.id ?? idx} className="flex flex-col gap-4">
-								<div className="flex w-full flex-col-reverse items-start justify-between gap-4 rounded-lg border border-border bg-surface-elevated p-4 md:flex-row md:items-center">
+								<div className="flex w-full flex-col-reverse items-start justify-between gap-4 rounded-lg border border-border bg-surface p-4 md:flex-row md:items-center">
 									<div className="flex flex-col gap-1 text-foreground">
 										<h4 className="font-display text-base font-semibold capitalize text-foreground">
 											{student.user?.firstname} {student.user?.lastname}

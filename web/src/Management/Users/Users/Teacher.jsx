@@ -198,14 +198,14 @@ export function Teacher({ user }) {
 
 	return (
 		<SafeBoundary>
-			<div className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-surface p-4 lg:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 				<div className="flex w-full justify-end lg:col-span-2">
 					<ActionButton
 						type="button"
 						variant="primary"
 						disabled={isLoading || !teacher?.groups?.length}
 						onClick={generateCSV}
-						className="w-full"
+						className="w-full sm:w-auto"
 					>
 						<i className="fa-solid fa-file-csv" aria-hidden="true" />
 						<span>Generate monthly teacher salary (CSV)</span>

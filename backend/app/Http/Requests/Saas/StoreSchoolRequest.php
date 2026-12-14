@@ -27,6 +27,10 @@ class StoreSchoolRequest extends FormRequest
             'max_students' => ['nullable', 'integer', 'min:10', 'max:100000'],
             'seed_defaults' => ['nullable', 'boolean'],
             'settings' => ['nullable', 'array'],
+            'module_scopes' => ['nullable', 'array'],
+            'module_scopes.*' => ['nullable', 'string', 'in:global,department'],
+            'settings.module_scopes' => ['nullable', 'array'],
+            'settings.module_scopes.*' => ['nullable', 'string', 'in:global,department'],
         ];
     }
 }

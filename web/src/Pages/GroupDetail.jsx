@@ -218,14 +218,11 @@ export function GroupDetail() {
                     </div>
                     <div className="h-9 w-28 shrink-0 rounded-lg bg-skeleton" />
                   </div>
-                  <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-6 sm:grid-cols-4">
+                  <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-6 sm:grid-cols-4">
                     {Array.from({ length: 4 }).map((_, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-lg border border-border bg-surface-elevated/60 p-3.5"
-                      >
+                      <div key={idx} className="space-y-2">
                         <div className="h-3 w-20 rounded bg-skeleton" />
-                        <div className="mt-2 h-4 w-24 rounded bg-skeleton" />
+                        <div className="h-4 w-24 rounded bg-skeleton" />
                       </div>
                     ))}
                   </div>
@@ -281,44 +278,44 @@ export function GroupDetail() {
                     )}
                   </div>
 
-                  <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-6 sm:grid-cols-4">
-                    <div className="rounded-lg border border-border bg-surface-elevated/60 p-3.5">
-                      <div className="flex items-center justify-between gap-2 text-muted">
-                        <span className="text-xs font-medium">Branch / Annex</span>
+                  <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-6 sm:grid-cols-4">
+                    <div>
+                      <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      </div>
-                      <p className="mt-1.5 text-sm font-semibold capitalize text-foreground">
+                        <span>Branch / Annex</span>
+                      </dt>
+                      <dd className="mt-1.5 text-sm font-semibold capitalize text-foreground">
                         {group.annex || "Niro Campus"}
-                      </p>
+                      </dd>
                     </div>
-                    <div className="rounded-lg border border-border bg-surface-elevated/60 p-3.5">
-                      <div className="flex items-center justify-between gap-2 text-muted">
-                        <span className="text-xs font-medium">Capacity</span>
+                    <div>
+                      <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      </div>
-                      <p className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
+                        <span>Capacity</span>
+                      </dt>
+                      <dd className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
                         {group.capacity ? `${group.capacity} seats` : "Open"}
-                      </p>
+                      </dd>
                     </div>
-                    <div className="rounded-lg border border-border bg-surface-elevated/60 p-3.5">
-                      <div className="flex items-center justify-between gap-2 text-muted">
-                        <span className="text-xs font-medium">Sessions / Cycle</span>
+                    <div>
+                      <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      </div>
-                      <p className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
+                        <span>Sessions / Cycle</span>
+                      </dt>
+                      <dd className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
                         {group.nb_session || sessions.length || "-"}
-                      </p>
+                      </dd>
                     </div>
-                    <div className="rounded-lg border border-border bg-surface-elevated/60 p-3.5">
-                      <div className="flex items-center justify-between gap-2 text-muted">
-                        <span className="text-xs font-medium">Tuition</span>
+                    <div>
+                      <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <Banknote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      </div>
-                      <p className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
+                        <span>Tuition</span>
+                      </dt>
+                      <dd className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
                         {group.price_per_month ? `${group.price_per_month} DZD` : "On inquiry"}
-                      </p>
+                      </dd>
                     </div>
-                  </div>
+                  </dl>
                 </section>
               )}
 

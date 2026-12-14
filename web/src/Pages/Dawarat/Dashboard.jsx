@@ -168,7 +168,7 @@ export function Dashboard() {
 								onRefresh={reloadUser}
 							/>
 						) : (
-							<p className="rounded-lg border border-dashed border-border bg-canvas/40 py-10 text-center text-xs text-muted">
+							<p className="py-12 text-center text-sm text-muted">
 								Select a student on the right to view their Dawarat tickets.
 							</p>
 						)}
@@ -313,9 +313,9 @@ export function Dashboard() {
 										</div>
 									</div>
 
-									<div className="flex flex-row flex-auto w-full items-center justify-between rounded-md border border-border bg-canvas/60 p-3">
+									<div className="flex w-full flex-auto flex-row items-center justify-between border-t border-border pt-4">
 										<div>
-											<h6 className="text-[11px] font-medium text-muted">{t("kpiFinancialBalance")}</h6>
+											<h6 className="text-xs font-medium text-muted">{t("kpiFinancialBalance")}</h6>
 											<h6
 												className={`font-mono-num text-base font-bold ${
 													user.wallet?.balance > 0

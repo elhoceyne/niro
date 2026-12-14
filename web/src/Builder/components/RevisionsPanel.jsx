@@ -125,7 +125,7 @@ export function RevisionsPanel({
                 size="sm"
                 disabled={pastSnapshots.length === 0}
                 onClick={onUndo}
-                className="flex-1 border-[#353945]! bg-[#262932]! text-[11px]! text-slate-200! hover:bg-[#2d313d]!"
+                className="flex-1 border-[#353945]! bg-[#262932]! text-xs! text-slate-200! hover:bg-[#2d313d]!"
               >
                 <i className="fa-solid fa-rotate-left" aria-hidden="true" />
                 <span>Undo ({pastSnapshots.length})</span>
@@ -135,7 +135,7 @@ export function RevisionsPanel({
                 size="sm"
                 disabled={futureSnapshots.length === 0}
                 onClick={onRedo}
-                className="flex-1 border-[#353945]! bg-[#262932]! text-[11px]! text-slate-200! hover:bg-[#2d313d]!"
+                className="flex-1 border-[#353945]! bg-[#262932]! text-xs! text-slate-200! hover:bg-[#2d313d]!"
               >
                 <i className="fa-solid fa-rotate-right" aria-hidden="true" />
                 <span>Redo ({futureSnapshots.length})</span>
@@ -157,14 +157,14 @@ export function RevisionsPanel({
                     className="w-full justify-between! border-[#2d313d]! bg-[#16181e]! px-2.5! text-start text-xs font-normal! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
                   >
                     <span>Redo Step #{fIdx + 1}</span>
-                    <span className="text-[10px]">
+                    <span className="text-xs">
                       {snap?.sections?.length ?? 0} sec
                     </span>
                   </ActionButton>
                 ))}
                 <div className="flex items-center justify-between rounded border border-indigo-500 bg-indigo-600/20 px-2.5 py-2 text-xs text-indigo-200">
                   <span className="font-semibold">Current State</span>
-                  <span className="text-[10px]">Active</span>
+                  <span className="text-xs">Active</span>
                 </div>
                 {[...pastSnapshots].reverse().map((snap, pIdx) => (
                   <ActionButton
@@ -175,7 +175,7 @@ export function RevisionsPanel({
                     className="w-full justify-between! border-[#2d313d]! bg-[#262932]! px-2.5! text-start text-xs font-normal! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
                   >
                     <span>Undo Snapshot #{pastSnapshots.length - pIdx}</span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       {snap?.sections?.length ?? 0} sec
                     </span>
                   </ActionButton>
@@ -186,7 +186,7 @@ export function RevisionsPanel({
         ) : (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-slate-400">
+              <span className="text-xs text-slate-400">
                 Server snapshots ({revisions.length})
               </span>
               <ActionButton
@@ -194,9 +194,9 @@ export function RevisionsPanel({
                 size="xs"
                 onClick={loadRevisions}
                 loading={isLoading}
-                className="h-auto! border-0! px-1.5! py-1! text-[11px]! text-indigo-400! hover:bg-indigo-500/10! hover:text-indigo-300!"
+                className="h-auto! border-0! px-1.5! py-1! text-xs! text-indigo-400! hover:bg-indigo-500/10! hover:text-indigo-300!"
               >
-                <i className="fa-solid fa-arrows-rotate text-[10px]" aria-hidden="true" />
+                <i className="fa-solid fa-arrows-rotate text-xs" aria-hidden="true" />
                 <span>Refresh</span>
               </ActionButton>
             </div>
@@ -231,7 +231,7 @@ export function RevisionsPanel({
                           <p className="truncate text-xs font-semibold text-slate-100">
                             {rev.label || (idx === 0 ? "Latest Snapshot" : `Revision`)}
                           </p>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-slate-400">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-400">
                             <span>{authorName}</span>
                             {rev.created_at ? (
                               <span>{moment(rev.created_at).fromNow()}</span>

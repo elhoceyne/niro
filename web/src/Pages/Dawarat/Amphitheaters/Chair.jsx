@@ -21,7 +21,7 @@ export const Chair = ({ onMouseDown, onMouseUp, onMouseEnter, onClick, row, col,
 			style={cell.color && !cell.selecting ? { backgroundColor: cell.color } : undefined}
 			className={`m-0.5 h-11! w-11! text-lg! select-none ${
 				cell.selecting
-					? "border-primary bg-primary/20 text-primary ring-2 ring-primary/30"
+					? "border-2 border-primary bg-primary/20 text-primary"
 					: cell.selected
 						? "border-black/15 text-white dark:border-white/15"
 						: "border-border bg-surface text-muted/50 hover:border-primary/40 hover:bg-primary/5 hover:text-primary/70"

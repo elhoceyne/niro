@@ -547,7 +547,7 @@ export function TakeExam() {
                       </div>
 
                       {question.audio?.url && (
-                        <div className="w-full rounded-lg border border-border bg-surface-elevated/50 p-2.5">
+                        <div className="w-full border-y border-border py-2.5">
                           <audio controls className="w-full" src={getFileUrl(question.audio.url)}>
                             Your browser does not support the audio element.
                           </audio>
@@ -566,7 +566,7 @@ export function TakeExam() {
                             return (
                               <label
                                 key={choice.id ?? id}
-                                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/35 ${
+                                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${
                                   isSelected
                                     ? "border-primary bg-primary/10 font-medium text-foreground"
                                     : "border-border bg-surface-elevated/40 text-foreground hover:border-border-strong hover:bg-surface-elevated"

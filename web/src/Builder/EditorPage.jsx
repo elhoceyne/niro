@@ -424,7 +424,7 @@ export function EditorPage() {
               to="/saas/pages"
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#353945] bg-[#262932] px-4 text-xs font-medium leading-none text-slate-200 transition-colors hover:border-slate-500 hover:bg-[#2d313d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <i className="fa-solid fa-arrow-left text-[11px] rtl:rotate-180" aria-hidden="true" />
+              <i className="fa-solid fa-arrow-left text-xs rtl:rotate-180" aria-hidden="true" />
               <span>Back to Pages</span>
             </Link>
             <ActionButton variant="primary" size="md" onClick={reload}>
@@ -506,7 +506,7 @@ export function EditorPage() {
                       : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#222630]! hover:text-slate-100!"
                   }
                 >
-                  <i className={`${item.icon} text-[10px]`} aria-hidden="true" />
+                  <i className={`${item.icon} text-xs`} aria-hidden="true" />
                   <span>{item.label}</span>
                 </ActionButton>
               );

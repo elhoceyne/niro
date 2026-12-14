@@ -315,7 +315,7 @@ export function BuilderCanvas({
             return (
               <React.Fragment key={section.id}>
                 {sectionDropIdx === sIdx && (
-                  <div className="h-1 w-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.8)]" />
+                  <div className="h-1 w-full bg-indigo-500" />
                 )}
 
                 <section
@@ -371,7 +371,7 @@ export function BuilderCanvas({
                   {/* Top-centered Elementor Section Handle Bar */}
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className={`absolute left-1/2 top-0 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-b-md bg-blue-600 px-1.5 py-0.5 text-white shadow-md transition-opacity ${
+                    className={`absolute left-1/2 top-0 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-b-md bg-blue-600 px-1.5 py-0.5 text-white transition-opacity ${
                       isSectionSelected
                         ? "opacity-100"
                         : "pointer-events-none opacity-0 group-hover/section:pointer-events-auto group-hover/section:opacity-100 group-focus-within/section:pointer-events-auto group-focus-within/section:opacity-100"
@@ -383,7 +383,7 @@ export function BuilderCanvas({
                       onClick={() => onInsertSectionAbove?.(sIdx)}
                       title="Add Section Above"
                       aria-label="Add Section Above"
-                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-blue-500!"
+                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-blue-500!"
                     >
                       <i className="fa-solid fa-plus" aria-hidden="true" />
                     </IconButton>
@@ -398,7 +398,7 @@ export function BuilderCanvas({
                       onDragEnd={() => setSectionDropIdx(null)}
                       title="Drag to Move Section"
                       aria-label="Drag to Move Section"
-                      className="h-5! w-5! cursor-grab rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-blue-500! active:cursor-grabbing"
+                      className="h-5! w-5! cursor-grab rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-blue-500! active:cursor-grabbing"
                     >
                       <i className="fa-solid fa-grip-vertical" aria-hidden="true" />
                     </IconButton>
@@ -407,7 +407,7 @@ export function BuilderCanvas({
                       size="xs"
                       onClick={() => onSelect?.(section.id, "section")}
                       title="Edit Section"
-                      className="h-5! rounded! border-0! bg-transparent! px-1.5! text-[10px]! font-semibold text-white! hover:bg-blue-500! hover:underline"
+                      className="h-5! rounded! border-0! bg-transparent! px-1.5! text-xs! font-semibold text-white! hover:bg-blue-500! hover:underline"
                     >
                       Section
                     </ActionButton>
@@ -417,7 +417,7 @@ export function BuilderCanvas({
                       onClick={() => onDuplicateNode?.(section.id, "section")}
                       title="Duplicate Section"
                       aria-label="Duplicate Section"
-                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-blue-500!"
+                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-blue-500!"
                     >
                       <i className="fa-regular fa-copy" aria-hidden="true" />
                     </IconButton>
@@ -427,7 +427,7 @@ export function BuilderCanvas({
                       onClick={() => onSaveSectionAsTemplate?.(section)}
                       title="Save Section as Template"
                       aria-label="Save Section as Template"
-                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-blue-500!"
+                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-blue-500!"
                     >
                       <i className="fa-regular fa-bookmark" aria-hidden="true" />
                     </IconButton>
@@ -437,7 +437,7 @@ export function BuilderCanvas({
                       onClick={() => onDeleteNode?.(section.id, "section")}
                       title="Delete Section"
                       aria-label="Delete Section"
-                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[10px]! text-white! hover:bg-rose-500!"
+                      className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-rose-500!"
                     >
                       <i className="fa-solid fa-xmark" aria-hidden="true" />
                     </IconButton>
@@ -558,7 +558,7 @@ export function BuilderCanvas({
                               }}
                               title="Edit Column"
                               aria-label={`Edit Column (${Math.round(liveColWidth)}%)`}
-                              className={`absolute! start-1 top-1 z-20 h-5! gap-1! rounded! border-slate-600! bg-slate-700/90! px-1.5! text-[9px]! font-semibold text-white! transition-opacity hover:bg-slate-600! ${
+                              className={`absolute! start-1 top-1 z-20 h-5! gap-1! rounded! border-slate-600! bg-slate-700/90! px-1.5! text-xs! font-semibold text-white! transition-opacity hover:bg-slate-600! ${
                                 isColSelected
                                   ? "opacity-100"
                                   : "opacity-0 group-hover/col:opacity-100 group-focus-within/col:opacity-100"
@@ -589,7 +589,7 @@ export function BuilderCanvas({
                                 >
                                   <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
                                 </IconButton>
-                                <span className="mt-1.5 text-[10px] font-medium text-slate-500">
+                                <span className="mt-1.5 text-xs font-medium text-slate-500">
                                   Drop widget or click +
                                 </span>
                               </div>
@@ -620,7 +620,7 @@ export function BuilderCanvas({
                                   return (
                                     <React.Fragment key={widget.id}>
                                       {showLineBefore && (
-                                        <div className="h-0.5 w-full rounded bg-blue-500 shadow-[0_0_6px_rgba(59,130,246,0.9)]" />
+                                        <div className="h-0.5 w-full rounded bg-blue-500" />
                                       )}
 
                                       <div
@@ -685,7 +685,7 @@ export function BuilderCanvas({
                                         {/* Floating Top-Right Widget Action Pill */}
                                         <div
                                           onClick={(e) => e.stopPropagation()}
-                                          className={`absolute end-1 top-1 z-20 flex items-center gap-0.5 rounded bg-indigo-600 px-1 py-0.5 text-white shadow transition-opacity ${
+                                          className={`absolute end-1 top-1 z-20 flex items-center gap-0.5 rounded bg-indigo-600 px-1 py-0.5 text-white transition-opacity ${
                                             isWidgetSelected
                                               ? "opacity-100"
                                               : "pointer-events-none opacity-0 group-hover/widget:pointer-events-auto group-hover/widget:opacity-100 group-focus-within/widget:pointer-events-auto group-focus-within/widget:opacity-100"
@@ -699,7 +699,7 @@ export function BuilderCanvas({
                                             }
                                             title="Edit Widget"
                                             aria-label="Edit Widget"
-                                            className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[9px]! text-white! hover:bg-indigo-500!"
+                                            className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-indigo-500!"
                                           >
                                             <i className="fa-solid fa-pen" aria-hidden="true" />
                                           </IconButton>
@@ -711,7 +711,7 @@ export function BuilderCanvas({
                                             }
                                             title="Duplicate Widget"
                                             aria-label="Duplicate Widget"
-                                            className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[9px]! text-white! hover:bg-indigo-500!"
+                                            className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-indigo-500!"
                                           >
                                             <i className="fa-regular fa-copy" aria-hidden="true" />
                                           </IconButton>
@@ -723,7 +723,7 @@ export function BuilderCanvas({
                                             }
                                             title="Delete Widget"
                                             aria-label="Delete Widget"
-                                            className="h-5! w-5! rounded! border-transparent! bg-transparent! text-[9px]! text-white! hover:bg-rose-500!"
+                                            className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-rose-500!"
                                           >
                                             <i className="fa-solid fa-trash" aria-hidden="true" />
                                           </IconButton>
@@ -748,7 +748,7 @@ export function BuilderCanvas({
                                       </div>
 
                                       {showLineAfter && (
-                                        <div className="h-0.5 w-full rounded bg-blue-500 shadow-[0_0_6px_rgba(59,130,246,0.9)]" />
+                                        <div className="h-0.5 w-full rounded bg-blue-500" />
                                       )}
                                     </React.Fragment>
                                   );
@@ -762,9 +762,9 @@ export function BuilderCanvas({
                                     e.stopPropagation();
                                     onClickAddWidgetInColumn?.(col.id);
                                   }}
-                                  className="mt-1 h-6! gap-1! rounded! border! border-dashed! border-transparent! bg-transparent! py-1! text-[10px]! text-slate-500! opacity-0 transition-[opacity,color,background-color,border-color] hover:border-indigo-400! hover:bg-indigo-50/40! hover:text-indigo-600! group-hover/col:opacity-100 focus-visible:opacity-100"
+                                  className="mt-1 h-6! gap-1! rounded! border! border-dashed! border-transparent! bg-transparent! py-1! text-xs! text-slate-500! opacity-0 transition-[opacity,color,background-color,border-color] hover:border-indigo-400! hover:bg-indigo-50/40! hover:text-indigo-600! group-hover/col:opacity-100 focus-visible:opacity-100"
                                 >
-                                  <i className="fa-solid fa-plus text-[9px]" aria-hidden="true" />
+                                  <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
                                   <span>Add Widget</span>
                                 </ActionButton>
                               </>
@@ -788,7 +788,7 @@ export function BuilderCanvas({
                                 }`}
                               />
                               {isResizingHere && (
-                                <div className="pointer-events-none absolute top-1/2 z-40 -translate-y-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
+                                <div className="pointer-events-none absolute top-1/2 z-40 -translate-y-1/2 whitespace-nowrap rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
                                   {resizingState.leftWidth}% | {resizingState.rightWidth}%
                                 </div>
                               )}

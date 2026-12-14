@@ -16,7 +16,7 @@ const loginFormSchema = z.object({
 });
 
 const INPUT_BASE =
-  "w-full rounded-md border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+  "w-full rounded-lg border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
 
 const inputClass = (hasError) =>
   `${INPUT_BASE} ${

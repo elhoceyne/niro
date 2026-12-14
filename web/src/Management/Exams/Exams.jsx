@@ -157,20 +157,20 @@ export function Exams() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 text-sm">
-                    <div className="flex items-center justify-between gap-2">
+                  <div className="divide-y divide-border/60 border-t border-border pt-1.5 text-sm">
+                    <div className="flex items-center justify-between gap-2 py-1.5">
                       <span className="text-muted">Date</span>
                       <span className="font-mono-num font-medium text-foreground">
                         {exam.date ? moment(exam.date).format("DD-MMMM hh:mm") : "—"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 py-1.5">
                       <span className="text-muted">Duration</span>
                       <span className="font-mono-num font-medium text-foreground">
                         {exam.duration != null ? `${exam.duration} min` : "—"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 py-1.5">
                       <span className="text-muted">Questions</span>
                       <span className="font-mono-num font-medium text-foreground">
                         {exam.nb_question ?? 0}

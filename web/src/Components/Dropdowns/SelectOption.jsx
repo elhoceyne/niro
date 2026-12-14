@@ -127,10 +127,10 @@ export const SelectOption = ({
         <div
           role="listbox"
           data-label={`${baseLabel}-menu`}
-          className="absolute start-0 top-full z-50 mt-1.5 flex w-full min-w-[220px] flex-col gap-2 rounded-lg border border-border bg-surface p-2 shadow-lg"
+          className="absolute start-0 top-full z-50 mt-1.5 flex w-full min-w-[220px] flex-col gap-2 rounded-lg border border-border-strong bg-surface p-2"
         >
           <div>
-            <div className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-canvas px-3 text-sm text-foreground transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+            <div className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-canvas px-3 text-sm text-foreground transition-colors focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-primary/25">
               <Search className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <input
                 type="text"

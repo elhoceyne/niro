@@ -273,7 +273,7 @@ export function Dawarat() {
                           alt={item.module || item.name || "Dawarat workshop"}
                           className="aspect-16/10 w-full object-cover"
                         />
-                        <span className="absolute start-3 top-3 rounded-md border border-white/15 bg-slate-950/85 px-2.5 py-1 text-[11px] font-medium leading-none text-white">
+                        <span className="absolute start-3 top-3 rounded-md border border-white/15 bg-slate-950/85 px-2.5 py-1 text-xs font-medium leading-none text-white">
                           {item.level ? formatLevel(item.level) : t("commonAllLevels")}
                         </span>
                       </div>
@@ -309,7 +309,7 @@ export function Dawarat() {
 
                     <div className="flex items-center justify-between gap-3 border-t border-border bg-surface-elevated/25 px-5 py-3.5">
                       <div>
-                        <span className="block text-[11px] text-muted">{t("ticketFee")}</span>
+                        <span className="block text-xs text-muted">{t("ticketFee")}</span>
                         <span className="font-mono-num text-sm font-bold text-foreground">
                           {item.price_per_month ? `${item.price_per_month} DZD` : t("dawaratFreeInquiry")}
                         </span>

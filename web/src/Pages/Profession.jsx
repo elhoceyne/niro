@@ -66,7 +66,7 @@ export function Profession() {
                 <h3 className="mt-4 font-display text-base font-semibold text-foreground">
                   {track.title}
                 </h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted">
+                <p className="mt-2 text-sm leading-relaxed text-muted">
                   {track.description}
                 </p>
               </div>
@@ -79,7 +79,7 @@ export function Profession() {
             <h3 className="font-display text-lg font-bold text-foreground">
               {t("professionCtaTitle")}
             </h3>
-            <p className="text-xs leading-relaxed text-muted">
+            <p className="text-sm leading-relaxed text-muted">
               {t("professionCtaSub")}
             </p>
           </div>

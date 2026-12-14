@@ -352,7 +352,7 @@ function ImageWidget({ settings, isEditor }) {
         loading="eager"
       />
       {isEditor && !src ? (
-        <span className="pointer-events-none absolute bottom-2 end-2 rounded bg-slate-900/85 px-2 py-0.5 text-[10px] font-medium text-white">
+        <span className="pointer-events-none absolute bottom-2 end-2 rounded bg-slate-900/85 px-2 py-0.5 text-xs font-medium text-white">
           Default campus preview
         </span>
       ) : null}
@@ -1147,7 +1147,7 @@ function GalleryWidget({ settings, isEditor }) {
                 }
                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-100 transition-colors hover:border-slate-500 hover:bg-[#2d313d] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <i className="fa-solid fa-chevron-left text-[11px] rtl:rotate-180" aria-hidden="true" />
+                <i className="fa-solid fa-chevron-left text-xs rtl:rotate-180" aria-hidden="true" />
                 <span>Previous</span>
               </button>
               <span className="font-mono-num truncate text-xs text-slate-300">
@@ -1159,7 +1159,7 @@ function GalleryWidget({ settings, isEditor }) {
                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-100 transition-colors hover:border-slate-500 hover:bg-[#2d313d] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <span>Next</span>
-                <i className="fa-solid fa-chevron-right text-[11px] rtl:rotate-180" aria-hidden="true" />
+                <i className="fa-solid fa-chevron-right text-xs rtl:rotate-180" aria-hidden="true" />
               </button>
             </div>
           ) : null
@@ -1501,7 +1501,7 @@ export function WidgetRenderer({
             style={{ height: h }}
             className={
               isEditor
-                ? "flex w-full items-center justify-center rounded-lg border border-dashed border-slate-300/80 text-[11px] font-medium text-slate-400"
+                ? "flex w-full items-center justify-center rounded-lg border border-dashed border-slate-300/80 text-xs font-medium text-slate-400"
                 : "w-full"
             }
           >
@@ -1730,7 +1730,7 @@ export function WidgetRenderer({
                     color: bgImage ? "#ffffff" : "var(--el-primary, #1d4ed8)",
                   }}
                 >
-                  <i className="fa-solid fa-sparkles text-[10px]" />
+                  <i className="fa-solid fa-sparkles text-xs" />
                   <span>{settings.badge}</span>
                 </span>
               ) : null}
@@ -2503,7 +2503,7 @@ export function WidgetRenderer({
                       }}
                     >
                       <span>{settings.ctaLabel || "Join Group"}</span>
-                      <i className="fa-solid fa-arrow-right text-[10px] rtl:rotate-180" />
+                      <i className="fa-solid fa-arrow-right text-xs rtl:rotate-180" />
                     </SmartLink>
                   </div>
                 );
@@ -2719,7 +2719,7 @@ export function WidgetRenderer({
                       }}
                     >
                       <span>{settings.ctaLabel || "Reserve Ticket"}</span>
-                      <i className="fa-solid fa-ticket text-[10px]" />
+                      <i className="fa-solid fa-ticket text-xs" />
                     </SmartLink>
                   </div>
                 </div>
@@ -2811,7 +2811,7 @@ export function WidgetRenderer({
                         </div>
                       )}
                       {settings.showLevelBadge !== false && p.level ? (
-                        <span className="absolute start-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-slate-800">
+                        <span className="absolute start-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-slate-800">
                           {p.level}
                         </span>
                       ) : null}
@@ -2821,7 +2821,7 @@ export function WidgetRenderer({
                         {p.name}
                       </h4>
                       <span
-                        className={`inline-block text-[11px] font-semibold ${
+                        className={`inline-block text-xs font-semibold ${
                           inStock ? "text-emerald-600" : "text-rose-500"
                         }`}
                       >

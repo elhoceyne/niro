@@ -70,7 +70,7 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
   if (type === "toggle" || type === "boolean" || type === "checkbox") {
     return (
       <label className="flex cursor-pointer items-center justify-between gap-2 py-1">
-        <span className="text-[11px] font-medium text-slate-300">{label}</span>
+        <span className="text-xs font-medium text-slate-300">{label}</span>
         <button
           type="button"
           role="switch"
@@ -97,7 +97,7 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
     const options = control.options || [];
     return (
       <div className="space-y-1">
-        <label className="block text-[11px] font-medium text-slate-300">{label}</label>
+        <label className="block text-xs font-medium text-slate-300">{label}</label>
         <select
           value={currentVal}
           onChange={(e) => onChange(key, e.target.value)}
@@ -127,7 +127,7 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
     };
     return (
       <div className="space-y-1">
-        <label className="block text-[11px] font-medium text-slate-300">{label}</label>
+        <label className="block text-xs font-medium text-slate-300">{label}</label>
         <div className="grid grid-cols-3 gap-1">
           {options.map((opt) => {
             const optVal = typeof opt === "object" ? opt.value : opt;
@@ -173,7 +173,7 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
     const numVal = Number(currentVal || min);
     return (
       <div className="space-y-1">
-        <div className="flex items-center justify-between text-[11px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-slate-300">{label}</span>
           <span className="font-mono text-slate-400">
             {numVal}
@@ -196,7 +196,7 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
   if (type === "number") {
     return (
       <div className="space-y-1">
-        <label className="block text-[11px] font-medium text-slate-300">{label}</label>
+        <label className="block text-xs font-medium text-slate-300">{label}</label>
         <input
           type="number"
           min={control.min}
@@ -216,14 +216,14 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
   if (type === "textarea" || type === "richtext" || type === "code" || type === "html") {
     return (
       <div className="space-y-1">
-        <label className="block text-[11px] font-medium text-slate-300">{label}</label>
+        <label className="block text-xs font-medium text-slate-300">{label}</label>
         <textarea
           rows={control.rows || (type === "code" || type === "html" ? 5 : 3)}
           value={currentVal}
           placeholder={control.placeholder || ""}
           onChange={(e) => onChange(key, e.target.value)}
           className={`${DARK_INPUT_CLS} ${
-            type === "code" || type === "html" ? "font-mono text-[11px]" : ""
+            type === "code" || type === "html" ? "font-mono text-xs" : ""
           }`}
         />
       </div>
@@ -256,7 +256,7 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
 
   return (
     <div className="space-y-1">
-      <label className="block text-[11px] font-medium text-slate-300">{label}</label>
+      <label className="block text-xs font-medium text-slate-300">{label}</label>
       <input
         type={type === "url" || type === "link" ? "url" : "text"}
         value={currentVal}
@@ -305,7 +305,7 @@ export function InspectorPanel({
       <div className="flex h-full flex-col items-center justify-center bg-[#1e2128] px-6 text-center text-slate-400">
         <i className="fa-solid fa-arrow-pointer mb-3 text-2xl text-slate-600" />
         <p className="text-xs font-semibold text-slate-200">No Element Selected</p>
-        <p className="mt-1 text-[11px] text-slate-500">
+        <p className="mt-1 text-xs text-slate-400">
           Click any section, column, or widget on the canvas to inspect and customize it.
         </p>
         {onBackToElements && (
@@ -387,7 +387,7 @@ export function InspectorPanel({
             onClick={() => onDuplicate?.(selectedNode.id, selectedType)}
             title="Duplicate"
             aria-label="Duplicate"
-            className="border-transparent! bg-transparent! text-[11px]! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
+            className="border-transparent! bg-transparent! text-xs! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
           >
             <i className="fa-regular fa-copy" aria-hidden="true" />
           </IconButton>
@@ -397,7 +397,7 @@ export function InspectorPanel({
             onClick={() => onDelete?.(selectedNode.id, selectedType)}
             title="Delete"
             aria-label="Delete"
-            className="border-transparent! bg-transparent! text-[11px]! text-rose-400! hover:border-rose-500/30! hover:bg-rose-500/15! hover:text-rose-300!"
+            className="border-transparent! bg-transparent! text-xs! text-rose-400! hover:border-rose-500/30! hover:bg-rose-500/15! hover:text-rose-300!"
           >
             <i className="fa-solid fa-trash" aria-hidden="true" />
           </IconButton>
@@ -420,7 +420,7 @@ export function InspectorPanel({
               variant="ghost"
               size="xs"
               onClick={() => setActiveTab(tab.id)}
-              className={`h-auto! flex-col! gap-1! rounded-none! border-0! border-b-2! py-2! text-[11px]! font-semibold transition-colors ${
+              className={`h-auto! flex-col! gap-1! rounded-none! border-0! border-b-2! py-2! text-xs! font-semibold transition-colors ${
                 active
                   ? "border-indigo-500! bg-[#1e2128]! text-indigo-300!"
                   : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#222630]! hover:text-slate-200!"
@@ -492,7 +492,7 @@ export function InspectorPanel({
 
                 <ControlSection title="Section Layout" icon="fa-solid fa-arrows-left-right">
                   <div className="space-y-1">
-                    <label className="block text-[11px] font-medium text-slate-300">
+                    <label className="block text-xs font-medium text-slate-300">
                       Content Width
                     </label>
                     <select
@@ -506,7 +506,7 @@ export function InspectorPanel({
                   </div>
 
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-slate-300">Column Gap</span>
                       <span className="font-mono text-slate-400">
                         {parseSizeValue(settings.gap || "24px") || 24}px
@@ -524,7 +524,7 @@ export function InspectorPanel({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-[11px] font-medium text-slate-300">
+                    <label className="block text-xs font-medium text-slate-300">
                       Height
                     </label>
                     <select
@@ -551,7 +551,7 @@ export function InspectorPanel({
 
                   {settings.heightMode === "custom" && (
                     <div className="space-y-1">
-                      <label className="block text-[11px] font-medium text-slate-300">
+                      <label className="block text-xs font-medium text-slate-300">
                         Min Height (px)
                       </label>
                       <input
@@ -569,7 +569,7 @@ export function InspectorPanel({
                   )}
 
                   <div className="space-y-1">
-                    <label className="block text-[11px] font-medium text-slate-300">
+                    <label className="block text-xs font-medium text-slate-300">
                       Vertical Align
                     </label>
                     <select
@@ -590,7 +590,7 @@ export function InspectorPanel({
             {selectedType === "column" && (
               <ControlSection title="Column Layout" icon="fa-solid fa-table-columns">
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-300">Column Width (%)</span>
                     <span className="font-mono text-slate-400">
                       {Math.round(selectedNode.width ?? 100)}%
@@ -625,7 +625,7 @@ export function InspectorPanel({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-slate-300">
+                  <label className="block text-xs font-medium text-slate-300">
                     Vertical Alignment
                   </label>
                   <select
@@ -641,7 +641,7 @@ export function InspectorPanel({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-slate-300">
+                  <label className="block text-xs font-medium text-slate-300">
                     Horizontal Alignment
                   </label>
                   <select
@@ -657,7 +657,7 @@ export function InspectorPanel({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-slate-300">
+                  <label className="block text-xs font-medium text-slate-300">
                     Widgets Space (px)
                   </label>
                   <input
@@ -720,7 +720,7 @@ export function InspectorPanel({
             <ControlSection title="Attributes & Motion" icon="fa-solid fa-bolt">
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-slate-300">
+                  <label className="block text-xs font-medium text-slate-300">
                     Z-Index
                   </label>
                   <input
@@ -737,7 +737,7 @@ export function InspectorPanel({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-medium text-slate-300">
+                  <label className="block text-xs font-medium text-slate-300">
                     CSS ID / Anchor
                   </label>
                   <input
@@ -753,7 +753,7 @@ export function InspectorPanel({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-slate-300">
+                <label className="block text-xs font-medium text-slate-300">
                   CSS Classes
                 </label>
                 <input
@@ -766,7 +766,7 @@ export function InspectorPanel({
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-medium text-slate-300">
+                <label className="block text-xs font-medium text-slate-300">
                   Entrance Animation
                 </label>
                 <select
@@ -793,7 +793,7 @@ export function InspectorPanel({
                   key={item.key}
                   className="flex cursor-pointer items-center justify-between py-1"
                 >
-                  <span className="flex items-center gap-2 text-[11px] text-slate-300">
+                  <span className="flex items-center gap-2 text-xs text-slate-300">
                     <i className={`fa-solid ${item.icon} w-4 text-slate-400`} />
                     <span>{item.label}</span>
                   </span>

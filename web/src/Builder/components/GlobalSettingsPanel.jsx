@@ -165,7 +165,7 @@ export function GlobalSettingsPanel({
 
         <ControlSection title="Global Typography" icon="fa-solid fa-font">
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium text-slate-300">
+            <label className="block text-xs font-medium text-slate-300">
               Heading Font (Google Fonts)
             </label>
             <select
@@ -182,7 +182,7 @@ export function GlobalSettingsPanel({
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium text-slate-300">
+            <label className="block text-xs font-medium text-slate-300">
               Body Font (Google Fonts)
             </label>
             <select
@@ -201,7 +201,7 @@ export function GlobalSettingsPanel({
 
         <ControlSection title="Layout & Buttons" icon="fa-solid fa-maximize">
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium text-slate-300">
+            <label className="block text-xs font-medium text-slate-300">
               Container Max Width
             </label>
             <select
@@ -220,7 +220,7 @@ export function GlobalSettingsPanel({
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium text-slate-300">
+            <label className="block text-xs font-medium text-slate-300">
               Global Border Radius
             </label>
             <select
@@ -237,7 +237,7 @@ export function GlobalSettingsPanel({
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[11px] font-medium text-slate-300">Button Style</label>
+            <label className="block text-xs font-medium text-slate-300">Button Style</label>
             <div className="grid grid-cols-3 gap-1">
               {[
                 { id: "rounded", label: "Rounded" },
@@ -269,8 +269,8 @@ export function GlobalSettingsPanel({
         <ControlSection title="SEO & Social Meta" icon="fa-solid fa-magnifying-glass-chart">
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-medium text-slate-300">SEO Title</label>
-              <span className="text-[10px] text-slate-500">
+              <label className="text-xs font-medium text-slate-300">SEO Title</label>
+              <span className="font-mono-num text-xs text-slate-500">
                 {(seo?.title || "").length}/60
               </span>
             </div>
@@ -285,10 +285,10 @@ export function GlobalSettingsPanel({
 
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-medium text-slate-300">
+              <label className="text-xs font-medium text-slate-300">
                 Meta Description
               </label>
-              <span className="text-[10px] text-slate-500">
+              <span className="font-mono-num text-xs text-slate-500">
                 {(seo?.description || "").length}/160
               </span>
             </div>
@@ -313,18 +313,18 @@ export function GlobalSettingsPanel({
               variant="secondary"
               size="sm"
               onClick={handleExportJson}
-              className="border-[#353945]! bg-[#262932]! text-[11px]! font-semibold text-slate-200! hover:border-indigo-500! hover:bg-[#2d313d]!"
+              className="border-[#353945]! bg-[#262932]! text-xs! font-semibold text-slate-200! hover:border-indigo-500! hover:bg-[#2d313d]!"
             >
-              <i className="fa-solid fa-download text-[10px]" aria-hidden="true" />
+              <i className="fa-solid fa-download text-xs" aria-hidden="true" />
               <span>Export JSON</span>
             </ActionButton>
             <ActionButton
               variant="secondary"
               size="sm"
               onClick={() => fileInputRef.current?.click()}
-              className="border-[#353945]! bg-[#262932]! text-[11px]! font-semibold text-slate-200! hover:border-indigo-500! hover:bg-[#2d313d]!"
+              className="border-[#353945]! bg-[#262932]! text-xs! font-semibold text-slate-200! hover:border-indigo-500! hover:bg-[#2d313d]!"
             >
-              <i className="fa-solid fa-upload text-[10px]" aria-hidden="true" />
+              <i className="fa-solid fa-upload text-xs" aria-hidden="true" />
               <span>Import File</span>
             </ActionButton>
             <input
@@ -340,7 +340,7 @@ export function GlobalSettingsPanel({
             variant="ghost"
             size="xs"
             onClick={() => setShowImportBox((prev) => !prev)}
-            className="h-auto! border-0! px-1! py-0.5! text-[11px]! text-indigo-400! hover:bg-transparent! hover:underline"
+            className="h-auto! border-0! px-1! py-0.5! text-xs! text-indigo-400! hover:bg-transparent! hover:underline"
           >
             {showImportBox ? "Hide JSON paste box" : "Or paste JSON schema directly"}
           </ActionButton>
@@ -352,7 +352,7 @@ export function GlobalSettingsPanel({
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder='{"sections": [...]}'
-                className="w-full rounded border border-[#353945] bg-[#12141a] p-2 font-mono text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded border border-[#353945] bg-[#12141a] p-2 font-mono text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
               />
               <ActionButton
                 variant="primary"

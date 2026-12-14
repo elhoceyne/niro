@@ -420,7 +420,7 @@ export function KillSwitchPanel({
 
           <div className="mt-4 space-y-3">
             {/* Daily circuit breaker meter */}
-            <div className="rounded-lg border border-border bg-canvas p-3">
+            <div className="border-b border-border pb-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-foreground">Daily Token Circuit Breaker</span>
                 <span className="font-mono-num text-muted">
@@ -435,7 +435,7 @@ export function KillSwitchPanel({
                   style={{ width: `${dailyPct}%` }}
                 />
               </div>
-              <p className="mt-1.5 text-[11px] text-muted">
+              <p className="mt-1.5 text-xs text-muted">
                 Per-user daily cap: {formatNum(schoolState.per_user_daily_request_limit ?? 30)} requests /{" "}
                 {formatNum(schoolState.per_user_daily_token_limit ?? 5000)} tokens
               </p>
@@ -615,11 +615,12 @@ export function KillSwitchPanel({
           </form>
 
           {/* Top Consumers Today */}
-          <div className="border-t border-border pt-4">
+          <div className="border-t border-border pt-2">
             <SafeBoundary variant="section" title="Top consumers table error">
               <DataTable
                 title="Top Token Consumers Today"
                 compact
+                bare
                 loading={isLoading}
                 skeletonRows={3}
                 columns={topConsumerColumns}
@@ -632,7 +633,7 @@ export function KillSwitchPanel({
         </section>
 
         {/* Active Blocked Users & Visitors */}
-        <section className="rounded-lg border border-border bg-surface p-5 xl:col-span-6">
+        <section className="xl:col-span-6">
           <SafeBoundary variant="section" title="Blocked users table error">
             <DataTable
               title="Active User Kill Switches"

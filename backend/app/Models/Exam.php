@@ -13,6 +13,8 @@ class Exam extends Model
 {
     use BelongsToTenant, HasFactory, HasUuids;
 
+    protected static ?string $tenantModule = 'exams';
+
     protected $fillable = [
         'title',
         'duration',

@@ -74,10 +74,8 @@ export function ResentEmailVerification() {
         <FormErrorBanner message={bannerError} />
 
         {senderHint ? (
-          <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-start text-xs text-muted">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-foreground leading-none">
-              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
+          <div className="flex items-center gap-2.5 border-b border-border pb-3 text-start text-xs text-muted">
+            <Mail className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
             <span className="min-w-0 flex-1 break-all font-medium text-foreground">
               {senderHint}
             </span>

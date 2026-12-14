@@ -49,15 +49,15 @@ export function BuilderToolbar({
           aria-label="Back to Pages"
           className="border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
-          <i className="fa-solid fa-arrow-left text-[11px] rtl:rotate-180" aria-hidden="true" />
+          <i className="fa-solid fa-arrow-left text-xs rtl:rotate-180" aria-hidden="true" />
           <span className="hidden sm:inline">Pages</span>
         </ActionButton>
 
-        <div className="hidden items-center gap-1.5 text-[11px] text-slate-400 lg:flex">
+        <div className="hidden items-center gap-1.5 text-xs text-slate-400 lg:flex">
           {schoolName && <span className="max-w-[130px] truncate">{schoolName}</span>}
-          {schoolName && <i className="fa-solid fa-chevron-right text-[8px] text-slate-600 rtl:rotate-180" />}
+          {schoolName && <i className="fa-solid fa-chevron-right text-xs text-slate-600 rtl:rotate-180" aria-hidden="true" />}
           <span className="max-w-[120px] truncate">{departmentName || "School-wide"}</span>
-          <i className="fa-solid fa-chevron-right text-[8px] text-slate-600 rtl:rotate-180" />
+          <i className="fa-solid fa-chevron-right text-xs text-slate-600 rtl:rotate-180" aria-hidden="true" />
         </div>
 
         <input
@@ -70,7 +70,7 @@ export function BuilderToolbar({
         />
 
         <span
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
             isPublished
               ? "bg-emerald-500/15 text-emerald-300"
               : "bg-amber-500/15 text-amber-300"
@@ -81,10 +81,10 @@ export function BuilderToolbar({
 
         {isDirty && (
           <span
-            className="hidden items-center gap-1 text-[10px] font-medium text-amber-300/90 md:inline-flex"
+            className="hidden items-center gap-1 text-xs font-medium text-amber-300/90 md:inline-flex"
             title="Unsaved draft changes"
           >
-            <i className="fa-solid fa-pen text-[9px]" aria-hidden="true" />
+            <i className="fa-solid fa-pen text-xs" aria-hidden="true" />
             Unsaved
           </span>
         )}
@@ -161,7 +161,7 @@ export function BuilderToolbar({
               : "border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
           }
         >
-          <i className="fa-solid fa-layer-group text-[11px]" aria-hidden="true" />
+          <i className="fa-solid fa-layer-group text-xs" aria-hidden="true" />
           <span className="hidden xl:inline">Navigator</span>
         </ActionButton>
 
@@ -178,7 +178,7 @@ export function BuilderToolbar({
               : "border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
           }
         >
-          <i className="fa-solid fa-clock-rotate-left text-[11px]" aria-hidden="true" />
+          <i className="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true" />
           <span className="hidden xl:inline">History</span>
         </ActionButton>
 
@@ -190,7 +190,7 @@ export function BuilderToolbar({
           aria-label="Templates & Section Blocks"
           className="border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
-          <i className="fa-regular fa-folder-open text-[11px]" aria-hidden="true" />
+          <i className="fa-regular fa-folder-open text-xs" aria-hidden="true" />
           <span className="hidden xl:inline">Templates</span>
         </ActionButton>
 
@@ -207,7 +207,7 @@ export function BuilderToolbar({
               : "border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
           }
         >
-          <i className="fa-solid fa-gear text-[11px]" aria-hidden="true" />
+          <i className="fa-solid fa-gear text-xs" aria-hidden="true" />
           <span className="hidden 2xl:inline">Site Settings</span>
         </ActionButton>
 
@@ -220,7 +220,7 @@ export function BuilderToolbar({
             aria-label="Open Live Page in New Tab"
             className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-[#353945] bg-[#262932] px-2.5 text-xs font-medium leading-none text-slate-200 transition-colors hover:border-slate-500 hover:bg-[#2d313d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <i className="fa-regular fa-eye text-[11px] text-indigo-400" aria-hidden="true" />
+            <i className="fa-regular fa-eye text-xs text-indigo-400" aria-hidden="true" />
             <span className="hidden md:inline">Preview</span>
           </a>
         )}

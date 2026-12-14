@@ -131,9 +131,9 @@ export function ContextMenu({
       aria-label={`${typeLabel} Actions`}
       style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
       onContextMenu={(e) => e.preventDefault()}
-      className="fixed z-[90] min-w-[210px] rounded-lg border border-[#353945] bg-[#1e2128] py-1.5 text-xs text-slate-200 shadow-lg"
+      className="fixed z-[90] min-w-[210px] rounded-lg border border-[#353945] bg-[#1e2128] py-1.5 text-xs text-slate-200"
     >
-      <div className="mb-1 border-b border-[#2d313d] px-3 py-1 text-[11px] font-semibold text-slate-400">
+      <div className="mb-1 border-b border-[#2d313d] px-3 py-1 text-xs font-semibold text-slate-400">
         {typeLabel} Actions
       </div>
       {items.map((item, idx) => {
@@ -160,13 +160,13 @@ export function ContextMenu({
           >
             <span className="inline-flex items-center gap-2.5 leading-none">
               <i
-                className={`${item.icon} inline-flex w-3.5 items-center justify-center text-[11px]`}
+                className={`${item.icon} inline-flex w-3.5 items-center justify-center text-xs`}
                 aria-hidden="true"
               />
               <span>{item.label}</span>
             </span>
             {item.shortcut && (
-              <span className="text-[10px] text-slate-400">{item.shortcut}</span>
+              <span className="font-mono text-xs text-slate-400">{item.shortcut}</span>
             )}
           </ActionButton>
         );

@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 trait BelongsToTenant
 {
+    public static function tenantModuleName(?Model $model = null): ?string
+    {
+        return property_exists(static::class, 'tenantModule') ? static::$tenantModule : null;
+    }
+
     public static function bootBelongsToTenant(): void
     {
         static::addGlobalScope('tenant', function (Builder $builder): void {
@@ -17,6 +22,20 @@ trait BelongsToTenant
 
             if ($tenant->hasSchool()) {
                 $builder->where($builder->qualifyColumn('school_id'), $tenant->schoolId());
+
+                $departmentId = $tenant->departmentId();
+                $module = static::tenantModuleName();
+                if (
+                    $departmentId !== null
+                    && $module !== null
+                    && ($tenant->school()?->isDepartmentScoped($module) ?? true)
+                    && in_array('department_id', $builder->getModel()->getFillable(), true)
+                ) {
+                    $col = $builder->qualifyColumn('department_id');
+                    $builder->where(function (Builder $q) use ($col, $departmentId): void {
+                        $q->where($col, $departmentId)->orWhereNull($col);
+                    });
+                }
             }
         });
 
@@ -32,7 +51,13 @@ trait BelongsToTenant
                 && empty($model->getAttribute('department_id'))
                 && in_array('department_id', $model->getFillable(), true)
             ) {
-                $model->setAttribute('department_id', $tenant->departmentId());
+                $module = static::tenantModuleName($model);
+                $shouldAssignDepartment = $module === null
+                    || ($tenant->school()?->isDepartmentScoped($module) ?? true);
+
+                if ($shouldAssignDepartment) {
+                    $model->setAttribute('department_id', $tenant->departmentId());
+                }
             }
         });
     }

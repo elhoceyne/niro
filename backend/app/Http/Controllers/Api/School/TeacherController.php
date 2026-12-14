@@ -32,12 +32,22 @@ class TeacherController extends Controller
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
 
-        $schoolScopeId = app(TenantContext::class)->schoolId()
+        $tenant = app(TenantContext::class);
+        $schoolScopeId = $tenant->schoolId()
             ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+        $departmentScopeId = ($tenant->departmentId() !== null && ($tenant->school()?->isDepartmentScoped('teachers') ?? true))
+            ? $tenant->departmentId()
+            : null;
 
         $teachersQuery = Teacher::join('users', 'teachers.user_id', '=', 'users.id')
             ->select('teachers.*', "users.$sortBy as sorted_column")
             ->when($schoolScopeId, fn ($q) => $q->where('users.school_id', $schoolScopeId))
+            ->when($departmentScopeId, function ($q) use ($departmentScopeId) {
+                $q->where(function ($sub) use ($departmentScopeId) {
+                    $sub->where('users.department_id', $departmentScopeId)
+                        ->orWhereNull('users.department_id');
+                });
+            })
             ->when($search, function ($query) use ($search) {
                 return $query->where(function ($subQuery) use ($search) {
                     $subQuery->where('firstname', 'like', "%$search%")
@@ -96,7 +106,21 @@ class TeacherController extends Controller
         $gender = $request->query('gender', '');
         $levelId = $request->level_id;
 
+        $tenant = app(TenantContext::class);
+        $schoolScopeId = $tenant->schoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+        $departmentScopeId = ($tenant->departmentId() !== null && ($tenant->school()?->isDepartmentScoped('teachers') ?? true))
+            ? $tenant->departmentId()
+            : null;
+
         $users = User::where('role', 'teacher')
+            ->when($schoolScopeId, fn ($q) => $q->where('school_id', $schoolScopeId))
+            ->when($departmentScopeId, function ($q) use ($departmentScopeId) {
+                $q->where(function ($sub) use ($departmentScopeId) {
+                    $sub->where('department_id', $departmentScopeId)
+                        ->orWhereNull('department_id');
+                });
+            })
             ->when($gender, function ($query) use ($gender) {
                 return $query->where('gender', $gender);
             })

@@ -186,24 +186,27 @@ export function CardStudents() {
 				</div>
 			) : null}
 
-			<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
-				<div className="rounded-lg border border-border bg-surface p-4 md:col-span-2">
+			<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-3 md:items-start">
+				<div className="md:col-span-2">
 					{selectedUserId ? (
 						userLoading && !user?.id ? (
-							<DetailSkeleton variant="modal" />
+							<div className="rounded-lg border border-border bg-surface p-4">
+								<DetailSkeleton variant="modal" />
+							</div>
 						) : (
-							<>
-								<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-									<h3 className="font-display text-sm font-semibold text-foreground">Groups</h3>
-									<ActionButton type="button" size="sm" dataLabel="student-register-group" onClick={showInfo}>
-										<i className="fa-solid fa-plus" aria-hidden="true" />
-										<span>Register new group</span>
-									</ActionButton>
-								</div>
-								<SafeBoundary>
-									<Checkouts getUser={reloadUser} student={user?.student} />
-								</SafeBoundary>
-							</>
+							<SafeBoundary>
+								<Checkouts
+									title="Groups"
+									headerActions={
+										<ActionButton type="button" size="sm" dataLabel="student-register-group" onClick={showInfo}>
+											<i className="fa-solid fa-plus" aria-hidden="true" />
+											<span>Register new group</span>
+										</ActionButton>
+									}
+									getUser={reloadUser}
+									student={user?.student}
+								/>
+							</SafeBoundary>
 						)
 					) : (
 						<EmptyState
@@ -318,7 +321,7 @@ export function CardStudents() {
 										</div>
 									</div>
 
-									<div className="flex w-full flex-row items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated p-3">
+									<div className="flex w-full flex-row items-center justify-between gap-3 border-t border-border pt-4">
 										<div>
 											<p className="text-xs font-medium text-muted">To be paid price</p>
 											<p

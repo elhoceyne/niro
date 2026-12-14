@@ -106,12 +106,9 @@ export function Student({ student, getUser }) {
 				emptyMessage="No enrolled groups."
 			/>
 
-			<div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-				<h4 className="font-display text-sm font-semibold text-foreground">Checkouts</h4>
-				<SafeBoundary>
-					<Checkouts student={student} groupId={groupId} getUser={getUser} />
-				</SafeBoundary>
-			</div>
+			<SafeBoundary>
+				<Checkouts title="Checkouts" student={student} groupId={groupId} getUser={getUser} />
+			</SafeBoundary>
 		</div>
 	);
 }

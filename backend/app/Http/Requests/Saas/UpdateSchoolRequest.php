@@ -43,6 +43,10 @@ class UpdateSchoolRequest extends FormRequest
             'max_departments' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:200'],
             'max_students' => ['sometimes', 'nullable', 'integer', 'min:10', 'max:100000'],
             'settings' => ['sometimes', 'nullable', 'array'],
+            'module_scopes' => ['sometimes', 'nullable', 'array'],
+            'module_scopes.*' => ['nullable', 'string', 'in:global,department'],
+            'settings.module_scopes' => ['sometimes', 'nullable', 'array'],
+            'settings.module_scopes.*' => ['nullable', 'string', 'in:global,department'],
         ];
     }
 }

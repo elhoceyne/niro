@@ -11,6 +11,8 @@ class Post extends Model
 {
     use BelongsToTenant, HasFactory, HasUuids;
 
+    protected static ?string $tenantModule = 'news';
+
     protected $fillable = [
         'title',
         'content',

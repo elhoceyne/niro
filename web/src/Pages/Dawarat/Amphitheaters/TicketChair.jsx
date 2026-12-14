@@ -24,7 +24,7 @@ export const TicketChair = ({ onClick, row, col, chairs }) => {
 			}
 			className={`m-0.5 h-11! w-11! text-lg! select-none ${
 				cell.selecting
-					? "border-warning text-slate-950 ring-2 ring-warning/40"
+					? "border-2 border-warning text-slate-950"
 					: cell.selected
 						? "border-black/15 text-white"
 						: "border-border/60 bg-surface-elevated/50 text-muted/40"

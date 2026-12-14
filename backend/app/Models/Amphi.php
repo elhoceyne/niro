@@ -13,6 +13,8 @@ class Amphi extends Model
 {
     use BelongsToTenant, HasFactory, HasUuids;
 
+    protected static ?string $tenantModule = 'dawarat';
+
     /**
      * The attributes that are mass assignable.
      *

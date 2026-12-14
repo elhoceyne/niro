@@ -399,7 +399,7 @@ export function Settings() {
 
 			<section className="flex w-full flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center">
 				<div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-					<div className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated focus-within:ring-2 focus-within:ring-primary sm:h-28 sm:w-28">
+					<div className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary sm:h-28 sm:w-28">
 						{avatarUrl && !avatarError ? (
 							<img
 								className="h-full w-full object-cover"
@@ -423,7 +423,7 @@ export function Settings() {
 							{changingPhoto ? (
 								<InlineSpinner className="h-5 w-5 text-white" label="Uploading photo" />
 							) : (
-								<span className="inline-flex items-center gap-1 rounded-md border border-white/25 bg-slate-950/70 px-2 py-1 text-[11px] font-medium">
+								<span className="inline-flex items-center gap-1 rounded-md border border-white/25 bg-slate-950/70 px-2 py-1 text-xs font-medium">
 									<Camera className="h-3 w-3 shrink-0" aria-hidden="true" />
 									<span>Change</span>
 								</span>
@@ -495,7 +495,7 @@ export function Settings() {
 							>
 								<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 							</div>
-							<span className="font-mono-num text-[11px] text-muted">ID #{user.id}</span>
+							<span className="font-mono-num text-xs text-muted">ID #{user.id}</span>
 						</div>
 					</SafeBoundary>
 				) : null}

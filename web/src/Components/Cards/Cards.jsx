@@ -467,7 +467,7 @@ export function Cards() {
                       <div className="truncate text-xs font-semibold text-foreground">
                         {mod.title}
                       </div>
-                      <div className="truncate text-[11px] text-muted">{mod.sub}</div>
+                      <div className="truncate text-xs text-muted">{mod.sub}</div>
                     </div>
                   </div>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted rtl:-rotate-90" aria-hidden="true" />

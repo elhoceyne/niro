@@ -35,7 +35,7 @@ function renderInlineMarkdown(text, keyPrefix) {
       return (
         <code
           key={`${keyPrefix}-c-${idx}`}
-          className="rounded bg-canvas px-1 py-0.5 font-mono text-[11px] text-primary"
+          className="rounded bg-canvas px-1 py-0.5 font-mono text-xs text-primary"
         >
           {part.slice(1, -1)}
         </code>
@@ -270,7 +270,7 @@ function ChatDrawerContent({
   return (
     <section
       aria-label={agentName}
-      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-lg sm:w-[26rem]"
+      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border-strong bg-surface text-foreground sm:w-[26rem]"
     >
       {/* Header */}
       <header
@@ -280,10 +280,10 @@ function ChatDrawerContent({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <h2 className="truncate text-xs font-semibold">{agentName}</h2>
+            <h2 className="truncate text-sm font-semibold">{agentName}</h2>
           </div>
           {scopeLabel ? (
-            <p className="mt-0.5 truncate text-[11px] opacity-80">{scopeLabel}</p>
+            <p className="mt-0.5 truncate text-xs opacity-80">{scopeLabel}</p>
           ) : null}
         </div>
 
@@ -366,9 +366,9 @@ function ChatDrawerContent({
                       return (
                         <span
                           key={`${msg.id}-src-${idx}`}
-                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-elevated px-2 py-0.5 text-[10px] font-medium leading-none text-muted"
+                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-elevated px-2 py-1 text-xs font-medium leading-none text-muted"
                         >
-                          <BookOpen className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                          <BookOpen className="h-3 w-3 shrink-0" aria-hidden="true" />
                           <span>{label}</span>
                         </span>
                       );
@@ -381,9 +381,9 @@ function ChatDrawerContent({
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-0.5 text-[10px] font-medium leading-none text-primary transition hover:border-primary/40"
+                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-1 text-xs font-medium leading-none text-primary transition hover:border-primary/40"
                         >
-                          <ArrowUpRight className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                          <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                           <span>{label}</span>
                         </a>
                       );
@@ -393,9 +393,9 @@ function ChatDrawerContent({
                       <Link
                         key={`${msg.id}-src-${idx}`}
                         to={url}
-                        className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-0.5 text-[10px] font-medium leading-none text-primary transition hover:border-primary/40"
+                        className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-1 text-xs font-medium leading-none text-primary transition hover:border-primary/40"
                       >
-                        <Link2 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                        <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                         <span>{label}</span>
                       </Link>
                     );
@@ -404,7 +404,7 @@ function ChatDrawerContent({
               ) : null}
 
               {telemetryLabel ? (
-                <span className="font-mono-num mt-1 text-[10px] text-muted">
+                <span className="font-mono-num mt-1 text-xs text-muted">
                   {telemetryLabel}
                 </span>
               ) : null}
@@ -449,7 +449,7 @@ function ChatDrawerContent({
                 size="xs"
                 disabled={isSending}
                 onClick={() => handleChipClick(chip.prompt)}
-                className="h-auto min-h-7 rounded-md py-1 text-[11px] font-medium whitespace-normal text-start hover:border-primary/40"
+                className="h-auto min-h-7 rounded-md py-1 text-xs font-medium whitespace-normal text-start hover:border-primary/40"
               >
                 {chip.label}
               </ActionButton>
@@ -495,7 +495,7 @@ function ChatDrawerContent({
         <div className="flex items-center justify-between gap-2">
           <FieldError error={inputError} />
           {inputValue.length > 1200 ? (
-            <span className="font-mono-num ms-auto mt-1 text-[10px] text-muted">
+            <span className="font-mono-num ms-auto mt-1 text-xs text-muted">
               {inputValue.length}/1500
             </span>
           ) : null}
@@ -575,7 +575,7 @@ export function SchoolAiChatWidget({
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-label={isOpen ? "Close AI assistant" : `Ask ${config?.name || "AI Concierge"}`}
-        className="pointer-events-auto rounded-full! px-4! shadow-lg hover:opacity-95"
+        className="pointer-events-auto rounded-full! px-4! hover:opacity-95"
         style={{
           backgroundColor: accentColor,
           borderColor: isLightAccent ? "rgba(15, 23, 42, 0.18)" : accentColor,

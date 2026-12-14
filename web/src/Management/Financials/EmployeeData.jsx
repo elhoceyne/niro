@@ -74,6 +74,7 @@ function ReceiptSectionTable({ title, items, highlightUnpaid = false }) {
 				rowKey={(item, idx) => item.id ?? idx}
 				getRowTone={highlightUnpaid ? (item) => (!item.paid ? "danger" : "default") : undefined}
 				compact
+				bare
 			/>
 		</SafeBoundary>
 	);
@@ -169,7 +170,7 @@ export function EmployeeData({ employee }) {
 	];
 
 	return (
-		<div className="w-full space-y-4 rounded-lg border border-border bg-surface p-5">
+		<div className="w-full overflow-hidden rounded-lg border border-border bg-surface">
 			<div className="hidden print:block">
 				<NiroReceiptShell
 					printRef={ComponentRef}
@@ -216,7 +217,7 @@ export function EmployeeData({ employee }) {
 				</NiroReceiptShell>
 			</div>
 
-			<div className="flex flex-wrap items-center justify-between gap-4">
+			<div className="flex flex-wrap items-center justify-between gap-4 p-5">
 				<div className="flex min-w-0 flex-1 items-center gap-3">
 					<div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
 						{avatarUrl && !imgError ? (
@@ -236,9 +237,9 @@ export function EmployeeData({ employee }) {
 						<p className="truncate text-lg font-bold capitalize text-foreground">
 							{user.firstname || "—"}
 						</p>
-						{user.email ? <small className="truncate text-muted">{user.email}</small> : null}
+						{user.email ? <p className="truncate text-xs text-muted">{user.email}</p> : null}
 						{user.phone_numbers ? (
-							<small className="truncate text-muted">{user.phone_numbers}</small>
+							<p className="truncate text-xs text-muted">{user.phone_numbers}</p>
 						) : null}
 					</div>
 				</div>
@@ -264,33 +265,36 @@ export function EmployeeData({ employee }) {
 				</div>
 			</div>
 
-			<ReceiptSectionTable
-				title="Inscription Fees"
-				items={receipts.fee_inscription}
-				highlightUnpaid={true}
-			/>
-			<ReceiptSectionTable title="Checkouts" items={receipts.debt} />
-			<ReceiptSectionTable title="Paid Sessions" items={receipts.sessions} />
-			<ReceiptSectionTable title="Deposits" items={receipts.deposit} />
-			<ReceiptSectionTable title="Withdraws" items={receipts.withdraw} />
-
-			{expenses.length > 0 ? (
-				<SafeBoundary variant="section" title="Unable to render expenses">
-					<DataTable
-						title="Expenses"
-						columns={EXPENSE_COLUMNS}
-						data={expenses}
-						rowKey={(exp, idx) => exp.id ?? idx}
-						compact
+			{hasTransactions ? (
+				<div className="divide-y divide-border border-t border-border">
+					<ReceiptSectionTable
+						title="Inscription Fees"
+						items={receipts.fee_inscription}
+						highlightUnpaid={true}
 					/>
-				</SafeBoundary>
-			) : null}
+					<ReceiptSectionTable title="Checkouts" items={receipts.debt} />
+					<ReceiptSectionTable title="Paid Sessions" items={receipts.sessions} />
+					<ReceiptSectionTable title="Deposits" items={receipts.deposit} />
+					<ReceiptSectionTable title="Withdraws" items={receipts.withdraw} />
 
-			{!hasTransactions ? (
-				<div className="rounded-lg border border-dashed border-border bg-surface-elevated/40 px-4 py-6 text-center text-xs text-muted">
+					{expenses.length > 0 ? (
+						<SafeBoundary variant="section" title="Unable to render expenses">
+							<DataTable
+								title="Expenses"
+								columns={EXPENSE_COLUMNS}
+								data={expenses}
+								rowKey={(exp, idx) => exp.id ?? idx}
+								compact
+								bare
+							/>
+						</SafeBoundary>
+					) : null}
+				</div>
+			) : (
+				<div className="border-t border-border px-5 py-6 text-center text-xs text-muted">
 					No financial transactions recorded for this employee yet.
 				</div>
-			) : null}
+			)}
 		</div>
 	);
 }

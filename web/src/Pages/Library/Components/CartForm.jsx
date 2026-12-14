@@ -170,10 +170,10 @@ export function CartForm() {
 						description="Add products from the library catalog to place an order."
 					/>
 				) : (
-					<div className="flex flex-col gap-4">
+					<div className="divide-y divide-border rounded-lg border border-border bg-surface-elevated/40">
 						{cartProducts.map((product, index) => (
 							<div
-								className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface-elevated/40 p-4 sm:flex-row"
+								className="flex w-full flex-col gap-4 p-4 sm:flex-row"
 								key={product.id}
 							>
 								<div className="aspect-square w-full shrink-0 overflow-hidden rounded-lg border border-border bg-canvas sm:w-32">

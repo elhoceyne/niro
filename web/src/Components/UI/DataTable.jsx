@@ -209,8 +209,8 @@ export function DataTable({
       className={`w-full border-collapse text-start text-sm ${tableClassName}`}
     >
       <thead
-        className={`border-b border-border bg-surface-elevated/75 text-xs font-semibold text-muted whitespace-nowrap ${
-          stickyHeader ? "sticky top-0 z-10 backdrop-blur-xs" : ""
+        className={`border-b border-border text-xs font-semibold text-muted whitespace-nowrap ${
+          stickyHeader ? "sticky top-0 z-10 bg-surface-elevated" : "bg-surface-elevated/75"
         }`}
       >
         <tr>
@@ -240,7 +240,7 @@ export function DataTable({
                           ? sortDirection === "asc"
                             ? "fa-solid fa-arrow-up-short-wide text-primary"
                             : "fa-solid fa-arrow-down-wide-short text-primary"
-                          : "fa-solid fa-sort text-[11px] opacity-60"
+                          : "fa-solid fa-sort text-xs opacity-60"
                       }
                       aria-hidden="true"
                     />

@@ -211,7 +211,7 @@ export function NotificationDropdown() {
         bodyClassName="flex flex-col overflow-hidden! p-0!"
         headerExtra={
           unreadCount > 0 ? (
-            <span className="font-mono-num rounded-sm bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+            <span className="font-mono-num rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
               {unreadCount}
             </span>
           ) : null
@@ -267,7 +267,7 @@ export function NotificationDropdown() {
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center text-muted">
               <Bell className="mb-2 h-6 w-6 opacity-40" aria-hidden="true" />
               <p className="text-xs font-medium text-foreground">{t("allCaughtUp")}</p>
-              <p className="mt-1 text-[11px] text-muted">
+              <p className="mt-1 text-xs text-muted">
                 {t("noNotificationsHint")}
               </p>
             </div>

@@ -211,7 +211,7 @@ export function Order() {
 									{tags.map((tag, idx) => (
 										<span
 											key={`${tag}-${idx}`}
-											className="inline-flex items-center rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-muted"
+											className="inline-flex items-center rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-xs font-medium text-muted"
 										>
 											{tag}
 										</span>

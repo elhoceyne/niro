@@ -201,6 +201,10 @@ class SchoolController extends Controller
                 ? $validated['slug']
                 : $this->generateUniqueSchoolSlug($validated['name']);
 
+            $settings = is_array($validated['settings'] ?? null) ? $validated['settings'] : [];
+            $scopeInput = $validated['module_scopes'] ?? ($settings['module_scopes'] ?? null);
+            $settings['module_scopes'] = School::normalizeModuleScopes(is_array($scopeInput) ? $scopeInput : null);
+
             $attributes = [
                 'owner_id' => $user->id,
                 'name' => $validated['name'],
@@ -215,7 +219,7 @@ class SchoolController extends Controller
                 'status' => 'active',
                 'max_departments' => $validated['max_departments'] ?? 10,
                 'max_students' => $validated['max_students'] ?? 500,
-                'settings' => $validated['settings'] ?? [],
+                'settings' => $settings,
             ];
 
             $school = School::create($attributes);
@@ -280,6 +284,17 @@ class SchoolController extends Controller
                 unset($validated[$nonNullableField]);
             }
         }
+
+        if (array_key_exists('settings', $validated) || array_key_exists('module_scopes', $validated)) {
+            $existingSettings = is_array($school->settings) ? $school->settings : [];
+            $incomingSettings = is_array($validated['settings'] ?? null) ? $validated['settings'] : [];
+            $mergedSettings = array_merge($existingSettings, $incomingSettings);
+            $scopeInput = $validated['module_scopes']
+                ?? ($incomingSettings['module_scopes'] ?? ($existingSettings['module_scopes'] ?? null));
+            $mergedSettings['module_scopes'] = School::normalizeModuleScopes(is_array($scopeInput) ? $scopeInput : null);
+            $validated['settings'] = $mergedSettings;
+        }
+        unset($validated['module_scopes']);
 
         $school->update($validated);
 

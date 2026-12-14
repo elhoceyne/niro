@@ -69,7 +69,7 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
                         .map((tag, tagIndex) => (
                           <span
                             key={`${tag}-${tagIndex}`}
-                            className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-muted"
+                            className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-xs font-medium text-muted"
                           >
                             {tag}
                           </span>

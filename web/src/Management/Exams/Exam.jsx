@@ -260,7 +260,7 @@ export function Exam() {
                       <span className="block text-xs font-medium text-muted">
                         Choices
                       </span>
-                      <div className="space-y-1">
+                      <div className="divide-y divide-border/70 border-y border-border/70">
                         {question.choices.map((choice, id) => {
                           const optionNumber = String(id + 1);
                           const isCorrectChoice =
@@ -268,10 +268,10 @@ export function Exam() {
                           return (
                             <div
                               key={choice.id ?? id}
-                              className={`rounded-md border px-2.5 py-1.5 text-xs ${
+                              className={`px-2 py-1.5 text-xs ${
                                 isCorrectChoice
-                                  ? "border-success/40 bg-success/10 font-medium text-foreground"
-                                  : "border-border/60 bg-surface-elevated/40 text-foreground"
+                                  ? "bg-success/10 font-medium text-foreground"
+                                  : "text-foreground"
                               }`}
                             >
                               Option {optionNumber}: {choice.content}
@@ -281,7 +281,7 @@ export function Exam() {
                       </div>
                     </div>
                   )}
-                  <div className="mt-auto rounded-lg border border-border bg-surface-elevated/60 px-3 py-1.5 text-xs font-semibold text-foreground">
+                  <div className="mt-auto border-t border-border pt-2.5 text-xs font-semibold text-foreground">
                     Answer: {answerDisplay}
                   </div>
                 </div>

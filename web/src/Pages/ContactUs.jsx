@@ -129,7 +129,7 @@ export function ContactUs() {
                 <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
                   {t("sendInquiry")}
                 </h2>
-                <p className="text-xs leading-relaxed text-muted">
+                <p className="text-sm leading-relaxed text-muted">
                   {t("contactFormHelper")}
                 </p>
               </div>

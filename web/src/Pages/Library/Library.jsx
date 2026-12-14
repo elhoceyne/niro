@@ -174,7 +174,7 @@ export function Library() {
                             .map((tag, i) => (
                               <span
                                 key={i}
-                                className="rounded-sm border border-border bg-surface-elevated px-1.5 py-0.5 text-[10px] text-muted"
+                                className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-xs font-medium text-muted"
                               >
                                 {tag}
                               </span>

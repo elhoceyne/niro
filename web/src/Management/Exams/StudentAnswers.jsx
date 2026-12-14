@@ -115,19 +115,19 @@ export function StudentAnswers({ answers: answersProp }) {
                       <span className="block text-xs font-medium text-muted">
                         Choices
                       </span>
-                      <div className="space-y-1">
+                      <div className="divide-y divide-border/70 border-y border-border/70">
                         {answer.question.choices.map((choice, id) => {
                           const optionNumber = String(id + 1);
                           const isSelected = hasAnswer && String(answer.answer) === optionNumber;
                           return (
                             <div
                               key={choice.id ?? id}
-                              className={`rounded-md border px-2.5 py-1.5 text-xs ${
+                              className={`px-2 py-1.5 text-xs ${
                                 isSelected
                                   ? isCorrect
-                                    ? "border-success/40 bg-success/10 font-medium text-foreground"
-                                    : "border-primary/40 bg-primary/10 font-medium text-foreground"
-                                  : "border-border/60 bg-surface-elevated/40 text-foreground"
+                                    ? "bg-success/10 font-medium text-foreground"
+                                    : "bg-primary/10 font-medium text-foreground"
+                                  : "text-foreground"
                               }`}
                             >
                               Option {optionNumber}: {choice.content}
@@ -138,7 +138,7 @@ export function StudentAnswers({ answers: answersProp }) {
                     </div>
                   )}
 
-                  <div className="mt-auto rounded-lg border border-border bg-surface-elevated/60 px-3 py-1.5 text-xs font-semibold text-foreground">
+                  <div className="mt-auto border-t border-border pt-2.5 text-xs font-semibold text-foreground">
                     Answer: {hasAnswer ? `Option ${answer.answer}` : "No answer"}
                   </div>
                 </div>

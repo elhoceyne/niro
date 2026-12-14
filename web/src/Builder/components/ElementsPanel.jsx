@@ -116,7 +116,7 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
       <div className="border-b border-[#2d313d] p-2.5">
         <div className="relative">
           <i
-            className="fa-solid fa-magnifying-glass pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500"
+            className="fa-solid fa-magnifying-glass pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500"
             aria-hidden="true"
           />
           <input
@@ -135,7 +135,7 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
               aria-label="Clear search"
               className="absolute! end-1.5 top-1/2 -translate-y-1/2 h-5! w-5! border-transparent! bg-transparent! text-slate-400! hover:bg-[#2c303b]! hover:text-slate-200!"
             >
-              <i className="fa-solid fa-xmark text-[11px]" aria-hidden="true" />
+              <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
             </IconButton>
           )}
         </div>
@@ -157,18 +157,18 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
                     size="xs"
                     aria-expanded={!isCollapsed}
                     onClick={() => toggleGroup(group.category)}
-                    className="mb-1.5 w-full justify-between! border-0! px-1.5! py-1! text-[11px]! font-semibold text-slate-300! hover:bg-[#262932]! hover:text-slate-100!"
+                    className="mb-1.5 w-full justify-between! border-0! px-1.5! py-1! text-xs! font-semibold text-slate-300! hover:bg-[#262932]! hover:text-slate-100!"
                   >
                     <span className="flex items-center gap-1.5">
                       <i
-                        className={`fa-solid text-[9px] ${
+                        className={`fa-solid text-xs ${
                           isCollapsed ? "fa-caret-right rtl:rotate-180" : "fa-caret-down"
                         }`}
                         aria-hidden="true"
                       />
                       <span>{group.category}</span>
                     </span>
-                    <span className="rounded bg-[#262932] px-1.5 py-0.5 text-[9px] text-slate-400">
+                    <span className="rounded bg-[#262932] px-1.5 py-0.5 text-xs text-slate-400">
                       {group.items.length}
                     </span>
                   </ActionButton>
@@ -191,12 +191,12 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
                           className="group relative h-auto! flex-col! gap-2! rounded-lg! border-[#2f3441]! bg-[#262932]! px-2! py-3! text-center whitespace-normal! hover:border-indigo-500/70! hover:bg-[#2d313d]! active:scale-[0.98]"
                         >
                           {group.category === "Dynamic Campus" && (
-                            <span className="absolute end-1.5 top-1.5 rounded bg-emerald-500/20 px-1 py-0.5 text-[9px] font-semibold text-emerald-300">
+                            <span className="absolute end-1.5 top-1.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                               Live
                             </span>
                           )}
                           {group.category === "Pro" && (
-                            <span className="absolute end-1.5 top-1.5 rounded bg-indigo-500/20 px-1 py-0.5 text-[9px] font-semibold text-indigo-300">
+                            <span className="absolute end-1.5 top-1.5 rounded bg-indigo-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-300">
                               Pro
                             </span>
                           )}
@@ -206,7 +206,7 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
                             )} text-lg text-slate-300 transition-colors group-hover:text-indigo-400`}
                             aria-hidden="true"
                           />
-                          <span className="line-clamp-1 text-[11px] font-medium text-slate-200">
+                          <span className="line-clamp-1 text-xs font-medium text-slate-200">
                             {w.label || w.name || w.type}
                           </span>
                         </ActionButton>
@@ -220,7 +220,7 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
         )}
       </div>
 
-      <div className="border-t border-[#2d313d] px-3 py-2 text-[10px] text-slate-500">
+      <div className="border-t border-[#2d313d] px-3 py-2 text-xs text-slate-400">
         Drag any widget onto a column or click to insert.
       </div>
     </div>

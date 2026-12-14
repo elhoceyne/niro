@@ -12,6 +12,11 @@ class Group extends Model
 {
     use BelongsToTenant, HasFactory, HasUuids;
 
+    public static function tenantModuleName(?Model $model = null): ?string
+    {
+        return $model?->getAttribute('type') === 'dawarat' ? 'dawarat' : 'groups';
+    }
+
     protected $fillable = [
         'annex',
         'type',

@@ -502,7 +502,7 @@ export function DepartmentsManager() {
               aria-label={`Move ${dept.name} up`}
               title={isFiltered ? "Clear filters to reorder" : `Move ${dept.name} up`}
             >
-              <i className="fa-solid fa-chevron-up text-[10px]" aria-hidden="true" />
+              <i className="fa-solid fa-chevron-up text-xs" aria-hidden="true" />
             </IconButton>
             <span className="font-mono-num min-w-[1.75rem] text-center text-xs font-semibold text-muted">
               #{orderIndex + 1}
@@ -515,7 +515,7 @@ export function DepartmentsManager() {
               aria-label={`Move ${dept.name} down`}
               title={isFiltered ? "Clear filters to reorder" : `Move ${dept.name} down`}
             >
-              <i className="fa-solid fa-chevron-down text-[10px]" aria-hidden="true" />
+              <i className="fa-solid fa-chevron-down text-xs" aria-hidden="true" />
             </IconButton>
           </div>
         );
@@ -568,7 +568,7 @@ export function DepartmentsManager() {
         const typeInfo = TYPE_META[dept.type] || TYPE_META.custom;
         return (
           <StatusBadge tone={typeInfo.tone}>
-            <i className={`${typeInfo.icon} text-[10px]`} aria-hidden="true" />
+            <i className={`${typeInfo.icon} text-xs`} aria-hidden="true" />
             <span>{typeInfo.label}</span>
           </StatusBadge>
         );
@@ -625,7 +625,7 @@ export function DepartmentsManager() {
               to={editPageUrl}
               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-2.5 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <i className="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true" />
+              <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
               <span>Edit landing page</span>
             </Link>
 
@@ -638,7 +638,7 @@ export function DepartmentsManager() {
                 title="View live"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated/80 text-xs leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <i className="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true" />
+                <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true" />
               </Link>
             ) : null}
 
@@ -699,7 +699,7 @@ export function DepartmentsManager() {
                 {t("schoolComplexes")}
               </Link>
               <i
-                className="fa-solid fa-chevron-right text-[9px] rtl:rotate-180"
+                className="fa-solid fa-chevron-right text-xs opacity-70 rtl:rotate-180"
                 aria-hidden="true"
               />
               <span className="font-semibold text-foreground">

@@ -275,7 +275,7 @@ export function BuyProduct() {
           ) : (
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
               <div className="space-y-5 rounded-lg border border-border bg-surface p-5 lg:col-span-5">
-                <div className="overflow-hidden rounded-lg border border-border bg-surface-elevated/40 p-2">
+                <div className="aspect-square overflow-hidden rounded-lg bg-canvas">
                   <SafeBoundary variant="inline" fallback={null}>
                     <ProductPhotos product={product} />
                   </SafeBoundary>
@@ -307,7 +307,7 @@ export function BuyProduct() {
                       {productTags.map((tag, idx) => (
                         <span
                           key={`${tag}-${idx}`}
-                          className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-muted"
+                          className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-xs font-medium text-muted"
                         >
                           {tag}
                         </span>
@@ -355,7 +355,7 @@ export function BuyProduct() {
                   <FieldError error={fieldErrors.qte} />
                 </div>
 
-                <div className="space-y-2 rounded-lg border border-border bg-surface-elevated/50 px-3.5 py-3 text-xs">
+                <div className="space-y-2 border-t border-border pt-4 text-xs">
                   <div className="flex items-center justify-between text-muted">
                     <span>Unit price</span>
                     <span className="font-mono-num font-medium text-foreground">
@@ -374,7 +374,7 @@ export function BuyProduct() {
                       {totalPrice}.00 DA
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted">
+                  <p className="text-xs text-muted">
                     Campus pickup — Payment settled upon collection
                   </p>
                 </div>

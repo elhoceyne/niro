@@ -11,6 +11,8 @@ class Product extends Model
 {
     use BelongsToTenant, HasFactory, HasUuids;
 
+    protected static ?string $tenantModule = 'library';
+
     protected $fillable = [
         'name',
         'price',

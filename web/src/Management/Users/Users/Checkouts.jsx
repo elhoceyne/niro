@@ -38,7 +38,7 @@ function enrichCheckouts(rawCheckouts, studentGroups, groupId) {
 		});
 }
 
-export function Checkouts({ student, getUser, groupId }) {
+export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 	const [receipts, setReceipts] = useState([]);
 	const [step, setStep] = useState("checkouts");
 	const [paid, setPaid] = useState({});
@@ -441,6 +441,8 @@ export function Checkouts({ student, getUser, groupId }) {
 				{step === "checkouts" ? (
 					<>
 						<DataTable
+							title={title}
+							headerActions={headerActions}
 							columns={columns}
 							data={checkouts}
 							rowKey={(checkout, idx) => checkout.id ?? idx}

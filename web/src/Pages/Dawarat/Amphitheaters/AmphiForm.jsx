@@ -366,12 +366,12 @@ export function AmphiForm({ hide, data, action }) {
 							<p className="text-xs font-medium text-foreground">
 								Seating sections
 							</p>
-							<p className="text-[11px] text-muted">
+							<p className="text-xs text-muted">
 								Click and drag across seats to add a section.
 							</p>
 						</div>
 						<div className="flex flex-wrap items-center gap-2">
-							<span className="font-mono-num inline-flex items-center rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-medium text-muted">
+							<span className="font-mono-num inline-flex items-center rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium text-muted">
 								{sections.length} {sections.length === 1 ? "section" : "sections"} ({selectedSeatCount}{" "}
 								{selectedSeatCount === 1 ? "seat" : "seats"})
 							</span>

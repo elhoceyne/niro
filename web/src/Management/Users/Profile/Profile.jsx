@@ -390,7 +390,7 @@ function ProfileContent() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 lg:justify-end">
-          <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-elevated/70 px-4 py-3 text-start">
+          <div className="flex items-center gap-3 text-start lg:border-s lg:border-border lg:ps-5">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary leading-none">
               <Wallet className="h-4 w-4" aria-hidden="true" />
             </span>
@@ -657,7 +657,7 @@ function ProfileContent() {
           </div>
           {showNotifications ? (
             <div className="border-t border-border pt-4">
-              <Inbox />
+              <Inbox embedded />
             </div>
           ) : null}
         </div>

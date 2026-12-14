@@ -128,26 +128,26 @@ export function Level() {
         </div>
 
         {level ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-lg border border-border bg-surface p-4 text-start">
-              <span className="text-xs font-medium text-muted">Education</span>
-              <p className="mt-1.5 text-base font-semibold capitalize text-foreground">
+          <dl className="grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse">
+            <div className="p-4 text-start">
+              <dt className="text-xs font-medium text-muted">Education</dt>
+              <dd className="mt-1 text-base font-semibold capitalize text-foreground">
                 {level.education || "—"}
-              </p>
+              </dd>
             </div>
-            <div className="rounded-lg border border-border bg-surface p-4 text-start">
-              <span className="text-xs font-medium text-muted">Year</span>
-              <p className="font-mono-num mt-1.5 text-base font-semibold text-foreground">
+            <div className="p-4 text-start">
+              <dt className="text-xs font-medium text-muted">Year</dt>
+              <dd className="font-mono-num mt-1 text-base font-semibold text-foreground">
                 {level.year ?? "—"}
-              </p>
+              </dd>
             </div>
-            <div className="rounded-lg border border-border bg-surface p-4 text-start">
-              <span className="text-xs font-medium text-muted">Specialty</span>
-              <p className="mt-1.5 text-base font-semibold text-foreground">
+            <div className="p-4 text-start">
+              <dt className="text-xs font-medium text-muted">Specialty</dt>
+              <dd className="mt-1 text-base font-semibold text-foreground">
                 {level.specialty || "—"}
-              </p>
+              </dd>
             </div>
-          </div>
+          </dl>
         ) : null}
 
         <DataTable

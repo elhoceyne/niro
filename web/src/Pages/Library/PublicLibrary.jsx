@@ -94,7 +94,7 @@ export function PublicLibrary() {
       </SafeBoundary>
 
       {/* Sticky Bookstore Search & Cart Bar */}
-      <div className="sticky top-[61px] z-20 border-b border-border bg-surface/95 backdrop-blur-xs">
+      <div className="sticky top-[61px] z-20 border-b border-border bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <SearchInput
             id="library-search"
@@ -122,7 +122,7 @@ export function PublicLibrary() {
               <ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t("quickCart")}</span>
               {cartCount > 0 ? (
-                <span className="font-mono-num rounded-sm bg-white/20 px-1.5 py-0.5 text-[10px] font-bold leading-none">
+                <span className="font-mono-num rounded-sm bg-white/20 px-1.5 py-0.5 text-xs font-bold leading-none">
                   {cartCount}
                 </span>
               ) : null}

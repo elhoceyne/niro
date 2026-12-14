@@ -27,7 +27,7 @@ export const NavLinks = ({ items = [] }) => {
             >
               {item.icon ? (
                 <i
-                  className={`fa-solid ${item.icon} inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center text-[11px] leading-none ${
+                  className={`fa-solid ${item.icon} inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center text-xs leading-none ${
                     isActive ? "text-primary" : "text-muted"
                   }`}
                   aria-hidden="true"

@@ -214,13 +214,13 @@ export function Client() {
 								</div>
 							</div>
 
-							<div className="flex shrink-0 flex-col items-center gap-1.5 self-start rounded-lg border border-border bg-surface-elevated/60 p-3">
+							<div className="flex shrink-0 flex-col items-center gap-1.5 self-start">
 								<div className="h-24 w-24 rounded-lg border border-border bg-white p-1.5 sm:h-28 sm:w-28">
 									<SafeBoundary variant="inline" fallback={null}>
 										<QRCode value={String(client.id)} style={{ height: "100%", width: "100%" }} />
 									</SafeBoundary>
 								</div>
-								<span className="font-mono-num text-[11px] font-medium text-muted">
+								<span className="font-mono-num text-xs font-medium text-muted">
 									ID #{client.id}
 								</span>
 							</div>

@@ -211,7 +211,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 								htmlFor="post-photos"
 								className="group block cursor-pointer text-foreground focus-within:outline-none"
 							>
-								<div className="flex h-[120px] w-[180px] items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong bg-surface-elevated/50 px-3 text-xs font-medium text-foreground transition-colors group-hover:border-primary group-hover:bg-surface-elevated group-focus-within:border-primary group-focus-within:ring-2 group-focus-within:ring-primary/20">
+								<div className="flex h-[120px] w-[180px] items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong bg-surface-elevated/50 px-3 text-xs font-medium text-foreground transition-colors group-hover:border-primary group-hover:bg-surface-elevated group-focus-within:border-primary group-focus-within:outline-2 group-focus-within:outline-offset-2 group-focus-within:outline-primary">
 									{imagesLoading ? (
 										<>
 											<InlineSpinner className="h-4 w-4 shrink-0 text-primary" label="Processing images" />
