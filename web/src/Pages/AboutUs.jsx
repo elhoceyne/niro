@@ -10,21 +10,21 @@ import { campusHero } from "@/assets/images";
 const PILLARS = [
   {
     icon: Compass,
-    title: "Structured progression",
+    title: "Multi-tenant school isolation",
     description:
-      "Every grade level and skill track follows a clear syllabus with measurable checkpoints instead of ad-hoc tutoring.",
-  },
-  {
-    icon: UserCheck,
-    title: "Small-group mentorship",
-    description:
-      "Educators track individual attendance, exam performance, and comprehension gaps in focused cohorts.",
+      "Every subscribing institution runs inside its own strict X-School-Id tenant boundary with custom branding, domains, staff roles, and 81 RBAC permissions.",
   },
   {
     icon: Layers,
-    title: "Connected campus portal",
+    title: "Flexible department & module scope",
     description:
-      "Students, parents, teachers, and administrators work from one shared schedule, assessment, and receipt record.",
+      "Configure unlimited departments per school and decide per module whether Library, Dawarat ticketing, Teachers, or Groups are isolated by department or shared globally.",
+  },
+  {
+    icon: UserCheck,
+    title: "Unified operations & financial control",
+    description:
+      "Connect student enrollments, attendance flags, auto-scored MCQ exams, bookstore POS, teacher payout splits, expenses, printable receipts, and an AI concierge in one workspace.",
   },
 ];
 
