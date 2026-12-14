@@ -25,7 +25,7 @@ export function Footer() {
                 to="/"
                 className="inline-flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <NiroLogo size="md" showIcon />
+                <NiroLogo size="md" />
               </Link>
               <p className="text-xs font-semibold text-primary">
                 {isAr ? NIRO_SLOGAN.ar : NIRO_SLOGAN.en}
