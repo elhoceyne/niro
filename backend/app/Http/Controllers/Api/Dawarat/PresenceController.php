@@ -18,7 +18,9 @@ class PresenceController extends Controller
 {
     public function sessions(Request $request)
     {
-        $sessions = Session::with(['exceptions', 'group.teacher.user'])->get();
+        $sessions = Session::with(['exceptions', 'group.teacher.user'])
+            ->whereHas('group')
+            ->get();
 
         $finalSessions = [];
         $start = Carbon::parse($request->starts_at);

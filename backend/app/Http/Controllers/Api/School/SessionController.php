@@ -15,7 +15,9 @@ class SessionController extends Controller
 {
     public function index()
     {
-        $sessions = Session::with(["exceptions", "group.teacher.user", "group.level"])->get();
+        $sessions = Session::with(["exceptions", "group.teacher.user", "group.level"])
+            ->whereHas('group')
+            ->get();
         return response()->json($sessions, 200);
     }
 
@@ -63,7 +65,9 @@ class SessionController extends Controller
 
     public function all_details()
     {
-        $sessions = Session::with(["exceptions", "group.teacher.user", "group.level"])->get();
+        $sessions = Session::with(["exceptions", "group.teacher.user", "group.level"])
+            ->whereHas('group')
+            ->get();
         return response()->json($sessions, 200);
     }
 }

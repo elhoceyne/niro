@@ -25,7 +25,9 @@ class AttendanceController extends Controller
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after_or_equal:starts_at'],
         ]);
-        $sessions = Session::with(['exceptions', 'group.teacher.user'])->get();
+        $sessions = Session::with(['exceptions', 'group.teacher.user'])
+            ->whereHas('group')
+            ->get();
 
         $finalSessions = [];
         $start = Carbon::parse($request->starts_at);
