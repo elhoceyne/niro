@@ -33,7 +33,7 @@ const resources = [
 export function ProgramCalendar() {
   function renderEventContent(eventInfo) {
     return (
-      <div className="flex h-[inherit] flex-col gap-0.5 overflow-auto p-2 transition-all duration-200 ease-linear">
+      <div className="flex h-[inherit] flex-col gap-0.5 overflow-auto p-2 transition-colors duration-200 ease-linear">
         <span className="font-mono-num text-xs font-semibold leading-tight">
           {eventInfo.timeText}
         </span>
@@ -97,7 +97,7 @@ export function ProgramCalendar() {
     >
       <div className="flex w-full flex-col gap-4">
         {error && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={reload}>
               Retry
@@ -107,7 +107,7 @@ export function ProgramCalendar() {
         {isLoading ? (
           <CalendarSkeleton />
         ) : (
-          <div className="w-full max-w-full overflow-x-auto rounded-xl border border-border bg-surface p-3">
+          <div className="w-full max-w-full overflow-x-auto rounded-lg border border-border bg-surface p-3">
             <FullCalendar
               eventMaxStack={1}
               viewClassNames="bg-surface"

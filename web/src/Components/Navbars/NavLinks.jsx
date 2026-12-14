@@ -21,7 +21,7 @@ export const NavLinks = ({ items = [] }) => {
               aria-current={isActive ? "page" : undefined}
               className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium leading-none whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                 isActive
-                  ? "border-border bg-surface text-foreground shadow-2xs"
+                  ? "border-border bg-surface text-foreground"
                   : "border-transparent text-muted hover:bg-surface/60 hover:text-foreground"
               }`}
             >

@@ -505,7 +505,7 @@ export function DawaratForm({ action, data, hide }) {
 										size="sm"
 										aria-label="Remove existing photo"
 										title="Remove"
-										className="absolute top-1.5 end-1.5 rounded-full bg-surface/90 shadow-sm backdrop-blur-xs"
+										className="absolute top-1.5 end-1.5 rounded-full bg-surface/95"
 										onClick={(e) => handleRemoveExistingPhoto(e, photo.id)}
 									>
 										<i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -524,7 +524,7 @@ export function DawaratForm({ action, data, hide }) {
 										size="sm"
 										aria-label="Remove uploaded image"
 										title="Remove"
-										className="absolute top-1.5 end-1.5 rounded-full bg-surface/90 shadow-sm backdrop-blur-xs"
+										className="absolute top-1.5 end-1.5 rounded-full bg-surface/95"
 										onClick={(e) => handleRemoveNewImage(e, index)}
 									>
 										<i className="fa-solid fa-xmark" aria-hidden="true" />

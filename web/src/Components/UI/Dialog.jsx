@@ -123,12 +123,12 @@ export function Dialog({
       : DIALOG_SIZES[size] || DIALOG_SIZES.md;
 
   const heightClass = isDrawer
-    ? "h-dvh max-h-dvh rounded-none sm:rounded-s-xl"
+    ? "h-dvh max-h-dvh rounded-none sm:rounded-s-lg"
     : height
-      ? "max-h-[90vh] rounded-xl"
+      ? "max-h-[90vh] rounded-lg"
       : fixedHeight
-        ? "h-[min(85vh,800px)] max-h-[90vh] rounded-xl"
-        : "max-h-[90vh] rounded-xl";
+        ? "h-[min(85vh,800px)] max-h-[90vh] rounded-lg"
+        : "max-h-[90vh] rounded-lg";
 
   const surfaceClass = isDark
     ? "border-[#2d313d] bg-[#16181e] text-slate-100"

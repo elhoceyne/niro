@@ -255,7 +255,7 @@ export function BuilderCanvas({
 
       {/* Responsive Frame */}
       <div
-        className="el-page-root niro-builder-canvas mx-auto min-h-[calc(100vh-110px)] overflow-visible rounded-md bg-white text-slate-900 shadow-2xl ring-1 ring-black/20 transition-[width] duration-200"
+        className="el-page-root niro-builder-canvas mx-auto min-h-[calc(100vh-110px)] overflow-visible rounded-md border border-[#2d313d] bg-white text-slate-900 transition-[width] duration-200"
         style={{ width: frameWidth, maxWidth: "100%" }}
       >
         {sections.length === 0 && (
@@ -343,7 +343,7 @@ export function BuilderCanvas({
                     ...buildInlineStyleObj(secStyles),
                     minHeight: secSettings.minHeight || undefined,
                   }}
-                  className={`group/section relative transition-all ${secAnimClass} ${
+                  className={`group/section relative transition-opacity ${secAnimClass} ${
                     secSettings.cssClasses || ""
                   } ${
                     isSectionSelected
@@ -542,7 +542,7 @@ export function BuilderCanvas({
                               gap: colSettings.widgetGap || "16px",
                               ...buildInlineStyleObj(colStyles),
                             }}
-                            className={`group/col relative flex min-h-[72px] flex-col rounded transition-all ${
+                            className={`group/col relative flex min-h-[72px] flex-col rounded transition-opacity ${
                               isColSelected
                                 ? "outline-2 outline-dashed -outline-offset-2 outline-indigo-500"
                                 : "outline-1 outline-dashed -outline-offset-1 outline-slate-300/60 hover:outline-indigo-400"
@@ -558,7 +558,7 @@ export function BuilderCanvas({
                               }}
                               title="Edit Column"
                               aria-label={`Edit Column (${Math.round(liveColWidth)}%)`}
-                              className={`absolute! start-1 top-1 z-20 h-5! gap-1! rounded! border-slate-600! bg-slate-700/90! px-1.5! text-[9px]! font-semibold text-white! shadow transition-opacity hover:bg-slate-600! ${
+                              className={`absolute! start-1 top-1 z-20 h-5! gap-1! rounded! border-slate-600! bg-slate-700/90! px-1.5! text-[9px]! font-semibold text-white! transition-opacity hover:bg-slate-600! ${
                                 isColSelected
                                   ? "opacity-100"
                                   : "opacity-0 group-hover/col:opacity-100 group-focus-within/col:opacity-100"
@@ -585,7 +585,7 @@ export function BuilderCanvas({
                                   }}
                                   title="Add Widget"
                                   aria-label="Add Widget"
-                                  className="rounded-full! border-slate-300! bg-white! text-slate-600! shadow-xs hover:border-indigo-500! hover:bg-indigo-600! hover:text-white!"
+                                  className="rounded-full! border-slate-300! bg-white! text-slate-600! hover:border-indigo-500! hover:bg-indigo-600! hover:text-white!"
                                 >
                                   <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
                                 </IconButton>
@@ -674,7 +674,7 @@ export function BuilderCanvas({
                                             "widget"
                                           );
                                         }}
-                                        className={`group/widget relative rounded transition-all ${
+                                        className={`group/widget relative rounded transition-opacity ${
                                           wSettings.cssClasses || ""
                                         } ${
                                           isWidgetSelected
@@ -762,7 +762,7 @@ export function BuilderCanvas({
                                     e.stopPropagation();
                                     onClickAddWidgetInColumn?.(col.id);
                                   }}
-                                  className="mt-1 h-6! gap-1! rounded! border! border-dashed! border-transparent! bg-transparent! py-1! text-[10px]! text-slate-500! opacity-0 transition-all hover:border-indigo-400! hover:bg-indigo-50/40! hover:text-indigo-600! group-hover/col:opacity-100 focus-visible:opacity-100"
+                                  className="mt-1 h-6! gap-1! rounded! border! border-dashed! border-transparent! bg-transparent! py-1! text-[10px]! text-slate-500! opacity-0 transition-[opacity,color,background-color,border-color] hover:border-indigo-400! hover:bg-indigo-50/40! hover:text-indigo-600! group-hover/col:opacity-100 focus-visible:opacity-100"
                                 >
                                   <i className="fa-solid fa-plus text-[9px]" aria-hidden="true" />
                                   <span>Add Widget</span>
@@ -788,7 +788,7 @@ export function BuilderCanvas({
                                 }`}
                               />
                               {isResizingHere && (
-                                <div className="pointer-events-none absolute top-1/2 z-40 -translate-y-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white shadow-lg">
+                                <div className="pointer-events-none absolute top-1/2 z-40 -translate-y-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
                                   {resizingState.leftWidth}% | {resizingState.rightWidth}%
                                 </div>
                               )}
@@ -806,7 +806,7 @@ export function BuilderCanvas({
 
         {/* Bottom Add New Section Interactive Picker */}
         <div className="border-t border-dashed border-slate-200 bg-slate-50/60 px-6 py-8">
-          <div className="mx-auto max-w-xl rounded-xl border border-dashed border-slate-300 bg-white/90 p-5 text-center shadow-xs">
+          <div className="mx-auto max-w-xl rounded-lg border border-dashed border-slate-300 bg-white/90 p-5 text-center">
             {!showSectionPicker ? (
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <ActionButton

@@ -32,7 +32,7 @@ export function Parent({ user, getUser }) {
 	}, [search, user?.supervisor?.students]);
 
 	return (
-		<div className="flex flex-col rounded-xl border border-border bg-surface shadow-2xs">
+		<div className="flex flex-col rounded-lg border border-border bg-surface">
 			<div
 				className={`flex w-full flex-wrap items-center justify-between gap-4 px-5 py-4 ${
 					show ? "border-b border-border" : ""
@@ -70,7 +70,7 @@ export function Parent({ user, getUser }) {
 					) : (
 						students.map((student, idx) => (
 							<div key={student.id ?? idx} className="flex flex-col gap-4">
-								<div className="flex w-full flex-col-reverse items-start justify-between gap-4 rounded-xl border border-border bg-surface-elevated p-4 shadow-2xs md:flex-row md:items-center">
+								<div className="flex w-full flex-col-reverse items-start justify-between gap-4 rounded-lg border border-border bg-surface-elevated p-4 md:flex-row md:items-center">
 									<div className="flex flex-col gap-1 text-foreground">
 										<h4 className="font-display text-base font-semibold capitalize text-foreground">
 											{student.user?.firstname} {student.user?.lastname}

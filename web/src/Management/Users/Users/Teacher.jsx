@@ -198,7 +198,7 @@ export function Teacher({ user }) {
 
 	return (
 		<SafeBoundary>
-			<div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm lg:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-surface p-4 lg:grid-cols-2">
 				<div className="flex w-full justify-end lg:col-span-2">
 					<ActionButton
 						type="button"

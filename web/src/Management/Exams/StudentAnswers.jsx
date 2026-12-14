@@ -52,7 +52,7 @@ export function StudentAnswers({ answers: answersProp }) {
         )}
 
         {!isPropMode && error && !isLoading && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={reload}>
               Retry
@@ -95,8 +95,8 @@ export function StudentAnswers({ answers: answersProp }) {
                   key={answer.id ?? index}
                   className={
                     isCorrect
-                      ? "flex w-full flex-col gap-3 rounded-xl border border-success/40 bg-success/5 p-4 text-start shadow-2xs"
-                      : "flex w-full flex-col gap-3 rounded-xl border border-border bg-surface p-4 text-start shadow-2xs"
+                      ? "flex w-full flex-col gap-3 rounded-lg border border-success/40 bg-success/5 p-4 text-start"
+                      : "flex w-full flex-col gap-3 rounded-lg border border-border bg-surface p-4 text-start"
                   }
                 >
                   <div className="flex items-center justify-between gap-2">

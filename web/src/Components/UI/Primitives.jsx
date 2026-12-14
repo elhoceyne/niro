@@ -130,10 +130,10 @@ export function SegmentedTabs({
             aria-selected={active}
             data-label={item.dataLabel || item.id}
             onClick={() => onChange?.(item.id)}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium leading-none whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium leading-none whitespace-nowrap transition-colors ${
               active
-                ? "bg-surface text-foreground shadow-2xs"
-                : "text-muted hover:text-foreground"
+                ? "border-border bg-surface text-foreground"
+                : "border-transparent text-muted hover:text-foreground"
             }`}
           >
             {Icon ? <Icon className="h-3.5 w-3.5 shrink-0" /> : null}

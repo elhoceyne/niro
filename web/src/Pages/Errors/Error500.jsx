@@ -14,7 +14,7 @@ export function Error500() {
     <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
       <IndexNavbar />
       <main className="flex flex-1 items-center justify-center px-4 py-16 sm:px-6">
-        <div className="w-full max-w-lg rounded-xl border border-border bg-surface p-8 text-center shadow-2xs sm:p-10">
+        <div className="w-full max-w-lg rounded-lg border border-border bg-surface p-8 text-center sm:p-10">
           <div className="font-mono-num mx-auto mb-5 inline-flex items-center justify-center gap-2 rounded-md border border-danger/25 bg-danger/10 px-3 py-1 text-xs font-semibold leading-none text-danger">
             <ServerCrash className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Error 500</span>
@@ -37,7 +37,7 @@ export function Error500() {
             </ActionButton>
             <Link
               to="/"
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none whitespace-nowrap text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none whitespace-nowrap text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t("goHome")}</span>

@@ -98,7 +98,7 @@ export function Client() {
 				{isLoading ? (
 					<DetailSkeleton />
 				) : error ? (
-					<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+					<div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/5 p-4 sm:flex-row sm:items-center sm:justify-between">
 						<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 						<ActionButton
 							type="button"
@@ -141,9 +141,9 @@ export function Client() {
 							</div>
 						</div>
 
-						<div className="flex w-full flex-col justify-between gap-5 rounded-xl border border-border bg-surface p-5 shadow-2xs sm:p-6 md:flex-row md:items-start">
+						<div className="flex w-full flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-5 sm:p-6 md:flex-row md:items-start">
 							<div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-start">
-								<div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated sm:w-28">
+								<div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-28">
 									{showAvatar ? (
 										<img
 											className="h-full w-full object-cover"
@@ -214,7 +214,7 @@ export function Client() {
 								</div>
 							</div>
 
-							<div className="flex shrink-0 flex-col items-center gap-1.5 self-start rounded-xl border border-border bg-surface-elevated/60 p-3">
+							<div className="flex shrink-0 flex-col items-center gap-1.5 self-start rounded-lg border border-border bg-surface-elevated/60 p-3">
 								<div className="h-24 w-24 rounded-lg border border-border bg-white p-1.5 sm:h-28 sm:w-28">
 									<SafeBoundary variant="inline" fallback={null}>
 										<QRCode value={String(client.id)} style={{ height: "100%", width: "100%" }} />

@@ -65,7 +65,7 @@ function formatSessionStart(value) {
 function WorkshopCardSkeleton() {
   return (
     <div
-      className="animate-pulse space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs"
+      className="animate-pulse space-y-4 rounded-lg border border-border bg-surface p-5"
       aria-busy="true"
       aria-label="Loading workshop details"
     >
@@ -277,7 +277,7 @@ export function ReserveTicket() {
         <div className="mb-6 flex items-center justify-between gap-4">
           <Link
             to="/dawarat"
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span>All Dawarat workshops</span>
@@ -292,7 +292,7 @@ export function ReserveTicket() {
               ) : dawaratError || !dawarat?.id ? (
                 <div
                   role="alert"
-                  className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-8 text-center"
+                  className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-8 text-center"
                 >
                   <div className="space-y-1">
                     <h1 className="font-display text-base font-semibold text-foreground">
@@ -308,14 +308,14 @@ export function ReserveTicket() {
                     </ActionButton>
                     <Link
                       to="/dawarat"
-                      className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       Back to Dawarat
                     </Link>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-4 overflow-hidden rounded-xl border border-border bg-surface p-5 shadow-2xs">
+                <div className="space-y-4 overflow-hidden rounded-lg border border-border bg-surface p-5">
                   <div className="aspect-square overflow-hidden rounded-lg border border-border bg-canvas">
                     <SafeBoundary variant="inline" fallback={null}>
                       <DawaratPhotos key={dawarat.id} product={dawarat} />
@@ -374,7 +374,7 @@ export function ReserveTicket() {
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="space-y-4 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:col-span-7"
+              className="space-y-4 rounded-lg border border-border bg-surface p-6 lg:col-span-7"
             >
               <div className="border-b border-border pb-4">
                 <h2 className="font-display text-xl font-bold text-foreground">

@@ -31,7 +31,7 @@ export function UserPrint({ user }) {
 		.join(" ");
 
 	return (
-		<div className="print-surface flex w-full flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm">
+		<div className="print-surface flex w-full flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 text-slate-900">
 			<div className="flex items-center justify-between border-b border-slate-200 pb-3">
 				<NiroLogo variant="mono" size="sm" />
 				{user?.role ? (
@@ -59,7 +59,7 @@ export function UserPrint({ user }) {
 					</div>
 
 					<div className="flex flex-col gap-1 text-sm text-slate-700">
-						<h6 className="font-mono text-base font-semibold capitalize text-slate-900">
+						<h6 className="font-display text-base font-semibold capitalize text-slate-900">
 							{displayName}
 						</h6>
 						{user?.email || phoneDisplay ? (

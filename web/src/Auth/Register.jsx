@@ -222,7 +222,7 @@ export function Register() {
         <Link
           to={annex ? `/register/${annex}` : "/register"}
           aria-current="page"
-          className="rounded-md border border-border bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="rounded-md border border-border bg-surface py-2 text-center text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("register")}
         </Link>
@@ -276,7 +276,7 @@ export function Register() {
         <FormErrorBanner message={bannerError} />
 
         {hasServerStep1Error && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-warning/35 bg-warning/10 px-3.5 py-2.5 text-xs text-foreground">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-warning/35 bg-warning/10 px-3.5 py-2.5 text-xs text-foreground">
             <span className="font-medium">Some details in Step 1 need attention.</span>
             <ActionButton
               type="button"
@@ -474,7 +474,7 @@ export function Register() {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-xs text-muted">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-xs text-muted">
               <span className="min-w-0 truncate">
                 Registering{" "}
                 <strong className="font-semibold text-foreground">

@@ -99,7 +99,7 @@ export function Login() {
         <Link
           to={annex ? `/login/${annex}` : "/login"}
           aria-current="page"
-          className="rounded-md border border-border/70 bg-surface py-2 text-center text-sm font-semibold text-foreground shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="rounded-md border border-border/70 bg-surface py-2 text-center text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("login")}
         </Link>

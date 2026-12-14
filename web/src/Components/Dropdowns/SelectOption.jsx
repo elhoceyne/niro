@@ -127,7 +127,7 @@ export const SelectOption = ({
         <div
           role="listbox"
           data-label={`${baseLabel}-menu`}
-          className="absolute start-0 top-full z-50 mt-1.5 flex w-full min-w-[220px] flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-xl"
+          className="absolute start-0 top-full z-50 mt-1.5 flex w-full min-w-[220px] flex-col gap-2 rounded-lg border border-border bg-surface p-2 shadow-lg"
         >
           <div>
             <div className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-canvas px-3 text-sm text-foreground transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">

@@ -53,7 +53,7 @@ export const ProductPhotos = ({ product }) => {
             size="sm"
             onClick={prevPhoto}
             aria-label="Previous photo"
-            className="absolute start-2 top-1/2 z-10 -translate-y-1/2 bg-surface/90 shadow-xs backdrop-blur-xs transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+            className="absolute start-2 top-1/2 z-10 -translate-y-1/2 bg-surface/95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
           >
             <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
           </IconButton>
@@ -63,7 +63,7 @@ export const ProductPhotos = ({ product }) => {
             size="sm"
             onClick={nextPhoto}
             aria-label="Next photo"
-            className="absolute end-2 top-1/2 z-10 -translate-y-1/2 bg-surface/90 shadow-xs backdrop-blur-xs transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+            className="absolute end-2 top-1/2 z-10 -translate-y-1/2 bg-surface/95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
           >
             <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
           </IconButton>
@@ -81,7 +81,7 @@ export const ProductPhotos = ({ product }) => {
                     event.stopPropagation();
                     setCurrentImage(i);
                   }}
-                  className={`h-2 rounded-full transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  className={`h-2 rounded-full transition-[width] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                     i === safeIndex
                       ? "w-6 bg-white"
                       : "w-2 bg-white/60 hover:bg-white/90"

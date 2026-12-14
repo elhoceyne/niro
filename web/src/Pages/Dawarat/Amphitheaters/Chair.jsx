@@ -23,7 +23,7 @@ export const Chair = ({ onMouseDown, onMouseUp, onMouseEnter, onClick, row, col,
 				cell.selecting
 					? "border-primary bg-primary/20 text-primary ring-2 ring-primary/30"
 					: cell.selected
-						? "border-black/15 text-white shadow-2xs dark:border-white/15"
+						? "border-black/15 text-white dark:border-white/15"
 						: "border-border bg-surface text-muted/50 hover:border-primary/40 hover:bg-primary/5 hover:text-primary/70"
 			}`}
 		>

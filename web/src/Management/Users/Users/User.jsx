@@ -114,7 +114,7 @@ const generalInfoSchema = z.object({
 });
 
 const inputCls =
-	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
 
 export function User({ userId }) {
 	const [option, setOption] = useState("");
@@ -352,7 +352,7 @@ export function User({ userId }) {
 
 			<div className="flex w-full flex-col gap-4">
 				{error ? (
-					<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+					<div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
 						<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 						<ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
 							Retry
@@ -362,7 +362,7 @@ export function User({ userId }) {
 
 				<div className="flex flex-col gap-4 md:flex-row">
 					<div className="flex min-w-0 w-full flex-col gap-4 md:w-1/2">
-						<div className="flex w-full flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm md:flex-row">
+						<div className="flex w-full flex-col-reverse justify-between gap-4 rounded-lg border border-border bg-surface p-4 md:flex-row">
 							<div className="flex min-w-0 flex-col gap-4 sm:flex-row">
 								<div className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-32">
 									{avatarUrl && !avatarError ? (
@@ -403,7 +403,7 @@ export function User({ userId }) {
 								</div>
 
 								<div className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-foreground">
-									<h6 className="flex flex-wrap items-center gap-2 font-mono text-base font-semibold capitalize text-foreground">
+									<h6 className="font-display flex flex-wrap items-center gap-2 text-base font-semibold capitalize text-foreground">
 										<span>
 											{user?.firstname} {user?.lastname}
 										</span>
@@ -445,7 +445,7 @@ export function User({ userId }) {
 							) : null}
 						</div>
 
-						<div className="flex h-auto w-full flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
+						<div className="flex h-auto w-full flex-col gap-4 rounded-lg border border-border bg-surface p-4">
 							<div className="flex flex-wrap items-center justify-between gap-3">
 								<h6 className="font-display text-sm font-semibold text-foreground">
 									User transactions
@@ -516,12 +516,12 @@ export function User({ userId }) {
 													}}
 												/>
 												<ReferenceLine y={0} stroke="var(--border)" />
-												<Brush dataKey="date" height={30} stroke="#3483eb" />
+												<Brush dataKey="date" height={30} stroke="var(--primary)" />
 												<Bar dataKey="total">
 													{transactions.map((transaction, index) => (
 														<Cell
 															key={`cell-${index}`}
-															fill={transaction.total > 0 ? "#3483eb" : "#f71111"}
+															fill={transaction.total > 0 ? "var(--primary)" : "var(--danger)"}
 														/>
 													))}
 												</Bar>
@@ -551,11 +551,11 @@ export function User({ userId }) {
 													}}
 												/>
 												<ReferenceLine y={0} stroke="var(--border)" />
-												<Brush dataKey="date" height={30} stroke="#3483eb" />
+												<Brush dataKey="date" height={30} stroke="var(--primary)" />
 												<Line
 													type="monotone"
 													dataKey="total"
-													stroke="#06c416"
+													stroke="var(--success)"
 													strokeWidth={3}
 													activeDot={{ r: 8 }}
 												/>
@@ -569,7 +569,7 @@ export function User({ userId }) {
 
 					<div className="flex flex-1 flex-col gap-4">
 						<div className="flex w-full flex-row justify-between">
-							<div className="flex w-full flex-auto flex-row items-center justify-between gap-4 rounded-xl border border-border bg-surface-elevated p-4 shadow-sm">
+							<div className="flex w-full flex-auto flex-row items-center justify-between gap-4 rounded-lg border border-border bg-surface-elevated p-4">
 								<div>
 									<h6 className="text-xs font-medium text-muted">Wallet balance</h6>
 									<h6 className="font-mono-num mt-1 text-lg font-bold text-foreground">
@@ -602,7 +602,7 @@ export function User({ userId }) {
 						{user?.role === "student" && !userId ? (
 							<div className="flex h-fit flex-row justify-between">
 								<div
-									className={`flex w-full flex-col justify-between gap-3 rounded-xl border border-border p-4 shadow-sm ${
+									className={`flex w-full flex-col justify-between gap-3 rounded-lg border border-border p-4 ${
 										user?.student?.fee_inscription?.paid
 											? "bg-surface"
 											: "bg-surface-elevated"
@@ -643,7 +643,7 @@ export function User({ userId }) {
 							</div>
 						) : null}
 
-						<div className="flex flex-1 flex-col justify-center rounded-xl border border-border bg-surface p-4 shadow-sm">
+						<div className="flex flex-1 flex-col justify-center rounded-lg border border-border bg-surface p-4">
 							<h4 className="mb-3 font-display text-sm font-semibold text-foreground">
 								General information
 							</h4>

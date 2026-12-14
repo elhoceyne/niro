@@ -63,7 +63,7 @@ export function Student({ student, getUser }) {
 	return (
 		<div className="space-y-4">
 			{student.supervisor ? (
-				<div className="flex w-full flex-col justify-between gap-1.5 rounded-xl border border-border bg-surface p-4 shadow-sm">
+				<div className="flex w-full flex-col justify-between gap-1.5 rounded-lg border border-border bg-surface p-4">
 					<h4 className="text-xs font-medium text-muted">Supervisor</h4>
 					<p className="font-display text-base font-semibold text-foreground">
 						{[student.supervisor?.user?.firstname, student.supervisor?.user?.lastname]
@@ -106,7 +106,7 @@ export function Student({ student, getUser }) {
 				emptyMessage="No enrolled groups."
 			/>
 
-			<div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
+			<div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
 				<h4 className="font-display text-sm font-semibold text-foreground">Checkouts</h4>
 				<SafeBoundary>
 					<Checkouts student={student} groupId={groupId} getUser={getUser} />

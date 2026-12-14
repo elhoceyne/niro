@@ -131,7 +131,7 @@ export function ContextMenu({
       aria-label={`${typeLabel} Actions`}
       style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
       onContextMenu={(e) => e.preventDefault()}
-      className="fixed z-[90] min-w-[210px] rounded-lg border border-[#353945] bg-[#1e2128] py-1.5 text-xs text-slate-200 shadow-2xl"
+      className="fixed z-[90] min-w-[210px] rounded-lg border border-[#353945] bg-[#1e2128] py-1.5 text-xs text-slate-200 shadow-lg"
     >
       <div className="mb-1 border-b border-[#2d313d] px-3 py-1 text-[11px] font-semibold text-slate-400">
         {typeLabel} Actions

@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
-import { NIRO_SLOGAN } from "@/Components/Brand/NiroBrand";
 import { ActionButton, FormErrorBanner } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { SafeImage, StatusBadge } from "@/Components/UI/Primitives";
@@ -521,12 +520,6 @@ export function Index() {
             <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12">
               <div className="flex flex-col justify-between gap-8 py-2 lg:col-span-6">
                 <div className="space-y-5">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-muted">
-                    <span className="font-semibold text-primary">
-                      {isAr ? NIRO_SLOGAN.ar : NIRO_SLOGAN.en}
-                    </span>
-                    <span>{t("heroEyebrowMeta")}</span>
-                  </div>
                   <h1 className="font-display text-[clamp(2.1rem,3.8vw,3.35rem)] font-bold leading-[1.1] tracking-tight text-foreground">
                     {t("heroHeadline")}
                   </h1>
@@ -936,10 +929,10 @@ export function Index() {
                   </div>
                   <div className="flex items-start justify-between gap-4 p-5">
                     <div className="space-y-1">
-                      <div className="text-[11px] font-medium text-muted">{branch.lead}</div>
                       <h3 className="font-display text-base font-semibold text-foreground">
                         {branch.title}
                       </h3>
+                      <div className="text-xs font-medium text-primary">{branch.lead}</div>
                       <p className="text-xs leading-relaxed text-muted">{branch.desc}</p>
                     </div>
                     <span className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated leading-none text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-on-primary">

@@ -178,7 +178,7 @@ export function GroupDetail() {
           {!isLoading && (error || !group) ? (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+              className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
             >
               <div className="space-y-1">
                 <h1 className="font-display text-lg font-bold text-foreground">
@@ -194,7 +194,7 @@ export function GroupDetail() {
                 </ActionButton>
                 <Link
                   to="/program"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   Return to program
                 </Link>
@@ -206,7 +206,7 @@ export function GroupDetail() {
                 <section
                   aria-busy="true"
                   aria-label="Loading group summary"
-                  className="animate-pulse rounded-xl border border-border bg-surface p-6 shadow-2xs"
+                  className="animate-pulse rounded-lg border border-border bg-surface p-6"
                 >
                   <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-4">
@@ -231,7 +231,7 @@ export function GroupDetail() {
                   </div>
                 </section>
               ) : (
-                <section className="rounded-xl border border-border bg-surface p-6 shadow-2xs">
+                <section className="rounded-lg border border-border bg-surface p-6">
                   <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-4">
                       {avatarUrl && !avatarFailed ? (
@@ -258,7 +258,7 @@ export function GroupDetail() {
                           ) : null}
                         </div>
                         <p className="mt-1 text-xs text-muted">
-                          Led by <strong className="font-semibold text-foreground">{teacherName}</strong> ·{" "}
+                          Led by <strong className="font-semibold text-foreground">{teacherName}</strong> —{" "}
                           {formatLevel(group.level)}
                         </p>
                       </div>
@@ -267,14 +267,14 @@ export function GroupDetail() {
                     {group.type === "dawarat" ? (
                       <Link
                         to={`/dawarat/${group.id}/register`}
-                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         Reserve Seat
                       </Link>
                     ) : (
                       <Link
                         to="/register"
-                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         Enroll now
                       </Link>

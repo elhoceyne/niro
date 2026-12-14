@@ -303,7 +303,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
       </div>
 
       <div className="space-y-2.5 pt-1">
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface-elevated/60 px-3 py-2.5">
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-surface-elevated/60 px-3 py-2.5">
           <input
             type="checkbox"
             checked={Boolean(form.is_active)}
@@ -316,7 +316,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         </label>
 
         {!isEdit && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-surface-elevated/60 px-3 py-2.5">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-surface-elevated/60 px-3 py-2.5">
             <input
               type="checkbox"
               checked={Boolean(form.seed_landing_page)}
@@ -532,7 +532,7 @@ export function DepartmentsManager() {
         return (
           <div className="flex min-w-[220px] items-start gap-3">
             <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border leading-none text-white shadow-2xs"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border leading-none text-white"
               style={{ backgroundColor: accent }}
             >
               <i className={dept.icon || typeInfo.icon} aria-hidden="true" />
@@ -541,13 +541,14 @@ export function DepartmentsManager() {
               <div className="truncate font-display text-sm font-semibold text-foreground">
                 {dept.name}
               </div>
-              <div className="mt-0.5 truncate font-mono text-xs text-muted">
-                /{dept.slug}
-                {dept.landing_pages_count !== undefined
-                  ? ` · ${dept.landing_pages_count} ${
-                      dept.landing_pages_count === 1 ? "page" : "pages"
-                    }`
-                  : ""}
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-muted">
+                <span dir="ltr" className="truncate">/{dept.slug}</span>
+                {dept.landing_pages_count !== undefined && (
+                  <span className="font-mono-num">
+                    {dept.landing_pages_count}{" "}
+                    {dept.landing_pages_count === 1 ? "page" : "pages"}
+                  </span>
+                )}
               </div>
               {dept.description ? (
                 <p className="mt-1 line-clamp-1 text-xs text-muted">
@@ -622,7 +623,7 @@ export function DepartmentsManager() {
           <>
             <Link
               to={editPageUrl}
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-2.5 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-2.5 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <i className="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true" />
               <span>Edit landing page</span>
@@ -732,7 +733,7 @@ export function DepartmentsManager() {
             {effectiveSchoolId && (
               <Link
                 to={`/saas/pages?school_id=${effectiveSchoolId}`}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <i className="fa-solid fa-file-lines text-xs text-primary" aria-hidden="true" />
                 <span>All pages</span>
@@ -742,8 +743,8 @@ export function DepartmentsManager() {
         </div>
 
         {!effectiveSchoolId && !isLoadingSchools ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface px-6 py-14 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
               <i className="fa-solid fa-building-columns text-lg" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-foreground">
@@ -754,7 +755,7 @@ export function DepartmentsManager() {
             </p>
             <Link
               to="/saas/schools"
-              className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span>Go to school complexes</span>
             </Link>

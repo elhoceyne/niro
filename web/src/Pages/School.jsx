@@ -58,7 +58,7 @@ export function School() {
             return (
               <article
                 key={track.title}
-                className="flex flex-col rounded-xl border border-border bg-surface p-6 text-start shadow-2xs"
+                className="flex flex-col rounded-lg border border-border bg-surface p-6 text-start"
               >
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 leading-none text-primary">
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -74,7 +74,7 @@ export function School() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-xl border border-border bg-surface p-6 shadow-2xs sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-lg border border-border bg-surface p-6 sm:p-8">
           <div className="max-w-xl space-y-1.5 text-start">
             <h3 className="font-display text-lg font-bold text-foreground">
               {t("schoolCtaTitle")}
@@ -86,13 +86,13 @@ export function School() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/program"
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("viewWeeklySchedule")}
             </Link>
             <Link
               to="/register/school"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span>{t("enrollSchool")}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />

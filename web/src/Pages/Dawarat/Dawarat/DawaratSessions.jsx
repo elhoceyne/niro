@@ -116,7 +116,7 @@ export function DawaratSessions({ dawarat }) {
 		>
 			<div className="flex w-full flex-col gap-4">
 				{error ? (
-					<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3">
+					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3">
 						<FormErrorBanner
 							message={error}
 							className="flex-1 border-0 bg-transparent p-0"
@@ -129,7 +129,7 @@ export function DawaratSessions({ dawarat }) {
 				{isLoading ? (
 					<CalendarSkeleton />
 				) : (
-					<div className="w-full max-w-full overflow-x-auto rounded-xl border border-border bg-surface p-3 shadow-2xs">
+					<div className="w-full max-w-full overflow-x-auto rounded-lg border border-border bg-surface p-3">
 						<FullCalendar
 							viewClassNames="bg-surface"
 							navLinks={true}

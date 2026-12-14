@@ -337,7 +337,7 @@ export function EmployeeDashboard() {
 
           <CardGroups minimal={true} />
 
-          <div className="rounded-xl border border-border bg-surface p-4 shadow-2xs">
+          <div className="rounded-lg border border-border bg-surface p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="font-display text-sm font-semibold text-foreground">
                 Calendar
@@ -354,7 +354,7 @@ export function EmployeeDashboard() {
           </div>
         </div>
 
-        <div className="min-w-0 rounded-xl border border-border bg-surface p-5 shadow-2xs lg:col-span-6">
+        <div className="min-w-0 rounded-lg border border-border bg-surface p-5 lg:col-span-6">
           <SafeBoundary
             variant="section"
             title="Student details unavailable"
@@ -363,7 +363,7 @@ export function EmployeeDashboard() {
           >
             {!selectedUserId ? (
               <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 text-center text-muted">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-elevated text-muted">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-surface-elevated text-muted">
                   <i className="fa-solid fa-user-graduate text-lg" aria-hidden="true" />
                 </div>
                 <p className="max-w-xs text-xs font-medium">
@@ -382,7 +382,7 @@ export function EmployeeDashboard() {
             ) : user?.id ? (
               <div ref={UserRef} className="print-surface space-y-5">
                 <div
-                  className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 ${
+                  className={`flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4 ${
                     (user.wallet?.balance ?? 0) >= 0
                       ? "border-border bg-surface-elevated/50"
                       : "border-danger/30 bg-danger/10"
@@ -432,7 +432,7 @@ export function EmployeeDashboard() {
 
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex flex-row items-center gap-4">
-                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated">
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
                       {avatarUrl && !avatarFailed ? (
                         <img
                           className="h-full w-full object-cover"

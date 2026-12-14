@@ -82,11 +82,11 @@ function TeacherDirectorySkeleton({ count = 3 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="grid animate-pulse gap-6 rounded-xl border border-border bg-surface p-6 lg:grid-cols-12"
+          className="grid animate-pulse gap-6 rounded-lg border border-border bg-surface p-6 lg:grid-cols-12"
         >
           <div className="flex flex-col items-start gap-4 border-b border-border pb-5 lg:col-span-4 lg:border-b-0 lg:border-e lg:pb-0 lg:pe-6">
             <div className="flex items-center gap-3.5">
-              <div className="h-14 w-14 shrink-0 rounded-xl bg-skeleton" />
+              <div className="h-14 w-14 shrink-0 rounded-lg bg-skeleton" />
               <div className="space-y-2">
                 <div className="h-4 w-36 rounded bg-skeleton" />
                 <div className="h-3 w-24 rounded bg-skeleton" />
@@ -182,7 +182,7 @@ export function OurTeachers() {
       </SafeBoundary>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-        <div className="mb-8 flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface-elevated/50 p-5 sm:flex-row sm:items-center">
+        <div className="mb-8 flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface-elevated/50 p-5 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <h2 className="font-display text-lg font-bold text-foreground">
               Niro faculty directory
@@ -204,7 +204,7 @@ export function OurTeachers() {
           ) : error ? (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/10 p-10 text-center"
+              className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/10 p-10 text-center"
             >
               <div className="space-y-1">
                 <h3 className="font-display text-base font-semibold text-foreground">
@@ -217,7 +217,7 @@ export function OurTeachers() {
               </ActionButton>
             </div>
           ) : filteredTeachers.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface-elevated/40 p-12 text-center">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-surface-elevated/40 p-12 text-center">
               <GraduationCap className="h-7 w-7 text-muted" aria-hidden="true" />
               <div className="space-y-1">
                 <h3 className="font-display text-sm font-semibold text-foreground">
@@ -254,7 +254,7 @@ export function OurTeachers() {
                 return (
                   <article
                     key={user.id}
-                    className="grid gap-6 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:grid-cols-12"
+                    className="grid gap-6 rounded-lg border border-border bg-surface p-6 lg:grid-cols-12"
                   >
                     <div className="flex flex-col items-start gap-4 border-b border-border pb-5 lg:col-span-4 lg:border-b-0 lg:border-e lg:pb-0 lg:pe-6">
                       <div className="flex items-center gap-3.5">
@@ -262,10 +262,10 @@ export function OurTeachers() {
                           <img
                             src={avatarUrl}
                             alt={fullName}
-                            className="h-14 w-14 shrink-0 rounded-xl border border-border object-cover"
+                            className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover"
                           />
                         ) : (
-                          <span className="font-mono-num flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated text-sm font-bold text-primary">
+                          <span className="font-mono-num flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-sm font-bold text-primary">
                             {fullName.slice(0, 2).toUpperCase()}
                           </span>
                         )}
@@ -326,7 +326,7 @@ export function OurTeachers() {
                                   group: activeGroup,
                                   teacher: { ...user.teacher, user },
                                 }}
-                                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                               >
                                 <span>Open full page</span>
                                 <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />

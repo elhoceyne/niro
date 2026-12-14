@@ -16,7 +16,7 @@ function PostFeedSkeleton({ count = 3 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="animate-pulse space-y-4 rounded-xl border border-border bg-surface p-5"
+          className="animate-pulse space-y-4 rounded-lg border border-border bg-surface p-5"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-2">
@@ -94,7 +94,7 @@ export function Posts() {
         {isLoading ? (
           <PostFeedSkeleton count={3} />
         ) : error ? (
-          <div className="space-y-3 rounded-xl border border-danger/30 bg-danger/5 p-4">
+          <div className="space-y-3 rounded-lg border border-danger/30 bg-danger/5 p-4">
             <FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
             <ActionButton type="button" variant="secondary" size="sm" onClick={reload}>
               Retry
@@ -118,7 +118,7 @@ export function Posts() {
               return (
                 <article
                   key={item.id}
-                  className="space-y-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong"
+                  className="space-y-4 rounded-lg border border-border bg-surface p-5 transition-colors hover:border-border-strong"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 space-y-1">
@@ -128,9 +128,11 @@ export function Posts() {
                       >
                         {item.title}
                       </Link>
-                      <div className="font-mono-num text-xs text-muted">
-                        {item.user?.firstname || "Campus Staff"} ·{" "}
-                        {moment(item.updated_at).format("YYYY-MM-DD HH:mm")}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                        <span>{item.user?.firstname || "Campus Staff"}</span>
+                        <span className="font-mono-num">
+                          {moment(item.updated_at).format("YYYY-MM-DD HH:mm")}
+                        </span>
                       </div>
                     </div>
 

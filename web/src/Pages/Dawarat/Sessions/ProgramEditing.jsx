@@ -201,7 +201,7 @@ export function ProgramEditing({ defaultGroup }) {
 				<CalendarSkeleton />
 			) : (
 				<SafeBoundary variant="section" title="Calendar error" fallback={<CalendarSkeleton />}>
-					<div className="overflow-auto rounded-xl border border-border bg-surface p-3 shadow-2xs whitespace-nowrap">
+					<div className="overflow-auto rounded-lg border border-border bg-surface p-3 whitespace-nowrap">
 						<FullCalendar
 							contentHeight="auto"
 							viewClassNames="bg-surface"

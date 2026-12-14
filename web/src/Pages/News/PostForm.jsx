@@ -211,7 +211,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 								htmlFor="post-photos"
 								className="group block cursor-pointer text-foreground focus-within:outline-none"
 							>
-								<div className="flex h-[120px] w-[180px] items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-strong bg-surface-elevated/50 px-3 text-xs font-medium text-foreground transition-colors group-hover:border-primary group-hover:bg-surface-elevated group-focus-within:border-primary group-focus-within:ring-2 group-focus-within:ring-primary/20">
+								<div className="flex h-[120px] w-[180px] items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong bg-surface-elevated/50 px-3 text-xs font-medium text-foreground transition-colors group-hover:border-primary group-hover:bg-surface-elevated group-focus-within:border-primary group-focus-within:ring-2 group-focus-within:ring-primary/20">
 									{imagesLoading ? (
 										<>
 											<InlineSpinner className="h-4 w-4 shrink-0 text-primary" label="Processing images" />
@@ -240,7 +240,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 							<div key={`existing-${photo.id}`} className="relative shrink-0">
 								<img
 									src={getFileUrl(photo.url)}
-									className="h-[120px] w-[180px] rounded-xl border border-border object-cover"
+									className="h-[120px] w-[180px] rounded-lg border border-border object-cover"
 									alt={`Existing post photo ${photo.id}`}
 								/>
 								<IconButton
@@ -248,7 +248,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 									size="sm"
 									aria-label="Remove image"
 									title="Remove image"
-									className="absolute top-1.5 end-1.5 bg-surface/95 shadow-xs backdrop-blur-xs"
+									className="absolute top-1.5 end-1.5 bg-surface/95"
 									onClick={(event) => handleRemoveExisting(event, photo.id)}
 								>
 									<X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -259,7 +259,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 							<div key={`new-${index}`} className="relative shrink-0">
 								<img
 									src={item.previewUrl}
-									className="h-[120px] w-[180px] rounded-xl border border-border object-cover"
+									className="h-[120px] w-[180px] rounded-lg border border-border object-cover"
 									alt={`Selected upload ${index + 1}`}
 								/>
 								<IconButton
@@ -267,7 +267,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 									size="sm"
 									aria-label="Remove image"
 									title="Remove image"
-									className="absolute top-1.5 end-1.5 bg-surface/95 shadow-xs backdrop-blur-xs"
+									className="absolute top-1.5 end-1.5 bg-surface/95"
 									onClick={(event) => handleRemoveNew(event, index)}
 								>
 									<X className="h-3.5 w-3.5" aria-hidden="true" />

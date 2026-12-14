@@ -102,20 +102,20 @@ function SettingsSkeleton() {
 				<div className="h-9 w-28 rounded-lg bg-skeleton" />
 			</div>
 
-			<div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-5 sm:flex-row sm:items-center">
+			<div className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center">
 				<div className="flex items-center gap-4">
-					<div className="h-24 w-24 shrink-0 rounded-xl bg-skeleton sm:h-28 sm:w-28" />
+					<div className="h-24 w-24 shrink-0 rounded-lg bg-skeleton sm:h-28 sm:w-28" />
 					<div className="space-y-2.5">
 						<div className="h-5 w-44 rounded bg-skeleton" />
 						<div className="h-3.5 w-52 rounded bg-skeleton" />
 						<div className="h-5 w-20 rounded-md bg-skeleton" />
 					</div>
 				</div>
-				<div className="h-24 w-24 shrink-0 rounded-xl bg-skeleton sm:h-28 sm:w-28" />
+				<div className="h-24 w-24 shrink-0 rounded-lg bg-skeleton sm:h-28 sm:w-28" />
 			</div>
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-				<div className="rounded-xl border border-border bg-surface lg:col-span-7">
+				<div className="rounded-lg border border-border bg-surface lg:col-span-7">
 					<div className="border-b border-border px-5 py-4">
 						<div className="h-5 w-40 rounded bg-skeleton" />
 					</div>
@@ -129,7 +129,7 @@ function SettingsSkeleton() {
 					</div>
 				</div>
 
-				<div className="rounded-xl border border-border bg-surface lg:col-span-5">
+				<div className="rounded-lg border border-border bg-surface lg:col-span-5">
 					<div className="border-b border-border px-5 py-4">
 						<div className="h-5 w-36 rounded bg-skeleton" />
 					</div>
@@ -371,7 +371,7 @@ export function Settings() {
 				action={
 					<Link
 						to="/profile"
-						className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none whitespace-nowrap text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+						className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none whitespace-nowrap text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 					>
 						<span>{t("profile")}</span>
 						<ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
@@ -380,7 +380,7 @@ export function Settings() {
 			/>
 
 			{error ? (
-				<div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+				<div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
 					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 					<ActionButton
 						type="button"
@@ -397,9 +397,9 @@ export function Settings() {
 
 			{photoError ? <FormErrorBanner message={photoError} /> : null}
 
-			<section className="flex w-full flex-col justify-between gap-5 rounded-xl border border-border bg-surface p-5 shadow-2xs sm:flex-row sm:items-center">
+			<section className="flex w-full flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center">
 				<div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-					<div className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated focus-within:ring-2 focus-within:ring-primary sm:h-28 sm:w-28">
+					<div className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated focus-within:ring-2 focus-within:ring-primary sm:h-28 sm:w-28">
 						{avatarUrl && !avatarError ? (
 							<img
 								className="h-full w-full object-cover"
@@ -433,7 +433,7 @@ export function Settings() {
 						{!changingPhoto ? (
 							<span
 								aria-hidden="true"
-								className="pointer-events-none absolute end-1.5 bottom-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface-elevated text-foreground shadow-2xs transition-opacity group-hover:opacity-0"
+								className="pointer-events-none absolute end-1.5 bottom-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface-elevated text-foreground transition-opacity group-hover:opacity-0"
 							>
 								<Camera className="h-3 w-3" />
 							</span>
@@ -491,7 +491,7 @@ export function Settings() {
 						<div className="flex shrink-0 flex-col items-center gap-1.5 self-start sm:self-center">
 							<div
 								aria-label={`Account QR code for ID ${user.id}`}
-								className="h-24 w-24 rounded-xl border border-border bg-white p-2 shadow-2xs sm:h-28 sm:w-28"
+								className="h-24 w-24 rounded-lg border border-border bg-white p-2 sm:h-28 sm:w-28"
 							>
 								<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 							</div>
@@ -502,7 +502,7 @@ export function Settings() {
 			</section>
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-				<section className="overflow-hidden rounded-xl border border-border bg-surface shadow-2xs lg:col-span-7">
+				<section className="overflow-hidden rounded-lg border border-border bg-surface lg:col-span-7">
 					<div className="flex items-center gap-3 border-b border-border px-5 py-4">
 						<span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-foreground">
 							<UserCog className="h-4 w-4" aria-hidden="true" />
@@ -673,7 +673,7 @@ export function Settings() {
 					</form>
 				</section>
 
-				<section className="overflow-hidden rounded-xl border border-border bg-surface shadow-2xs lg:col-span-5">
+				<section className="overflow-hidden rounded-lg border border-border bg-surface lg:col-span-5">
 					<div className="flex items-center gap-3 border-b border-border px-5 py-4">
 						<span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-foreground">
 							<KeyRound className="h-4 w-4" aria-hidden="true" />

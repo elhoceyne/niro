@@ -258,7 +258,7 @@ export function KillSwitchPanel({
   return (
     <div className="space-y-6">
       {error && (
-        <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
           <ActionButton variant="secondary" size="sm" onClick={reload}>
             Retry
@@ -270,7 +270,7 @@ export function KillSwitchPanel({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Tier 1: Global Platform Kill Switch */}
         <section
-          className={`rounded-xl border p-5 shadow-2xs ${
+          className={`rounded-lg border p-5 ${
             globalState.killed
               ? "border-danger/50 bg-danger/5"
               : "border-border bg-surface"
@@ -302,13 +302,13 @@ export function KillSwitchPanel({
 
           <div className="mt-4 space-y-3">
             {globalState.env_forced && (
-              <div className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">
+              <div className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">
                 Forced ON via <code>GOOGLE_GEMINI_KILL_SWITCH=true</code> in backend environment.
               </div>
             )}
 
             {globalState.killed && globalState.reason && (
-              <div className="rounded-xl border border-danger/20 bg-surface px-3 py-2 text-xs text-foreground">
+              <div className="rounded-lg border border-danger/20 bg-surface px-3 py-2 text-xs text-foreground">
                 <span className="font-semibold text-danger">Reason:</span> {globalState.reason}
               </div>
             )}
@@ -388,7 +388,7 @@ export function KillSwitchPanel({
 
         {/* Tier 2: Per-School Kill Switch & Daily Circuit Breaker */}
         <section
-          className={`rounded-xl border p-5 shadow-2xs ${
+          className={`rounded-lg border p-5 ${
             schoolState.killed
               ? "border-danger/50 bg-danger/5"
               : "border-border bg-surface"
@@ -420,7 +420,7 @@ export function KillSwitchPanel({
 
           <div className="mt-4 space-y-3">
             {/* Daily circuit breaker meter */}
-            <div className="rounded-xl border border-border bg-canvas p-3">
+            <div className="rounded-lg border border-border bg-canvas p-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-foreground">Daily Token Circuit Breaker</span>
                 <span className="font-mono-num text-muted">
@@ -429,7 +429,7 @@ export function KillSwitchPanel({
               </div>
               <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
                 <div
-                  className={`h-full transition-all ${
+                  className={`h-full transition-[width] ${
                     dailyPct >= 90 ? "bg-danger" : dailyPct >= 70 ? "bg-warning" : "bg-primary"
                   }`}
                   style={{ width: `${dailyPct}%` }}
@@ -442,7 +442,7 @@ export function KillSwitchPanel({
             </div>
 
             {schoolState.killed && schoolState.reason && (
-              <div className="rounded-xl border border-danger/20 bg-surface px-3 py-2 text-xs text-foreground">
+              <div className="rounded-lg border border-danger/20 bg-surface px-3 py-2 text-xs text-foreground">
                 <span className="font-semibold text-danger">Status:</span> {schoolState.reason}
               </div>
             )}
@@ -516,7 +516,7 @@ export function KillSwitchPanel({
       {/* Tier 3: Per-User & Visitor Kill Switches */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Top Consumers Today + Manual Block Form */}
-        <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs xl:col-span-6">
+        <section className="space-y-4 rounded-lg border border-border bg-surface p-5 xl:col-span-6">
           <div className="border-b border-border pb-3">
             <h2 className="text-base font-bold text-foreground">
               Tier 3: Block User / Visitor
@@ -632,7 +632,7 @@ export function KillSwitchPanel({
         </section>
 
         {/* Active Blocked Users & Visitors */}
-        <section className="rounded-xl border border-border bg-surface p-5 shadow-2xs xl:col-span-6">
+        <section className="rounded-lg border border-border bg-surface p-5 xl:col-span-6">
           <SafeBoundary variant="section" title="Blocked users table error">
             <DataTable
               title="Active User Kill Switches"

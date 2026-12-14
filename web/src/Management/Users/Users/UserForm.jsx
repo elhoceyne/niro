@@ -113,7 +113,7 @@ const extractPermissionNames = (raw) => {
 };
 
 const inputCls =
-	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
 
 const selectStyles = {
 	control: (base, state) => ({
@@ -455,7 +455,7 @@ export function UserForm({ action, data, hide }) {
 							<input
 								id="user-email"
 								type="email"
-								className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder shadow-sm transition-all duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+								className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
 								placeholder="Email address"
 								disabled={action === "edit"}
 								onChange={(event) => {

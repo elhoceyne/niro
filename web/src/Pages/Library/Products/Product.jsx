@@ -12,7 +12,7 @@ import { Form } from "./Form";
 function ProductDetailSkeleton() {
 	return (
 		<div
-			className="flex w-full animate-pulse flex-col gap-6 rounded-xl border border-border bg-surface p-5 sm:p-6 lg:flex-row"
+			className="flex w-full animate-pulse flex-col gap-6 rounded-lg border border-border bg-surface p-5 sm:p-6 lg:flex-row"
 			role="status"
 			aria-label="Loading product"
 		>
@@ -135,7 +135,7 @@ export function Product() {
 				{hasProduct ? (
 					<Link
 						to={`/library/buy/products/${product.id}`}
-						className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-surface-elevated"
+						className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-surface-elevated"
 					>
 						<span>Open checkout page</span>
 						<ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
@@ -147,7 +147,7 @@ export function Product() {
 				{isLoading ? (
 					<ProductDetailSkeleton />
 				) : error ? (
-					<div className="space-y-3 rounded-xl border border-danger/30 bg-danger/5 p-4">
+					<div className="space-y-3 rounded-lg border border-danger/30 bg-danger/5 p-4">
 						<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
 						<ActionButton type="button" variant="secondary" size="sm" onClick={reload}>
 							Retry
@@ -162,7 +162,7 @@ export function Product() {
 					/>
 				) : (
 					<article
-						className="flex w-full flex-col gap-6 rounded-xl border border-border bg-surface p-5 shadow-2xs sm:p-6 lg:flex-row"
+						className="flex w-full flex-col gap-6 rounded-lg border border-border bg-surface p-5 sm:p-6 lg:flex-row"
 						key={product.id}
 					>
 						<div className="w-full shrink-0 overflow-hidden rounded-lg border border-border bg-canvas lg:w-80 xl:w-96">

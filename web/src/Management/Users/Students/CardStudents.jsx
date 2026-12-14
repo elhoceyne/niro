@@ -167,7 +167,7 @@ export function CardStudents() {
 			</div>
 
 			{usersError || userError ? (
-				<div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3">
+				<div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3">
 					<FormErrorBanner
 						message={usersError || userError}
 						className="flex-1 border-0 bg-transparent p-0"
@@ -187,7 +187,7 @@ export function CardStudents() {
 			) : null}
 
 			<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-3">
-				<div className="rounded-xl border border-border bg-surface p-4 shadow-2xs md:col-span-2">
+				<div className="rounded-lg border border-border bg-surface p-4 md:col-span-2">
 					{selectedUserId ? (
 						userLoading && !user?.id ? (
 							<DetailSkeleton variant="modal" />
@@ -213,7 +213,7 @@ export function CardStudents() {
 					)}
 				</div>
 
-				<div className="rounded-xl border border-border bg-surface p-4 shadow-2xs">
+				<div className="rounded-lg border border-border bg-surface p-4">
 					<div className="mb-3 flex flex-col">
 						<SelectOption
 							dataLabel="student-selector"
@@ -238,7 +238,7 @@ export function CardStudents() {
 							<>
 								<div className="flex w-full flex-col gap-4">
 									<div className="flex w-full flex-col items-center gap-4">
-										<div className="relative aspect-square w-28 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-2xs">
+										<div className="relative aspect-square w-28 overflow-hidden rounded-lg border border-border bg-surface-elevated">
 											{avatarUrl && !avatarError ? (
 												<img
 													className="h-full w-full object-cover"

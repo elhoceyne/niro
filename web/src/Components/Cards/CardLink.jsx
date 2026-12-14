@@ -12,7 +12,7 @@ export function CardLink({
     <Wrapper
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      className={`flex h-full w-full items-center justify-between gap-4 rounded-xl border border-border bg-surface p-5 text-start transition-colors ${
+      className={`flex h-full w-full items-center justify-between gap-4 rounded-lg border border-border bg-surface p-5 text-start transition-colors ${
         onClick
           ? "cursor-pointer hover:border-primary/50 hover:bg-surface-elevated/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           : ""

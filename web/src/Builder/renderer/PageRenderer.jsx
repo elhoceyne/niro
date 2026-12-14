@@ -65,8 +65,8 @@ export function PageRenderer({
 
       {visibleSections.length === 0 ? (
         <div className="mx-auto max-w-3xl px-6 py-20 text-center">
-          <div className="rounded-2xl border border-dashed border-border bg-surface-elevated/50 p-10 text-foreground">
-            <div className="mx-auto mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-muted shadow-2xs">
+          <div className="rounded-lg border border-dashed border-border bg-surface-elevated/50 p-10 text-foreground">
+            <div className="mx-auto mb-3 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-muted">
               <Layers className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="font-display text-lg font-semibold text-foreground">

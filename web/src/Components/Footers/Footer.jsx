@@ -168,11 +168,9 @@ export function Footer() {
 
           {/* Quiet Footer Strip matching NiroLandingPage.tsx */}
           <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted sm:flex-row">
-            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-start">
               <NiroLogo size="sm" variant="primary" />
-              <span className="text-border-strong" aria-hidden="true">·</span>
               <span>{isAr ? NIRO_SLOGAN.ar : NIRO_SLOGAN.en}</span>
-              <span className="text-border-strong" aria-hidden="true">·</span>
               <span className="font-mono-num">© {year} niro.kodotiq.com</span>
             </div>
 

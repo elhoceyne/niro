@@ -248,8 +248,7 @@ function ProfileContent() {
         const isActive = row.status === "active";
         return (
           <StatusBadge tone={isActive ? "success" : "neutral"} className="capitalize">
-            {isActive ? <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" /> : null}
-            <span>{row.status || "inactive"}</span>
+            {row.status || "inactive"}
           </StatusBadge>
         );
       },
@@ -261,7 +260,7 @@ function ProfileContent() {
       mono: true,
       render: (row) =>
         row.date && moment(row.date).isValid()
-          ? moment(row.date).format("MMM D, YYYY · HH:mm")
+          ? moment(row.date).format("MMM D, YYYY, HH:mm")
           : row.date || "—",
     },
     {
@@ -336,7 +335,7 @@ function ProfileContent() {
       />
 
       {error ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
           <ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
             Retry
@@ -344,9 +343,9 @@ function ProfileContent() {
         </div>
       ) : null}
 
-      <div className="flex w-full flex-col justify-between gap-5 rounded-xl border border-border bg-surface p-5 shadow-2xs lg:flex-row lg:items-center">
+      <div className="flex w-full flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-5 lg:flex-row lg:items-center">
         <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="aspect-square w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated sm:w-28">
+          <div className="aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-28">
             {avatarUrl && !avatarError ? (
               <img
                 className="h-full w-full object-cover"
@@ -391,7 +390,7 @@ function ProfileContent() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 lg:justify-end">
-          <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-elevated/70 px-4 py-3 text-start">
+          <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-elevated/70 px-4 py-3 text-start">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary leading-none">
               <Wallet className="h-4 w-4" aria-hidden="true" />
             </span>
@@ -410,10 +409,10 @@ function ProfileContent() {
                 onClick={() => setShowQrModal(true)}
                 aria-label="Enlarge member QR code"
                 title="Enlarge member QR code"
-                className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl border border-border bg-white p-2 shadow-2xs transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-white p-2 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
-                <span className="pointer-events-none absolute inset-e-1.5 bottom-1.5 inline-flex h-5 w-5 items-center justify-center rounded border border-slate-300 bg-white/90 text-slate-700 opacity-0 shadow-xs transition-opacity group-hover:opacity-100 leading-none">
+                <span className="pointer-events-none absolute inset-e-1.5 bottom-1.5 inline-flex h-5 w-5 items-center justify-center rounded border border-slate-300 bg-white/90 text-slate-700 opacity-0 transition-opacity group-hover:opacity-100 leading-none">
                   <Maximize2 className="h-3 w-3" aria-hidden="true" />
                 </span>
               </button>
@@ -441,7 +440,7 @@ function ProfileContent() {
         }
       >
         <div className="flex w-full flex-col items-center gap-4 py-2">
-          <div className="aspect-square w-56 rounded-xl border border-border bg-white p-3 shadow-xs">
+          <div className="aspect-square w-56 rounded-lg border border-border bg-white p-3">
             {user?.id ? (
               <QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
             ) : null}
@@ -452,7 +451,7 @@ function ProfileContent() {
         </div>
       </Dialog>
 
-      <div className="flex h-auto w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+      <div className="flex h-auto w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-sm font-semibold text-foreground">
@@ -634,7 +633,7 @@ function ProfileContent() {
       </SafeBoundary>
 
       <SafeBoundary>
-        <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+        <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-foreground leading-none">

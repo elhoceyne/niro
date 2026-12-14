@@ -66,9 +66,6 @@ export function AboutUs() {
       <section className="border-b border-border bg-surface py-12 sm:py-16">
         <div className="mx-auto grid max-w-6xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="flex flex-col justify-center space-y-5 text-start lg:col-span-6">
-            <div className="text-xs font-medium text-muted">
-              {t("aboutEyebrow")}
-            </div>
             <h1 className="font-display text-3xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
               {t("aboutHeadline")}
             </h1>
@@ -78,14 +75,14 @@ export function AboutUs() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 to="/register"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <span>{t("register")}</span>
                 <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
               </Link>
               <Link
                 to="/contact"
-                className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface-elevated px-4 text-sm font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface-elevated px-4 text-sm font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("contactAdmissions")}
               </Link>
@@ -93,7 +90,7 @@ export function AboutUs() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-xl border border-border bg-canvas shadow-2xs">
+            <div className="overflow-hidden rounded-lg border border-border bg-canvas">
               <SafeImage
                 src={campusHero}
                 alt="Niro Campus Complex"
@@ -121,7 +118,7 @@ export function AboutUs() {
               return (
                 <article
                   key={pillar.title}
-                  className="flex flex-col rounded-xl border border-border bg-surface p-6 text-start shadow-2xs"
+                  className="flex flex-col rounded-lg border border-border bg-surface p-6 text-start"
                 >
                   <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 leading-none text-primary">
                     <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -153,7 +150,7 @@ export function AboutUs() {
               <Link
                 key={branch.to}
                 to={branch.to}
-                className="group flex flex-col justify-between rounded-xl border border-border bg-surface p-5 text-start shadow-2xs transition-colors hover:border-primary/50 hover:bg-surface-elevated/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="group flex flex-col justify-between rounded-lg border border-border bg-surface p-5 text-start transition-colors hover:border-primary/50 hover:bg-surface-elevated/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <div className="space-y-1.5">
                   <h3 className="font-display text-base font-semibold text-foreground">

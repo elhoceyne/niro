@@ -57,7 +57,7 @@ const AXIS_TICK = { fill: "var(--muted)", fontSize: 11 };
 
 function ChartPanel({ title, headerAction, isLoading, height = "h-72", resetKeys = [], children }) {
   return (
-    <div className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+    <div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h6 className="text-sm font-semibold text-foreground">{title}</h6>
         {headerAction}
@@ -98,7 +98,7 @@ export function FinancialStats() {
 	return (
 		<div className="flex w-full flex-col gap-8">
 			{error && !isLoading ? (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3">
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
 					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 					<ActionButton variant="secondary" size="sm" onClick={reload}>
 						{t("retry")}
@@ -106,7 +106,7 @@ export function FinancialStats() {
 				</div>
 			) : null}
 
-			<div className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+			<div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<h6 className="font-display text-base font-semibold text-foreground">{t("navFinancialStats")}</h6>
 					<ActionButton

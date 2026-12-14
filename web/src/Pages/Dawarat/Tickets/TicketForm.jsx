@@ -298,7 +298,7 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 							Amphi
 						</label>
 						<SafeBoundary variant="section" title="Seating preview error">
-							<div className="w-full overflow-auto rounded-xl border border-border bg-surface-elevated/40 p-3 text-center">
+							<div className="w-full overflow-auto rounded-lg border border-border bg-surface-elevated/40 p-3 text-center">
 								<div className="inline-flex flex-col flex-nowrap">
 									{chairs?.map((rows, rowIndex) => (
 										<div key={rowIndex} className="flex">

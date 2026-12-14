@@ -91,7 +91,7 @@ export function WalletReceipt({ user, option, hide }) {
 							disabled={isPending}
 							aria-invalid={Boolean(fieldErrors.amount) || undefined}
 							onWheel={(event) => event.target.blur()}
-							className="font-mono-num mt-1.5 h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
+							className="font-mono-num mt-1.5 h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
 							placeholder="Amount"
 							value={amount}
 							onChange={(event) => {
@@ -110,7 +110,7 @@ export function WalletReceipt({ user, option, hide }) {
 							type="date"
 							disabled={isPending}
 							aria-invalid={Boolean(fieldErrors.date) || undefined}
-							className="font-mono-num mt-1.5 h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
+							className="font-mono-num mt-1.5 h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
 							value={date}
 							onChange={(event) => {
 								setDate(event.target.value);

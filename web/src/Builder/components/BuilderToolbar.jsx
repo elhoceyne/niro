@@ -76,11 +76,6 @@ export function BuilderToolbar({
               : "bg-amber-500/15 text-amber-300"
           }`}
         >
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              isPublished ? "bg-emerald-400" : "bg-amber-400"
-            }`}
-          />
           {isPublished ? "Published" : "Draft"}
         </span>
 
@@ -89,7 +84,7 @@ export function BuilderToolbar({
             className="hidden items-center gap-1 text-[10px] font-medium text-amber-300/90 md:inline-flex"
             title="Unsaved draft changes"
           >
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
+            <i className="fa-solid fa-pen text-[9px]" aria-hidden="true" />
             Unsaved
           </span>
         )}
@@ -115,7 +110,7 @@ export function BuilderToolbar({
                 aria-pressed={active}
                 className={
                   active
-                    ? "border-indigo-500! bg-indigo-600! text-white! shadow-sm"
+                    ? "border-indigo-500! bg-indigo-600! text-white!"
                     : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-100!"
                 }
               >

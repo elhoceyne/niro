@@ -195,7 +195,7 @@ export function ExamForm() {
       <form onSubmit={submit} noValidate className="flex flex-col gap-5 py-2">
         <FormErrorBanner message={bannerError} />
 
-        <div className="grid w-full grid-cols-1 gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid w-full grid-cols-1 gap-4 rounded-lg border border-border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="exam-title" className="mb-1.5 block text-xs font-medium text-muted">
               Title
@@ -269,7 +269,7 @@ export function ExamForm() {
 
         <div className="grid w-full grid-cols-1 gap-4">
           {questions.map((question, index) => (
-            <div key={index} className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+            <div key={index} className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
               <h5 className="font-display text-base font-semibold text-foreground">Question {index + 1}</h5>
               <div className="w-full space-y-3">
                 <div>

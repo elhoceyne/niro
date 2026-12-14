@@ -201,7 +201,7 @@ function formatRoutingBadge(routing) {
     Array.isArray(routing.domains) && routing.domains.length > 0
       ? routing.domains
       : [routing.decision || "general"];
-  return `Grounded · ${domains.join(", ")} · ${totalTokens} tok`;
+  return `Grounded — ${domains.join(", ")} — ${totalTokens} tok`;
 }
 
 function ChatDrawerContent({
@@ -260,8 +260,8 @@ function ChatDrawerContent({
 
   const agentName = config?.name || `${school.name} Concierge`;
   const scopeLabel = department?.name
-    ? `${school.name} · ${department.name}`
-    : `${school.name} · Zero-token FAQ + Gemini`;
+    ? `${school.name} — ${department.name}`
+    : `${school.name} — Zero-token FAQ + Gemini`;
   const isLightAccent = accentTextColor === "#0f172a";
   const headerControlClass = isLightAccent
     ? "border-slate-950/20! bg-slate-950/10! text-slate-950! hover:bg-slate-950/20!"
@@ -270,7 +270,7 @@ function ChatDrawerContent({
   return (
     <section
       aria-label={agentName}
-      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-2xl sm:w-[26rem]"
+      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-lg sm:w-[26rem]"
     >
       {/* Header */}
       <header
@@ -575,7 +575,7 @@ export function SchoolAiChatWidget({
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-label={isOpen ? "Close AI assistant" : `Ask ${config?.name || "AI Concierge"}`}
-        className="pointer-events-auto rounded-full! px-4! shadow-xl hover:opacity-95"
+        className="pointer-events-auto rounded-full! px-4! shadow-lg hover:opacity-95"
         style={{
           backgroundColor: accentColor,
           borderColor: isLightAccent ? "rgba(15, 23, 42, 0.18)" : accentColor,

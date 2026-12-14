@@ -8,7 +8,7 @@ import { getFileUrl } from "@/services/files.js";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
-import { EmptyState, SafeImage, SearchInput, StatusBadge } from "@/Components/UI/Primitives";
+import { EmptyState, SafeImage, SearchInput } from "@/Components/UI/Primitives";
 import { amphiWorkshop } from "@/assets/images";
 
 function DawaratGridSkeleton({ count = 6 }) {
@@ -21,7 +21,7 @@ function DawaratGridSkeleton({ count = 6 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface shadow-2xs"
+          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface"
         >
           <div>
             <div className="relative border-b border-border bg-surface-elevated/40">
@@ -146,10 +146,6 @@ export function Dawarat() {
       <section className="border-b border-border bg-surface py-12 sm:py-14">
         <div className="mx-auto grid max-w-6xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="flex flex-col justify-center space-y-5 text-start lg:col-span-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge tone="primary">{t("dawarat")}</StatusBadge>
-              <span className="text-xs font-medium text-muted">{t("dawaratSubLabel")}</span>
-            </div>
             <h1 className="font-display text-3xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
               {t("dawaratHeadline")}
             </h1>
@@ -159,14 +155,14 @@ export function Dawarat() {
             <div className="flex flex-wrap gap-3 pt-1">
               <a
                 href="#dawarat-catalog"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-sm font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-sm font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <span>{t("browseWorkshops")}</span>
                 <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
               </a>
               <Link
                 to="/program"
-                className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface-elevated px-4 text-sm font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-surface-elevated px-4 text-sm font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("weeklyProgram")}
               </Link>
@@ -174,7 +170,7 @@ export function Dawarat() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-xl border border-border bg-canvas shadow-2xs">
+            <div className="overflow-hidden rounded-lg border border-border bg-canvas">
               <SafeImage
                 src={amphiWorkshop}
                 alt="Niro Dawarat Amphitheater Workshop"
@@ -186,7 +182,7 @@ export function Dawarat() {
       </section>
 
       <main id="dawarat-catalog" className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-        <div className="mb-8 grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-4 shadow-2xs md:grid-cols-12">
+        <div className="mb-8 grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-4 md:grid-cols-12">
           <div className="md:col-span-8">
             <SearchInput
               id="dawarat-search"
@@ -219,7 +215,7 @@ export function Dawarat() {
           ) : error ? (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+              className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
             >
               <div className="space-y-1">
                 <h2 className="font-display text-base font-semibold text-foreground">
@@ -257,7 +253,7 @@ export function Dawarat() {
                 const teacherName = getTeacherName(item.teacher);
                 const firstSession = item.sessions?.[0];
                 const sessionDate = firstSession?.starts_at
-                  ? moment(firstSession.starts_at).format("MMM D, YYYY · HH:mm")
+                  ? moment(firstSession.starts_at).format("MMM D, YYYY, HH:mm")
                   : t("commonDateSoon");
                 const ticketsCount = Array.isArray(item.tickets) ? item.tickets.length : 0;
                 const remaining =
@@ -268,7 +264,7 @@ export function Dawarat() {
                 return (
                   <article
                     key={item.id}
-                    className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface text-start shadow-2xs transition-colors hover:border-border-strong"
+                    className="flex flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface text-start transition-colors hover:border-border-strong"
                   >
                     <div>
                       <div className="relative overflow-hidden border-b border-border bg-canvas">
@@ -277,7 +273,7 @@ export function Dawarat() {
                           alt={item.module || item.name || "Dawarat workshop"}
                           className="aspect-16/10 w-full object-cover"
                         />
-                        <span className="absolute start-3 top-3 rounded-md border border-white/15 bg-slate-950/85 px-2.5 py-1 text-[11px] font-medium leading-none text-white backdrop-blur-xs">
+                        <span className="absolute start-3 top-3 rounded-md border border-white/15 bg-slate-950/85 px-2.5 py-1 text-[11px] font-medium leading-none text-white">
                           {item.level ? formatLevel(item.level) : t("commonAllLevels")}
                         </span>
                       </div>
@@ -320,7 +316,7 @@ export function Dawarat() {
                       </div>
                       <Link
                         to={`/dawarat/${item.id}/register`}
-                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none whitespace-nowrap text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none whitespace-nowrap text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         {t("reserveSeat")}
                       </Link>

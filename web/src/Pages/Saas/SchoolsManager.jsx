@@ -326,7 +326,7 @@ function SchoolForm({ action, school, onClose }) {
       </div>
 
       {!isEdit && (
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-surface-elevated/60 p-3">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-surface-elevated/60 p-3">
           <input
             type="checkbox"
             checked={Boolean(form.seed_defaults)}
@@ -451,7 +451,7 @@ export function SchoolsManager() {
         </div>
 
         {pageError && (
-          <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
             <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={reload} className="shrink-0">
               <i className="fa-solid fa-rotate-right text-xs" aria-hidden="true" />
@@ -510,10 +510,12 @@ export function SchoolsManager() {
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 truncate font-mono text-xs text-muted">
-                          <span dir="ltr" className="inline-block">/{school.slug}</span>
-                          {school.domain ? ` · ${school.domain}` : ""}
-                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-muted">
+                          <span dir="ltr" className="inline-block truncate">/{school.slug}</span>
+                          {school.domain ? (
+                            <span className="truncate">{school.domain}</span>
+                          ) : null}
+                        </div>
                       </div>
 
                       <div className="flex shrink-0 flex-col items-end gap-1">

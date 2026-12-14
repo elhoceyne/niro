@@ -58,7 +58,7 @@ export function Profession() {
             return (
               <div
                 key={track.title}
-                className="rounded-xl border border-border bg-surface p-6"
+                className="rounded-lg border border-border bg-surface p-6"
               >
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 leading-none text-primary">
                   <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -74,7 +74,7 @@ export function Profession() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-xl border border-border bg-surface-elevated/70 p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-lg border border-border bg-surface-elevated/70 p-6 sm:p-8">
           <div className="space-y-1">
             <h3 className="font-display text-lg font-bold text-foreground">
               {t("professionCtaTitle")}
@@ -86,13 +86,13 @@ export function Profession() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/dawarat"
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("browseDawarat")}
             </Link>
             <Link
               to="/register/profession"
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("enrollProfession")}
             </Link>

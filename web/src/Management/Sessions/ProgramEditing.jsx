@@ -38,7 +38,7 @@ const resources = [
 export function ProgramEditing({ defaultGroup }) {
   function renderEventContent(eventInfo) {
     return (
-      <div className="flex h-fit flex-row items-baseline gap-1.5 overflow-y-auto p-2 transition-all duration-200 ease-linear">
+      <div className="flex h-fit flex-row items-baseline gap-1.5 overflow-y-auto p-2 transition-colors duration-200 ease-linear">
         <span className="font-mono-num text-xs font-semibold">
           {eventInfo.timeText}
         </span>
@@ -247,14 +247,14 @@ export function ProgramEditing({ defaultGroup }) {
       </Dialog>
       <div className="flex w-full flex-col gap-4">
         {error && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={refresh}>
               Retry
             </ActionButton>
           </div>
         )}
-        <div className="w-full max-w-full overflow-x-auto rounded-xl border border-border bg-surface p-3">
+        <div className="w-full max-w-full overflow-x-auto rounded-lg border border-border bg-surface p-3">
           {isLoading ? (
             <CalendarSkeleton />
           ) : (

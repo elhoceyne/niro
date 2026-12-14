@@ -133,7 +133,7 @@ export function FeesFilter({
 				</label>
 				<select
 					id="fees-filter-type"
-					className="mt-1.5 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+					className="mt-1.5 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
 					value={draftType}
 					onChange={(event) => setDraftType(event.target.value)}
 				>
@@ -185,7 +185,7 @@ export function FeesFilter({
 					</label>
 					<input
 						id="fees-filter-start"
-						className="mt-1.5 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+						className="mt-1.5 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
 						type="date"
 						value={draftStartDate}
 						onChange={(event) => {
@@ -202,7 +202,7 @@ export function FeesFilter({
 					</label>
 					<input
 						id="fees-filter-end"
-						className="mt-1.5 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+						className="mt-1.5 h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
 						type="date"
 						value={draftEndDate}
 						onChange={(event) => {

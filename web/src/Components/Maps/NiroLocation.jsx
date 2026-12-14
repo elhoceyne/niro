@@ -11,7 +11,7 @@ export function NiroLocation() {
   const emailAddress = import.meta.env.VITE_EMAIL || "contact@niro.edu";
 
   return (
-    <div className="flex h-full flex-col justify-between gap-6 rounded-xl border border-border bg-surface p-6 shadow-2xs sm:p-8">
+    <div className="flex h-full flex-col justify-between gap-6 rounded-lg border border-border bg-surface p-6 sm:p-8">
       <div className="space-y-4">
         <NiroLogo size="md" subBrand={t("locationSubBrand")} />
         <div className="space-y-1.5">

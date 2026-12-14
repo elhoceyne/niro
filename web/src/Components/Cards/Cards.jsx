@@ -254,7 +254,7 @@ export function Cards() {
         </div>
 
         {error && !isLoading ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4">
             <FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={reload}>
               {t("retry")}

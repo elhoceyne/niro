@@ -173,7 +173,7 @@ export function CartForm() {
 					<div className="flex flex-col gap-4">
 						{cartProducts.map((product, index) => (
 							<div
-								className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface-elevated/40 p-4 sm:flex-row"
+								className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface-elevated/40 p-4 sm:flex-row"
 								key={product.id}
 							>
 								<div className="aspect-square w-full shrink-0 overflow-hidden rounded-lg border border-border bg-canvas sm:w-32">
@@ -228,7 +228,7 @@ export function CartForm() {
 			<form
 				onSubmit={create_order}
 				noValidate
-				className="flex w-full flex-col rounded-xl border border-border bg-surface-elevated/40 p-5 lg:sticky lg:top-0 lg:w-2/5"
+				className="flex w-full flex-col rounded-lg border border-border bg-surface-elevated/40 p-5 lg:sticky lg:top-0 lg:w-2/5"
 			>
 				<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
 					<div className="sm:col-span-2">

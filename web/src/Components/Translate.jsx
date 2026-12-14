@@ -62,7 +62,7 @@ export const Translate = ({ className = "" }) => {
         <div
           role="menu"
           aria-label={t("language")}
-          className="absolute end-0 top-full z-50 mt-1.5 flex w-44 flex-col gap-1 rounded-lg border border-border bg-surface p-1.5 text-xs text-foreground shadow-xl"
+          className="absolute end-0 top-full z-50 mt-1.5 flex w-44 flex-col gap-1 rounded-lg border border-border bg-surface p-1.5 text-xs text-foreground shadow-lg"
         >
           <button
             type="button"

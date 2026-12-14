@@ -185,7 +185,7 @@ export function Program() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
         {/* Filter bar */}
-        <div className="mb-8 rounded-xl border border-border bg-canvas/60 p-4">
+        <div className="mb-8 rounded-lg border border-border bg-canvas/60 p-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
             <div className="md:col-span-5">
               <SearchInput
@@ -244,7 +244,7 @@ export function Program() {
               {Array.from({ length: 4 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-2xs"
+                  className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5"
                 >
                   <div>
                     <div className="flex animate-pulse items-start justify-between gap-4 border-b border-border pb-4">
@@ -272,7 +272,7 @@ export function Program() {
           ) : error ? (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+              className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
             >
               <div className="space-y-1">
                 <h2 className="font-display text-base font-semibold text-foreground">
@@ -324,7 +324,7 @@ export function Program() {
                 return (
                   <article
                     key={group.id}
-                    className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-2xs"
+                    className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5"
                   >
                     <div>
                       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
@@ -399,7 +399,7 @@ export function Program() {
                       <Link
                         to={`/group/${group.id}`}
                         state={{ group, teacher: group.teacher }}
-                        className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none whitespace-nowrap text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none whitespace-nowrap text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         {t("commonViewDetails")}
                       </Link>

@@ -177,7 +177,7 @@ export function TenantLandingPage() {
   if (errorMessage) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 py-16 text-foreground">
-        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-8 text-center shadow-sm">
+        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 text-center">
           <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-danger/25 bg-danger/10 text-danger">
             <TriangleAlert className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -374,7 +374,7 @@ export function TenantLandingPage() {
                 to={`/s/${school.slug}`}
                 className={`rounded-sm border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   !department
-                    ? "border-border bg-surface text-foreground shadow-2xs"
+                    ? "border-border bg-surface text-foreground"
                     : "border-transparent text-muted hover:border-border/60 hover:bg-surface/60 hover:text-foreground"
                 }`}
               >
@@ -386,7 +386,7 @@ export function TenantLandingPage() {
                   to={`/s/${school.slug}/${dept.slug}`}
                   className={`rounded-sm border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                     department?.slug === dept.slug
-                      ? "border-border bg-surface text-foreground shadow-2xs"
+                      ? "border-border bg-surface text-foreground"
                       : "border-transparent text-muted hover:border-border/60 hover:bg-surface/60 hover:text-foreground"
                   }`}
                 >
@@ -484,7 +484,7 @@ export function TenantLandingPage() {
       {isAuthenticated && page?.id ? (
         <Link
           to={`/builder/${page.id}`}
-          className="fixed bottom-5 start-5 z-40 inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium leading-none shadow-xl transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="fixed bottom-5 start-5 z-40 inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium leading-none shadow-lg transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           style={{
             backgroundColor: brandColor,
             borderColor: isLightBrand ? "rgba(15, 23, 42, 0.18)" : brandColor,

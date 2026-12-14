@@ -3,19 +3,19 @@ import { InlineSpinner } from "./Skeletons";
 
 const VARIANT_CLASSES = {
   primary:
-    "border border-primary bg-primary text-on-primary shadow-2xs hover:bg-primary-hover hover:border-primary-hover",
+    "border border-primary bg-primary text-on-primary hover:bg-primary-hover hover:border-primary-hover",
   secondary:
-    "border border-border bg-surface-elevated text-foreground shadow-2xs hover:bg-accent hover:border-border-strong",
+    "border border-border bg-surface-elevated text-foreground hover:bg-accent hover:border-border-strong",
   outline:
-    "border border-border bg-surface text-foreground shadow-2xs hover:bg-surface-elevated hover:border-border-strong",
+    "border border-border bg-surface text-foreground hover:bg-surface-elevated hover:border-border-strong",
   danger:
-    "border border-danger bg-danger text-white shadow-2xs hover:bg-danger-hover hover:border-danger-hover",
+    "border border-danger bg-danger text-white hover:bg-danger-hover hover:border-danger-hover",
   "danger-subtle":
     "border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20",
   success:
-    "border border-success bg-success text-white shadow-2xs hover:bg-success-hover hover:border-success-hover",
+    "border border-success bg-success text-white hover:bg-success-hover hover:border-success-hover",
   warning:
-    "border border-warning bg-warning text-white shadow-2xs hover:bg-warning-hover hover:border-warning-hover",
+    "border border-warning bg-warning text-white hover:bg-warning-hover hover:border-warning-hover",
   ghost:
     "border border-transparent bg-transparent text-foreground hover:border-border hover:bg-surface-elevated",
 };

@@ -20,7 +20,7 @@ const TYPE_TONE = {
 function InboxListSkeleton() {
   return (
     <div
-      className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-2xs"
+      className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface"
       aria-busy="true"
       aria-label="Loading notifications"
     >
@@ -107,7 +107,7 @@ export function Inbox() {
         />
 
         {error ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
               Retry
@@ -123,7 +123,7 @@ export function Inbox() {
             description={t("noNotificationsHint")}
           />
         ) : (
-          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-2xs">
+          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
             {notifications.map((notification, idx) => {
               const isUnread = !notification.displayed;
               return (
@@ -148,10 +148,7 @@ export function Inbox() {
                         {notification.title}
                       </span>
                       {isUnread ? (
-                        <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-                          aria-label="Unread"
-                        />
+                        <StatusBadge tone="primary">Unread</StatusBadge>
                       ) : null}
                       {notification.type ? (
                         <StatusBadge tone={TYPE_TONE[notification.type] || "neutral"}>

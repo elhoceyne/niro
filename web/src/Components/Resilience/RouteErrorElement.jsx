@@ -45,9 +45,9 @@ export function RouteErrorElement() {
 
   return (
     <div className="flex min-h-[75vh] w-full items-center justify-center bg-canvas px-6 py-12 text-foreground">
-      <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
+      <div className="w-full max-w-lg rounded-lg border border-border bg-surface p-8 text-center">
         <div
-          className={`font-mono-num mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border text-xl font-bold leading-none ${badgeTone}`}
+          className={`font-mono-num mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-lg border text-xl font-bold leading-none ${badgeTone}`}
         >
           {status}
         </div>

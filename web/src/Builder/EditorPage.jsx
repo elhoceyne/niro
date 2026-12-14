@@ -417,7 +417,7 @@ export function EditorPage() {
         data-theme="dark"
         className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-[#14161b] p-6 text-slate-200"
       >
-        <div className="w-full max-w-md space-y-4 rounded-xl border border-[#353945] bg-[#1e2128] p-6">
+        <div className="w-full max-w-md space-y-4 rounded-lg border border-[#353945] bg-[#1e2128] p-6">
           <FormErrorBanner message={error || "Landing page not found."} />
           <div className="flex items-center justify-between gap-2">
             <Link
@@ -502,7 +502,7 @@ export function EditorPage() {
                   onClick={() => setLeftMode(item.id)}
                   className={
                     isActive
-                      ? "border-[#353945]! bg-[#262932]! text-indigo-300! shadow-xs"
+                      ? "border-[#353945]! bg-[#262932]! text-indigo-300!"
                       : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#222630]! hover:text-slate-100!"
                   }
                 >

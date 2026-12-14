@@ -58,7 +58,7 @@ export function NiroReceiptShell({
     <div className={`w-full ${className}`}>
       <div
         ref={activeRef}
-        className={`print-surface w-full rounded-lg border border-slate-200 bg-white p-6 text-slate-900 shadow-xs ${surfaceClassName}`}
+        className={`print-surface w-full rounded-lg border border-slate-200 bg-white p-6 text-slate-900 ${surfaceClassName}`}
       >
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <NiroLogo variant="mono" size="sm" subBrand={subBrand} />

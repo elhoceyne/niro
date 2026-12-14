@@ -165,7 +165,7 @@ export function CardUsers() {
 						<select
 							id="users-role-filter"
 							value={role}
-							className="mt-1 h-9 rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-2xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+							className="mt-1 h-9 rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 							onChange={(event) => {
 								setCurrentPage(1);
 								setRole(event.target.value);

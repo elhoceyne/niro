@@ -144,7 +144,7 @@ export function Dashboard() {
 			</Dialog>
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-				<div className="rounded-xl border border-border bg-surface p-5 shadow-2xs lg:col-span-8">
+				<div className="rounded-lg border border-border bg-surface p-5 lg:col-span-8">
 					<div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
 						<div>
 							<h4 className="font-display text-base font-semibold text-foreground">Dawarat Tickets</h4>
@@ -175,7 +175,7 @@ export function Dashboard() {
 					</SafeBoundary>
 				</div>
 
-				<div className="rounded-xl border border-border bg-surface p-5 shadow-2xs lg:col-span-4">
+				<div className="rounded-lg border border-border bg-surface p-5 lg:col-span-4">
 					<div className="mb-4 flex flex-row items-center justify-between gap-2">
 						<div className="min-w-0 flex-1">
 							<SelectOption
@@ -229,13 +229,13 @@ export function Dashboard() {
 											<div className="relative w-28 aspect-square">
 												{avatarUrl && !avatarFailed ? (
 													<img
-														className="w-full aspect-square rounded-lg shadow object-cover cursor-pointer"
+														className="w-full aspect-square rounded-lg border border-border object-cover cursor-pointer"
 														src={avatarUrl}
 														alt={user.firstname || "User avatar"}
 														onError={() => setAvatarFailed(true)}
 													/>
 												) : (
-													<div className="w-full aspect-square rounded-lg shadow bg-surface-elevated flex items-center justify-center text-muted">
+													<div className="w-full aspect-square rounded-lg border border-border bg-surface-elevated flex items-center justify-center text-muted">
 														<i className="fa-solid fa-user text-3xl" />
 													</div>
 												)}

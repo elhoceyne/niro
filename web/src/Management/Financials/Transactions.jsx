@@ -84,7 +84,7 @@ export function Transactions() {
           }
         />
 
-        <div className="flex w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+        <div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-sm font-semibold text-foreground">
@@ -123,7 +123,7 @@ export function Transactions() {
           </div>
 
           {error && !isLoading ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4">
               <FormErrorBanner
                 message={error}
                 className="flex-1 border-0 bg-transparent p-0"

@@ -21,7 +21,7 @@ function ProductGridSkeleton({ count = 8 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface shadow-2xs"
+          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface"
         >
           <div>
             <div className="border-b border-border bg-surface-elevated/40 p-3">
@@ -96,14 +96,14 @@ export function CartPage() {
             </div>
             <Link
               to="/library"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span>{t("backToLibrary")}</span>
             </Link>
           </div>
 
-          <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs sm:p-6">
+          <div className="rounded-lg border border-border bg-surface p-5 sm:p-6">
             <SafeBoundary title="Cart form unavailable">
               <CartPageForm />
             </SafeBoundary>
@@ -131,7 +131,7 @@ export function CartPage() {
             ) : error ? (
               <div
                 role="alert"
-                className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+                className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
               >
                 <div className="space-y-1">
                   <h3 className="font-display text-base font-semibold text-foreground">

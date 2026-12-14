@@ -209,7 +209,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
         </div>
       </div>
 
-      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface-elevated/50 px-3 py-2.5">
+      <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-surface-elevated/50 px-3 py-2.5">
         <input
           type="checkbox"
           checked={Boolean(form.is_home)}
@@ -246,7 +246,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
             type="button"
             aria-pressed={form.template_selection === ""}
             onClick={() => updateField("template_selection", "")}
-            className={`flex flex-col items-start rounded-xl border p-3 text-start transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+            className={`flex flex-col items-start rounded-lg border p-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
               form.template_selection === ""
                 ? "border-primary bg-primary/10 ring-1 ring-primary"
                 : "border-border bg-canvas hover:border-primary/40 hover:bg-surface-elevated"
@@ -276,7 +276,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => updateField("template_selection", String(tpl.id))}
-                className={`flex flex-col items-start rounded-xl border p-3 text-start transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                className={`flex flex-col items-start rounded-lg border p-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   isSelected
                     ? "border-primary bg-primary/10 ring-1 ring-primary"
                     : "border-border bg-canvas hover:border-primary/40 hover:bg-surface-elevated"
@@ -527,11 +527,6 @@ export function PagesManager() {
           const isPublished = page.status === "published";
           return (
             <StatusBadge tone={isPublished ? "success" : "warning"}>
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isPublished ? "bg-success" : "bg-warning"
-                }`}
-              />
               <span>{isPublished ? "Published" : "Draft"}</span>
             </StatusBadge>
           );
@@ -562,7 +557,7 @@ export function PagesManager() {
             <>
               <Link
                 to={`/builder/${page.id}`}
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover"
               >
                 <i className="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true" />
                 <span>Open Elementor Builder</span>
@@ -573,7 +568,7 @@ export function PagesManager() {
                   to={liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
+                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent"
                 >
                   <span>View live</span>
                   <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" aria-hidden="true" />
@@ -672,7 +667,7 @@ export function PagesManager() {
                 to={`/s/${currentSchool.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent"
               >
                 <span>View live site</span>
                 <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" aria-hidden="true" />
@@ -688,7 +683,7 @@ export function PagesManager() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-4 shadow-2xs md:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-4 md:grid-cols-12">
           <div className="md:col-span-3">
             <label htmlFor="pages-school-filter" className="mb-1 block text-xs font-medium text-muted">
               School complex
@@ -791,8 +786,8 @@ export function PagesManager() {
         </div>
 
         {!effectiveSchoolId && !isLoadingSchools ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface px-6 py-14 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <i className="fa-solid fa-building-columns text-lg" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-foreground">
@@ -803,7 +798,7 @@ export function PagesManager() {
             </p>
             <Link
               to="/saas/schools"
-              className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:bg-primary-hover"
+              className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:bg-primary-hover"
             >
               <span>Manage school complexes</span>
             </Link>
@@ -832,7 +827,7 @@ export function PagesManager() {
         ) : (
           <>
             {pageError && (
-              <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
                 <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
                 <ActionButton variant="secondary" size="sm" onClick={reload} className="shrink-0">
                   <i className="fa-solid fa-rotate-right text-xs" aria-hidden="true" />
@@ -844,8 +839,8 @@ export function PagesManager() {
             {(isLoading || isLoadingSchools) && sortedPages.length === 0 ? (
               <CardGridSkeleton count={6} columns={3} />
             ) : sortedPages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface px-6 py-14 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <i className="fa-solid fa-wand-magic-sparkles text-lg" aria-hidden="true" />
                 </div>
                 <h2 className="mt-4 text-base font-semibold text-foreground">
@@ -873,7 +868,7 @@ export function PagesManager() {
                   return (
                     <article
                       key={page.id}
-                      className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-2xs transition-colors hover:border-primary/40"
+                      className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5 transition-colors hover:border-primary/40"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
@@ -917,7 +912,7 @@ export function PagesManager() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/builder/${page.id}`}
-                            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-semibold leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover"
+                            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-semibold leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover"
                           >
                             <i className="fa-solid fa-wand-magic-sparkles text-[11px]" aria-hidden="true" />
                             <span>Open Elementor Builder</span>
@@ -928,7 +923,7 @@ export function PagesManager() {
                               to={liveUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
+                              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent"
                             >
                               <span>View live</span>
                               <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" aria-hidden="true" />

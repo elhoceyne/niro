@@ -38,7 +38,7 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
           {products.map((product, index) => (
             <article
               key={product.id ?? index}
-              className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface shadow-2xs transition-colors hover:border-primary/40"
+              className="flex flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-primary/40"
             >
               <div>
                 <div className="border-b border-border bg-surface-elevated/40 p-3">

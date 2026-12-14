@@ -64,7 +64,7 @@ function ProductDetailSkeleton() {
       aria-busy="true"
       aria-label="Loading product details"
     >
-      <div className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs lg:col-span-5">
+      <div className="space-y-4 rounded-lg border border-border bg-surface p-5 lg:col-span-5">
         <div className="aspect-square w-full rounded-lg bg-skeleton" />
         <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
           <div className="h-6 w-2/3 rounded bg-skeleton" />
@@ -81,7 +81,7 @@ function ProductDetailSkeleton() {
         <div className="h-9 w-full rounded-lg bg-skeleton" />
       </div>
 
-      <div className="space-y-5 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:col-span-7">
+      <div className="space-y-5 rounded-lg border border-border bg-surface p-6 lg:col-span-7">
         <div className="space-y-2 border-b border-border pb-4">
           <div className="h-6 w-48 rounded bg-skeleton" />
           <div className="h-3.5 w-72 max-w-full rounded bg-skeleton" />
@@ -130,7 +130,7 @@ function ProductGridSkeleton({ count = 8 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface shadow-2xs"
+          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface"
         >
           <div>
             <div className="border-b border-border bg-surface-elevated/40 p-3">
@@ -345,7 +345,7 @@ export function ProductDetails() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             to="/library"
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span>{t("backToLibrary")}</span>
@@ -354,7 +354,7 @@ export function ProductDetails() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/library/cart"
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ShoppingCart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t("goToCart")}</span>
@@ -394,7 +394,7 @@ export function ProductDetails() {
           ) : productError || !product?.id ? (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+              className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
             >
               <div className="space-y-1">
                 <h1 className="font-display text-lg font-bold text-foreground">
@@ -410,7 +410,7 @@ export function ProductDetails() {
                 </ActionButton>
                 <Link
                   to="/library"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("backToLibrary")}
                 </Link>
@@ -418,7 +418,7 @@ export function ProductDetails() {
             </div>
           ) : (
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-              <div className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs lg:col-span-5">
+              <div className="space-y-4 rounded-lg border border-border bg-surface p-5 lg:col-span-5">
                 <div className="aspect-square overflow-hidden rounded-lg border border-border bg-canvas">
                   <SafeBoundary variant="inline" fallback={null}>
                     <ProductPhotos key={product.id} product={product} />
@@ -484,7 +484,7 @@ export function ProductDetails() {
               <form
                 onSubmit={create_order}
                 noValidate
-                className="space-y-4 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:col-span-7"
+                className="space-y-4 rounded-lg border border-border bg-surface p-6 lg:col-span-7"
               >
                 <div className="border-b border-border pb-4">
                   <h2 className="font-display text-xl font-bold text-foreground">
@@ -648,7 +648,7 @@ export function ProductDetails() {
             ) : productsError ? (
               <div
                 role="alert"
-                className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+                className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
               >
                 <div className="space-y-1">
                   <h3 className="font-display text-base font-semibold text-foreground">

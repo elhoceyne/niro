@@ -169,7 +169,7 @@ export function EmployeeData({ employee }) {
 	];
 
 	return (
-		<div className="w-full space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+		<div className="w-full space-y-4 rounded-lg border border-border bg-surface p-5">
 			<div className="hidden print:block">
 				<NiroReceiptShell
 					printRef={ComponentRef}
@@ -218,7 +218,7 @@ export function EmployeeData({ employee }) {
 
 			<div className="flex flex-wrap items-center justify-between gap-4">
 				<div className="flex min-w-0 flex-1 items-center gap-3">
-					<div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-2xs">
+					<div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
 						{avatarUrl && !imgError ? (
 							<img
 								alt={user.firstname || "Employee"}

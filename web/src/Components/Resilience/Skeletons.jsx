@@ -35,7 +35,7 @@ export function InlineSpinner({ className = "h-4 w-4", label = "Loading..." }) {
 export function PageLoader({ label = "Loading Niro..." }) {
   return (
     <div className="flex min-h-[65vh] w-full flex-col items-center justify-center gap-4 bg-canvas px-6 py-16 text-foreground">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+      <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
         <InlineSpinner className="h-6 w-6" label={label} />
       </div>
       <p className="text-sm font-medium text-muted">{label}</p>
@@ -45,7 +45,7 @@ export function PageLoader({ label = "Loading Niro..." }) {
 
 export function SectionLoader({ label = "Loading..." }) {
   return (
-    <div className="flex min-h-[180px] w-full flex-col items-center justify-center gap-2.5 rounded-xl border border-border bg-surface p-6 text-muted">
+    <div className="flex min-h-[180px] w-full flex-col items-center justify-center gap-2.5 rounded-lg border border-border bg-surface p-6 text-muted">
       <InlineSpinner className="h-5 w-5 text-primary" label={label} />
       <span className="text-xs font-medium">{label}</span>
     </div>
@@ -146,7 +146,7 @@ export function TableSkeleton({
 
   return (
     <div
-      className={`w-full animate-pulse overflow-hidden rounded-xl border border-border bg-surface shadow-2xs ${className}`}
+      className={`w-full animate-pulse overflow-hidden rounded-lg border border-border bg-surface ${className}`}
     >
       {content}
     </div>
@@ -166,7 +166,7 @@ export function CardGridSkeleton({ count = 4, columns = 4, className = "" }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="rounded-xl border border-border bg-surface p-5"
+          className="rounded-lg border border-border bg-surface p-5"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="h-3.5 w-24 rounded bg-skeleton" />
@@ -185,7 +185,7 @@ export function DetailSkeleton({ variant = "page", className = "" }) {
     return (
       <div className={`animate-pulse space-y-4 p-2 ${className}`}>
         <div className="flex flex-col items-center gap-3">
-          <div className="h-24 w-24 rounded-xl bg-skeleton" />
+          <div className="h-24 w-24 rounded-lg bg-skeleton" />
           <div className="h-4 w-36 rounded bg-skeleton" />
         </div>
         <div className="space-y-2.5">
@@ -221,7 +221,7 @@ export function DetailSkeleton({ variant = "page", className = "" }) {
 
   return (
     <div
-      className={`animate-pulse space-y-6 rounded-xl border border-border bg-surface p-6 ${className}`}
+      className={`animate-pulse space-y-6 rounded-lg border border-border bg-surface p-6 ${className}`}
     >
       <div className="flex items-center gap-4">
         <div className="h-16 w-16 rounded-full bg-skeleton" />
@@ -231,9 +231,9 @@ export function DetailSkeleton({ variant = "page", className = "" }) {
         </div>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="h-24 rounded-xl bg-skeleton" />
-        <div className="h-24 rounded-xl bg-skeleton" />
-        <div className="h-24 rounded-xl bg-skeleton" />
+        <div className="h-24 rounded-lg bg-skeleton" />
+        <div className="h-24 rounded-lg bg-skeleton" />
+        <div className="h-24 rounded-lg bg-skeleton" />
       </div>
       <TableSkeleton rows={4} columns={4} bare />
     </div>
@@ -243,7 +243,7 @@ export function DetailSkeleton({ variant = "page", className = "" }) {
 export function ChartSkeleton({ height = "h-72", className = "" }) {
   return (
     <div
-      className={`flex ${height} w-full animate-pulse flex-col justify-between rounded-xl border border-border bg-surface p-5 ${className}`}
+      className={`flex ${height} w-full animate-pulse flex-col justify-between rounded-lg border border-border bg-surface p-5 ${className}`}
     >
       <div className="flex items-center justify-between">
         <div className="h-4 w-36 rounded bg-skeleton" />
@@ -265,7 +265,7 @@ export function ChartSkeleton({ height = "h-72", className = "" }) {
 export function CalendarSkeleton({ className = "" }) {
   return (
     <div
-      className={`w-full animate-pulse rounded-xl border border-border bg-surface p-5 ${className}`}
+      className={`w-full animate-pulse rounded-lg border border-border bg-surface p-5 ${className}`}
     >
       <div className="mb-4 flex items-center justify-between">
         <div className="h-6 w-32 rounded-md bg-skeleton" />

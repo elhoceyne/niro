@@ -129,19 +129,19 @@ export function Level() {
 
         {level ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-surface p-4 text-start shadow-2xs">
+            <div className="rounded-lg border border-border bg-surface p-4 text-start">
               <span className="text-xs font-medium text-muted">Education</span>
               <p className="mt-1.5 text-base font-semibold capitalize text-foreground">
                 {level.education || "—"}
               </p>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4 text-start shadow-2xs">
+            <div className="rounded-lg border border-border bg-surface p-4 text-start">
               <span className="text-xs font-medium text-muted">Year</span>
               <p className="font-mono-num mt-1.5 text-base font-semibold text-foreground">
                 {level.year ?? "—"}
               </p>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4 text-start shadow-2xs">
+            <div className="rounded-lg border border-border bg-surface p-4 text-start">
               <span className="text-xs font-medium text-muted">Specialty</span>
               <p className="mt-1.5 text-base font-semibold text-foreground">
                 {level.specialty || "—"}

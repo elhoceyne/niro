@@ -211,7 +211,7 @@ export function Exam() {
         </div>
 
         {exam.error && !exam.isLoading && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
             <FormErrorBanner
               message={exam.error}
               className="flex-1 border-0 bg-transparent p-0"
@@ -240,7 +240,7 @@ export function Exam() {
               return (
                 <div
                   key={question.id ?? index}
-                  className="flex w-full flex-col gap-3 rounded-xl border border-border bg-surface p-4 text-start shadow-2xs"
+                  className="flex w-full flex-col gap-3 rounded-lg border border-border bg-surface p-4 text-start"
                 >
                   <h5 className="font-display text-sm font-semibold text-foreground">
                     Question {index + 1}

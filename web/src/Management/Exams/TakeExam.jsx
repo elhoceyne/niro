@@ -47,7 +47,7 @@ function ExamLoadingSkeleton() {
       aria-label="Loading exam"
       className="mx-auto flex w-full max-w-3xl animate-pulse flex-col gap-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-4 py-3">
         <div className="flex items-center gap-1.5">
           {Array.from({ length: 5 }).map((_, idx) => (
             <div key={idx} className="h-8 w-8 rounded-lg bg-skeleton" />
@@ -56,7 +56,7 @@ function ExamLoadingSkeleton() {
         <div className="h-4 w-24 rounded bg-skeleton" />
       </div>
 
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2">
           <div className="h-4 w-28 rounded bg-skeleton" />
           <div className="h-5 w-20 rounded-md bg-skeleton" />
@@ -312,7 +312,7 @@ export function TakeExam() {
           </>
         }
       >
-        <div className="flex w-full items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-start text-sm text-foreground">
+        <div className="flex w-full items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-4 text-start text-sm text-foreground">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
           <p className="leading-relaxed">
             You cannot take this exam again once you leave. Are you sure you want to exit?
@@ -338,7 +338,7 @@ export function TakeExam() {
         }
       >
         <div className="flex w-full flex-col gap-3 text-start text-sm text-foreground">
-          <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4">
+          <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-4">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
             <p className="leading-relaxed">
               Switching tabs during the exam is not allowed. Please stay focused on this window.
@@ -389,7 +389,7 @@ export function TakeExam() {
         }
       >
         <div className="flex w-full flex-col gap-3 text-start text-sm text-foreground">
-          <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4">
+          <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-4">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
             <p className="leading-relaxed">
               You have{" "}
@@ -452,7 +452,7 @@ export function TakeExam() {
         {submitError && <FormErrorBanner message={submitError} />}
 
         {rawExam.error && !rawExam.isLoading && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={rawExam.error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={rawExam.reload}>
               Retry
@@ -472,7 +472,7 @@ export function TakeExam() {
         ) : (
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
             {totalQuestions > 1 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {questions.map((question, idx) => {
                     const isCurrent = !viewAll && currentQuestion === idx;
@@ -525,7 +525,7 @@ export function TakeExam() {
                       }}
                       className={
                         isVisible
-                          ? "flex w-full flex-col gap-4 rounded-xl border border-border bg-surface p-5 text-start text-foreground shadow-2xs sm:p-6"
+                          ? "flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5 text-start text-foreground sm:p-6"
                           : "hidden"
                       }
                     >

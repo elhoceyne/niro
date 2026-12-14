@@ -239,7 +239,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
         <div
           role="dialog"
           aria-label="Workspace switcher"
-          className="absolute end-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-xl border border-border bg-surface text-foreground shadow-xl sm:w-96"
+          className="absolute end-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-lg border border-border bg-surface text-foreground shadow-lg sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-border bg-surface-elevated/60 px-4 py-2.5">
             <div>
@@ -326,7 +326,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                             ) : null}
                           </div>
                           <p className="font-mono-num truncate text-[11px] text-muted">
-                            <span dir="ltr">/{school.slug}</span> · {departments.length}{" "}
+                            <span dir="ltr">/{school.slug}</span> — {departments.length}{" "}
                             {departments.length === 1 ? "dept" : "depts"}
                           </p>
                         </div>
@@ -359,7 +359,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                           onClick={() => handleSwitch(school.id, null, true)}
                           className={`flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-start text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 ${
                             isSelectedSchool && !activeDepartmentId
-                              ? "border-primary bg-primary text-on-primary shadow-2xs"
+                              ? "border-primary bg-primary text-on-primary"
                               : "border-transparent text-foreground hover:border-border hover:bg-surface"
                           }`}
                         >
@@ -387,7 +387,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                               onClick={() => handleSwitch(school.id, dept.id, true)}
                               className={`flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-start text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 ${
                                 isSelectedDept
-                                  ? "border-primary bg-primary text-on-primary shadow-2xs"
+                                  ? "border-primary bg-primary text-on-primary"
                                   : "border-transparent text-foreground hover:border-border hover:bg-surface"
                               }`}
                             >

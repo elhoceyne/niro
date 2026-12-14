@@ -146,7 +146,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
 
   return (
     <SafeBoundary variant="section" title="Presence sheet error">
-      <div className="flex w-full flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-2xs">
+      <div className="flex w-full flex-col gap-3 rounded-lg border border-border bg-surface p-4">
         <div className="flex w-full flex-col justify-between gap-3">
           <div className="flex w-full items-start justify-between gap-2">
             <div className="min-w-0">

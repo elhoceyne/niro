@@ -55,7 +55,7 @@ function BuyProductSkeleton() {
       aria-busy="true"
       aria-label="Loading product checkout"
     >
-      <div className="space-y-5 rounded-xl border border-border bg-surface p-5 shadow-2xs lg:col-span-5">
+      <div className="space-y-5 rounded-lg border border-border bg-surface p-5 lg:col-span-5">
         <div className="aspect-square w-full rounded-lg bg-skeleton" />
         <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
           <div className="h-6 w-2/3 rounded bg-skeleton" />
@@ -72,7 +72,7 @@ function BuyProductSkeleton() {
         <div className="h-24 w-full rounded-lg bg-skeleton/70" />
       </div>
 
-      <div className="space-y-5 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:col-span-7">
+      <div className="space-y-5 rounded-lg border border-border bg-surface p-6 lg:col-span-7">
         <div className="space-y-2 border-b border-border pb-4">
           <div className="h-6 w-44 rounded bg-skeleton" />
           <div className="h-4 w-72 max-w-full rounded bg-skeleton" />
@@ -234,7 +234,7 @@ export function BuyProduct() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/library"
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span>{t("backToLibrary")}</span>
@@ -247,9 +247,9 @@ export function BuyProduct() {
           ) : productError || !product?.id ? (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center gap-4 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center"
+              className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
             >
-              <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-danger/30 bg-danger/10 text-danger leading-none">
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-danger/30 bg-danger/10 text-danger leading-none">
                 <AlertCircle className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="space-y-1">
@@ -266,7 +266,7 @@ export function BuyProduct() {
                 </ActionButton>
                 <Link
                   to="/library"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("backToLibrary")}
                 </Link>
@@ -274,7 +274,7 @@ export function BuyProduct() {
             </div>
           ) : (
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-              <div className="space-y-5 rounded-xl border border-border bg-surface p-5 shadow-2xs lg:col-span-5">
+              <div className="space-y-5 rounded-lg border border-border bg-surface p-5 lg:col-span-5">
                 <div className="overflow-hidden rounded-lg border border-border bg-surface-elevated/40 p-2">
                   <SafeBoundary variant="inline" fallback={null}>
                     <ProductPhotos product={product} />
@@ -375,7 +375,7 @@ export function BuyProduct() {
                     </span>
                   </div>
                   <p className="text-[11px] text-muted">
-                    Campus pickup · Payment settled upon collection
+                    Campus pickup — Payment settled upon collection
                   </p>
                 </div>
               </div>
@@ -383,7 +383,7 @@ export function BuyProduct() {
               <form
                 onSubmit={create_order}
                 noValidate
-                className="space-y-5 rounded-xl border border-border bg-surface p-6 shadow-2xs lg:col-span-7"
+                className="space-y-5 rounded-lg border border-border bg-surface p-6 lg:col-span-7"
               >
                 <div className="border-b border-border pb-4">
                   <h2 className="font-display text-xl font-bold tracking-tight text-foreground">

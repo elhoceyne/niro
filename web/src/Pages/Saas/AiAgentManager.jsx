@@ -417,7 +417,7 @@ function DecisionBadge({ decision }) {
 
 function ToggleSwitch({ id, checked, onChange, label, description }) {
   return (
-    <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-canvas p-3.5">
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-canvas p-3.5">
       <div className="min-w-0">
         <label htmlFor={id} className="block cursor-pointer text-sm font-semibold text-foreground">
           {label}
@@ -437,7 +437,7 @@ function ToggleSwitch({ id, checked, onChange, label, description }) {
         }`}
       >
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
             checked ? "translate-x-6 rtl:-translate-x-6" : "translate-x-1 rtl:-translate-x-1"
           }`}
         />
@@ -587,7 +587,7 @@ function ConfigStudioTab({
 
   if (isLoadingConfig && !config) {
     return (
-      <div className="rounded-xl border border-border bg-surface p-6 shadow-2xs">
+      <div className="rounded-lg border border-border bg-surface p-6">
         <FormSkeleton fields={8} columns={2} />
       </div>
     );
@@ -603,7 +603,7 @@ function ConfigStudioTab({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       {configError && (
-        <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={configError} className="flex-1 border-0 bg-transparent p-0" />
           <ActionButton variant="secondary" size="sm" onClick={reloadConfig} className="shrink-0">
             <i className="fa-solid fa-rotate-right text-xs" />
@@ -618,7 +618,7 @@ function ConfigStudioTab({
         {/* Left column: Identity, Models & Domains */}
         <div className="space-y-6 xl:col-span-7">
           {/* Identity & Persona */}
-          <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+          <section className="space-y-4 rounded-lg border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
               <div>
                 <h2 className="text-base font-bold text-foreground">
@@ -713,7 +713,7 @@ function ConfigStudioTab({
           </section>
 
           {/* Allowed Knowledge Domains */}
-          <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+          <section className="space-y-4 rounded-lg border border-border bg-surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <div>
                 <h2 className="text-base font-bold text-foreground">
@@ -747,7 +747,7 @@ function ConfigStudioTab({
                 return (
                   <label
                     key={domain.value}
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
                       checked
                         ? "border-primary/50 bg-primary/5"
                         : "border-border bg-canvas hover:bg-surface-elevated/60"
@@ -777,7 +777,7 @@ function ConfigStudioTab({
         {/* Right column: Models, Budget, Widget */}
         <div className="space-y-6 xl:col-span-5">
           {/* Gemini Models & Budget */}
-          <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+          <section className="space-y-4 rounded-lg border border-border bg-surface p-5">
             <div className="border-b border-border pb-3">
               <h2 className="text-base font-bold text-foreground">
                 Gemini Models &amp; Token Budget
@@ -951,7 +951,7 @@ function ConfigStudioTab({
           </section>
 
           {/* Public Widget Appearance */}
-          <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+          <section className="space-y-4 rounded-lg border border-border bg-surface p-5">
             <div className="border-b border-border pb-3">
               <h2 className="text-base font-bold text-foreground">
                 Public Widget Appearance
@@ -1023,10 +1023,10 @@ function ConfigStudioTab({
               <FieldError error={mergedFieldErrors.widget_position} />
             </div>
 
-            <div className="relative flex h-20 items-center justify-between overflow-hidden rounded-xl border border-dashed border-border bg-canvas px-4">
+            <div className="relative flex h-20 items-center justify-between overflow-hidden rounded-lg border border-dashed border-border bg-canvas px-4">
               <span className="text-xs text-muted">Launcher preview ({form.widget_position})</span>
               <div
-                className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold text-white shadow-md ${
+                className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold text-white ${
                   form.widget_position === "bottom-left" ? "order-first" : ""
                 }`}
                 style={{ backgroundColor: previewColor }}
@@ -1040,7 +1040,7 @@ function ConfigStudioTab({
       </div>
 
       {/* Custom Zero-Token FAQ Builder */}
-      <section className="space-y-4 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+      <section className="space-y-4 rounded-lg border border-border bg-surface p-5">
         <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1063,8 +1063,8 @@ function ConfigStudioTab({
         </div>
 
         {form.custom_faq.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas px-6 py-10 text-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-success/10 text-success">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-canvas px-6 py-10 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-success/10 text-success">
               <i className="fa-solid fa-bolt text-base" aria-hidden="true" />
             </div>
             <p className="mt-3 text-sm font-semibold text-foreground">
@@ -1083,7 +1083,7 @@ function ConfigStudioTab({
             {form.custom_faq.map((faq, index) => (
               <div
                 key={index}
-                className="space-y-3 rounded-xl border border-border bg-canvas p-4"
+                className="space-y-3 rounded-lg border border-border bg-canvas p-4"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
@@ -1164,7 +1164,7 @@ function ConfigStudioTab({
       </section>
 
       {/* Sticky Save Footer */}
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted">
           Changes take effect immediately for both the public widget and the Orchestrator Playground.
         </p>
@@ -1194,8 +1194,8 @@ function OrchestratorTracePanel({ message, configModel }) {
 
   if (!message) {
     return (
-      <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface p-6 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface p-6 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <i className="fa-solid fa-diagram-project text-lg" aria-hidden="true" />
         </div>
         <h3 className="mt-4 text-sm font-bold text-foreground">
@@ -1251,7 +1251,7 @@ function OrchestratorTracePanel({ message, configModel }) {
   })();
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-2xs">
+    <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
       <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
         <div>
           <h3 className="text-sm font-bold text-foreground">
@@ -1265,10 +1265,10 @@ function OrchestratorTracePanel({ message, configModel }) {
       </div>
 
       {/* Stage 0 */}
-      <div className="space-y-2 rounded-xl border border-border bg-canvas p-3.5">
+      <div className="space-y-2 rounded-lg border border-border bg-canvas p-3.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-foreground">
-            Stage 0 · Pre-Filter
+            Stage 0 — Pre-Filter
           </span>
           <DecisionBadge decision={stage0BadgeDecision} />
         </div>
@@ -1291,13 +1291,13 @@ function OrchestratorTracePanel({ message, configModel }) {
 
       {/* Stage 1 */}
       <div
-        className={`space-y-2 rounded-xl border border-border bg-canvas p-3.5 ${
+        className={`space-y-2 rounded-lg border border-border bg-canvas p-3.5 ${
           isStage0Stopped ? "opacity-60" : ""
         }`}
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-foreground">
-            Stage 1 · Intent Router
+            Stage 1 — Intent Router
           </span>
           {isStage0Stopped ? (
             <StatusBadge tone="neutral">Skipped</StatusBadge>
@@ -1356,13 +1356,13 @@ function OrchestratorTracePanel({ message, configModel }) {
 
       {/* Stage 2 */}
       <div
-        className={`space-y-2 rounded-xl border border-border bg-canvas p-3.5 ${
+        className={`space-y-2 rounded-lg border border-border bg-canvas p-3.5 ${
           isStage0Stopped || isStage1Blocked ? "opacity-60" : ""
         }`}
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-foreground">
-            Stage 2 · Scoped Retrieval
+            Stage 2 — Scoped Retrieval
           </span>
           {isStage0Stopped || isStage1Blocked ? (
             <StatusBadge tone="neutral">Skipped</StatusBadge>
@@ -1453,10 +1453,10 @@ function OrchestratorTracePanel({ message, configModel }) {
       </div>
 
       {/* Stage 3 */}
-      <div className="space-y-2.5 rounded-xl border border-border bg-canvas p-3.5">
+      <div className="space-y-2.5 rounded-lg border border-border bg-canvas p-3.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-foreground">
-            Stage 3 · Gemini Telemetry
+            Stage 3 — Gemini Telemetry
           </span>
           <span className="font-mono text-[11px] text-muted">
             {trace.model || (isStage0Stopped || isStage1Blocked ? "0-token bypass" : configModel || "gemini")}
@@ -1563,7 +1563,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
   return (
     <div className="space-y-4">
       {/* Controls & Quick Chips */}
-      <div className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-2xs">
+      <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-3">
             <div className="min-w-[220px] flex-1 sm:max-w-xs">
@@ -1627,7 +1627,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Chat Stream */}
-        <div className="flex h-[540px] flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-2xs lg:col-span-7">
+        <div className="flex h-[540px] flex-col overflow-hidden rounded-lg border border-border bg-surface lg:col-span-7">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary leading-none">
@@ -1679,7 +1679,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
                             }
                           : undefined
                       }
-                      className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm transition-all ${
+                      className={`max-w-[85%] rounded-lg px-4 py-3 text-sm transition-colors ${
                         isUser
                           ? "bg-primary text-on-primary"
                           : `cursor-pointer border bg-surface text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
@@ -1722,7 +1722,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
               onChange={(e) => setPromptInput(e.target.value)}
               placeholder="Ask as a visitor (English, French, or Arabic)..."
               disabled={isSending}
-              className="flex-1 rounded-xl border border-border bg-canvas px-3.5 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-60"
+              className="flex-1 rounded-lg border border-border bg-canvas px-3.5 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:opacity-60"
             />
             <ActionButton
               type="submit"
@@ -1920,7 +1920,7 @@ function AnalyticsStudioTab({ schoolId }) {
       </div>
 
       {error && (
-        <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
           <ActionButton variant="secondary" size="sm" onClick={reload} className="shrink-0">
             Retry
@@ -1940,7 +1940,7 @@ function AnalyticsStudioTab({ schoolId }) {
         <>
           {/* 4 KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+            <div className="rounded-lg border border-border bg-surface p-5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-muted">
                   Total Queries
@@ -1957,7 +1957,7 @@ function AnalyticsStudioTab({ schoolId }) {
               </p>
             </div>
 
-            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+            <div className="rounded-lg border border-border bg-surface p-5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-muted">
                   Zero-Token Filtered %
@@ -1974,7 +1974,7 @@ function AnalyticsStudioTab({ schoolId }) {
               </p>
             </div>
 
-            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+            <div className="rounded-lg border border-border bg-surface p-5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-muted">
                   Monthly Token Budget Used
@@ -1991,13 +1991,13 @@ function AnalyticsStudioTab({ schoolId }) {
               </p>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
                 <div
-                  className="h-full rounded-full bg-primary transition-all"
+                  className="h-full rounded-full bg-primary transition-[width]"
                   style={{ width: `${budgetUsagePercent}%` }}
                 />
               </div>
             </div>
 
-            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+            <div className="rounded-lg border border-border bg-surface p-5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-muted">
                   Estimated Tokens Saved
@@ -2017,7 +2017,7 @@ function AnalyticsStudioTab({ schoolId }) {
 
           {/* Two Recharts Panels */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+            <div className="rounded-lg border border-border bg-surface p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="text-sm font-bold text-foreground">
                   Queries by Route Decision
@@ -2033,7 +2033,7 @@ function AnalyticsStudioTab({ schoolId }) {
                 resetKeys={[schoolId, decisionChartData.length]}
               >
                 {decisionChartData.length === 0 ? (
-                  <div className="flex h-72 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas text-center">
+                  <div className="flex h-72 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-canvas text-center">
                     <i className="fa-solid fa-chart-bar text-xl text-muted/60" aria-hidden="true" />
                     <p className="mt-2 text-xs text-muted">
                       No routing decision data recorded yet.
@@ -2082,7 +2082,7 @@ function AnalyticsStudioTab({ schoolId }) {
               </SafeBoundary>
             </div>
 
-            <div className="rounded-xl border border-border bg-surface p-5 shadow-2xs">
+            <div className="rounded-lg border border-border bg-surface p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="text-sm font-bold text-foreground">
                   Queries by Routed Domain
@@ -2098,7 +2098,7 @@ function AnalyticsStudioTab({ schoolId }) {
                 resetKeys={[schoolId, domainChartData.length]}
               >
                 {domainChartData.length === 0 ? (
-                  <div className="flex h-72 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas text-center">
+                  <div className="flex h-72 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-canvas text-center">
                     <i className="fa-solid fa-chart-pie text-xl text-muted/60" aria-hidden="true" />
                     <p className="mt-2 text-xs text-muted">
                       No domain routing traffic recorded yet.
@@ -2320,7 +2320,7 @@ export function AiAgentManager() {
                 to={`/s/${currentSchool.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent"
               >
                 <span>{t("aiOpenPublicPortal")}</span>
                 <i className="fa-solid fa-arrow-up-right-from-square text-[11px] text-muted" aria-hidden="true" />
@@ -2330,7 +2330,7 @@ export function AiAgentManager() {
         </div>
 
         {schoolsError && (
-          <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <FormErrorBanner message={schoolsError} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={reloadSchools} className="shrink-0">
               Retry
@@ -2339,7 +2339,7 @@ export function AiAgentManager() {
         )}
 
         {effectiveSchoolId && (isGlobalKilled || isSchoolKilled) && (
-          <div className="flex flex-col gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-lg border border-danger/40 bg-danger/10 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <i className="fa-solid fa-power-off mt-0.5 text-base text-danger" aria-hidden="true" />
               <div>
@@ -2370,8 +2370,8 @@ export function AiAgentManager() {
           isLoadingSchools ? (
             <DetailSkeleton />
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface px-6 py-14 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface px-6 py-14 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <i className="fa-solid fa-school text-lg" aria-hidden="true" />
               </div>
               <h2 className="mt-4 text-base font-semibold text-foreground">
@@ -2382,7 +2382,7 @@ export function AiAgentManager() {
               </p>
               <Link
                 to="/saas/schools"
-                className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:bg-primary-hover"
+                className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:bg-primary-hover"
               >
                 <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
                 <span>Go to School Complexes</span>
@@ -2395,7 +2395,7 @@ export function AiAgentManager() {
             <div
               role="tablist"
               aria-label="AI Agent Studio Tabs"
-              className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface p-2 shadow-2xs"
+              className="flex flex-wrap gap-2 rounded-lg border border-border bg-surface p-2"
             >
               {STUDIO_TABS.map((tab) => {
                 const isActive = activeTab === tab.id;

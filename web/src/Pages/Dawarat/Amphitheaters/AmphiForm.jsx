@@ -360,7 +360,7 @@ export function AmphiForm({ hide, data, action }) {
 			</div>
 
 			<SafeBoundary variant="section" title="Seating preview error">
-				<div className="w-full overflow-hidden rounded-xl border border-border bg-surface-elevated/40">
+				<div className="w-full overflow-hidden rounded-lg border border-border bg-surface-elevated/40">
 					<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-elevated/60 px-3.5 py-2.5">
 						<div className="min-w-0">
 							<p className="text-xs font-medium text-foreground">

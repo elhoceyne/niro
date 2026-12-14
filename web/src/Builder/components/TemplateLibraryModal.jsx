@@ -305,7 +305,7 @@ export function TemplateLibraryModal({
                 {pagePresets.map((tpl) => (
                   <div
                     key={tpl.id}
-                    className="flex flex-col justify-between rounded-xl border border-[#353945] bg-[#262932] p-4 transition-colors hover:border-indigo-500/70"
+                    className="flex flex-col justify-between rounded-lg border border-[#353945] bg-[#262932] p-4 transition-colors hover:border-indigo-500/70"
                   >
                     <div>
                       <div className="mb-2 flex items-center justify-between gap-2">
@@ -361,7 +361,7 @@ export function TemplateLibraryModal({
                 {sectionBlocks.map((block, idx) => (
                   <div
                     key={block.id || block.key || idx}
-                    className="flex flex-col justify-between rounded-xl border border-[#353945] bg-[#262932] p-4 transition-colors hover:border-indigo-500/70"
+                    className="flex flex-col justify-between rounded-lg border border-[#353945] bg-[#262932] p-4 transition-colors hover:border-indigo-500/70"
                   >
                     <div>
                       <div className="mb-2 flex items-center justify-between">
@@ -421,7 +421,7 @@ export function TemplateLibraryModal({
                 {myTemplates.map((tpl) => (
                   <div
                     key={tpl.id}
-                    className="flex flex-col justify-between rounded-xl border border-[#353945] bg-[#262932] p-4"
+                    className="flex flex-col justify-between rounded-lg border border-[#353945] bg-[#262932] p-4"
                   >
                     <div>
                       <div className="mb-2 flex items-center justify-between gap-2">

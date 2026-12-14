@@ -351,7 +351,7 @@ export function Form({ action, data, hide, onSuccess }) {
 						<div className="shrink-0">
 							<label
 								htmlFor={`${formId}-photos`}
-								className="flex h-[120px] w-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-strong bg-surface-elevated/60 px-3 text-center text-xs font-medium text-foreground transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 hover:border-primary hover:bg-surface-elevated"
+								className="flex h-[120px] w-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong bg-surface-elevated/60 px-3 text-center text-xs font-medium text-foreground transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 hover:border-primary hover:bg-surface-elevated"
 							>
 								{loadingImages ? (
 									<>
@@ -381,7 +381,7 @@ export function Form({ action, data, hide, onSuccess }) {
 							<div key={`existing-${photo.id}`} className="relative shrink-0">
 								<img
 									src={getFileUrl(photo.url)}
-									className="h-[120px] w-[180px] rounded-xl border border-border object-cover"
+									className="h-[120px] w-[180px] rounded-lg border border-border object-cover"
 									alt={`existing-product-${photo.id}`}
 								/>
 								<IconButton
@@ -389,7 +389,7 @@ export function Form({ action, data, hide, onSuccess }) {
 									size="sm"
 									aria-label="Remove image"
 									title="Remove image"
-									className="absolute top-1.5 end-1.5 bg-surface/95 shadow-xs backdrop-blur-xs"
+									className="absolute top-1.5 end-1.5 bg-surface/95"
 									onClick={(e) => handleRemoveExisting(e, photo.id)}
 								>
 									<X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -400,7 +400,7 @@ export function Form({ action, data, hide, onSuccess }) {
 							<div key={`new-${index}`} className="relative shrink-0">
 								<img
 									src={item.previewUrl}
-									className="h-[120px] w-[180px] rounded-xl border border-border object-cover"
+									className="h-[120px] w-[180px] rounded-lg border border-border object-cover"
 									alt={`uploaded-image-${index}`}
 								/>
 								<IconButton
@@ -408,7 +408,7 @@ export function Form({ action, data, hide, onSuccess }) {
 									size="sm"
 									aria-label="Remove image"
 									title="Remove image"
-									className="absolute top-1.5 end-1.5 bg-surface/95 shadow-xs backdrop-blur-xs"
+									className="absolute top-1.5 end-1.5 bg-surface/95"
 									onClick={(e) => handleRemoveNew(e, index)}
 								>
 									<X className="h-3.5 w-3.5" aria-hidden="true" />

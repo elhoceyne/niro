@@ -22,7 +22,7 @@ const extractFirstPhone = (raw) => {
 const labelCls = "block text-xs font-medium text-foreground";
 
 const inputCls =
-	"mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60";
+	"mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function ParentForm({ action, data, hide }) {
 	const [email, setEmail] = useState("");
@@ -265,7 +265,7 @@ export function ParentForm({ action, data, hide }) {
 						<input
 							id="parent-email"
 							type="email"
-							className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
+							className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
 							placeholder="Email address"
 							disabled={action === "edit"}
 							onChange={(event) => {

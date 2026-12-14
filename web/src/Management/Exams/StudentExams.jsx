@@ -162,7 +162,7 @@ export function StudentExams() {
 
       <div className="flex w-full flex-col gap-4">
         {student.isLoading ? (
-          <div className="flex w-full animate-pulse flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs md:flex-row md:items-center">
+          <div className="flex w-full animate-pulse flex-col-reverse justify-between gap-4 rounded-lg border border-border bg-surface p-5 md:flex-row md:items-center">
             <div className="flex flex-1 flex-col gap-2.5">
               <div className="flex items-center gap-2.5">
                 <div className="h-5 w-44 rounded bg-skeleton" />
@@ -179,7 +179,7 @@ export function StudentExams() {
             <div className="h-20 w-20 shrink-0 rounded-lg bg-skeleton" />
           </div>
         ) : student.user ? (
-          <div className="flex w-full flex-col-reverse justify-between gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs md:flex-row md:items-center">
+          <div className="flex w-full flex-col-reverse justify-between gap-4 rounded-lg border border-border bg-surface p-5 md:flex-row md:items-center">
             <div className="flex min-w-0 flex-1 flex-col gap-2 text-start text-foreground">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="font-display text-lg font-semibold capitalize text-foreground">

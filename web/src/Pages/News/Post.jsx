@@ -23,7 +23,7 @@ import { PostForm } from "./PostForm";
 function PostDetailSkeleton() {
 	return (
 		<div
-			className="animate-pulse space-y-6 rounded-xl border border-border bg-surface p-5 sm:p-6"
+			className="animate-pulse space-y-6 rounded-lg border border-border bg-surface p-5 sm:p-6"
 			role="status"
 			aria-label="Loading post"
 		>
@@ -191,7 +191,7 @@ export function Post() {
 				{isLoading ? (
 					<PostDetailSkeleton />
 				) : error ? (
-					<div className="space-y-3 rounded-xl border border-danger/30 bg-danger/5 p-4">
+					<div className="space-y-3 rounded-lg border border-danger/30 bg-danger/5 p-4">
 						<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
 						<ActionButton type="button" variant="secondary" size="sm" onClick={reload}>
 							Retry
@@ -205,7 +205,7 @@ export function Post() {
 						onAction={() => navigate("/news")}
 					/>
 				) : (
-					<article className="w-full space-y-6 rounded-xl border border-border bg-surface p-5 text-foreground shadow-2xs sm:p-6">
+					<article className="w-full space-y-6 rounded-lg border border-border bg-surface p-5 text-foreground sm:p-6">
 						<div className="flex items-start justify-between gap-4">
 							<div className="min-w-0 flex-1 space-y-1.5">
 								<h1 className="font-display text-xl font-semibold tracking-tight text-foreground break-words sm:text-2xl">

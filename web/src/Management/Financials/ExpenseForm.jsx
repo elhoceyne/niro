@@ -20,7 +20,7 @@ const expenseSchema = z.object({
 });
 
 const inputCls =
-	"mt-1.5 w-full rounded-lg border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder shadow-2xs transition-all duration-150 focus:outline-none focus:ring-2";
+	"mt-1.5 w-full rounded-lg border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:outline-none focus:ring-2";
 
 const fieldStateCls = (hasError) =>
 	hasError

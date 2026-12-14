@@ -231,10 +231,12 @@ export function RevisionsPanel({
                           <p className="truncate text-xs font-semibold text-slate-100">
                             {rev.label || (idx === 0 ? "Latest Snapshot" : `Revision`)}
                           </p>
-                          <p className="mt-0.5 text-[10px] text-slate-400">
-                            {authorName} &middot;{" "}
-                            {rev.created_at ? moment(rev.created_at).fromNow() : ""}
-                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-slate-400">
+                            <span>{authorName}</span>
+                            {rev.created_at ? (
+                              <span>{moment(rev.created_at).fromNow()}</span>
+                            ) : null}
+                          </div>
                         </div>
                         <ActionButton
                           variant="secondary"

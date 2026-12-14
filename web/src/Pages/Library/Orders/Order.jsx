@@ -393,7 +393,7 @@ export function Order() {
 			>
 				{previewProduct ? (
 					<div className="w-full space-y-4">
-						<div className="mx-auto w-full max-w-sm overflow-hidden rounded-xl border border-border bg-canvas">
+						<div className="mx-auto w-full max-w-sm overflow-hidden rounded-lg border border-border bg-canvas">
 							<SafeBoundary variant="inline" fallback={null}>
 								<ProductPhotos product={previewProduct} />
 							</SafeBoundary>
@@ -491,7 +491,7 @@ export function Order() {
 
 			<SafeBoundary title="Unable to display order details" onReset={reload}>
 				{error && !hasOrder ? (
-					<div className="space-y-3 rounded-xl border border-border bg-surface p-5 shadow-2xs">
+					<div className="space-y-3 rounded-lg border border-border bg-surface p-5">
 						<FormErrorBanner message={error} />
 						<div className="flex justify-end">
 							<ActionButton
@@ -513,7 +513,7 @@ export function Order() {
 					/>
 				) : (
 					<div className="flex flex-col gap-6">
-						<div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-surface p-5 shadow-2xs sm:grid-cols-2 lg:grid-cols-5">
+						<div className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-5">
 							{summaryFields.map(({ key, label, icon, value }) => (
 								<div key={key} className="min-w-0 space-y-1.5">
 									<div className="flex items-center gap-1.5 text-xs font-medium text-muted">

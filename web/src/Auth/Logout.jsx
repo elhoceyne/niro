@@ -52,9 +52,9 @@ export function Logout() {
         role="status"
         aria-live="polite"
         aria-busy="true"
-        className="flex w-full max-w-sm flex-col items-center gap-4 rounded-xl border border-border bg-surface p-8 text-center shadow-2xs"
+        className="flex w-full max-w-sm flex-col items-center gap-4 rounded-lg border border-border bg-surface p-8 text-center"
       >
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 leading-none text-primary">
+        <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 leading-none text-primary">
           <InlineSpinner className="h-6 w-6" label={statusLabel} />
         </div>
         <h1 className="font-display text-lg font-semibold text-foreground">{statusLabel}</h1>
