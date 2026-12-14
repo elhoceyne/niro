@@ -18,21 +18,21 @@ import {
 } from "@/assets/images";
 
 const COMPARISON_ROWS_EN = [
-  { metric: "Multi-Tenant Isolation (X-School-Id)", single: "1 School", complex: "1 Complex + 3 Annexes", enterprise: "Unlimited Complexes" },
-  { metric: "Departments & Module Sharing Scope", single: "Up to 2 Depts (Per-Dept / Global)", complex: "Up to 6 Depts (Full Rules)", enterprise: "Unlimited (Cross-Campus)" },
-  { metric: "Active Students & Cohorts", single: "500 students", complex: "2,500 students", enterprise: "Unlimited" },
-  { metric: "Visual Landing Studio & Portals", single: "1 Portal + 3 Revisions", complex: "School + Dept Portals", enterprise: "Multi-Domain White-Label" },
-  { metric: "AI Concierge & Cost Guardrails", single: "50k tokens/day + FAQ Filter", complex: "250k tokens/day + 3-Tier Kill", enterprise: "2M+ tokens/day + Custom Cap" },
-  { metric: "RBAC Permissions & Reverb Alerts", single: "5 Roles (Preset)", complex: "81 Editable Keys + Reverb", enterprise: "81 Keys + Dedicated Worker" },
+  { metric: "Departments", single: "1 Department", complex: "Up to 3 Departments", enterprise: "Unlimited / Custom" },
+  { metric: "Active Students", single: "Up to 300", complex: "Up to 1,500", enterprise: "Custom Limit" },
+  { metric: "Groups & Weekly Cohorts", single: "Up to 25", complex: "Up to 120", enterprise: "Custom Limit" },
+  { metric: "Library Products", single: "Up to 100 SKUs", complex: "Up to 500 SKUs", enterprise: "Custom Catalog" },
+  { metric: "Dawarat Workshops", single: "Up to 6 / year", complex: "Up to 24 / year", enterprise: "Custom Volume" },
+  { metric: "Full Modules (Groups, Teachers, Finance, Library, Dawarat)", single: "All included", complex: "All + Per-Dept / Global toggle", enterprise: "Multi-Dept Policy & Custom SLA" },
 ];
 
 const COMPARISON_ROWS_AR = [
-  { metric: "عزل المجمعات (X-School-Id)", single: "مدرسة واحدة", complex: "مجمع + 3 ملحقات", enterprise: "مجمعات غير محدودة" },
-  { metric: "الأقسام ونطاق المشاركة", single: "حتى قسمين (قسمي / مشترك)", complex: "حتى 6 أقسام (تحكم كامل)", enterprise: "غير محدودة عبر الفروع" },
-  { metric: "الطلبة النشطون والأفواج", single: "500 طالب", complex: "2,500 طالب", enterprise: "غير محدود" },
-  { metric: "مصمم الصفحات والبوابات", single: "بوابة واحدة + 3 مراجعات", complex: "بوابة المجمع + الأقسام", enterprise: "نطاقات متعددة مخصصة" },
-  { metric: "المساعد الذكي وحماية التكلفة", single: "50 ألف توكن + مرشح صفري", complex: "250 ألف + إيقاف ثلاثي", enterprise: "2 مليون+ توكن وسقف مخصص" },
-  { metric: "صلاحيات RBAC وتنبيهات Reverb", single: "5 أدوار جاهزة", complex: "81 صلاحية + Reverb فوري", enterprise: "81 صلاحية + خادم مخصص" },
+  { metric: "الأقسام", single: "قسم واحد (1)", complex: "حتى 3 أقسام", enterprise: "غير محدود / مخصص" },
+  { metric: "الطلبة النشطون", single: "حتى 300", complex: "حتى 1,500", enterprise: "سعة مخصصة" },
+  { metric: "الأفواج والمجموعات", single: "حتى 25", complex: "حتى 120", enterprise: "عدد مخصص" },
+  { metric: "منتجات المكتبة", single: "حتى 100 منتج", complex: "حتى 500 منتج", enterprise: "كتالوج مخصص" },
+  { metric: "فعاليات الدورات", single: "حتى 6 / سنة", complex: "حتى 24 / سنة", enterprise: "حجم مخصص" },
+  { metric: "جميع الوحدات (الأفواج، الأساتذة، المالية، المكتبة، الدورات)", single: "كل الوحدات مفعّلة", complex: "كل الوحدات + مشاركة مرنة", enterprise: "تعدد أقسام كامل واتفاقية مخصصة" },
 ];
 
 function SegmentedToggle({ options, value, onChange, ariaLabel, mono = false }) {
@@ -78,24 +78,36 @@ export function Index() {
     );
 
   const [billing, setBilling] = useState("annual");
-  const [planMode, setPlanMode] = useState("school_tiers");
   const [currency, setCurrency] = useState("DZD");
 
-  // Walkthrough / Deployment request form state
-  const [selectedPlanLabel, setSelectedPlanLabel] = useState("");
-  const effectiveSelectedPlan = selectedPlanLabel || t("tier2Name");
+  // Walkthrough / Custom Plan request form state
+  const [selectedPlanId, setSelectedPlanId] = useState("growth");
   const [orgName, setOrgName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [deptCount, setDeptCount] = useState("3-5");
+  const [deptCount, setDeptCount] = useState("1-3");
+  const [prefDepartments, setPrefDepartments] = useState("5");
+  const [prefStudents, setPrefStudents] = useState("3000");
+  const [prefGroups, setPrefGroups] = useState("200");
+  const [prefLibrary, setPrefLibrary] = useState("1000");
+  const [prefDawarat, setPrefDawarat] = useState("40");
+  const [prefSharing, setPrefSharing] = useState("global");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  const cycleLabel = billing === "annual" ? t("billingAnnual") : t("billingMonthly");
+  const selectedPlanLabel =
+    selectedPlanId === "starter"
+      ? `${t("tier1Name")} (${cycleLabel})`
+      : selectedPlanId === "enterprise"
+        ? `${t("tier3Name")} (${t("customPriceLabel")})`
+        : `${t("tier2Name")} (${cycleLabel})`;
+
   const schoolTiers = useMemo(
     () => [
       {
-        id: "single-school",
+        id: "starter",
         name: t("tier1Name"),
         audience: t("tier1Audience"),
         monthlyDzd: 14500,
@@ -103,29 +115,28 @@ export function Index() {
         monthlyUsd: 79,
         annualUsd: 63,
         limits: {
-          schools: t("tier1Schools"),
+          scope: t("tier1Schools"),
           departments: t("tier1Depts"),
           students: t("tier1Students"),
-          aiTokensDaily: t("tier1Ai"),
-          portal: t("tier1Portal"),
+          groups: t("tier1Groups"),
+          library: t("tier1Library"),
+          dawarat: t("tier1Dawarat"),
         },
         included: isAr
           ? [
-              "الأفواج والمستويات ونسب الأساتذة وجدول FullCalendar",
-              "كشوف الحضور وتحصيل الأقساط والوصولات القابلة للطباعة",
-              "اختيار مشاركة المكتبة والدورات (قسمي أو عالمي)",
-              "مصمم الصفحات المرئي مع قوالب جاهزة ومساعد ذكي مضبوط",
+              "إدارة كاملة للأفواج، الأساتذة، الحضور والامتحانات",
+              "نقطة بيع المكتبة، تذاكر الدورات والمحاسبة",
+              "بوابة عامة ومساعد ذكي مضبوط التكلفة",
             ]
           : [
-              "Academic levels, groups, teacher % splits & FullCalendar",
-              "Attendance flags, tuition checkouts & printable receipts",
-              "Per-department or global Library & Dawarat scope toggle",
-              "Visual Landing Studio + FAQ-filtered per-school AI assistant",
+              "All modules: groups, teachers, attendance & exams",
+              "Bookstore POS, Dawarat QR ticketing & finances",
+              "Public campus portal + cost-guarded AI concierge",
             ],
         cta: t("tier1Cta"),
       },
       {
-        id: "school-complex",
+        id: "growth",
         name: t("tier2Name"),
         audience: t("tier2Audience"),
         monthlyDzd: 32000,
@@ -134,177 +145,54 @@ export function Index() {
         annualUsd: 151,
         featured: true,
         limits: {
-          schools: t("tier2Schools"),
+          scope: t("tier2Schools"),
           departments: t("tier2Depts"),
           students: t("tier2Students"),
-          aiTokensDaily: t("tier2Ai"),
-          portal: t("tier2Portal"),
+          groups: t("tier2Groups"),
+          library: t("tier2Library"),
+          dawarat: t("tier2Dawarat"),
         },
         included: isAr
           ? [
-              "جميع أنظمة نيرو الخمسة في منصة واحدة لكل قسم",
-              "مكتبة عالمية مشتركة أو مخزون مستقل لكل قسم",
-              "دورات مكثفة بمخطط المدرجات وتذاكر QR وباركود",
-              "امتحانات إلكترونية تلقائية وكشوف نقاط الطلبة",
-              "مصمم صفحات غير محدود المراجعات مع 81 صلاحية RBAC",
+              "حتى 3 أقسام مستقلة مع تفعيل كامل الوحدات",
+              "اختيار مشاركة المكتبة أو الدورات عالمياً أو قسمياً",
+              "توزيع حصص الأساتذة، 81 صلاحية RBAC وتقارير",
             ]
           : [
-              "All campus systems unlocked across up to 6 departments",
-              "Global shared bookstore/library or isolated branch inventory",
-              "Dawarat amphitheater seating grids & QR gate check-in",
-              "Online MCQ exams with auto-scoring & student mark sheets",
-              "Full Landing Studio + 3-tier AI kill switches + 81 RBAC keys",
+              "Up to 3 departments with all modules unlocked",
+              "Share Library or Dawarat globally or isolate per dept",
+              "Teacher payout splits, 81 RBAC keys & CSV exports",
             ],
         cta: t("tier2Cta"),
       },
       {
-        id: "enterprise-group",
+        id: "enterprise",
         name: t("tier3Name"),
         audience: t("tier3Audience"),
-        monthlyDzd: 68000,
-        annualDzd: 54400,
-        monthlyUsd: 399,
-        annualUsd: 319,
+        custom: true,
         limits: {
-          schools: t("tier3Schools"),
+          scope: t("tier3Schools"),
           departments: t("tier3Depts"),
           students: t("tier3Students"),
-          aiTokensDaily: t("tier3Ai"),
-          portal: t("tier3Portal"),
+          groups: t("tier3Groups"),
+          library: t("tier3Library"),
+          dawarat: t("tier3Dawarat"),
         },
         included: isAr
           ? [
-              "تبديل فوري بين المجمعات المعزولة عبر X-School-Id",
-              "تقارير مالية مجمّعة وتوزيع عوائد الأساتذة والموظفين",
-              "سياسات مشاركة موحدة ومفاتيح إيقاف ذكاء على كل المستويات",
-              "خادم Reverb مخصص مع تسجيل Google SSO وOAuth2",
+              "أقسام ومجمعات متعددة دون قيود مسبقة",
+              "تحديد سعات الطلبة والأفواج والمكتبة والدورات حسب الرغبة",
+              "إعداد مخصص لمشاركة الوحدات ودعم فني مباشر",
             ]
           : [
-              "Strict X-School-Id switching across unlimited school tenants",
-              "Consolidated cross-campus revenue & teacher payout reporting",
-              "Enterprise-wide Global / Per-Dept policies & AI kill switches",
-              "Dedicated Reverb WebSocket workers + Google SSO & OAuth2 API",
+              "Unlimited multi-department & multi-campus scale",
+              "Custom caps for students, groups, library & dawarat",
+              "Tailored global/per-dept policies & onboarding SLA",
             ],
         cta: t("tier3Cta"),
       },
     ],
     [t, isAr]
-  );
-
-  const systemModules = useMemo(
-    () => [
-      {
-        id: "sys-school",
-        name: t("sys1Name"),
-        idealFor: t("sys1Ideal"),
-        capacity: t("sys1Cap"),
-        monthlyDzd: 12000,
-        annualDzd: 9600,
-        monthlyUsd: 65,
-        annualUsd: 52,
-        to: "/school",
-        highlights: isAr
-          ? [
-              "مستويات دراسية (BEM / BAC) ومجموعات وأفواج فردية",
-              "توزيع تلقائي لحصص الأساتذة (%) مع كل عملية دفع",
-              "تتبع الحضور، التنبيهات المالية، والامتحانات الإلكترونية",
-            ]
-          : [
-              "Level & subject catalog with normal, special, and 1-on-1 groups",
-              "Automated teacher split % payouts calculated on every checkout",
-              "Daily attendance flags, debt alerts, MCQ exams & transcripts",
-            ],
-      },
-      {
-        id: "sys-languages",
-        name: t("sys2Name"),
-        idealFor: t("sys2Ideal"),
-        capacity: t("sys2Cap"),
-        monthlyDzd: 11000,
-        annualDzd: 8800,
-        monthlyUsd: 59,
-        annualUsd: 47,
-        to: "/academy",
-        highlights: isAr
-          ? [
-              "مسارات لغوية متدرجة CEFR ودبلومات تكوين مهني",
-              "رسوم التسجيل، تتبع الأقساط، وتخفيضات الإخوة",
-              "بوابة عامة مخصصة لكل قسم مع جدول الأفواج المتاحة",
-            ]
-          : [
-              "Small-cohort CEFR / diploma tracks with placement diagnostics",
-              "Automated fee inscriptions, installment ledger & sibling discounts",
-              "Branded department portal with live open-cohort schedule table",
-            ],
-      },
-      {
-        id: "sys-dawarat",
-        name: t("sys3Name"),
-        idealFor: t("sys3Ideal"),
-        capacity: t("sys3Cap"),
-        monthlyDzd: 8500,
-        annualDzd: 6800,
-        monthlyUsd: 45,
-        annualUsd: 36,
-        to: "/dawarat",
-        highlights: isAr
-          ? [
-              "خريطة مدرجات مرقمة بالصفوف والأعمدة والفئات السعرية",
-              "إصدار تذاكر مدفوعة أو قائمة انتظار مع تخفيضات مرنة",
-              "طباعة بطاقات QR/باركود ومسح مباشر عند بوابة القاعة",
-            ]
-          : [
-              "Configurable row-by-column amphitheater grids & tiered sections",
-              "Paid seat booking versus waiting list holds with custom discounts",
-              "Printable QR & barcode tickets with live gate check-in desk",
-            ],
-      },
-      {
-        id: "sys-library",
-        name: t("sys4Name"),
-        idealFor: t("sys4Ideal"),
-        capacity: t("sys4Cap"),
-        monthlyDzd: 7500,
-        annualDzd: 6000,
-        monthlyUsd: 39,
-        annualUsd: 31,
-        to: "/library",
-        highlights: isAr
-          ? [
-              "مخزون الكتب والحقائب مع تتبع سعر الشراء وهامش الربح",
-              "كتالوج عام للطلبة مع سلة مشتريات وطلبات أونلاين",
-              "وصولات بيع رسمية مرتبطة مباشرة بسجل المحاسبة",
-            ]
-          : [
-              "Textbook, workbook & kit inventory with purchase cost vs. margin",
-              "Public catalog browsing & POS shopping cart fulfillment",
-              "Official itemized bookstore receipts synced to campus accounting",
-            ],
-      },
-      {
-        id: "sys-ai-cms",
-        name: t("sys5Name"),
-        idealFor: t("sys5Ideal"),
-        capacity: t("sys5Cap"),
-        monthlyDzd: 9000,
-        annualDzd: 7200,
-        monthlyUsd: 49,
-        annualUsd: 39,
-        to: isAuthenticated ? "/saas/pages" : "/about",
-        highlights: isAr
-          ? [
-              "مصمم صفحات مرئي بنظام الأقسام والأعمدة مع سجل التعديلات",
-              "مكونات حية متصلة بالأقسام والأفواج والدورات والمكتبة",
-              "مرشح صفري ومفاتيح إيقاف لحماية استهلاك Gemini AI",
-            ]
-          : [
-              "Elementor-style Section -> Column -> Widget editor & revisions",
-              "Live widgets bound to departments, cohorts, dawarat & library",
-              "Zero-token pre-filter & 3-tier cost-protection kill switches",
-            ],
-      },
-    ],
-    [t, isAr, isAuthenticated]
   );
 
   const branches = useMemo(
@@ -400,14 +288,6 @@ export function Index() {
     [t]
   );
 
-  const planModeOptions = useMemo(
-    () => [
-      { value: "school_tiers", label: t("plansModeSchool") },
-      { value: "by_system", label: t("plansModeSystem") },
-    ],
-    [t]
-  );
-
   const billingOptions = useMemo(
     () => [
       { value: "monthly", label: t("billingMonthly") },
@@ -427,9 +307,11 @@ export function Index() {
   const formatPrice = (dzd, usd) =>
     currency === "DZD" ? `${dzd.toLocaleString("en-US")} DZD` : `$${usd}`;
 
-  const pickPlan = (name) => {
-    const cycleLabel = billing === "annual" ? t("billingAnnual") : t("billingMonthly");
-    setSelectedPlanLabel(`${name} (${cycleLabel})`);
+  const pickPlan = (planId) => {
+    setSelectedPlanId(planId);
+    if (planId === "starter") setDeptCount("1");
+    else if (planId === "growth") setDeptCount("2-3");
+    else setDeptCount("4+");
     setSubmitted(false);
     document.getElementById("niro-contact")?.scrollIntoView({ behavior: "smooth" });
   };
@@ -464,12 +346,16 @@ export function Index() {
     setFormError("");
     setSubmitting(true);
     try {
+      const enterpriseDetails =
+        selectedPlanId === "enterprise"
+          ? ` | Custom Preferences -> Depts: ${prefDepartments}, Students: ${prefStudents}, Groups: ${prefGroups}, Library Products: ${prefLibrary}, Dawarat/yr: ${prefDawarat}, Sharing: ${prefSharing}`
+          : "";
       await sendContact(
         {
           name: orgName.trim(),
           email: email.trim(),
           phone_number: phone.trim(),
-          message: `Campus Provisioning Walkthrough | Plan: ${effectiveSelectedPlan} | Departments: ${deptCount}`,
+          message: `Campus Provisioning Walkthrough | Plan: ${selectedPlanLabel} | Departments: ${deptCount}${enterpriseDetails}`,
         },
         { silent: true }
       );
@@ -659,10 +545,10 @@ export function Index() {
           </div>
         </section>
 
-        {/* SECTION 3: PLANS FOR SCHOOL COMPLEXES & MODULAR ADD-ONS */}
+        {/* SECTION 3: THREE CLEAR SUBSCRIPTION PLANS */}
         <section id="niro-plans" className="scroll-mt-20 border-b border-border bg-surface py-20">
           <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-6">
-            <div className="space-y-6">
+            <div className="flex flex-col justify-between gap-6 border-b border-border pb-6 lg:flex-row lg:items-end">
               <div className="max-w-2xl space-y-2.5">
                 <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                   {t("plansTitle")}
@@ -672,200 +558,129 @@ export function Index() {
                 </p>
               </div>
 
-              <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 sm:flex-row sm:items-center">
-                {/* Clean Editorial Mode Tabs */}
-                <div role="tablist" aria-label={t("plansTitle")} className="flex items-center gap-6">
-                  {planModeOptions.map((opt) => {
-                    const active = planMode === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setPlanMode(opt.value)}
-                        className={`relative -mb-[17px] cursor-pointer border-b-2 pb-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                          active
-                            ? "border-primary text-foreground"
-                            : "border-transparent text-muted hover:text-foreground"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Billing + Currency Controls */}
-                <div className="flex flex-wrap items-center gap-4">
-                  <SegmentedToggle
-                    options={billingOptions}
-                    value={billing}
-                    onChange={setBilling}
-                    ariaLabel={t("billingAnnual")}
-                  />
-                  <SegmentedToggle
-                    options={currencyOptions}
-                    value={currency}
-                    onChange={setCurrency}
-                    ariaLabel="Currency"
-                    mono
-                  />
-                </div>
+              {/* Billing + Currency Controls */}
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <SegmentedToggle
+                  options={billingOptions}
+                  value={billing}
+                  onChange={setBilling}
+                  ariaLabel={t("billingAnnual")}
+                />
+                <SegmentedToggle
+                  options={currencyOptions}
+                  value={currency}
+                  onChange={setCurrency}
+                  ariaLabel="Currency"
+                  mono
+                />
               </div>
             </div>
 
-            {planMode === "school_tiers" ? (
-              <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-3">
-                {schoolTiers.map((tier) => {
-                  const dzd = billing === "annual" ? tier.annualDzd : tier.monthlyDzd;
-                  const usd = billing === "annual" ? tier.annualUsd : tier.monthlyUsd;
-                  return (
-                    <div
-                      key={tier.id}
-                      className={`flex flex-col justify-between gap-8 rounded-lg border p-7 sm:p-8 ${
-                        tier.featured
-                          ? "border-primary bg-canvas"
-                          : "border-border bg-canvas/40"
-                      }`}
-                    >
-                      <div className="space-y-6">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-medium text-muted">
-                              {tier.limits.schools}
-                            </span>
-                            {tier.featured ? (
-                              <StatusBadge tone="primary">{t("mostPopular")}</StatusBadge>
-                            ) : null}
-                          </div>
-                          <h3 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-                            {tier.name}
-                          </h3>
-                          <p className="text-sm leading-relaxed text-muted">
-                            {tier.audience}
-                          </p>
-                        </div>
-
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-mono-num text-4xl font-semibold tracking-tight text-foreground">
-                            {formatPrice(dzd, usd)}
+            <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-3">
+              {schoolTiers.map((tier) => {
+                const dzd = billing === "annual" ? tier.annualDzd : tier.monthlyDzd;
+                const usd = billing === "annual" ? tier.annualUsd : tier.monthlyUsd;
+                return (
+                  <div
+                    key={tier.id}
+                    className={`flex flex-col justify-between gap-8 rounded-lg border p-7 sm:p-8 ${
+                      tier.featured
+                        ? "border-primary bg-canvas"
+                        : "border-border bg-canvas/40"
+                    }`}
+                  >
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-muted">
+                            {tier.limits.scope}
                           </span>
-                          <span className="text-sm text-muted">{t("perMonth")}</span>
+                          {tier.featured ? (
+                            <StatusBadge tone="primary">{t("mostPopular")}</StatusBadge>
+                          ) : null}
                         </div>
-
-                        <dl className="divide-y divide-border border-y border-border text-sm">
-                          <div className="flex items-center justify-between gap-3 py-2.5">
-                            <dt className="text-muted">{t("departmentsLabel")}</dt>
-                            <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
-                              {tier.limits.departments}
-                            </dd>
-                          </div>
-                          <div className="flex items-center justify-between gap-3 py-2.5">
-                            <dt className="text-muted">{t("studentsLabel")}</dt>
-                            <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
-                              {tier.limits.students}
-                            </dd>
-                          </div>
-                          <div className="flex items-center justify-between gap-3 py-2.5">
-                            <dt className="text-muted">{t("aiQuotaLabel")}</dt>
-                            <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
-                              {tier.limits.aiTokensDaily}
-                            </dd>
-                          </div>
-                        </dl>
-
-                        <ul className="space-y-3 text-sm text-foreground">
-                          {tier.included.map((item, idx) => (
-                            <li key={idx} className="flex items-start gap-2.5">
-                              <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                              <span className="leading-snug">{item}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        <h3 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                          {tier.name}
+                        </h3>
+                        <p className="text-sm leading-relaxed text-muted">
+                          {tier.audience}
+                        </p>
                       </div>
 
-                      <ActionButton
-                        type="button"
-                        variant={tier.featured ? "primary" : "secondary"}
-                        size="lg"
-                        onClick={() => pickPlan(tier.name)}
-                        className="w-full"
-                      >
-                        {tier.cta}
-                      </ActionButton>
+                      <div className="flex items-baseline gap-2">
+                        {tier.custom ? (
+                          <>
+                            <span className="font-display text-4xl font-semibold tracking-tight text-foreground">
+                              {t("customPriceLabel")}
+                            </span>
+                            <span className="text-sm text-muted">{t("customPriceSub")}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-mono-num text-4xl font-semibold tracking-tight text-foreground">
+                              {formatPrice(dzd, usd)}
+                            </span>
+                            <span className="text-sm text-muted">{t("perMonth")}</span>
+                          </>
+                        )}
+                      </div>
+
+                      <dl className="divide-y divide-border border-y border-border text-sm">
+                        <div className="flex items-center justify-between gap-3 py-2.5">
+                          <dt className="text-muted">{t("departmentsLabel")}</dt>
+                          <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
+                            {tier.limits.departments}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 py-2.5">
+                          <dt className="text-muted">{t("studentsLabel")}</dt>
+                          <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
+                            {tier.limits.students}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 py-2.5">
+                          <dt className="text-muted">{t("groupsLabel")}</dt>
+                          <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
+                            {tier.limits.groups}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 py-2.5">
+                          <dt className="text-muted">{t("libraryProductsLabel")}</dt>
+                          <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
+                            {tier.limits.library}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 py-2.5">
+                          <dt className="text-muted">{t("dawaratEventsLabel")}</dt>
+                          <dd className="font-mono-num text-end font-medium text-foreground whitespace-nowrap">
+                            {tier.limits.dawarat}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <ul className="space-y-3 text-sm text-foreground">
+                        {tier.included.map((item, idx) => (
+                          <li key={idx} className="flex items-start gap-2.5">
+                            <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                            <span className="leading-snug">{item}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="space-y-8">
-                <div className="flex flex-col justify-between gap-3 border-b border-border pb-4 text-sm text-muted sm:flex-row sm:items-center">
-                  <span>{t("bundleNotice")}</span>
-                  <span className="font-medium text-primary whitespace-nowrap">
-                    {t("bundleHighlight")}
-                  </span>
-                </div>
 
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                  {systemModules.map((sys) => {
-                    const dzd = billing === "annual" ? sys.annualDzd : sys.monthlyDzd;
-                    const usd = billing === "annual" ? sys.annualUsd : sys.monthlyUsd;
-                    return (
-                      <div
-                        key={sys.id}
-                        className="flex flex-col justify-between gap-6 rounded-lg border border-border bg-canvas/40 p-7"
-                      >
-                        <div className="space-y-5">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="space-y-1.5">
-                              <h3 className="font-display text-xl font-semibold text-foreground">
-                                {sys.name}
-                              </h3>
-                              <p className="text-sm leading-relaxed text-muted">{sys.idealFor}</p>
-                              <div className="text-xs font-medium text-primary">{sys.capacity}</div>
-                            </div>
-                            <div className="shrink-0 text-end">
-                              <div className="font-mono-num text-2xl font-semibold text-foreground">
-                                {formatPrice(dzd, usd)}
-                              </div>
-                              <div className="text-xs text-muted">{t("perMonth")}</div>
-                            </div>
-                          </div>
-
-                          <ul className="space-y-2.5 border-t border-border pt-4 text-sm text-foreground">
-                            {sys.highlights.map((h, i) => (
-                              <li key={i} className="flex items-start gap-2.5">
-                                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                                <span>{h}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-                          <Link
-                            to={sys.to}
-                            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted whitespace-nowrap hover:text-primary"
-                          >
-                            <span>{t("previewLiveModule")}</span>
-                            <ArrowUpRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
-                          </Link>
-                          <ActionButton
-                            type="button"
-                            variant="primary"
-                            size="md"
-                            onClick={() => pickPlan(sys.name)}
-                          >
-                            {t("selectThisSystem")}
-                          </ActionButton>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                    <ActionButton
+                      type="button"
+                      variant={tier.featured ? "primary" : "secondary"}
+                      size="lg"
+                      onClick={() => pickPlan(tier.id)}
+                      className="w-full"
+                    >
+                      {tier.cta}
+                    </ActionButton>
+                  </div>
+                );
+              })}
+            </div>
 
             {/* Concrete Specification Matrix */}
             <div id="niro-matrix" className="border-t border-border pt-10">
@@ -968,7 +783,7 @@ export function Index() {
                     {t("walkthroughFormTitle")}
                   </span>
                   <span className="font-mono-num font-medium text-primary">
-                    {t("walkthroughSelected")}: {effectiveSelectedPlan}
+                    {t("walkthroughSelected")}: {selectedPlanLabel}
                   </span>
                 </div>
 
@@ -1041,19 +856,123 @@ export function Index() {
                       </label>
                       <label className="space-y-1.5">
                         <span className="block text-xs font-medium text-foreground">
-                          {t("walkthroughDeptLabel")}
+                          {t("planSelectorLabel")}
                         </span>
                         <select
-                          value={deptCount}
-                          onChange={(e) => setDeptCount(e.target.value)}
+                          value={selectedPlanId}
+                          onChange={(e) => setSelectedPlanId(e.target.value)}
                           className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                         >
-                          <option value="1-2">1–2</option>
-                          <option value="3-5">3–5</option>
-                          <option value="6+">6+</option>
+                          <option value="starter">{t("tier1Name")}</option>
+                          <option value="growth">{t("tier2Name")}</option>
+                          <option value="enterprise">
+                            {t("tier3Name")} ({t("customPriceLabel")})
+                          </option>
                         </select>
                       </label>
+                      {selectedPlanId !== "enterprise" ? (
+                        <label className="space-y-1.5 sm:col-span-2">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("walkthroughDeptLabel")}
+                          </span>
+                          <select
+                            value={deptCount}
+                            onChange={(e) => setDeptCount(e.target.value)}
+                            className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          >
+                            <option value="1">1</option>
+                            <option value="2-3">2–3</option>
+                          </select>
+                        </label>
+                      ) : null}
                     </div>
+
+                    {selectedPlanId === "enterprise" ? (
+                      <div className="space-y-4 border-t border-border pt-4">
+                        <div className="space-y-1">
+                          <h3 className="text-sm font-semibold text-foreground">
+                            {t("customPrefsTitle")}
+                          </h3>
+                          <p className="text-xs text-muted">{t("customPrefsSub")}</p>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          <label className="space-y-1.5">
+                            <span className="block text-xs font-medium text-foreground">
+                              {t("prefDepartmentsLabel")}
+                            </span>
+                            <input
+                              type="number"
+                              min={1}
+                              value={prefDepartments}
+                              onChange={(e) => setPrefDepartments(e.target.value)}
+                              className="font-mono-num h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                            />
+                          </label>
+                          <label className="space-y-1.5">
+                            <span className="block text-xs font-medium text-foreground">
+                              {t("prefStudentsLabel")}
+                            </span>
+                            <input
+                              type="number"
+                              min={50}
+                              value={prefStudents}
+                              onChange={(e) => setPrefStudents(e.target.value)}
+                              className="font-mono-num h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                            />
+                          </label>
+                          <label className="space-y-1.5">
+                            <span className="block text-xs font-medium text-foreground">
+                              {t("prefGroupsLabel")}
+                            </span>
+                            <input
+                              type="number"
+                              min={10}
+                              value={prefGroups}
+                              onChange={(e) => setPrefGroups(e.target.value)}
+                              className="font-mono-num h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                            />
+                          </label>
+                          <label className="space-y-1.5">
+                            <span className="block text-xs font-medium text-foreground">
+                              {t("prefLibraryLabel")}
+                            </span>
+                            <input
+                              type="number"
+                              min={50}
+                              value={prefLibrary}
+                              onChange={(e) => setPrefLibrary(e.target.value)}
+                              className="font-mono-num h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                            />
+                          </label>
+                          <label className="space-y-1.5">
+                            <span className="block text-xs font-medium text-foreground">
+                              {t("prefDawaratLabel")}
+                            </span>
+                            <input
+                              type="number"
+                              min={1}
+                              value={prefDawarat}
+                              onChange={(e) => setPrefDawarat(e.target.value)}
+                              className="font-mono-num h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                            />
+                          </label>
+                          <label className="space-y-1.5">
+                            <span className="block text-xs font-medium text-foreground">
+                              {t("prefSharingLabel")}
+                            </span>
+                            <select
+                              value={prefSharing}
+                              onChange={(e) => setPrefSharing(e.target.value)}
+                              className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                            >
+                              <option value="global">{t("prefSharingGlobal")}</option>
+                              <option value="department">{t("prefSharingPerDept")}</option>
+                              <option value="mixed">{t("prefSharingMixed")}</option>
+                            </select>
+                          </label>
+                        </div>
+                      </div>
+                    ) : null}
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                       <span className="text-xs text-muted">
