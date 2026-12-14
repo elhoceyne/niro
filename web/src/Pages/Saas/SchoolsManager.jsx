@@ -435,7 +435,7 @@ export function SchoolsManager() {
           }
         />
 
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <SearchInput
             id="schools-search"
             value={search}
@@ -492,19 +492,10 @@ export function SchoolsManager() {
               return (
                 <article
                   key={school.id}
-                  className={`flex flex-col overflow-hidden rounded-xl border bg-surface shadow-2xs transition-colors ${
+                  className={`flex flex-col overflow-hidden rounded-lg border bg-surface transition-colors ${
                     isActive ? "border-primary ring-1 ring-primary/30" : "border-border"
                   }`}
                 >
-                  <div
-                    className="h-2 w-full"
-                    style={{
-                      background: `linear-gradient(90deg, ${
-                        school.primary_color || "#1d4ed8"
-                      } 0%, ${school.secondary_color || "#f59e0b"} 100%)`,
-                    }}
-                  />
-
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -578,7 +569,7 @@ export function SchoolsManager() {
 
                       <Link
                         to={`/saas/schools/${school.id}/departments`}
-                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <i className="fa-solid fa-sitemap text-[11px] text-primary" aria-hidden="true" />
                         <span>Departments</span>
@@ -586,7 +577,7 @@ export function SchoolsManager() {
 
                       <Link
                         to={`/saas/pages?school_id=${school.id}`}
-                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <i className="fa-solid fa-file-lines text-[11px] text-primary" aria-hidden="true" />
                         <span>Pages</span>
@@ -596,7 +587,7 @@ export function SchoolsManager() {
                         to={`/s/${school.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <span>Live Site</span>
                         <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-muted" aria-hidden="true" />

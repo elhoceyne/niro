@@ -173,14 +173,14 @@ export function Dialog({
           ...(width ? { width } : {}),
           ...(height ? { height } : {}),
         }}
-        className={`flex flex-col overflow-hidden border shadow-2xl ${surfaceClass} ${sizeClass} ${heightClass} ${className}`}
+        className={`flex flex-col overflow-hidden border shadow-lg ${surfaceClass} ${sizeClass} ${heightClass} ${className}`}
       >
         {!hideHeader ? (
           <div
             className={`flex shrink-0 items-center justify-between gap-4 border-b px-5 py-3.5 ${headerClass}`}
           >
             <div className="min-w-0 flex-1">
-              <h2 className="font-display truncate text-sm font-semibold text-inherit">
+              <h2 className="font-display truncate text-base font-semibold text-inherit">
                 {title || "Details"}
               </h2>
               {subtitle ? (

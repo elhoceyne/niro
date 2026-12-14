@@ -203,7 +203,7 @@ export function Cards() {
           title={`${activeSchool?.name || "Niro"} — ${t("execOverviewSuffix")}`}
           subtitle={
             activeSchool
-              ? `${activeSchool.domain || `${activeSchool.slug}.niro.edu`} · ${deptCount} ${t("departmentsLabel")} · ${(activeSchool.plan || "pro").toUpperCase()} · #${activeSchool.id}`
+              ? `${activeSchool.domain || `${activeSchool.slug}.niro.edu`} — ${deptCount} ${t("departmentsLabel")}, ${(activeSchool.plan || "pro").toUpperCase()} (#${activeSchool.id})`
               : t("execOverviewSubtitle")
           }
           action={
@@ -213,7 +213,7 @@ export function Cards() {
                   to={`/s/${activeSchool.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 text-xs font-medium leading-none text-foreground whitespace-nowrap shadow-2xs transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 text-xs font-medium leading-none text-foreground whitespace-nowrap transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span dir="ltr">/s/{activeSchool.slug}</span>
@@ -232,7 +232,7 @@ export function Cards() {
         />
 
         {/* Role-Aware Perspective Strip */}
-        <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface px-5 py-4 md:flex-row md:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface px-5 py-4 md:flex-row md:items-center">
           <div className="space-y-0.5">
             <div className="text-xs text-muted">
               {t("activeRolePerspective")} ({permCount})
@@ -289,7 +289,7 @@ export function Cards() {
             <KpiCard
               label={t("kpiCohortsFaculty")}
               value={stats.groups}
-              detail={`${stats.teachers} ${t("navTeachers")} · ${stats.levels} ${t("navLevels")}`}
+              detail={`${stats.teachers} ${t("navTeachers")}, ${stats.levels} ${t("navLevels")}`}
               icon={Layers}
               onClick={() => open(9, "groups")}
             />
@@ -305,7 +305,7 @@ export function Cards() {
 
         {/* Interactive Recharts Visualizations */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="rounded-xl border border-border bg-surface p-5 lg:col-span-8">
+          <div className="rounded-lg border border-border bg-surface p-5 lg:col-span-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">
@@ -385,7 +385,7 @@ export function Cards() {
             )}
           </div>
 
-          <div className="rounded-xl border border-border bg-surface p-5 lg:col-span-4">
+          <div className="rounded-lg border border-border bg-surface p-5 lg:col-span-4">
             <div className="mb-5">
               <h2 className="text-sm font-semibold text-foreground">
                 {t("campusDistTitle")}
@@ -431,7 +431,7 @@ export function Cards() {
         </div>
 
         {/* Quick Operations & Modules Grid (Preserving All 13 Modal Launchers) */}
-        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="overflow-hidden rounded-lg border border-border bg-surface">
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold text-foreground">

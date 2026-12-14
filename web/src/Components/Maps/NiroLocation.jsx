@@ -67,19 +67,18 @@ export function NiroLocation() {
       </div>
 
       {/* Campus Architectural Card */}
-      <div className="overflow-hidden rounded-xl border border-border bg-canvas">
+      <div className="overflow-hidden rounded-lg border border-border bg-canvas">
         <div className="relative h-48">
           <SafeImage
             src={campusHero}
             alt={t("locationCampusName")}
             className="h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/10" />
+          <div className="absolute inset-0 bg-slate-950/65" />
           <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 p-4 text-white">
             <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-slate-950/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
-                <span>{t("locationOpenBadge")}</span>
+              <span className="inline-flex items-center rounded-md border border-white/20 bg-slate-950/75 px-2.5 py-1 text-[11px] font-medium text-white">
+                {t("locationOpenBadge")}
               </span>
               <p className="font-display mt-1.5 text-sm font-semibold text-white">
                 {t("locationCampusName")}
@@ -90,7 +89,7 @@ export function NiroLocation() {
             </div>
             <Link
               to="/register"
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <span>{t("locationEnroll")}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />

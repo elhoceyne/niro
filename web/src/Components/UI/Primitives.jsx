@@ -57,7 +57,7 @@ export function SectionHeader({ title, subtitle, action, className = "" }) {
       className={`flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end ${className}`}
     >
       <div className="min-w-0 space-y-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-[1.75rem]">
           {title}
         </h1>
         {subtitle ? (
@@ -88,7 +88,7 @@ export function KpiCard({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       data-label={typeof label === "string" ? label : undefined}
-      className={`w-full rounded-xl border border-border bg-surface p-5 text-start transition-colors ${
+      className={`w-full rounded-lg border border-border bg-surface p-4 text-start transition-colors ${
         onClick
           ? "hover:border-primary/50 hover:bg-surface-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
           : ""
@@ -98,7 +98,7 @@ export function KpiCard({
         <span className="text-xs font-medium text-muted">{label}</span>
         {Icon ? <Icon className="h-4 w-4 shrink-0 text-muted" /> : null}
       </div>
-      <div className="font-mono-num mt-2 text-2xl font-bold tracking-tight text-foreground">
+      <div className="font-mono-num mt-1.5 text-2xl font-semibold tracking-tight text-foreground">
         {value}
       </div>
       {detail ? (
@@ -186,7 +186,7 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`rounded-xl border border-dashed border-border bg-surface-elevated/40 px-6 py-12 text-center ${className}`}
+      className={`rounded-lg border border-dashed border-border bg-surface-elevated/40 px-6 py-12 text-center ${className}`}
     >
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       <p className="mx-auto mt-1 max-w-md text-xs text-muted">{description}</p>
@@ -273,7 +273,7 @@ export function DataTableShell({
 }) {
   return (
     <div
-      className={`w-full overflow-hidden rounded-xl border border-border bg-surface shadow-2xs ${className}`}
+      className={`w-full overflow-hidden rounded-lg border border-border bg-surface ${className}`}
     >
       {header ? (
         <div className="border-b border-border px-4 py-3.5 sm:px-5">
@@ -311,7 +311,7 @@ export function Table({ children, className = "", ...rest }) {
 export function TableHead({ children, className = "", ...rest }) {
   return (
     <thead
-      className={`border-b border-border bg-surface-elevated/75 text-xs font-semibold uppercase tracking-wide text-muted whitespace-nowrap ${className}`}
+      className={`border-b border-border bg-surface-elevated/75 text-xs font-semibold text-muted whitespace-nowrap ${className}`}
       {...rest}
     >
       {children}
@@ -345,7 +345,7 @@ export function TableHeaderCell({
         <button
           type="button"
           onClick={onSort}
-          className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide text-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 font-semibold text-muted transition-colors hover:text-foreground"
         >
           <span>{children}</span>
           <i

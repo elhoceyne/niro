@@ -5,6 +5,10 @@ import * as shapeDividersModule from "../core/shapeDividers";
 
 const FONT_FAMILIES = [
   { value: "", label: "Default (Global)" },
+  { value: "Newsreader", label: "Newsreader" },
+  { value: "IBM Plex Sans", label: "IBM Plex Sans" },
+  { value: "IBM Plex Sans Arabic", label: "IBM Plex Sans Arabic" },
+  { value: "IBM Plex Mono", label: "IBM Plex Mono" },
   { value: "Inter", label: "Inter" },
   { value: "Plus Jakarta Sans", label: "Plus Jakarta Sans" },
   { value: "Poppins", label: "Poppins" },
@@ -13,7 +17,6 @@ const FONT_FAMILIES = [
   { value: "Playfair Display", label: "Playfair Display" },
   { value: "Merriweather", label: "Merriweather" },
   { value: "Lora", label: "Lora" },
-  { value: "IBM Plex Sans Arabic", label: "IBM Plex Sans Arabic" },
   { value: "Cairo", label: "Cairo" },
   { value: "JetBrains Mono", label: "JetBrains Mono" },
 ];

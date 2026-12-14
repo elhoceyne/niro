@@ -209,7 +209,7 @@ export function DataTable({
       className={`w-full border-collapse text-start text-sm ${tableClassName}`}
     >
       <thead
-        className={`border-b border-border bg-surface-elevated/75 text-xs font-semibold uppercase tracking-wide text-muted whitespace-nowrap ${
+        className={`border-b border-border bg-surface-elevated/75 text-xs font-semibold text-muted whitespace-nowrap ${
           stickyHeader ? "sticky top-0 z-10 backdrop-blur-xs" : ""
         }`}
       >
@@ -231,7 +231,7 @@ export function DataTable({
                   <button
                     type="button"
                     onClick={() => onSort(sortKey)}
-                    className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide text-muted transition-colors hover:text-foreground"
+                    className="inline-flex items-center gap-1.5 font-semibold text-muted transition-colors hover:text-foreground"
                   >
                     <span>{col.header}</span>
                     <i
@@ -391,7 +391,7 @@ export function DataTable({
   return (
     <div
       data-label={resolvedTableLabel}
-      className={`w-full overflow-hidden rounded-xl border border-border bg-surface shadow-2xs ${className}`}
+      className={`w-full overflow-hidden rounded-lg border border-border bg-surface ${className}`}
     >
       {shellContent}
     </div>

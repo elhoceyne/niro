@@ -69,25 +69,27 @@ export const DawaratPhotos = ({ product }) => {
             <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
           </IconButton>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 bg-gradient-to-t from-slate-950/55 to-transparent px-2 py-2.5">
-            {pictures.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={`View photo ${i + 1}`}
-                aria-pressed={i === safeIndex}
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setCurrentImage(i);
-                }}
-                className={`pointer-events-auto h-2 rounded-full transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                  i === safeIndex
-                    ? "w-6 bg-white shadow-xs"
-                    : "w-2 bg-white/60 hover:bg-white/90"
-                }`}
-              />
-            ))}
+          <div className="pointer-events-none absolute inset-x-0 bottom-2 flex items-center justify-center">
+            <div className="pointer-events-auto flex items-center justify-center gap-1.5 rounded-full bg-slate-950/55 px-2.5 py-1.5">
+              {pictures.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`View photo ${i + 1}`}
+                  aria-pressed={i === safeIndex}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setCurrentImage(i);
+                  }}
+                  className={`h-2 rounded-full transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                    i === safeIndex
+                      ? "w-6 bg-white"
+                      : "w-2 bg-white/60 hover:bg-white/90"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </>
       ) : null}

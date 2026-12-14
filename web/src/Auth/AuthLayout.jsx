@@ -28,7 +28,7 @@ export function AuthLayout({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/75 to-slate-950/60"
+            className="pointer-events-none absolute inset-0 bg-slate-950/75"
           />
 
           <div className="relative z-10 flex items-center justify-between">
@@ -42,7 +42,7 @@ export function AuthLayout({
 
           <div className="relative z-10 my-auto max-w-md space-y-5 py-12">
             {branchLabel ? (
-              <span className="inline-flex items-center gap-2 rounded-sm border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+              <span className="inline-block text-xs font-medium text-slate-300">
                 {branchLabel}
               </span>
             ) : null}
@@ -118,21 +118,19 @@ export function AuthLayout({
             </div>
           </div>
 
-          <div className="mx-auto w-full max-w-lg text-center text-xs text-muted">
+          <div className="mx-auto flex w-full max-w-lg items-center justify-center gap-5 text-xs text-muted">
             <Link
               to="/program"
               className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("program")}
             </Link>
-            <span className="mx-2 text-border" aria-hidden="true">·</span>
             <Link
               to="/dawarat"
               className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("dawarat")}
             </Link>
-            <span className="mx-2 text-border" aria-hidden="true">·</span>
             <Link
               to="/library"
               className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

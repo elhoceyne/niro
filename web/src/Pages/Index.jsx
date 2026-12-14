@@ -521,11 +521,10 @@ export function Index() {
             <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12">
               <div className="flex flex-col justify-between gap-8 py-2 lg:col-span-6">
                 <div className="space-y-5">
-                  <div className="text-xs font-medium text-muted">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-muted">
                     <span className="font-semibold text-primary">
                       {isAr ? NIRO_SLOGAN.ar : NIRO_SLOGAN.en}
                     </span>
-                    <span className="mx-2 text-border">·</span>
                     <span>{t("heroEyebrowMeta")}</span>
                   </div>
                   <h1 className="font-display text-[clamp(2.1rem,3.8vw,3.35rem)] font-bold leading-[1.1] tracking-tight text-foreground">
@@ -539,7 +538,7 @@ export function Index() {
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
                     to={isAuthenticated ? "/dashboard" : "/register"}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary shadow-2xs whitespace-nowrap transition-colors hover:border-primary-hover hover:bg-primary-hover"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary whitespace-nowrap transition-colors hover:border-primary-hover hover:bg-primary-hover"
                   >
                     <span>
                       {isAuthenticated ? t("heroDashboardCta") : t("heroPrimaryCta")}
@@ -548,7 +547,7 @@ export function Index() {
                   </Link>
                   <a
                     href="#niro-plans"
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-4 text-sm font-medium leading-none text-foreground shadow-2xs whitespace-nowrap transition-colors hover:border-border-strong hover:bg-accent"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-4 text-sm font-medium leading-none text-foreground whitespace-nowrap transition-colors hover:border-border-strong hover:bg-accent"
                   >
                     {t("heroSecondaryCta")}
                   </a>
@@ -584,7 +583,6 @@ export function Index() {
         <section id="niro-capabilities" className="border-b border-border py-16">
           <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
             <div className="max-w-2xl space-y-2">
-              <div className="text-xs font-medium text-primary">{t("capEyebrow")}</div>
               <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {t("capTitle")}
               </h2>
@@ -593,9 +591,8 @@ export function Index() {
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Card 01 (col-span-7) */}
-              <div className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-surface p-6 lg:col-span-7">
+              <div className="flex flex-col justify-between gap-6 rounded-lg border border-border bg-surface p-6 lg:col-span-7">
                 <div className="space-y-2.5">
-                  <div className="text-xs text-muted">{t("cap1Eyebrow")}</div>
                   <h3 className="font-display text-lg font-semibold text-foreground">
                     {t("cap1Title")}
                   </h3>
@@ -614,9 +611,8 @@ export function Index() {
               </div>
 
               {/* Card 02 (col-span-5) */}
-              <div className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-surface p-6 lg:col-span-5">
+              <div className="flex flex-col justify-between gap-6 rounded-lg border border-border bg-surface p-6 lg:col-span-5">
                 <div className="space-y-2.5">
-                  <div className="text-xs text-muted">{t("cap2Eyebrow")}</div>
                   <h3 className="font-display text-lg font-semibold text-foreground">
                     {t("cap2Title")}
                   </h3>
@@ -637,7 +633,7 @@ export function Index() {
               </div>
 
               {/* Card 03 (col-span-5) with Photo */}
-              <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-surface lg:col-span-5">
+              <div className="flex flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface lg:col-span-5">
                 <div className="h-44 overflow-hidden border-b border-border bg-canvas">
                   <SafeImage
                     src={amphiWorkshop}
@@ -647,7 +643,6 @@ export function Index() {
                 </div>
                 <div className="space-y-4 p-6">
                   <div className="space-y-1.5">
-                    <div className="text-xs text-muted">{t("cap3Eyebrow")}</div>
                     <h3 className="font-display text-lg font-semibold text-foreground">
                       {t("cap3Title")}
                     </h3>
@@ -664,24 +659,21 @@ export function Index() {
               </div>
 
               {/* Card 04 (col-span-7) */}
-              <div className="grid grid-cols-1 items-stretch gap-6 rounded-xl border border-border bg-surface p-6 md:grid-cols-12 lg:col-span-7">
+              <div className="grid grid-cols-1 items-stretch gap-6 rounded-lg border border-border bg-surface p-6 md:grid-cols-12 lg:col-span-7">
                 <div className="flex flex-col justify-between gap-4 md:col-span-7">
                   <div className="space-y-2">
-                    <div className="text-xs text-muted">{t("cap4Eyebrow")}</div>
                     <h3 className="font-display text-lg font-semibold text-foreground">
                       {t("cap4Title")}
                     </h3>
                     <p className="text-sm leading-relaxed text-muted">{t("cap4Body")}</p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-4 border-t border-border pt-3 text-xs">
                     <Link to="/program" className="font-medium text-primary hover:underline">
                       {t("cap4LinkSchedule")}
                     </Link>
-                    <span className="text-border">·</span>
                     <Link to="/library" className="font-medium text-primary hover:underline">
                       {t("cap4LinkLibrary")}
                     </Link>
-                    <span className="text-border">·</span>
                     <Link to="/our-teachers" className="font-medium text-primary hover:underline">
                       {t("cap4LinkFaculty")}
                     </Link>
@@ -704,7 +696,6 @@ export function Index() {
           <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
             <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
               <div className="max-w-2xl space-y-2">
-                <div className="text-xs font-medium text-primary">{t("plansEyebrow")}</div>
                 <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                   {t("plansTitle")}
                 </h2>
@@ -743,7 +734,7 @@ export function Index() {
                   return (
                     <div
                       key={tier.id}
-                      className={`flex flex-col justify-between gap-6 rounded-xl border p-6 ${
+                      className={`flex flex-col justify-between gap-6 rounded-lg border p-6 ${
                         tier.featured
                           ? "border-primary bg-canvas/70 ring-1 ring-primary/20"
                           : "border-border bg-surface"
@@ -820,7 +811,7 @@ export function Index() {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-surface-elevated/60 p-4 text-xs text-muted sm:flex-row sm:items-center">
+                <div className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-surface-elevated/60 p-4 text-xs text-muted sm:flex-row sm:items-center">
                   <span>{t("bundleNotice")}</span>
                   <span className="font-mono-num font-medium text-foreground whitespace-nowrap">
                     {t("bundleHighlight")}
@@ -834,7 +825,7 @@ export function Index() {
                     return (
                       <div
                         key={sys.id}
-                        className="flex flex-col justify-between gap-5 rounded-xl border border-border bg-surface p-6"
+                        className="flex flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-6"
                       >
                         <div className="space-y-4">
                           <div className="flex items-start justify-between gap-4">
@@ -912,14 +903,13 @@ export function Index() {
           <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div className="max-w-2xl space-y-2">
-                <div className="text-xs font-medium text-primary">{t("branchesEyebrow")}</div>
                 <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                   {t("branchesTitle")}
                 </h2>
               </div>
               <Link
                 to="/program"
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-4 text-xs font-medium leading-none text-foreground shadow-2xs transition-colors hover:border-border-strong hover:bg-accent"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-4 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent"
               >
                 <span>{t("branchesCta")}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -931,7 +921,7 @@ export function Index() {
                 <Link
                   key={branch.key}
                   to={branch.to}
-                  className={`group overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-primary/50 ${
+                  className={`group overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-primary/50 ${
                     branch.wide ? "md:col-span-2 lg:col-span-2" : ""
                   }`}
                 >
@@ -966,7 +956,6 @@ export function Index() {
         <section id="niro-contact" className="bg-surface py-16">
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-5">
-              <div className="text-xs font-medium text-primary">{t("walkthroughEyebrow")}</div>
               <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {t("walkthroughTitle")}
               </h2>
@@ -984,7 +973,7 @@ export function Index() {
               <form
                 onSubmit={handleLeadSubmit}
                 noValidate
-                className="space-y-4 rounded-xl border border-border bg-surface-elevated/45 p-6 text-xs sm:p-8"
+                className="space-y-4 rounded-lg border border-border bg-surface-elevated/45 p-6 text-xs sm:p-8"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                   <span className="text-sm font-semibold text-foreground">

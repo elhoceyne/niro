@@ -137,7 +137,7 @@ export function IndexNavbar() {
               <div className="flex items-center gap-2">
                 <Link
                   to="/dashboard"
-                  className="hidden h-8 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary whitespace-nowrap shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
+                  className="hidden h-8 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary whitespace-nowrap transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
                 >
                   <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t("dashboard")}</span>
@@ -147,7 +147,7 @@ export function IndexNavbar() {
             ) : (
               <Link
                 to="/login"
-                className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary whitespace-nowrap shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary whitespace-nowrap transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("login")}
               </Link>
@@ -176,7 +176,7 @@ export function IndexNavbar() {
               <Link
                 to="/dashboard"
                 onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("dashboard")}</span>
@@ -185,7 +185,7 @@ export function IndexNavbar() {
               <Link
                 to="/login"
                 onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-9 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary shadow-2xs transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-9 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("login")}
               </Link>

@@ -1119,7 +1119,7 @@ function GalleryWidget({ settings, isEditor }) {
                 </div>
               )}
               {item?.caption ? (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-3.5 py-2.5 text-xs font-medium text-white">
+                <div className="absolute inset-x-0 bottom-0 bg-slate-950/80 px-3.5 py-2.5 text-xs font-medium text-white">
                   {item.caption}
                 </div>
               ) : null}
@@ -2655,7 +2655,7 @@ export function WidgetRenderer({
                   style={{ borderRadius: "var(--el-radius, 16px)" }}
                 >
                   <div>
-                    <div className="relative aspect-[16/9] w-full bg-gradient-to-br from-amber-50 to-blue-50">
+                    <div className="relative aspect-[16/9] w-full bg-slate-100">
                       {photo ? (
                         <img
                           src={photo}
@@ -2664,7 +2664,7 @@ export function WidgetRenderer({
                           loading="lazy"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-amber-500/70">
+                        <div className="flex h-full w-full items-center justify-center text-slate-400">
                           <i className="fa-solid fa-microphone-lines text-3xl" />
                         </div>
                       )}
@@ -2791,7 +2791,7 @@ export function WidgetRenderer({
                   style={{ borderRadius: "var(--el-radius, 16px)" }}
                 >
                   <div>
-                    <div className="relative aspect-[4/3] w-full bg-gradient-to-br from-violet-50 to-slate-100">
+                    <div className="relative aspect-[4/3] w-full bg-slate-100">
                       {photo ? (
                         <img
                           src={photo}
@@ -2800,7 +2800,7 @@ export function WidgetRenderer({
                           loading="lazy"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-violet-400">
+                        <div className="flex h-full w-full items-center justify-center text-slate-400">
                           <i className="fa-solid fa-book-open text-3xl" />
                         </div>
                       )}
