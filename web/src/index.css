@@ -160,6 +160,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
     scroll-behavior: smooth;
     overflow-x: clip;
   }
@@ -181,9 +182,19 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    font-variation-settings: "opsz" 72, "ROND" 50;
+    font-optical-sizing: auto;
     letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+
+  h1.font-display {
+    font-variation-settings: "opsz" 96, "ROND" 24;
+    letter-spacing: -0.03em;
+  }
+
+  h2.font-display {
+    font-variation-settings: "opsz" 48, "ROND" 16;
+    letter-spacing: -0.025em;
   }
 
   p {
@@ -231,6 +242,18 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
+}
+
+.text-xs.font-bold,
+.text-sm.font-bold,
+.text-base.font-bold,
+.text-lg.font-bold {
+  font-weight: 560;
+}
+
+.text-xs.font-semibold,
+.text-sm.font-semibold {
+  font-weight: 530;
 }
 
 @media (prefers-reduced-motion: reduce) {

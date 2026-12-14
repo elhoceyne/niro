@@ -57,7 +57,7 @@ export function SectionHeader({ title, subtitle, action, className = "" }) {
       className={`flex flex-col justify-between gap-4 border-b border-md-outline-variant pb-5 sm:flex-row sm:items-end ${className}`}
     >
       <div className="min-w-0 space-y-1">
-        <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-[1.75rem]">
+        <h1 className="font-display text-2xl font-bold tracking-[-0.025em] text-foreground sm:text-3xl">
           {title}
         </h1>
         {subtitle ? (
@@ -98,7 +98,7 @@ export function KpiCard({
         <span className="text-xs font-medium text-muted">{label}</span>
         {Icon ? <Icon className="h-4 w-4 shrink-0 text-muted" /> : null}
       </div>
-      <div className="font-mono-num mt-1.5 text-2xl font-semibold tracking-tight text-foreground">
+      <div className="font-mono-num mt-1.5 text-3xl font-bold tracking-tight text-foreground">
         {value}
       </div>
       {detail ? (
@@ -311,7 +311,7 @@ export function Table({ children, className = "", ...rest }) {
 export function TableHead({ children, className = "", ...rest }) {
   return (
     <thead
-      className={`border-b border-md-outline-variant bg-md-surface-container/85 text-xs font-semibold text-muted whitespace-nowrap ${className}`}
+      className={`border-b border-md-outline-variant bg-md-surface-container/85 text-xs font-medium text-muted whitespace-nowrap ${className}`}
       {...rest}
     >
       {children}
@@ -338,14 +338,14 @@ export function TableHeaderCell({
 
   return (
     <th
-      className={`px-4 py-3 align-middle font-semibold ${alignCls} ${className}`}
+      className={`px-4 py-3 align-middle font-medium ${alignCls} ${className}`}
       {...rest}
     >
       {sortable && onSort ? (
         <button
           type="button"
           onClick={onSort}
-          className="inline-flex items-center gap-1.5 font-semibold text-muted transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 font-medium text-muted transition-colors hover:text-foreground"
         >
           <span>{children}</span>
           <i

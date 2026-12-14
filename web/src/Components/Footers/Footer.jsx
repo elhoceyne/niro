@@ -27,7 +27,7 @@ export function Footer() {
               >
                 <NiroLogo size="md" />
               </Link>
-              <p className="text-xs font-semibold text-primary">
+              <p className="text-sm font-medium text-primary">
                 {isAr ? NIRO_SLOGAN.ar : NIRO_SLOGAN.en}
               </p>
               <p className="text-xs leading-relaxed text-muted">
@@ -51,7 +51,7 @@ export function Footer() {
 
             {/* Platform */}
             <div className="space-y-3">
-              <h2 className="text-xs font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 {t("platform")}
               </h2>
               <ul className="flex flex-col gap-2 text-xs text-muted">
@@ -92,7 +92,7 @@ export function Footer() {
 
             {/* Branches */}
             <div className="space-y-3">
-              <h2 className="text-xs font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 {t("programs")}
               </h2>
               <ul className="flex flex-col gap-2 text-xs text-muted">
@@ -141,7 +141,7 @@ export function Footer() {
 
             {/* Contact */}
             <div className="space-y-3">
-              <h2 className="text-xs font-semibold text-foreground">
+              <h2 className="text-sm font-medium text-foreground">
                 {t("contact")}
               </h2>
               <ul className="flex flex-col gap-2.5 text-xs text-muted">

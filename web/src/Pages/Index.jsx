@@ -391,7 +391,7 @@ export function Index() {
             <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12">
               <div className="flex flex-col justify-between gap-8 py-2 lg:col-span-6">
                 <div className="space-y-5">
-                  <h1 className="font-display text-[clamp(2.2rem,4.1vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-foreground">
+                  <h1 className="font-display text-[clamp(2.85rem,5.2vw,4.5rem)] font-bold leading-[1.04] tracking-[-0.03em] text-foreground">
                     {t("heroHeadline")}
                   </h1>
                   <p className="max-w-xl text-sm leading-relaxed text-muted sm:text-base">
@@ -444,7 +444,7 @@ export function Index() {
                   key={stat.desc}
                   className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5"
                 >
-                  <div className="font-mono-num text-2xl font-bold text-foreground">
+                  <div className="font-mono-num text-3xl font-bold tracking-tight text-foreground sm:text-[2.15rem]">
                     {stat.value}
                   </div>
                   <div className="mt-1 text-xs text-muted">{stat.desc}</div>
@@ -458,7 +458,7 @@ export function Index() {
         <section id="niro-capabilities" className="scroll-mt-20 border-b border-md-outline-variant bg-md-surface py-20">
           <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
             <div className="max-w-2xl space-y-2">
-              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              <h2 className="font-display text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-4xl lg:text-[2.75rem]">
                 {t("capTitle")}
               </h2>
               <p className="text-sm leading-relaxed text-muted">{t("capSubtitle")}</p>
@@ -468,7 +468,7 @@ export function Index() {
               {/* Card 01 (col-span-7) */}
               <div className="flex flex-col justify-between gap-6 rounded-[28px] border border-md-outline-variant bg-md-surface-low p-7 lg:col-span-7">
                 <div className="space-y-2.5">
-                  <h3 className="font-display text-lg font-semibold text-foreground">
+                  <h3 className="font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                     {t("cap1Title")}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted">{t("cap1Body")}</p>
@@ -488,7 +488,7 @@ export function Index() {
               {/* Card 02 (col-span-5) */}
               <div className="flex flex-col justify-between gap-6 rounded-[28px] border border-md-outline-variant bg-md-surface-container p-7 lg:col-span-5">
                 <div className="space-y-2.5">
-                  <h3 className="font-display text-lg font-semibold text-foreground">
+                  <h3 className="font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                     {t("cap2Title")}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted">{t("cap2Body")}</p>
@@ -518,7 +518,7 @@ export function Index() {
                 </div>
                 <div className="space-y-4 p-7">
                   <div className="space-y-1.5">
-                    <h3 className="font-display text-lg font-semibold text-foreground">
+                    <h3 className="font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                       {t("cap3Title")}
                     </h3>
                     <p className="text-sm text-muted">{t("cap3Body")}</p>
@@ -537,7 +537,7 @@ export function Index() {
               <div className="grid grid-cols-1 items-stretch gap-6 rounded-[28px] border border-md-outline-variant bg-md-surface-low p-7 md:grid-cols-12 lg:col-span-7">
                 <div className="flex flex-col justify-between gap-4 md:col-span-7">
                   <div className="space-y-2">
-                    <h3 className="font-display text-lg font-semibold text-foreground">
+                    <h3 className="font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                       {t("cap4Title")}
                     </h3>
                     <p className="text-sm leading-relaxed text-muted">{t("cap4Body")}</p>
@@ -571,7 +571,7 @@ export function Index() {
           <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-6">
             <div className="flex flex-col justify-between gap-6 border-b border-md-outline-variant pb-6 lg:flex-row lg:items-end">
               <div className="max-w-2xl space-y-2.5">
-                <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                <h2 className="font-display text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-4xl lg:text-[2.75rem]">
                   {t("plansTitle")}
                 </h2>
                 <p className="text-sm leading-relaxed text-muted sm:text-base">
@@ -620,7 +620,7 @@ export function Index() {
                             <StatusBadge tone="primary">{t("mostPopular")}</StatusBadge>
                           ) : null}
                         </div>
-                        <h3 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                        <h3 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                           {tier.name}
                         </h3>
                         <p className="text-sm leading-relaxed text-muted">
@@ -628,20 +628,24 @@ export function Index() {
                         </p>
                       </div>
 
-                      <div className="flex items-baseline gap-2">
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
                         {tier.custom ? (
                           <>
-                            <span className="font-display text-4xl font-semibold tracking-tight text-foreground">
+                            <span className="font-display text-4xl font-bold leading-none tracking-tight text-foreground sm:text-[2.75rem]">
                               {t("customPriceLabel")}
                             </span>
-                            <span className="text-sm text-muted">{t("customPriceSub")}</span>
+                            <span className="text-sm text-muted whitespace-nowrap">
+                              {t("customPriceSub")}
+                            </span>
                           </>
                         ) : (
                           <>
-                            <span className="font-mono-num text-4xl font-semibold tracking-tight text-foreground">
+                            <span className="font-mono-num text-4xl font-bold leading-none tracking-tight text-foreground whitespace-nowrap sm:text-[2.65rem]">
                               {formatPrice(dzd, usd)}
                             </span>
-                            <span className="text-sm text-muted">{t("perMonth")}</span>
+                            <span className="text-sm text-muted whitespace-nowrap">
+                              {t("perMonth")}
+                            </span>
                           </>
                         )}
                       </div>
@@ -710,7 +714,7 @@ export function Index() {
               <DataTable
                 bare
                 title={
-                  <h3 className="font-display text-xl font-semibold text-foreground">
+                  <h3 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                     {t("matrixTitle")}
                   </h3>
                 }
@@ -728,7 +732,7 @@ export function Index() {
           <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div className="max-w-2xl space-y-2">
-                <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                <h2 className="font-display text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-4xl lg:text-[2.75rem]">
                   {t("branchesTitle")}
                 </h2>
                 <p className="text-sm leading-relaxed text-muted">{t("branchesSubtitle")}</p>
@@ -762,7 +766,7 @@ export function Index() {
                   </div>
                   <div className="flex items-start justify-between gap-4 p-6">
                     <div className="space-y-1">
-                      <h3 className="font-display text-base font-semibold text-foreground">
+                      <h3 className="font-display text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                         {branch.title}
                       </h3>
                       <div className="text-xs font-medium text-primary">{branch.lead}</div>
@@ -782,7 +786,7 @@ export function Index() {
         <section id="niro-contact" className="scroll-mt-20 bg-md-surface-low py-20">
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-5">
-              <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              <h2 className="font-display text-3xl font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-4xl lg:text-[2.75rem]">
                 {t("walkthroughTitle")}
               </h2>
               <p className="text-sm leading-relaxed text-muted">{t("walkthroughBody")}</p>
@@ -802,7 +806,7 @@ export function Index() {
                 className="space-y-4 rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-7 text-xs sm:p-8"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant pb-3">
-                  <span className="text-sm font-semibold text-foreground">
+                  <span className="text-lg font-semibold text-foreground">
                     {t("walkthroughFormTitle")}
                   </span>
                   <span className="font-mono-num font-medium text-primary">
@@ -913,7 +917,7 @@ export function Index() {
                     {selectedPlanId === "enterprise" ? (
                       <div className="space-y-4 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-5">
                         <div className="space-y-1">
-                          <h3 className="text-sm font-semibold text-foreground">
+                          <h3 className="text-base font-semibold text-foreground">
                             {t("customPrefsTitle")}
                           </h3>
                           <p className="text-xs text-muted">{t("customPrefsSub")}</p>

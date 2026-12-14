@@ -66,7 +66,7 @@ export function AboutUs() {
       <section className="border-b border-md-outline-variant bg-md-surface-low py-12 sm:py-16">
         <div className="mx-auto grid max-w-6xl items-stretch gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="flex flex-col justify-center space-y-5 text-start lg:col-span-6">
-            <h1 className="font-display text-3xl font-bold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
+            <h1 className="font-display text-4xl font-bold leading-[1.06] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-[3.5rem]">
               {t("aboutHeadline")}
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-muted">
@@ -104,7 +104,7 @@ export function AboutUs() {
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-14 px-4 py-14 sm:px-6">
         <section className="space-y-6">
           <div className="max-w-2xl space-y-1.5 text-start">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+            <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-4xl">
               {t("aboutPillarsTitle")}
             </h2>
             <p className="text-sm leading-relaxed text-muted">
@@ -123,7 +123,7 @@ export function AboutUs() {
                   <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-md-primary-container leading-none text-md-on-primary-container">
                     <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                   </span>
-                  <h3 className="mt-4 font-display text-base font-semibold text-foreground">
+                  <h3 className="mt-4 font-display text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                     {pillar.title}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -137,7 +137,7 @@ export function AboutUs() {
 
         <section className="space-y-6">
           <div className="max-w-2xl space-y-1.5 text-start">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+            <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-4xl">
               {t("aboutBranchesTitle")}
             </h2>
             <p className="text-sm leading-relaxed text-muted">
@@ -153,7 +153,7 @@ export function AboutUs() {
                 className="group flex flex-col justify-between rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-start transition-colors hover:border-primary/45 hover:bg-md-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <div className="space-y-1.5">
-                  <h3 className="font-display text-base font-semibold text-foreground">
+                  <h3 className="font-display text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                     {t(branch.titleKey)}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted">

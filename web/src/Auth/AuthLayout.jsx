@@ -46,7 +46,7 @@ export function AuthLayout({
                 {branchLabel}
               </span>
             ) : null}
-            <h2 className="font-display text-3xl font-bold leading-[1.15] tracking-tight text-white">
+            <h2 className="font-display text-4xl font-bold leading-[1.08] tracking-[-0.025em] text-white xl:text-[2.75rem]">
               {t("niroSlogan")}
             </h2>
             <p className="text-sm leading-relaxed text-slate-200">
@@ -54,13 +54,13 @@ export function AuthLayout({
             </p>
             <div className="grid grid-cols-2 gap-4 border-t border-white/15 pt-5 text-xs">
               <div>
-                <p className="font-semibold text-white">{t("authBranchesLabel")}</p>
+                <p className="text-sm font-medium text-white">{t("authBranchesLabel")}</p>
                 <p className="mt-1 text-slate-300">
                   {t("authBranchesDesc")}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-white">{t("authSyncLabel")}</p>
+                <p className="text-sm font-medium text-white">{t("authSyncLabel")}</p>
                 <p className="mt-1 text-slate-300">
                   {t("authSyncDesc")}
                 </p>
@@ -105,7 +105,7 @@ export function AuthLayout({
               {title || subtitle ? (
                 <div className="mb-6 space-y-1">
                   {title ? (
-                    <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+                    <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
                       {title}
                     </h1>
                   ) : null}

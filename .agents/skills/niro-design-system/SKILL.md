@@ -22,7 +22,7 @@ Use this skill whenever designing, refactoring, or auditing UI components and pa
 
 ## 2. Material 3 Expressive Typography
 - **Exclusive Display & Body Font (`--font-display`, `--font-sans`)**: `'Google Sans Flex', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif`.
-- **Expressive Variable Axes on Headings (`h1`–`h4`, `.font-display`)**: `font-variation-settings: "opsz" 72, "ROND" 50; letter-spacing: -0.02em;`.
+- **Expressive Variable Axes on Display Headings**: Apply `font-optical-sizing: auto` globally, high optical-size axes (`opsz` 96 / `ROND` 24 on `h1.font-display`, `opsz` 48 / `ROND` 16 on `h2.font-display`), and **reserve `font-bold` (700) strictly for large display text (`>= text-2xl` / `text-3xl`)**; use lighter weights (`font-medium` / `530–560`) at small sizes (`text-xs`–`text-lg`) so `Google Sans Flex` never looks chunky or fat.
 - **RTL Arabic fallback**: `html[dir='rtl']` falls back cleanly to `'Noto Sans Arabic', 'Google Sans Flex', system-ui, sans-serif` (with `font-variation-settings: normal` on headings).
 - **Tabular numerals (`.font-mono-num`)**: `'Google Sans Flex'` with `font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;`.
 - Never introduce `Inter`, `Newsreader`, `IBM Plex`, `Plus Jakarta Sans`, `Poppins`, or `JetBrains Mono`.
