@@ -266,7 +266,7 @@ export function TemplateLibraryModal({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search templates..."
               aria-label="Search templates"
-              className="w-full rounded-md border border-[#353945] bg-[#16181e] py-1.5 ps-8 pe-7 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-full border border-[#353945] bg-[#16181e] py-1.5 ps-8 pe-7 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
             />
             {search && (
               <IconButton
@@ -305,11 +305,11 @@ export function TemplateLibraryModal({
                 {pagePresets.map((tpl) => (
                   <div
                     key={tpl.id}
-                    className="flex flex-col justify-between rounded-lg border border-[#353945] bg-[#262932] p-4 transition-colors hover:border-indigo-500/70"
+                    className="flex flex-col justify-between rounded-2xl border border-[#353945] bg-[#262932] p-4 transition-colors hover:border-indigo-500/70"
                   >
                     <div>
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-xs font-medium text-indigo-300">
+                        <span className="rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
                           {tpl.category || "Page"}
                         </span>
                         <span className="text-xs text-slate-400">
@@ -361,11 +361,11 @@ export function TemplateLibraryModal({
                 {sectionBlocks.map((block, idx) => (
                   <div
                     key={block.id || block.key || idx}
-                    className="flex flex-col justify-between rounded-lg border border-[#353945] bg-[#262932] p-4 transition-colors hover:border-indigo-500/70"
+                    className="flex flex-col justify-between rounded-2xl border border-[#353945] bg-[#262932] p-4 transition-colors hover:border-indigo-500/70"
                   >
                     <div>
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
+                        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
                           {block.category || "Block"}
                         </span>
                       </div>
@@ -421,11 +421,11 @@ export function TemplateLibraryModal({
                 {myTemplates.map((tpl) => (
                   <div
                     key={tpl.id}
-                    className="flex flex-col justify-between rounded-lg border border-[#353945] bg-[#262932] p-4"
+                    className="flex flex-col justify-between rounded-2xl border border-[#353945] bg-[#262932] p-4"
                   >
                     <div>
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="rounded bg-slate-700 px-2 py-0.5 text-xs font-medium text-slate-300">
+                        <span className="rounded-full bg-slate-700 px-2.5 py-0.5 text-xs font-medium text-slate-300">
                           {tpl.category || "Custom"}
                         </span>
                         <span className="text-xs text-slate-400">
@@ -495,7 +495,7 @@ export function TemplateLibraryModal({
                 value={saveName}
                 onChange={(e) => setSaveName(e.target.value)}
                 placeholder="e.g., Campus Hero & Admissions Section"
-                className="w-full rounded-md border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
@@ -507,7 +507,7 @@ export function TemplateLibraryModal({
                 id={categorySelectId}
                 value={saveCategory}
                 onChange={(e) => setSaveCategory(e.target.value)}
-                className="w-full rounded-md border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
               >
                 <option value="page">Full Page</option>
                 <option value="section">Section Block</option>
@@ -529,7 +529,7 @@ export function TemplateLibraryModal({
                 value={saveDescription}
                 onChange={(e) => setSaveDescription(e.target.value)}
                 placeholder="Short note about when to reuse this template..."
-                className="w-full rounded-md border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
               />
             </div>
 

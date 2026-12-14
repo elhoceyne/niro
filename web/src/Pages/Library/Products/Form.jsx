@@ -194,12 +194,12 @@ export function Form({ action, data, hide, onSuccess }) {
 	const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
 
 	const baseInputCls =
-		"w-full rounded-lg border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+		"w-full rounded-xl border bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
 	const getInputCls = (hasError) =>
 		`${baseInputCls} ${
 			hasError
 				? "border-danger focus:border-danger focus:ring-danger/20"
-				: "border-border focus:border-primary focus:ring-primary/20"
+				: "border-md-outline-variant focus:border-primary focus:ring-primary/20"
 		}`;
 	const labelCls = "mb-1.5 block text-xs font-medium text-foreground";
 
@@ -351,7 +351,7 @@ export function Form({ action, data, hide, onSuccess }) {
 						<div className="shrink-0">
 							<label
 								htmlFor={`${formId}-photos`}
-								className="flex h-[120px] w-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-strong bg-surface-elevated/60 px-3 text-center text-xs font-medium text-foreground transition-colors focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary hover:border-primary hover:bg-surface-elevated"
+								className="flex h-[120px] w-[180px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-md-outline-variant bg-md-surface-low px-3 text-center text-xs font-medium text-foreground transition-colors focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary hover:border-primary hover:bg-md-surface-container"
 							>
 								{loadingImages ? (
 									<>
@@ -360,7 +360,7 @@ export function Form({ action, data, hide, onSuccess }) {
 									</>
 								) : (
 									<>
-										<span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-foreground leading-none">
+										<span className="inline-flex h-8 w-8 items-center justify-center rounded-2xl bg-md-primary-container text-md-on-primary-container leading-none">
 											<Plus className="h-4 w-4" aria-hidden="true" />
 										</span>
 										<span>Add image</span>
@@ -381,7 +381,7 @@ export function Form({ action, data, hide, onSuccess }) {
 							<div key={`existing-${photo.id}`} className="relative shrink-0">
 								<img
 									src={getFileUrl(photo.url)}
-									className="h-[120px] w-[180px] rounded-lg border border-border object-cover"
+									className="h-[120px] w-[180px] rounded-[20px] border border-md-outline-variant object-cover"
 									alt={`existing-product-${photo.id}`}
 								/>
 								<IconButton
@@ -389,7 +389,7 @@ export function Form({ action, data, hide, onSuccess }) {
 									size="sm"
 									aria-label="Remove image"
 									title="Remove image"
-									className="absolute top-1.5 end-1.5 bg-surface/95"
+									className="absolute top-1.5 end-1.5 bg-md-surface-lowest/95"
 									onClick={(e) => handleRemoveExisting(e, photo.id)}
 								>
 									<X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -400,7 +400,7 @@ export function Form({ action, data, hide, onSuccess }) {
 							<div key={`new-${index}`} className="relative shrink-0">
 								<img
 									src={item.previewUrl}
-									className="h-[120px] w-[180px] rounded-lg border border-border object-cover"
+									className="h-[120px] w-[180px] rounded-[20px] border border-md-outline-variant object-cover"
 									alt={`uploaded-image-${index}`}
 								/>
 								<IconButton
@@ -408,7 +408,7 @@ export function Form({ action, data, hide, onSuccess }) {
 									size="sm"
 									aria-label="Remove image"
 									title="Remove image"
-									className="absolute top-1.5 end-1.5 bg-surface/95"
+									className="absolute top-1.5 end-1.5 bg-md-surface-lowest/95"
 									onClick={(e) => handleRemoveNew(e, index)}
 								>
 									<X className="h-3.5 w-3.5" aria-hidden="true" />

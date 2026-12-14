@@ -175,7 +175,7 @@ export function Teachers() {
 							</label>
 							<select
 								id="teachers-per-page"
-								className="h-9 rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								value={perPage}
 								onChange={(e) => {
 									setCurrentPage(1);
@@ -196,7 +196,7 @@ export function Teachers() {
 							<select
 								id="teachers-gender"
 								value={gender}
-								className="h-9 rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => {
 									setCurrentPage(1);
 									setGender(e.target.value);

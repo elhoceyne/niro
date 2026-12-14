@@ -46,9 +46,9 @@ const GROUPING_ITEMS = [
 ];
 
 const CHART_TOOLTIP_STYLE = {
-	backgroundColor: "var(--surface)",
-	borderColor: "var(--border)",
-	borderRadius: "0.5rem",
+	backgroundColor: "var(--md-surface-lowest)",
+	borderColor: "var(--md-outline-variant)",
+	borderRadius: "1rem",
 	color: "var(--foreground)",
 	fontSize: "12px",
 };
@@ -57,7 +57,7 @@ const AXIS_TICK = { fill: "var(--muted)", fontSize: 11 };
 
 function ChartPanel({ title, headerAction, isLoading, height = "h-72", resetKeys = [], children }) {
   return (
-    <div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+    <div className="flex w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-sm font-semibold text-foreground">{title}</h2>
         {headerAction}
@@ -119,7 +119,7 @@ export function FinancialStats() {
 			/>
 
 			{error && !isLoading ? (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
 					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 					<ActionButton variant="secondary" size="sm" onClick={reload}>
 						{t("retry")}
@@ -127,8 +127,8 @@ export function FinancialStats() {
 				</div>
 			) : null}
 
-			<div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
-				<div className="flex flex-wrap items-end gap-4 border-b border-border/70 pb-3">
+			<div className="flex w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
+				<div className="flex flex-wrap items-end gap-4 border-b border-md-outline-variant/70 pb-3">
 					<div className="flex max-w-full flex-col gap-1.5">
 						<span className="text-xs font-medium text-muted">Time range</span>
 						<SegmentedTabs
@@ -166,12 +166,12 @@ export function FinancialStats() {
 							{chart === "bar" ? (
 								<ResponsiveContainer>
 									<BarChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-										<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+										<CartesianGrid strokeDasharray="3 3" stroke="var(--md-outline-variant)" />
 										<XAxis dataKey="date" tick={AXIS_TICK} padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
 										<YAxis domain={domain} tick={AXIS_TICK} />
 										<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 										<ReferenceLine y={0} stroke="var(--border-strong)" />
-										<Brush dataKey="name" height={28} stroke="var(--primary)" fill="var(--surface-elevated)" />
+										<Brush dataKey="name" height={28} stroke="var(--primary)" fill="var(--md-surface-container)" />
 										<Bar dataKey="total" radius={[4, 4, 0, 0]}>
 											{transactions.map((tx, i) => (
 												<Cell key={`cell-${i}`} fill={tx.total > 0 ? "var(--primary)" : "var(--danger)"} />
@@ -182,12 +182,12 @@ export function FinancialStats() {
 							) : (
 								<ResponsiveContainer>
 									<LineChart data={transactions} margin={{ top: 20, bottom: 20, right: 0, left: 0 }}>
-										<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+										<CartesianGrid strokeDasharray="3 3" stroke="var(--md-outline-variant)" />
 										<XAxis dataKey="date" tick={AXIS_TICK} padding={{ top: 0, bottom: 0, right: 20, left: 20 }} />
 										<YAxis domain={domain} tick={AXIS_TICK} />
 										<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 										<ReferenceLine y={0} stroke="var(--border-strong)" />
-										<Brush dataKey="name" height={28} stroke="var(--primary)" fill="var(--surface-elevated)" />
+										<Brush dataKey="name" height={28} stroke="var(--primary)" fill="var(--md-surface-container)" />
 										<Line
 											type="monotone"
 											dataKey="total"
@@ -263,7 +263,7 @@ export function FinancialStats() {
 					<div className="aspect-2/1 h-auto w-full">
 						<ResponsiveContainer>
 							<BarChart data={employee} stackOffset="sign">
-								<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+								<CartesianGrid strokeDasharray="3 3" stroke="var(--md-outline-variant)" />
 								<XAxis dataKey="name" tick={AXIS_TICK} padding={{ right: 50, left: 50 }} />
 								<YAxis tick={AXIS_TICK} padding={{ top: 50, bottom: 50 }} />
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
@@ -288,7 +288,7 @@ export function FinancialStats() {
 							<LineChart data={checkouts}>
 								<XAxis dataKey="date" tick={AXIS_TICK} padding={{ left: 50, right: 50 }} />
 								<YAxis tick={AXIS_TICK} />
-								<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+								<CartesianGrid strokeDasharray="3 3" stroke="var(--md-outline-variant)" />
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
 								<Line type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" />
@@ -310,7 +310,7 @@ export function FinancialStats() {
 							<LineChart data={fees}>
 								<XAxis dataKey="date" tick={AXIS_TICK} padding={{ left: 50, right: 50 }} />
 								<YAxis tick={AXIS_TICK} />
-								<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+								<CartesianGrid strokeDasharray="3 3" stroke="var(--md-outline-variant)" />
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
 								<Line type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" />
@@ -332,7 +332,7 @@ export function FinancialStats() {
 							<AreaChart data={expenses}>
 								<XAxis dataKey="date" tick={AXIS_TICK} padding={{ left: 50, right: 50 }} />
 								<YAxis tick={AXIS_TICK} />
-								<CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+								<CartesianGrid strokeDasharray="3 3" stroke="var(--md-outline-variant)" />
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
 								<Area type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" fill="var(--primary)" fillOpacity={0.12} />

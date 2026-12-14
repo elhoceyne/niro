@@ -38,10 +38,10 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
           {products.map((product, index) => (
             <article
               key={product.id ?? index}
-              className="flex flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-primary/40"
+              className="flex flex-col justify-between overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest transition-colors hover:border-primary/40 hover:bg-md-surface-low/40"
             >
               <div>
-                <div className="border-b border-border bg-surface-elevated/40 p-3">
+                <div className="border-b border-md-outline-variant bg-md-surface-low/60 p-3">
                   <SafeBoundary variant="inline" fallback={null}>
                     <ProductPhotos product={product} />
                   </SafeBoundary>
@@ -69,7 +69,7 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
                         .map((tag, tagIndex) => (
                           <span
                             key={`${tag}-${tagIndex}`}
-                            className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-xs font-medium text-muted"
+                            className="rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-xs font-medium text-muted"
                           >
                             {tag}
                           </span>
@@ -79,7 +79,7 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
                 </div>
               </div>
 
-              <div className="border-t border-border bg-surface-elevated/25 p-4 pt-3">
+              <div className="border-t border-md-outline-variant bg-md-surface-low/40 p-4 pt-3">
                 <ActionButton
                   type="button"
                   variant="primary"
@@ -108,7 +108,7 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
             <ChevronLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span>{t("previous")}</span>
           </ActionButton>
-          <span className="font-mono-num rounded-md border border-border bg-surface-elevated px-3 py-1 text-xs font-medium text-muted">
+          <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 py-1 text-xs font-medium text-muted">
             {currentPage} / {totalPages}
           </span>
           <ActionButton

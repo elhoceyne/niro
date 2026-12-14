@@ -166,7 +166,7 @@ export function NavigatorPanel({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter tree..."
             aria-label="Filter navigator tree"
-            className="w-full rounded border border-[#353945] bg-[#16181e] py-1 ps-7 pe-6 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-full border border-[#353945] bg-[#16181e] py-1 ps-7 pe-6 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
           />
           {search && (
             <IconButton
@@ -195,12 +195,12 @@ export function NavigatorPanel({
               const secCollapsed = Boolean(collapsed[section.id]);
 
               return (
-                <div key={section.id} className="rounded border border-[#2d313d] bg-[#262932]/60">
+                <div key={section.id} className="rounded-2xl border border-[#2d313d] bg-[#262932]/60">
                   {/* Section row */}
                   <div
                     onClick={() => selectAndScroll(section.id, "section")}
                     onDoubleClick={() => startRename(section.id, secName)}
-                    className={`group flex cursor-pointer items-center justify-between gap-1 rounded-t px-2 py-1.5 transition-colors ${
+                    className={`group flex cursor-pointer items-center justify-between gap-1 rounded-t-2xl px-2 py-1.5 transition-colors ${
                       selectedId === section.id
                         ? "bg-indigo-600/25 text-indigo-200"
                         : "hover:bg-[#2c303b]"
@@ -237,7 +237,7 @@ export function NavigatorPanel({
                             if (e.key === "Escape") setEditingId(null);
                           }}
                           onClick={(e) => e.stopPropagation()}
-                          className="w-full rounded bg-[#16181e] px-1 text-xs text-white outline-none"
+                          className="w-full rounded-xl bg-[#16181e] px-1.5 py-0.5 text-xs text-white outline-none"
                         />
                       ) : (
                         <span className="truncate font-semibold">{secName}</span>
@@ -299,7 +299,7 @@ export function NavigatorPanel({
                             <div
                               onClick={() => selectAndScroll(col.id, "column")}
                               onDoubleClick={() => startRename(col.id, colName)}
-                              className={`group flex cursor-pointer items-center justify-between gap-1 rounded px-2 py-1 text-xs transition-colors ${
+                              className={`group flex cursor-pointer items-center justify-between gap-1 rounded-xl px-2 py-1 text-xs transition-colors ${
                                 selectedId === col.id
                                   ? "bg-indigo-600/25 text-indigo-200"
                                   : "text-slate-300 hover:bg-[#2c303b]"
@@ -336,7 +336,7 @@ export function NavigatorPanel({
                                       if (e.key === "Escape") setEditingId(null);
                                     }}
                                     onClick={(e) => e.stopPropagation()}
-                                    className="w-full rounded bg-[#16181e] px-1 text-xs text-white outline-none"
+                                    className="w-full rounded-xl bg-[#16181e] px-1.5 py-0.5 text-xs text-white outline-none"
                                   />
                                 ) : (
                                   <span className="truncate">{colName}</span>
@@ -385,7 +385,7 @@ export function NavigatorPanel({
                                       key={w.id}
                                       onClick={() => selectAndScroll(w.id, "widget")}
                                       onDoubleClick={() => startRename(w.id, wName)}
-                                      className={`group flex cursor-pointer items-center justify-between gap-1 rounded px-2 py-1 text-xs transition-colors ${
+                                      className={`group flex cursor-pointer items-center justify-between gap-1 rounded-xl px-2 py-1 text-xs transition-colors ${
                                         selectedId === w.id
                                           ? "bg-indigo-600/30 text-indigo-200"
                                           : "text-slate-400 hover:bg-[#2c303b] hover:text-slate-200"
@@ -405,7 +405,7 @@ export function NavigatorPanel({
                                               if (e.key === "Escape") setEditingId(null);
                                             }}
                                             onClick={(e) => e.stopPropagation()}
-                                            className="w-full rounded bg-[#16181e] px-1 text-xs text-white outline-none"
+                                            className="w-full rounded-xl bg-[#16181e] px-1.5 py-0.5 text-xs text-white outline-none"
                                           />
                                         ) : (
                                           <span className="truncate">{wName}</span>

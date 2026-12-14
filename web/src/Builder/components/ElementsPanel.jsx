@@ -125,7 +125,7 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search Widget..."
             aria-label="Search widgets"
-            className="w-full rounded-md border border-[#353945] bg-[#16181e] py-1.5 ps-8 pe-7 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-full border border-[#353945] bg-[#16181e] py-1.5 ps-8 pe-7 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
           />
           {search && (
             <IconButton
@@ -168,7 +168,7 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
                       />
                       <span>{group.category}</span>
                     </span>
-                    <span className="rounded bg-[#262932] px-1.5 py-0.5 text-xs text-slate-400">
+                    <span className="rounded-full bg-[#262932] px-2 py-0.5 text-xs text-slate-400">
                       {group.items.length}
                     </span>
                   </ActionButton>
@@ -188,15 +188,15 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
                           }}
                           onClick={() => onAppendWidget?.(w.type)}
                           title={`Drag onto canvas or click to append ${w.label || w.type}`}
-                          className="group relative h-auto! flex-col! gap-2! rounded-lg! border-[#2f3441]! bg-[#262932]! px-2! py-3! text-center whitespace-normal! hover:border-indigo-500/70! hover:bg-[#2d313d]! active:scale-[0.98]"
+                          className="group relative h-auto! flex-col! gap-2! rounded-2xl! border-[#2f3441]! bg-[#262932]! px-2! py-3! text-center whitespace-normal! hover:border-indigo-500/70! hover:bg-[#2d313d]! active:scale-[0.98]"
                         >
                           {group.category === "Dynamic Campus" && (
-                            <span className="absolute end-1.5 top-1.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                            <span className="absolute end-1.5 top-1.5 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                               Live
                             </span>
                           )}
                           {group.category === "Pro" && (
-                            <span className="absolute end-1.5 top-1.5 rounded bg-indigo-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-300">
+                            <span className="absolute end-1.5 top-1.5 rounded-full bg-indigo-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-300">
                               Pro
                             </span>
                           )}

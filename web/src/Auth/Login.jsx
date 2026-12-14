@@ -16,13 +16,13 @@ const loginFormSchema = z.object({
 });
 
 const INPUT_BASE =
-  "w-full rounded-lg border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+  "w-full rounded-xl border bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
 
 const inputClass = (hasError) =>
   `${INPUT_BASE} ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
-      : "border-border focus:border-primary focus:ring-primary/20"
+      : "border-md-outline-variant focus:border-primary focus:ring-primary/20"
   }`;
 
 export function Login() {
@@ -95,17 +95,17 @@ export function Login() {
       subtitle={t("authSignInSub")}
       branchLabel={branchLabel}
     >
-      <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-elevated p-1">
+      <div className="mb-6 grid grid-cols-2 gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1">
         <Link
           to={annex ? `/login/${annex}` : "/login"}
           aria-current="page"
-          className="rounded-md border border-border/70 bg-surface py-2 text-center text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="rounded-full border border-md-outline-variant/60 bg-md-secondary-container py-2 text-center text-sm font-semibold text-md-on-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("login")}
         </Link>
         <Link
           to={annex ? `/register/${annex}` : "/register"}
-          className="rounded-md border border-transparent py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="rounded-full border border-transparent py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-md-surface-high hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("register")}
         </Link>

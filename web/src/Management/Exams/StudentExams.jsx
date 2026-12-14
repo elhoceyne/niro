@@ -162,24 +162,24 @@ export function StudentExams() {
 
       <div className="flex w-full flex-col gap-4">
         {student.isLoading ? (
-          <div className="flex w-full animate-pulse flex-col-reverse justify-between gap-4 rounded-lg border border-border bg-surface p-5 md:flex-row md:items-center">
+          <div className="flex w-full animate-pulse flex-col-reverse justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-5 md:flex-row md:items-center">
             <div className="flex flex-1 flex-col gap-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="h-5 w-44 rounded bg-skeleton" />
-                <div className="h-5 w-16 rounded-md bg-skeleton" />
+                <div className="h-5 w-44 rounded-full bg-skeleton" />
+                <div className="h-5 w-16 rounded-full bg-skeleton" />
               </div>
               <div className="flex flex-wrap gap-3">
-                <div className="h-4 w-48 rounded bg-skeleton" />
-                <div className="h-4 w-32 rounded bg-skeleton" />
+                <div className="h-4 w-48 rounded-full bg-skeleton" />
+                <div className="h-4 w-32 rounded-full bg-skeleton" />
               </div>
               <div className="pt-1">
-                <div className="h-8 w-28 rounded-md bg-skeleton" />
+                <div className="h-8 w-28 rounded-full bg-skeleton" />
               </div>
             </div>
-            <div className="h-20 w-20 shrink-0 rounded-lg bg-skeleton" />
+            <div className="h-20 w-20 shrink-0 rounded-2xl bg-skeleton" />
           </div>
         ) : student.user ? (
-          <div className="flex w-full flex-col-reverse justify-between gap-4 rounded-lg border border-border bg-surface p-5 md:flex-row md:items-center">
+          <div className="flex w-full flex-col-reverse justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-5 md:flex-row md:items-center">
             <div className="flex min-w-0 flex-1 flex-col gap-2 text-start text-foreground">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="font-display text-lg font-semibold capitalize text-foreground">
@@ -223,7 +223,7 @@ export function StudentExams() {
             </div>
 
             {student.user_id && (
-              <div className="aspect-square w-20 shrink-0 rounded-lg border border-border bg-white p-1.5">
+              <div className="aspect-square w-20 shrink-0 rounded-2xl border border-md-outline-variant bg-white p-1.5">
                 <QRCode
                   value={String(student.user_id)}
                   style={{ height: "100%", width: "100%" }}

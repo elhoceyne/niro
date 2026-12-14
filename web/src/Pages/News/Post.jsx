@@ -23,34 +23,34 @@ import { PostForm } from "./PostForm";
 function PostDetailSkeleton() {
 	return (
 		<div
-			className="animate-pulse space-y-6 rounded-lg border border-border bg-surface p-5 sm:p-6"
+			className="animate-pulse space-y-6 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 sm:p-6"
 			role="status"
 			aria-label="Loading post"
 		>
 			<div className="flex items-start justify-between gap-4">
 				<div className="min-w-0 flex-1 space-y-2.5">
-					<div className="h-7 w-2/3 rounded bg-skeleton" />
-					<div className="h-3.5 w-44 rounded bg-skeleton" />
+					<div className="h-7 w-2/3 rounded-full bg-skeleton" />
+					<div className="h-3.5 w-44 rounded-full bg-skeleton" />
 				</div>
 				<div className="flex shrink-0 items-center gap-1.5">
-					<div className="h-8 w-8 rounded-lg bg-skeleton" />
-					<div className="h-8 w-8 rounded-lg bg-skeleton" />
+					<div className="h-8 w-8 rounded-full bg-skeleton" />
+					<div className="h-8 w-8 rounded-full bg-skeleton" />
 				</div>
 			</div>
 			<div className="space-y-2.5">
-				<div className="h-4 w-full rounded bg-skeleton" />
-				<div className="h-4 w-11/12 rounded bg-skeleton" />
-				<div className="h-4 w-4/5 rounded bg-skeleton" />
+				<div className="h-4 w-full rounded-full bg-skeleton" />
+				<div className="h-4 w-11/12 rounded-full bg-skeleton" />
+				<div className="h-4 w-4/5 rounded-full bg-skeleton" />
 			</div>
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-				<div className="h-44 rounded-lg bg-skeleton" />
-				<div className="h-44 rounded-lg bg-skeleton" />
+				<div className="h-44 rounded-[20px] bg-skeleton" />
+				<div className="h-44 rounded-[20px] bg-skeleton" />
 			</div>
-			<div className="flex items-center gap-3 border-t border-border pt-4">
-				<div className="h-10 w-10 rounded-lg bg-skeleton" />
+			<div className="flex items-center gap-3 border-t border-md-outline-variant pt-4">
+				<div className="h-10 w-10 rounded-full bg-skeleton" />
 				<div className="space-y-2">
-					<div className="h-4 w-32 rounded bg-skeleton" />
-					<div className="h-3 w-24 rounded bg-skeleton" />
+					<div className="h-4 w-32 rounded-full bg-skeleton" />
+					<div className="h-3 w-24 rounded-full bg-skeleton" />
 				</div>
 			</div>
 		</div>
@@ -169,7 +169,7 @@ export function Post() {
 						<img
 							src={getFileUrl(activePhoto.url)}
 							alt={post?.title || `Post photo ${(activePhotoIndex ?? 0) + 1}`}
-							className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain"
+							className="max-h-[70vh] w-auto max-w-full rounded-[24px] object-contain"
 						/>
 					</div>
 				) : null}
@@ -191,7 +191,7 @@ export function Post() {
 				{isLoading ? (
 					<PostDetailSkeleton />
 				) : error ? (
-					<div className="space-y-3 rounded-lg border border-danger/30 bg-danger/5 p-4">
+					<div className="space-y-3 rounded-[24px] border border-danger/30 bg-danger/5 p-5">
 						<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
 						<ActionButton type="button" variant="secondary" size="sm" onClick={reload}>
 							Retry
@@ -205,7 +205,7 @@ export function Post() {
 						onAction={() => navigate("/news")}
 					/>
 				) : (
-					<article className="w-full space-y-6 rounded-lg border border-border bg-surface p-5 text-foreground sm:p-6">
+					<article className="w-full space-y-6 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-foreground sm:p-6">
 						<div className="flex items-start justify-between gap-4">
 							<div className="min-w-0 flex-1 space-y-1.5">
 								<h1 className="font-display text-xl font-semibold tracking-tight text-foreground break-words sm:text-2xl">
@@ -259,7 +259,7 @@ export function Post() {
 										type="button"
 										onClick={() => setActivePhotoIndex(index)}
 										aria-label={`View photo ${index + 1} of ${photos.length}`}
-										className="group overflow-hidden rounded-lg border border-border bg-surface-elevated text-start transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+										className="group overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low text-start transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 									>
 										<img
 											className="h-44 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
@@ -271,16 +271,16 @@ export function Post() {
 							</div>
 						) : null}
 
-						<div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+						<div className="flex flex-wrap items-center justify-between gap-3 border-t border-md-outline-variant pt-4">
 							<div className="flex items-center gap-3">
 								{imgUrl ? (
 									<img
-										className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
+										className="h-10 w-10 shrink-0 rounded-full border border-md-outline-variant object-cover"
 										src={imgUrl}
 										alt={authorName}
 									/>
 								) : (
-									<span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-muted leading-none">
+									<span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-container text-muted leading-none">
 										<User className="h-4 w-4" aria-hidden="true" />
 									</span>
 								)}

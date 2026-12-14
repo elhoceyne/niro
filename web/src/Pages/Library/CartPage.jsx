@@ -21,25 +21,25 @@ function ProductGridSkeleton({ count = 8 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface"
+          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest"
         >
           <div>
-            <div className="border-b border-border bg-surface-elevated/40 p-3">
-              <div className="aspect-square w-full rounded-lg bg-skeleton" />
+            <div className="border-b border-md-outline-variant bg-md-surface-low/60 p-3">
+              <div className="aspect-square w-full rounded-[20px] bg-skeleton" />
             </div>
             <div className="space-y-2.5 p-4">
               <div className="flex items-start justify-between gap-2">
-                <div className="h-4 w-2/3 rounded bg-skeleton" />
-                <div className="h-4 w-16 rounded bg-skeleton" />
+                <div className="h-4 w-2/3 rounded-full bg-skeleton" />
+                <div className="h-4 w-16 rounded-full bg-skeleton" />
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <div className="h-5 w-14 rounded-md bg-skeleton" />
-                <div className="h-5 w-16 rounded-md bg-skeleton" />
+                <div className="h-5 w-14 rounded-full bg-skeleton" />
+                <div className="h-5 w-16 rounded-full bg-skeleton" />
               </div>
             </div>
           </div>
-          <div className="border-t border-border bg-surface-elevated/25 p-4 pt-3">
-            <div className="h-9 w-full rounded-lg bg-skeleton" />
+          <div className="border-t border-md-outline-variant bg-md-surface-low/40 p-4 pt-3">
+            <div className="h-9 w-full rounded-full bg-skeleton" />
           </div>
         </div>
       ))}
@@ -80,12 +80,12 @@ export function CartPage() {
   );
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-4 py-10 sm:px-6">
         <section className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-md-outline-variant pb-4">
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
                 {t("libraryShoppingCart")}
@@ -96,7 +96,7 @@ export function CartPage() {
             </div>
             <Link
               to="/library"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span>{t("backToLibrary")}</span>
@@ -109,7 +109,7 @@ export function CartPage() {
         </section>
 
         <section className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-md-outline-variant pb-4">
             <h2 className="font-display text-xl font-bold text-foreground">
               More from Niro Library
             </h2>
@@ -129,7 +129,7 @@ export function CartPage() {
             ) : error ? (
               <div
                 role="alert"
-                className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
+                className="flex flex-col items-center justify-center gap-4 rounded-[24px] border border-danger/30 bg-danger/5 p-10 text-center"
               >
                 <div className="space-y-1">
                   <h3 className="font-display text-base font-semibold text-foreground">

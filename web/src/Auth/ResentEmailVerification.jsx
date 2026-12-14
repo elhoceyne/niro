@@ -15,10 +15,10 @@ const resendSchema = z.object({
 const LABEL_CLASS = "mb-1.5 block text-start text-sm font-medium text-foreground";
 
 const inputClass = (hasError) =>
-  `w-full rounded-lg border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `w-full rounded-xl border bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
-      : "border-border focus:border-primary focus:ring-primary/20"
+      : "border-md-outline-variant focus:border-primary focus:ring-primary/20"
   }`;
 
 export function ResentEmailVerification() {
@@ -74,7 +74,7 @@ export function ResentEmailVerification() {
         <FormErrorBanner message={bannerError} />
 
         {senderHint ? (
-          <div className="flex items-center gap-2.5 border-b border-border pb-3 text-start text-xs text-muted">
+          <div className="flex items-center gap-2.5 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-2.5 text-start text-xs text-muted">
             <Mail className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
             <span className="min-w-0 flex-1 break-all font-medium text-foreground">
               {senderHint}
@@ -115,7 +115,7 @@ export function ResentEmailVerification() {
         </ActionButton>
       </form>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-md-outline-variant pt-4 text-xs">
         <Link
           to="/login"
           className="inline-flex items-center justify-center gap-1.5 rounded-xs font-medium leading-none text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

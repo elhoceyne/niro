@@ -170,7 +170,7 @@ export function EmployeeData({ employee }) {
 	];
 
 	return (
-		<div className="w-full overflow-hidden rounded-lg border border-border bg-surface">
+		<div className="w-full overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest">
 			<div className="hidden print:block">
 				<NiroReceiptShell
 					printRef={ComponentRef}
@@ -219,7 +219,7 @@ export function EmployeeData({ employee }) {
 
 			<div className="flex flex-wrap items-center justify-between gap-4 p-5">
 				<div className="flex min-w-0 flex-1 items-center gap-3">
-					<div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
+					<div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-md-outline-variant bg-md-surface-container">
 						{avatarUrl && !imgError ? (
 							<img
 								alt={user.firstname || "Employee"}
@@ -234,7 +234,7 @@ export function EmployeeData({ employee }) {
 						)}
 					</div>
 					<div className="flex min-w-0 flex-col gap-0.5 text-start">
-						<p className="truncate text-lg font-bold capitalize text-foreground">
+						<p className="font-display truncate text-lg font-semibold capitalize text-foreground">
 							{user.firstname || "—"}
 						</p>
 						{user.email ? <p className="truncate text-xs text-muted">{user.email}</p> : null}
@@ -266,7 +266,7 @@ export function EmployeeData({ employee }) {
 			</div>
 
 			{hasTransactions ? (
-				<div className="divide-y divide-border border-t border-border">
+				<div className="divide-y divide-md-outline-variant border-t border-md-outline-variant">
 					<ReceiptSectionTable
 						title="Inscription Fees"
 						items={receipts.fee_inscription}
@@ -291,7 +291,7 @@ export function EmployeeData({ employee }) {
 					) : null}
 				</div>
 			) : (
-				<div className="border-t border-border px-5 py-6 text-center text-xs text-muted">
+				<div className="border-t border-md-outline-variant px-5 py-6 text-center text-xs text-muted">
 					No financial transactions recorded for this employee yet.
 				</div>
 			)}

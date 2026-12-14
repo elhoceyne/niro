@@ -131,7 +131,7 @@ export function ContextMenu({
       aria-label={`${typeLabel} Actions`}
       style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
       onContextMenu={(e) => e.preventDefault()}
-      className="fixed z-[90] min-w-[210px] rounded-lg border border-[#353945] bg-[#1e2128] py-1.5 text-xs text-slate-200"
+      className="fixed z-[90] min-w-[210px] rounded-2xl border border-[#353945] bg-[#1e2128] py-1.5 text-xs text-slate-200"
     >
       <div className="mb-1 border-b border-[#2d313d] px-3 py-1 text-xs font-semibold text-slate-400">
         {typeLabel} Actions
@@ -152,7 +152,7 @@ export function ContextMenu({
               item.onClick?.();
               onClose?.();
             }}
-            className={`h-auto! w-full justify-between! gap-3 rounded-none! border-0! px-3! py-1.5! text-start font-normal! disabled:opacity-40 ${
+            className={`mx-1 h-auto! w-[calc(100%-0.5rem)] justify-between! gap-3 rounded-xl! border-0! px-3! py-1.5! text-start font-normal! disabled:opacity-40 ${
               item.danger
                 ? "text-rose-400! hover:bg-rose-500/15!"
                 : "text-slate-200! hover:bg-[#2c303b]!"

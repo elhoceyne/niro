@@ -228,7 +228,7 @@ function ProfileContent() {
       sortKey: "_deviceLabel",
       render: (row) => (
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-muted leading-none">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-md-outline-variant bg-md-surface-container text-muted leading-none">
             <DeviceIcon type={row._deviceType} />
           </span>
           <div className="min-w-0">
@@ -335,7 +335,7 @@ function ProfileContent() {
       />
 
       {error ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
           <ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
             Retry
@@ -343,9 +343,9 @@ function ProfileContent() {
         </div>
       ) : null}
 
-      <div className="flex w-full flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-5 lg:flex-row lg:items-center">
+      <div className="flex w-full flex-col justify-between gap-5 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:flex-row lg:items-center">
         <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-28">
+          <div className="aspect-square w-24 shrink-0 overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-low sm:w-28">
             {avatarUrl && !avatarError ? (
               <img
                 className="h-full w-full object-cover"
@@ -390,8 +390,8 @@ function ProfileContent() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 lg:justify-end">
-          <div className="flex items-center gap-3 text-start lg:border-s lg:border-border lg:ps-5">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary leading-none">
+          <div className="flex items-center gap-3 text-start lg:border-s lg:border-md-outline-variant lg:ps-5">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-md-primary-container text-md-on-primary-container leading-none">
               <Wallet className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
@@ -409,10 +409,10 @@ function ProfileContent() {
                 onClick={() => setShowQrModal(true)}
                 aria-label="Enlarge member QR code"
                 title="Enlarge member QR code"
-                className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-white p-2 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-[20px] border border-md-outline-variant bg-white p-2 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
-                <span className="pointer-events-none absolute inset-e-1.5 bottom-1.5 inline-flex h-5 w-5 items-center justify-center rounded border border-slate-300 bg-white/90 text-slate-700 opacity-0 transition-opacity group-hover:opacity-100 leading-none">
+                <span className="pointer-events-none absolute inset-e-1.5 bottom-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white/95 text-slate-700 opacity-0 transition-opacity group-hover:opacity-100 leading-none">
                   <Maximize2 className="h-3 w-3" aria-hidden="true" />
                 </span>
               </button>
@@ -440,7 +440,7 @@ function ProfileContent() {
         }
       >
         <div className="flex w-full flex-col items-center gap-4 py-2">
-          <div className="aspect-square w-56 rounded-lg border border-border bg-white p-3">
+          <div className="aspect-square w-56 rounded-[24px] border border-md-outline-variant bg-white p-3.5">
             {user?.id ? (
               <QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
             ) : null}
@@ -451,7 +451,7 @@ function ProfileContent() {
         </div>
       </Dialog>
 
-      <div className="flex h-auto w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+      <div className="flex h-auto w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-sm font-semibold text-foreground">
@@ -528,7 +528,7 @@ function ProfileContent() {
                       backgroundColor: "var(--surface)",
                       borderColor: "var(--border)",
                       color: "var(--foreground)",
-                      borderRadius: "0.5rem",
+                      borderRadius: "1rem",
                       fontSize: "12px",
                     }}
                   />
@@ -539,7 +539,7 @@ function ProfileContent() {
                     stroke="var(--primary)"
                     fill="var(--surface-elevated)"
                   />
-                  <Bar dataKey="total" radius={[4, 4, 0, 0]}>
+                  <Bar dataKey="total" radius={[6, 6, 0, 0]}>
                     {transactions.map((transaction, index) => (
                       <Cell
                         key={`cell-${index}`}
@@ -572,7 +572,7 @@ function ProfileContent() {
                       backgroundColor: "var(--surface)",
                       borderColor: "var(--border)",
                       color: "var(--foreground)",
-                      borderRadius: "0.5rem",
+                      borderRadius: "1rem",
                       fontSize: "12px",
                     }}
                   />
@@ -633,10 +633,10 @@ function ProfileContent() {
       </SafeBoundary>
 
       <SafeBoundary>
-        <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+        <div className="flex flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-foreground leading-none">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-md-primary-container text-md-on-primary-container leading-none">
                 <Bell className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0 text-start">
@@ -656,7 +656,7 @@ function ProfileContent() {
             </ActionButton>
           </div>
           {showNotifications ? (
-            <div className="border-t border-border pt-4">
+            <div className="border-t border-md-outline-variant pt-4">
               <Inbox embedded />
             </div>
           ) : null}

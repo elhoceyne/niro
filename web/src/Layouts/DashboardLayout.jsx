@@ -146,11 +146,11 @@ function DashboardLayoutInner({ children, header, links }) {
   const toggleCollapse = () => setCollapsed((prev) => !prev);
 
   return (
-    <div className="relative flex min-h-screen w-full overflow-x-hidden bg-canvas text-foreground">
+    <div className="relative flex min-h-screen w-full overflow-x-hidden bg-md-surface text-foreground">
       <SafeBoundary
         variant="inline"
         title="Sidebar failed to load"
-        fallback={<div className="hidden w-64 shrink-0 border-e border-border bg-surface lg:block" />}
+        fallback={<div className="hidden w-64 shrink-0 border-e border-md-outline-variant bg-md-surface-low lg:block" />}
       >
         <Sidebar
           sidebar={sidebar}
@@ -164,7 +164,7 @@ function DashboardLayoutInner({ children, header, links }) {
         <SafeBoundary
           variant="inline"
           title="Navigation bar failed to load"
-          fallback={<div className="h-14 border-b border-border bg-surface" />}
+          fallback={<div className="h-14 border-b border-md-outline-variant bg-md-surface-low" />}
         >
           <Navbar
             sidebar={sidebar}

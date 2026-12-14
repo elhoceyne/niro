@@ -33,7 +33,7 @@ export function Parent({ user, getUser }) {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex w-full flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-surface px-5 py-4">
+			<div className="flex w-full flex-wrap items-center justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest px-5 py-4">
 				<h3 className="font-display text-sm font-semibold text-foreground">My Students</h3>
 				<div className="flex w-full flex-1 sm:max-w-sm">
 					<SearchInput
@@ -62,13 +62,13 @@ export function Parent({ user, getUser }) {
 			{show ? (
 				<div className="flex w-full flex-col gap-6">
 					{students.length === 0 ? (
-						<div className="rounded-lg border border-border bg-surface p-6 text-center text-sm text-muted">
+						<div className="rounded-[24px] border border-dashed border-md-outline-variant bg-md-surface-low/60 p-6 text-center text-sm text-muted">
 							No students found.
 						</div>
 					) : (
 						students.map((student, idx) => (
 							<div key={student.id ?? idx} className="flex flex-col gap-4">
-								<div className="flex w-full flex-col-reverse items-start justify-between gap-4 rounded-lg border border-border bg-surface p-4 md:flex-row md:items-center">
+								<div className="flex w-full flex-col-reverse items-start justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 md:flex-row md:items-center">
 									<div className="flex flex-col gap-1 text-foreground">
 										<h4 className="font-display text-base font-semibold capitalize text-foreground">
 											{student.user?.firstname} {student.user?.lastname}
@@ -82,7 +82,7 @@ export function Parent({ user, getUser }) {
 
 									{student.user?.id ? (
 										<SafeBoundary variant="inline" fallback={null}>
-											<div className="aspect-square w-24 shrink-0 rounded-lg border border-border bg-white p-1.5 sm:w-28">
+											<div className="aspect-square w-24 shrink-0 rounded-[20px] border border-md-outline-variant bg-white p-2 sm:w-28">
 												<QRCode
 													value={String(student.user.id)}
 													style={{ height: "100%", width: "100%" }}

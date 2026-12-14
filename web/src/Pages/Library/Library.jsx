@@ -81,7 +81,7 @@ export function Library() {
 
         <SafeBoundary title="Unable to display products" onReset={productsQuery.reload}>
           {productsQuery.error ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-4">
               <FormErrorBanner message={productsQuery.error} className="flex-1" />
               <ActionButton variant="secondary" size="sm" onClick={productsQuery.reload}>
                 Retry
@@ -98,25 +98,25 @@ export function Library() {
               {Array.from({ length: 8 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="flex animate-pulse flex-col overflow-hidden rounded-lg border border-border bg-surface"
+                  className="flex animate-pulse flex-col overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest"
                 >
-                  <div className="border-b border-border bg-canvas p-3">
-                    <div className="aspect-square w-full rounded-lg bg-skeleton" />
+                  <div className="border-b border-md-outline-variant bg-md-surface-low/60 p-3">
+                    <div className="aspect-square w-full rounded-[20px] bg-skeleton" />
                   </div>
                   <div className="space-y-2.5 p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="h-4 w-2/3 rounded bg-skeleton" />
-                      <div className="h-4 w-16 rounded bg-skeleton" />
+                      <div className="h-4 w-2/3 rounded-full bg-skeleton" />
+                      <div className="h-4 w-16 rounded-full bg-skeleton" />
                     </div>
                     <div className="flex gap-1">
-                      <div className="h-4 w-12 rounded-sm bg-skeleton" />
-                      <div className="h-4 w-14 rounded-sm bg-skeleton" />
+                      <div className="h-4 w-12 rounded-full bg-skeleton" />
+                      <div className="h-4 w-14 rounded-full bg-skeleton" />
                     </div>
                   </div>
-                  <div className="flex items-center justify-end gap-1.5 border-t border-border px-4 py-2.5">
-                    <div className="h-7 w-7 rounded-md bg-skeleton" />
-                    <div className="h-7 w-7 rounded-md bg-skeleton" />
-                    <div className="h-7 w-7 rounded-md bg-skeleton" />
+                  <div className="flex items-center justify-end gap-1.5 border-t border-md-outline-variant px-4 py-2.5">
+                    <div className="h-7 w-7 rounded-full bg-skeleton" />
+                    <div className="h-7 w-7 rounded-full bg-skeleton" />
+                    <div className="h-7 w-7 rounded-full bg-skeleton" />
                   </div>
                 </div>
               ))}
@@ -142,10 +142,10 @@ export function Library() {
               {filteredProducts.map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface"
+                  className="flex flex-col justify-between overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest transition-colors hover:border-primary/40 hover:bg-md-surface-low/40"
                 >
                   <div>
-                    <div className="border-b border-border bg-canvas p-3">
+                    <div className="border-b border-md-outline-variant bg-md-surface-low/60 p-3">
                       <SafeBoundary variant="inline" fallback={null}>
                         <ProductPhotos product={p} />
                       </SafeBoundary>
@@ -174,7 +174,7 @@ export function Library() {
                             .map((tag, i) => (
                               <span
                                 key={i}
-                                className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-xs font-medium text-muted"
+                                className="rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-xs font-medium text-muted"
                               >
                                 {tag}
                               </span>
@@ -184,12 +184,12 @@ export function Library() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-1.5 border-t border-border px-4 py-2.5">
+                  <div className="flex items-center justify-end gap-1.5 border-t border-md-outline-variant px-4 py-2.5">
                     <Link
                       to={`/library/products/${p.id}`}
                       aria-label="Product details"
                       title="Product details"
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-info/30 bg-info/10 text-info leading-none transition-colors hover:border-info/50 hover:bg-info/20"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-info/30 bg-info/10 text-info leading-none transition-[border-radius,background-color] hover:border-info/50 hover:bg-info/20 active:rounded-lg"
                     >
                       <Info className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>

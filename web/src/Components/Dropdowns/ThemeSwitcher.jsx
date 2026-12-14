@@ -55,7 +55,7 @@ export function ThemeSwitcher({ className = "", showLabel = false }) {
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className={`rounded-lg ${showLabel ? "px-2.5" : ""} ${className}`}
+      className={`${showLabel ? "px-3" : ""} ${className}`.trim()}
     >
       {theme === "dark" ? (
         <Sun className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />

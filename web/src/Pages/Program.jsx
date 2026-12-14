@@ -176,7 +176,7 @@ export function Program() {
   const hasActiveFilters = Boolean(teacherSearch || selectedLevel !== "all" || selectedDate);
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
       <SafeBoundary title="Schedule showcase unavailable">
@@ -185,7 +185,7 @@ export function Program() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
         {/* Filter bar */}
-        <div className="mb-8 rounded-lg border border-border bg-canvas/60 p-4">
+        <div className="mb-8 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
             <div className="md:col-span-5">
               <SearchInput
@@ -200,7 +200,7 @@ export function Program() {
                 aria-label="Filter by academic level"
                 value={selectedLevel}
                 onChange={(e) => setSelectedLevel(e.target.value)}
-                className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">{t("commonAllLevels")}</option>
                 {uniqueLevels.map((lvl) => (
@@ -244,27 +244,27 @@ export function Program() {
               {Array.from({ length: 4 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5"
+                  className="flex flex-col justify-between rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5"
                 >
                   <div>
-                    <div className="flex animate-pulse items-start justify-between gap-4 border-b border-border pb-4">
+                    <div className="flex animate-pulse items-start justify-between gap-4 border-b border-md-outline-variant pb-4">
                       <div className="flex items-center gap-3">
-                        <div className="h-11 w-11 shrink-0 rounded-md bg-skeleton" />
+                        <div className="h-11 w-11 shrink-0 rounded-2xl bg-skeleton" />
                         <div className="space-y-2">
                           <div className="h-4 w-36 rounded bg-skeleton" />
                           <div className="h-3 w-24 rounded bg-skeleton" />
                         </div>
                       </div>
-                      <div className="h-5 w-20 rounded-md bg-skeleton" />
+                      <div className="h-5 w-20 rounded-full bg-skeleton" />
                     </div>
                     <div className="mt-4 space-y-2">
                       <div className="h-3.5 w-24 animate-pulse rounded bg-skeleton" />
                       <DataTable bare columns={sessionColumns} loading skeletonRows={3} compact />
                     </div>
                   </div>
-                  <div className="mt-4 flex animate-pulse items-center justify-between gap-3 border-t border-border pt-4">
+                  <div className="mt-4 flex animate-pulse items-center justify-between gap-3 border-t border-md-outline-variant pt-4">
                     <div className="h-3.5 w-28 rounded bg-skeleton" />
-                    <div className="h-8 w-24 rounded-lg bg-skeleton" />
+                    <div className="h-8 w-24 rounded-full bg-skeleton" />
                   </div>
                 </div>
               ))}
@@ -272,7 +272,7 @@ export function Program() {
           ) : error ? (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
+              className="flex flex-col items-center justify-center gap-4 rounded-[24px] border border-danger/30 bg-danger/5 p-10 text-center"
             >
               <div className="space-y-1">
                 <h2 className="font-display text-base font-semibold text-foreground">
@@ -324,19 +324,19 @@ export function Program() {
                 return (
                   <article
                     key={group.id}
-                    className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5"
+                    className="flex flex-col justify-between rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5"
                   >
                     <div>
-                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-md-outline-variant pb-4">
                         <div className="flex items-center gap-3">
                           {avatarUrl ? (
                             <img
                               src={avatarUrl}
                               alt={teacherName}
-                              className="h-11 w-11 shrink-0 rounded-md border border-border object-cover"
+                              className="h-11 w-11 shrink-0 rounded-2xl border border-md-outline-variant object-cover"
                             />
                           ) : (
-                            <span className="font-mono-num flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-canvas text-xs font-bold text-primary">
+                            <span className="font-mono-num flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-md-primary-container text-xs font-bold text-md-on-primary-container">
                               {teacherName.slice(0, 2).toUpperCase()}
                             </span>
                           )}
@@ -373,17 +373,17 @@ export function Program() {
                             getRowTone={(row) => (row.highlighted ? "selected" : "default")}
                             getRowClassName={(row) => (row.highlighted ? "font-medium" : "")}
                             compact
-                            className="border-t border-border"
+                            className="border-t border-md-outline-variant"
                           />
                         ) : (
-                          <p className="rounded-lg border border-dashed border-border bg-canvas/40 px-3 py-4 text-center text-xs text-muted">
+                          <p className="rounded-[20px] border border-dashed border-md-outline-variant bg-md-surface-low/60 px-3 py-4 text-center text-xs text-muted">
                             {t("programSessionsSoon")}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-md-outline-variant pt-4">
                       <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
                         {group.annex ? (
                           <span className="inline-flex items-center gap-1.5">
@@ -401,7 +401,7 @@ export function Program() {
                       <Link
                         to={`/group/${group.id}`}
                         state={{ group, teacher: group.teacher }}
-                        className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none whitespace-nowrap text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-8 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none whitespace-nowrap text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         {t("commonViewDetails")}
                       </Link>

@@ -16,14 +16,14 @@ export function Footer() {
 
   return (
     <>
-      <footer className="w-full border-t border-border bg-surface text-foreground">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <footer className="w-full border-t border-md-outline-variant bg-md-surface-low text-foreground">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
             {/* Brand */}
             <div className="space-y-4">
               <Link
                 to="/"
-                className="inline-flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <NiroLogo size="md" />
               </Link>
@@ -33,16 +33,16 @@ export function Footer() {
               <p className="text-xs leading-relaxed text-muted">
                 {t("educationGroupSubtitle")}
               </p>
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap gap-2.5 pt-1">
                 <Link
                   to="/register"
-                  className="inline-flex h-9 items-center justify-center rounded-lg bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-9 items-center justify-center rounded-full bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("becomeStudent")}
                 </Link>
                 <Link
                   to="/contact"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-surface-elevated/80 px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-9 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("stayTuned")}
                 </Link>
@@ -166,8 +166,8 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Quiet Footer Strip matching NiroLandingPage.tsx */}
-          <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted sm:flex-row">
+          {/* Quiet Footer Strip matching Material Design 3 */}
+          <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-md-outline-variant pt-6 text-xs text-muted sm:flex-row">
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-start">
               <NiroLogo size="sm" variant="primary" />
               <span>{isAr ? NIRO_SLOGAN.ar : NIRO_SLOGAN.en}</span>
@@ -180,7 +180,7 @@ export function Footer() {
                 variant="secondary"
                 size="sm"
                 onClick={() => setBrandKitOpen(true)}
-                className="rounded-lg px-2.5 text-primary"
+                className="px-3.5"
               >
                 {t("brandKitButton")}
               </ActionButton>

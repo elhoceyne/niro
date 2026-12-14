@@ -5,18 +5,8 @@ import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import { ColorPickerInput, ControlSection, CustomCssControl } from "./StyleControls";
 
 const GOOGLE_FONTS = [
-  "Newsreader",
-  "IBM Plex Sans",
-  "IBM Plex Sans Arabic",
-  "Inter",
-  "Plus Jakarta Sans",
-  "Poppins",
-  "DM Sans",
-  "Outfit",
-  "Playfair Display",
-  "Merriweather",
-  "Lora",
-  "Cairo",
+  "Google Sans Flex",
+  "Noto Sans Arabic",
 ];
 
 const DARK_INPUT_CLS =
@@ -169,7 +159,7 @@ export function GlobalSettingsPanel({
               Heading Font (Google Fonts)
             </label>
             <select
-              value={globalStyles.headingFont || "Newsreader"}
+              value={globalStyles.headingFont || "Google Sans Flex"}
               onChange={(e) => onUpdateGlobalStyles?.({ headingFont: e.target.value })}
               className={DARK_SELECT_CLS}
             >
@@ -186,7 +176,7 @@ export function GlobalSettingsPanel({
               Body Font (Google Fonts)
             </label>
             <select
-              value={globalStyles.bodyFont || "IBM Plex Sans"}
+              value={globalStyles.bodyFont || "Google Sans Flex"}
               onChange={(e) => onUpdateGlobalStyles?.({ bodyFont: e.target.value })}
               className={DARK_SELECT_CLS}
             >

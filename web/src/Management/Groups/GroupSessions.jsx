@@ -87,7 +87,7 @@ export function GroupSessions({ group }) {
     >
       <div className="flex w-full flex-col gap-4">
         {rawSessions.error && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/25 bg-danger/10 px-4 py-3">
             <FormErrorBanner
               message={rawSessions.error}
               className="flex-1 border-0 bg-transparent p-0"
@@ -100,9 +100,9 @@ export function GroupSessions({ group }) {
         {rawSessions.isLoading ? (
           <CalendarSkeleton />
         ) : (
-          <div className="w-full max-w-full overflow-x-auto rounded-lg border border-border bg-surface p-3">
+          <div className="w-full max-w-full overflow-x-auto rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4">
             <FullCalendar
-              viewClassNames="bg-surface"
+              viewClassNames="bg-md-surface-lowest"
               navLinks={true}
               navLinkDayClick="resourceTimeline"
               titleFormat={{ weekday: "long" }}

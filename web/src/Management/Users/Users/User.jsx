@@ -114,7 +114,7 @@ const generalInfoSchema = z.object({
 });
 
 const inputCls =
-	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+	"my-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 export function User({ userId }) {
 	const [option, setOption] = useState("");
@@ -352,7 +352,7 @@ export function User({ userId }) {
 
 			<div className="flex w-full flex-col gap-4">
 				{error ? (
-					<div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+					<div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5 sm:flex-row sm:items-center sm:justify-between">
 						<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 						<ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
 							Retry
@@ -362,9 +362,9 @@ export function User({ userId }) {
 
 				<div className="flex flex-col gap-4 md:flex-row">
 					<div className="flex min-w-0 w-full flex-col gap-4 md:w-1/2">
-						<div className="flex w-full flex-col-reverse justify-between gap-4 rounded-lg border border-border bg-surface p-4 md:flex-row">
+						<div className="flex w-full flex-col-reverse justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 md:flex-row">
 							<div className="flex min-w-0 flex-col gap-4 sm:flex-row">
-								<div className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated sm:w-32">
+								<div className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-low sm:w-32">
 									{avatarUrl && !avatarError ? (
 										<img
 											className="h-full w-full cursor-pointer object-cover"
@@ -438,14 +438,14 @@ export function User({ userId }) {
 
 							{user?.id ? (
 								<SafeBoundary variant="inline" fallback={null}>
-									<div className="aspect-square w-32 shrink-0 rounded-lg border border-border bg-white p-1.5">
+									<div className="aspect-square w-32 shrink-0 rounded-[20px] border border-md-outline-variant bg-white p-2">
 										<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 									</div>
 								</SafeBoundary>
 							) : null}
 						</div>
 
-						<div className="flex h-auto w-full flex-col gap-4 rounded-lg border border-border bg-surface p-4">
+						<div className="flex h-auto w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 							<div className="flex flex-wrap items-center justify-between gap-3">
 								<h3 className="font-display text-sm font-semibold text-foreground">
 									User transactions
@@ -489,7 +489,7 @@ export function User({ userId }) {
 							<SafeBoundary>
 								<div className="aspect-square h-auto w-full md:aspect-4/3">
 									{transactions.length === 0 ? (
-										<div className="flex h-full min-h-[220px] items-center justify-center rounded-lg border border-dashed border-border bg-canvas/60 p-6 text-center text-xs text-muted">
+										<div className="flex h-full min-h-[220px] items-center justify-center rounded-[20px] border border-dashed border-md-outline-variant bg-md-surface-low/60 p-6 text-center text-xs text-muted">
 											No transactions recorded for this period yet.
 										</div>
 									) : chart === "bar" ? (
@@ -512,12 +512,12 @@ export function User({ userId }) {
 														backgroundColor: "var(--surface)",
 														borderColor: "var(--border)",
 														color: "var(--foreground)",
-														borderRadius: "0.5rem",
+														borderRadius: "1rem",
 													}}
 												/>
 												<ReferenceLine y={0} stroke="var(--border)" />
 												<Brush dataKey="date" height={30} stroke="var(--primary)" />
-												<Bar dataKey="total">
+												<Bar dataKey="total" radius={[6, 6, 0, 0]}>
 													{transactions.map((transaction, index) => (
 														<Cell
 															key={`cell-${index}`}
@@ -547,7 +547,7 @@ export function User({ userId }) {
 														backgroundColor: "var(--surface)",
 														borderColor: "var(--border)",
 														color: "var(--foreground)",
-														borderRadius: "0.5rem",
+														borderRadius: "1rem",
 													}}
 												/>
 												<ReferenceLine y={0} stroke="var(--border)" />
@@ -569,7 +569,7 @@ export function User({ userId }) {
 
 					<div className="flex flex-1 flex-col gap-4">
 						<div className="flex w-full flex-row justify-between">
-							<div className="flex w-full flex-auto flex-row items-center justify-between gap-4 rounded-lg border border-border bg-surface p-4">
+							<div className="flex w-full flex-auto flex-row items-center justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 								<div>
 									<p className="text-xs font-medium text-muted">Wallet balance</p>
 									<p className="font-mono-num mt-1 text-lg font-bold text-foreground">
@@ -601,7 +601,7 @@ export function User({ userId }) {
 
 						{user?.role === "student" && !userId ? (
 							<div className="flex h-fit flex-row justify-between">
-								<div className="flex w-full flex-col justify-between gap-3 rounded-lg border border-border bg-surface p-4">
+								<div className="flex w-full flex-col justify-between gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 									<div className="flex w-full items-center justify-between gap-2">
 										<div className="flex items-center gap-2">
 											<h3 className="font-display text-sm font-semibold text-foreground">
@@ -642,7 +642,7 @@ export function User({ userId }) {
 							</div>
 						) : null}
 
-						<div className="flex flex-1 flex-col justify-center rounded-lg border border-border bg-surface p-4">
+						<div className="flex flex-1 flex-col justify-center rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 							<h3 className="mb-3 font-display text-sm font-semibold text-foreground">
 								General information
 							</h3>

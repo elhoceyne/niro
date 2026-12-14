@@ -45,7 +45,7 @@ export function Student({ student, getUser }) {
 						{presences.map((item, pIdx) => (
 							<div
 								key={item.id ?? pIdx}
-								className="flex flex-col items-center border-e border-border px-3 py-2 text-xs"
+								className="flex flex-col items-center border-e border-md-outline-variant px-3 py-2 text-xs"
 							>
 								<span className="font-semibold text-foreground">
 									{moment().month((item.month ?? 1) - 1).format("MMMM")} /{" "}
@@ -63,7 +63,7 @@ export function Student({ student, getUser }) {
 	return (
 		<div className="space-y-4">
 			{student.supervisor ? (
-				<div className="flex w-full flex-col justify-between gap-1.5 rounded-lg border border-border bg-surface p-4">
+				<div className="flex w-full flex-col justify-between gap-1.5 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 					<h4 className="text-xs font-medium text-muted">Supervisor</h4>
 					<p className="font-display text-base font-semibold text-foreground">
 						{[student.supervisor?.user?.firstname, student.supervisor?.user?.lastname]

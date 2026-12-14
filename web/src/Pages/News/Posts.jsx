@@ -16,28 +16,28 @@ function PostFeedSkeleton({ count = 3 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="animate-pulse space-y-4 rounded-lg border border-border bg-surface p-5"
+          className="animate-pulse space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-2">
-              <div className="h-5 w-2/5 rounded bg-skeleton" />
-              <div className="h-3.5 w-44 rounded bg-skeleton" />
+              <div className="h-5 w-2/5 rounded-full bg-skeleton" />
+              <div className="h-3.5 w-44 rounded-full bg-skeleton" />
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <div className="h-7 w-7 rounded-md bg-skeleton" />
-              <div className="h-7 w-7 rounded-md bg-skeleton" />
+              <div className="h-7 w-7 rounded-full bg-skeleton" />
+              <div className="h-7 w-7 rounded-full bg-skeleton" />
             </div>
           </div>
           <div className="space-y-2">
-            <div className="h-3.5 w-full rounded bg-skeleton" />
-            <div className="h-3.5 w-4/5 rounded bg-skeleton" />
+            <div className="h-3.5 w-full rounded-full bg-skeleton" />
+            <div className="h-3.5 w-4/5 rounded-full bg-skeleton" />
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+          <div className="flex items-center justify-between gap-3 border-t border-md-outline-variant pt-3">
             <div className="flex items-center gap-2.5">
-              <div className="h-7 w-7 rounded-md bg-skeleton" />
-              <div className="h-3.5 w-28 rounded bg-skeleton" />
+              <div className="h-7 w-7 rounded-full bg-skeleton" />
+              <div className="h-3.5 w-28 rounded-full bg-skeleton" />
             </div>
-            <div className="h-7 w-20 rounded-md bg-skeleton" />
+            <div className="h-7 w-24 rounded-full bg-skeleton" />
           </div>
         </div>
       ))}
@@ -94,7 +94,7 @@ export function Posts() {
         {isLoading ? (
           <PostFeedSkeleton count={3} />
         ) : error ? (
-          <div className="space-y-3 rounded-lg border border-danger/30 bg-danger/5 p-4">
+          <div className="space-y-3 rounded-[24px] border border-danger/30 bg-danger/5 p-5">
             <FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
             <ActionButton type="button" variant="secondary" size="sm" onClick={reload}>
               Retry
@@ -118,7 +118,7 @@ export function Posts() {
               return (
                 <article
                   key={item.id}
-                  className="space-y-4 rounded-lg border border-border bg-surface p-5 transition-colors hover:border-border-strong"
+                  className="space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 transition-colors hover:border-primary/40 hover:bg-md-surface-low/40"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 space-y-1">
@@ -173,7 +173,7 @@ export function Posts() {
                       {item.photos.map((photo, index) => (
                         <img
                           key={photo.id ?? index}
-                          className="h-32 w-52 shrink-0 rounded-lg border border-border object-cover"
+                          className="h-32 w-52 shrink-0 rounded-[20px] border border-md-outline-variant object-cover"
                           src={getFileUrl(photo.url)}
                           alt={item.title || `Post photo ${index + 1}`}
                         />
@@ -181,16 +181,16 @@ export function Posts() {
                     </div>
                   ) : null}
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-md-outline-variant pt-3 text-xs text-muted">
                     <div className="flex items-center gap-2.5">
                       {imgUrl ? (
                         <img
-                          className="h-7 w-7 rounded-md border border-border object-cover"
+                          className="h-7 w-7 rounded-full border border-md-outline-variant object-cover"
                           src={imgUrl}
                           alt={item.user?.firstname || "Author"}
                         />
                       ) : (
-                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface-elevated text-muted leading-none">
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-container text-muted leading-none">
                           <User className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       )}

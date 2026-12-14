@@ -46,7 +46,7 @@ export function Attendance() {
         </div>
 
         {error && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/25 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/25 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={getPresences}>
               Retry

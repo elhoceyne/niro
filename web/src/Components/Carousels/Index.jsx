@@ -43,7 +43,7 @@ export function Index() {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="w-full border-b border-border bg-surface py-12 sm:py-16"
+      className="w-full border-b border-md-outline-variant bg-md-surface-low py-12 sm:py-16"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {currentKey === "niro" ? <Niro t={t} /> : null}
@@ -51,7 +51,7 @@ export function Index() {
         {currentKey === "profession" ? <NiroProfession t={t} /> : null}
         {currentKey === "school" ? <NiroSchool t={t} /> : null}
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-md-outline-variant pt-5">
           <SegmentedTabs
             items={SLIDE_KEYS}
             activeId={currentKey}

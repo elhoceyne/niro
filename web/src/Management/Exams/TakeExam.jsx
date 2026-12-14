@@ -47,38 +47,38 @@ function ExamLoadingSkeleton() {
       aria-label="Loading exam"
       className="mx-auto flex w-full max-w-3xl animate-pulse flex-col gap-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-4 py-3">
         <div className="flex items-center gap-1.5">
           {Array.from({ length: 5 }).map((_, idx) => (
-            <div key={idx} className="h-8 w-8 rounded-lg bg-skeleton" />
+            <div key={idx} className="h-8 w-8 rounded-full bg-skeleton" />
           ))}
         </div>
-        <div className="h-4 w-24 rounded bg-skeleton" />
+        <div className="h-4 w-24 rounded-full bg-skeleton" />
       </div>
 
-      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 sm:p-6">
+      <div className="flex flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2">
-          <div className="h-4 w-28 rounded bg-skeleton" />
-          <div className="h-5 w-20 rounded-md bg-skeleton" />
+          <div className="h-4 w-28 rounded-full bg-skeleton" />
+          <div className="h-5 w-20 rounded-full bg-skeleton" />
         </div>
         <div className="space-y-2">
-          <div className="h-5 w-11/12 rounded bg-skeleton" />
-          <div className="h-5 w-2/3 rounded bg-skeleton" />
+          <div className="h-5 w-11/12 rounded-full bg-skeleton" />
+          <div className="h-5 w-2/3 rounded-full bg-skeleton" />
         </div>
         <div className="space-y-2.5 pt-2">
-          <div className="h-3.5 w-16 rounded bg-skeleton" />
+          <div className="h-3.5 w-16 rounded-full bg-skeleton" />
           {Array.from({ length: 4 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-11 w-full rounded-lg border border-border bg-surface-elevated/50"
+              className="h-11 w-full rounded-2xl border border-md-outline-variant bg-md-surface-low"
             />
           ))}
         </div>
       </div>
 
       <div className="flex items-center justify-between pt-1">
-        <div className="h-9 w-28 rounded-lg bg-skeleton" />
-        <div className="h-9 w-28 rounded-lg bg-skeleton" />
+        <div className="h-9 w-28 rounded-full bg-skeleton" />
+        <div className="h-9 w-28 rounded-full bg-skeleton" />
       </div>
     </div>
   );
@@ -266,7 +266,7 @@ export function TakeExam() {
       ? "border-danger/40 bg-danger/10 text-danger"
       : remainingTime <= 300
         ? "border-warning/40 bg-warning/10 text-warning"
-        : "border-border bg-surface-elevated text-foreground";
+        : "border-md-outline-variant bg-md-surface-container text-foreground";
 
   const handleSelectQuestion = (index) => {
     setCurrentQuestion(index);
@@ -312,7 +312,7 @@ export function TakeExam() {
           </>
         }
       >
-        <div className="flex w-full items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-4 text-start text-sm text-foreground">
+        <div className="flex w-full items-start gap-3 rounded-[20px] border border-warning/30 bg-warning/10 p-4 text-start text-sm text-foreground">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
           <p className="leading-relaxed">
             You cannot take this exam again once you leave. Are you sure you want to exit?
@@ -338,7 +338,7 @@ export function TakeExam() {
         }
       >
         <div className="flex w-full flex-col gap-3 text-start text-sm text-foreground">
-          <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-4">
+          <div className="flex items-start gap-3 rounded-[20px] border border-warning/30 bg-warning/10 p-4">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
             <p className="leading-relaxed">
               Switching tabs during the exam is not allowed. Please stay focused on this window.
@@ -389,7 +389,7 @@ export function TakeExam() {
         }
       >
         <div className="flex w-full flex-col gap-3 text-start text-sm text-foreground">
-          <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-4">
+          <div className="flex items-start gap-3 rounded-[20px] border border-warning/30 bg-warning/10 p-4">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
             <p className="leading-relaxed">
               You have{" "}
@@ -401,7 +401,7 @@ export function TakeExam() {
       </Dialog>
 
       <div className="flex w-full flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
           <ActionButton
             variant="secondary"
             size="sm"
@@ -424,7 +424,7 @@ export function TakeExam() {
             {remainingTime > 0 && (
               <div
                 aria-label="Remaining time"
-                className={`font-mono-num inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold ${timerToneClass}`}
+                className={`font-mono-num inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${timerToneClass}`}
               >
                 <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{formatRemainingTime(remainingTime)}</span>
@@ -452,7 +452,7 @@ export function TakeExam() {
         {submitError && <FormErrorBanner message={submitError} />}
 
         {rawExam.error && !rawExam.isLoading && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={rawExam.error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={rawExam.reload}>
               Retry
@@ -472,7 +472,7 @@ export function TakeExam() {
         ) : (
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
             {totalQuestions > 1 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-4 py-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {questions.map((question, idx) => {
                     const isCurrent = !viewAll && currentQuestion === idx;
@@ -488,12 +488,12 @@ export function TakeExam() {
                         onClick={() => handleSelectQuestion(idx)}
                         aria-label={`Question ${idx + 1}${isAnswered ? ", answered" : ""}`}
                         aria-current={isCurrent ? "step" : undefined}
-                        className={`font-mono-num inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-semibold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                        className={`font-mono-num inline-flex h-8 min-w-8 items-center justify-center rounded-full border px-2 text-xs font-semibold leading-none transition-[border-radius,background-color,color] active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                           isCurrent
                             ? "border-primary bg-primary text-on-primary"
                             : isAnswered
-                              ? "border-primary/35 bg-primary/10 text-primary hover:bg-primary/20"
-                              : "border-border bg-surface-elevated/70 text-muted hover:border-border-strong hover:text-foreground"
+                              ? "border-primary/35 bg-md-primary-container text-md-on-primary-container hover:bg-md-primary-container/80"
+                              : "border-md-outline-variant bg-md-surface-lowest text-muted hover:border-md-outline hover:text-foreground"
                         }`}
                       >
                         {idx + 1}
@@ -525,7 +525,7 @@ export function TakeExam() {
                       }}
                       className={
                         isVisible
-                          ? "flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5 text-start text-foreground sm:p-6"
+                          ? "flex w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-start text-foreground sm:p-6"
                           : "hidden"
                       }
                     >
@@ -547,7 +547,7 @@ export function TakeExam() {
                       </div>
 
                       {question.audio?.url && (
-                        <div className="w-full border-y border-border py-2.5">
+                        <div className="w-full border-y border-md-outline-variant py-2.5">
                           <audio controls className="w-full" src={getFileUrl(question.audio.url)}>
                             Your browser does not support the audio element.
                           </audio>
@@ -566,10 +566,10 @@ export function TakeExam() {
                             return (
                               <label
                                 key={choice.id ?? id}
-                                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${
+                                className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${
                                   isSelected
-                                    ? "border-primary bg-primary/10 font-medium text-foreground"
-                                    : "border-border bg-surface-elevated/40 text-foreground hover:border-border-strong hover:bg-surface-elevated"
+                                    ? "border-primary bg-md-primary-container/50 font-medium text-foreground"
+                                    : "border-md-outline-variant bg-md-surface-low/60 text-foreground hover:border-md-outline hover:bg-md-surface-container"
                                 }`}
                               >
                                 <input

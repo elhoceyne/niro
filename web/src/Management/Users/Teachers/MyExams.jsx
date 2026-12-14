@@ -49,7 +49,7 @@ export function MyExams() {
 				/>
 
 				{error && !isLoading ? (
-					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
+					<div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
 						<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 						<ActionButton variant="secondary" size="sm" onClick={reload}>
 							Retry
@@ -83,7 +83,7 @@ export function MyExams() {
 								<div
 									key={exam.id ?? idx}
 									onClick={() => navigate(`/exams/${exam.id}`)}
-									className="flex cursor-pointer flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-5 text-foreground transition-colors hover:border-border-strong"
+									className="flex cursor-pointer flex-col justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-foreground transition-colors hover:border-primary/50 hover:bg-md-surface-low"
 								>
 									<div className="flex items-start justify-between gap-3">
 										<div className="min-w-0 space-y-1.5">

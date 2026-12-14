@@ -82,7 +82,7 @@ export function AuthLayout({
             <div className="flex items-center gap-3">
               <Link
                 to="/"
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground whitespace-nowrap transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground whitespace-nowrap transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
                 <span>{t("home")}</span>
@@ -101,7 +101,7 @@ export function AuthLayout({
           </header>
 
           <div className="mx-auto my-8 w-full max-w-lg">
-            <div className="rounded-lg border border-border bg-surface p-6 sm:p-8">
+            <div className="rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-7 sm:p-8">
               {title || subtitle ? (
                 <div className="mb-6 space-y-1">
                   {title ? (

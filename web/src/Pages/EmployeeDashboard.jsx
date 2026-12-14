@@ -171,11 +171,11 @@ export function EmployeeDashboard() {
                     ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                     : status === "absent"
                       ? "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400"
-                      : "border-border bg-surface-elevated text-muted";
+                      : "border-md-outline-variant bg-md-surface-container text-muted";
                 return (
                   <div
                     key={item.id ?? presIdx}
-                    className={`inline-flex flex-col items-center rounded-md border px-2 py-1 text-xs leading-tight ${toneCls}`}
+                    className={`inline-flex flex-col items-center rounded-2xl border px-2.5 py-1 text-xs leading-tight ${toneCls}`}
                   >
                     <span className="font-mono-num font-semibold">
                       {moment().month((item.month || 1) - 1).format("MMM")} /{" "}
@@ -291,7 +291,7 @@ export function EmployeeDashboard() {
                   </label>
                   <select
                     id="employee-students-per-page"
-                    className="h-9 rounded-lg border border-border bg-surface px-2.5 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     value={perPage}
                     onChange={(event) => {
                       setCurrentPage(1);
@@ -337,7 +337,7 @@ export function EmployeeDashboard() {
 
           <CardGroups minimal={true} />
 
-          <div className="rounded-lg border border-border bg-surface p-4">
+          <div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="font-display text-sm font-semibold text-foreground">
                 Calendar
@@ -354,7 +354,7 @@ export function EmployeeDashboard() {
           </div>
         </div>
 
-        <div className="min-w-0 rounded-lg border border-border bg-surface p-5 lg:col-span-6">
+        <div className="min-w-0 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-6">
           <SafeBoundary
             variant="section"
             title="Student details unavailable"
@@ -363,7 +363,7 @@ export function EmployeeDashboard() {
           >
             {!selectedUserId ? (
               <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 text-center text-muted">
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-surface-elevated text-muted">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/20 bg-md-primary-container text-md-on-primary-container">
                   <i className="fa-solid fa-user-graduate text-lg" aria-hidden="true" />
                 </div>
                 <p className="max-w-xs text-xs font-medium">
@@ -384,8 +384,8 @@ export function EmployeeDashboard() {
                 <div
                   className={`flex flex-wrap items-center justify-between gap-4 ${
                     (user.wallet?.balance ?? 0) >= 0
-                      ? "border-b border-border pb-5"
-                      : "rounded-lg border border-danger/30 bg-danger/10 p-4"
+                      ? "border-b border-md-outline-variant pb-5"
+                      : "rounded-[20px] border border-danger/30 bg-danger/10 p-4"
                   }`}
                 >
                   <div>
@@ -432,7 +432,7 @@ export function EmployeeDashboard() {
 
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex flex-row items-center gap-4">
-                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated">
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-md-outline-variant bg-md-surface-container">
                       {avatarUrl && !avatarFailed ? (
                         <img
                           className="h-full w-full object-cover"
@@ -489,7 +489,7 @@ export function EmployeeDashboard() {
                             <span
                               title="Inscription fee is paid"
                               aria-label="Inscription fee is paid"
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                             >
                               <i className="fa-solid fa-check text-xs" aria-hidden="true" />
                             </span>
@@ -515,7 +515,7 @@ export function EmployeeDashboard() {
                   </div>
                 </div>
 
-                <div className="border-t border-border pt-4">
+                <div className="border-t border-md-outline-variant pt-4">
                   <DataTable
                     bare
                     compact
@@ -551,7 +551,7 @@ export function EmployeeDashboard() {
                   />
                 </div>
 
-                <div className="space-y-2 border-t border-border pt-4">
+                <div className="space-y-2 border-t border-md-outline-variant pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h6 className="font-display text-sm font-semibold text-foreground">
                       Checkouts
@@ -582,7 +582,7 @@ export function EmployeeDashboard() {
                   </SafeBoundary>
                 </div>
 
-                <div className="border-t border-border pt-4">
+                <div className="border-t border-md-outline-variant pt-4">
                   <DataTable
                     bare
                     compact

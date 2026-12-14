@@ -125,7 +125,7 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 			<form onSubmit={handleSubmit} noValidate className="space-y-4">
 				<FormErrorBanner message={bannerError} />
 
-				<div className="rounded-lg border border-border bg-surface-elevated/60 px-3 py-2 text-xs font-medium text-foreground">
+				<div className="font-mono-num rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-2.5 text-xs font-medium text-foreground">
 					{moment(selectedInfo?.startStr).format("dddd HH:mm")}
 					{" - "}
 					{moment(selectedInfo?.endStr).format("HH:mm")}
@@ -159,7 +159,7 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 					</label>
 					<select
 						id="dawarat-session-repeating"
-						className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						onChange={(e) => {
 							setRepeating(e.target.value);
 							clearFieldError("repeating");

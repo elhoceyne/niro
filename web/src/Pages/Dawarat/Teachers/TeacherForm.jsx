@@ -62,7 +62,7 @@ const EDUCATION_LEVELS = [
 
 const labelCls = "mb-1.5 block text-xs font-medium text-muted";
 const inputCls =
-	"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+	"h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 const subjectLabel = (id) => subjects.find((s) => s.id === id)?.label ?? id;
 
@@ -459,7 +459,7 @@ export function TeacherForm({ action, data, hide }) {
 							{level_list.map((item) => (
 								<li
 									key={item}
-									className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium capitalize text-foreground"
+									className="inline-flex items-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-container px-3 py-1 text-xs font-medium capitalize text-foreground"
 								>
 									<span>{item}</span>
 									<IconButton
@@ -493,7 +493,7 @@ export function TeacherForm({ action, data, hide }) {
 							{module_list.map((item) => (
 								<li
 									key={item}
-									className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium text-foreground"
+									className="inline-flex items-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-container px-3 py-1 text-xs font-medium text-foreground"
 								>
 									<span>{subjectLabel(item)}</span>
 									<IconButton

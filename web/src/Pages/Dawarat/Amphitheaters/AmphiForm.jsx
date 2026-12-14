@@ -269,7 +269,7 @@ export function AmphiForm({ hide, data, action }) {
 					</label>
 					<input
 						id="amphi-name"
-						className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						onChange={(event) => {
 							setName(event.target.value);
 							clearFieldError("name");
@@ -287,7 +287,7 @@ export function AmphiForm({ hide, data, action }) {
 					</label>
 					<input
 						id="amphi-location"
-						className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						onChange={(event) => {
 							setLocation(event.target.value);
 							clearFieldError("location");
@@ -305,7 +305,7 @@ export function AmphiForm({ hide, data, action }) {
 					</label>
 					<input
 						id="amphi-capacity"
-						className="font-mono-num w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						onChange={(event) => {
 							setCapacity(event.target.value);
 							clearFieldError("capacity");
@@ -334,7 +334,7 @@ export function AmphiForm({ hide, data, action }) {
 								setNbRowsInput(e.target.value);
 								clearFieldError("nb_rows");
 							}}
-							className="font-mono-num w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+							className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						/>
 						<FieldError error={fieldErrors.nb_rows} />
 					</div>
@@ -352,7 +352,7 @@ export function AmphiForm({ hide, data, action }) {
 								setNbColumnsInput(e.target.value);
 								clearFieldError("nb_columns");
 							}}
-							className="font-mono-num w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+							className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						/>
 						<FieldError error={fieldErrors.nb_columns} />
 					</div>
@@ -360,8 +360,8 @@ export function AmphiForm({ hide, data, action }) {
 			</div>
 
 			<SafeBoundary variant="section" title="Seating preview error">
-				<div className="w-full overflow-hidden rounded-lg border border-border bg-surface-elevated/40">
-					<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-elevated/60 px-3.5 py-2.5">
+				<div className="w-full overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low">
+					<div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant bg-md-surface-container/70 px-4 py-3">
 						<div className="min-w-0">
 							<p className="text-xs font-medium text-foreground">
 								Seating sections
@@ -371,7 +371,7 @@ export function AmphiForm({ hide, data, action }) {
 							</p>
 						</div>
 						<div className="flex flex-wrap items-center gap-2">
-							<span className="font-mono-num inline-flex items-center rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium text-muted">
+							<span className="font-mono-num inline-flex items-center rounded-full border border-md-outline-variant bg-md-surface-lowest px-2.5 py-1 text-xs font-medium text-muted">
 								{sections.length} {sections.length === 1 ? "section" : "sections"} ({selectedSeatCount}{" "}
 								{selectedSeatCount === 1 ? "seat" : "seats"})
 							</span>
@@ -419,7 +419,7 @@ export function AmphiForm({ hide, data, action }) {
 			</SafeBoundary>
 			<FieldError error={fieldErrors.sections} />
 
-			<div className="flex items-center justify-end gap-2.5 border-t border-border pt-4">
+			<div className="flex items-center justify-end gap-2.5 border-t border-md-outline-variant pt-4">
 				<ActionButton
 					type="button"
 					variant="secondary"

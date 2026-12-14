@@ -84,10 +84,10 @@ export function OtpCodeInput({
           onChange={(e) => handleChange(idx, e.target.value)}
           onKeyDown={(e) => handleKeyDown(idx, e)}
           onPaste={handlePaste}
-          className={`h-11 w-10 rounded-lg border bg-canvas text-center font-mono-num text-lg font-semibold leading-none text-foreground transition-colors focus:outline-none focus:ring-2 sm:w-11 ${
+          className={`h-11 w-10 rounded-xl border bg-md-surface-lowest text-center font-mono-num text-lg font-semibold leading-none text-foreground transition-colors focus:outline-none focus:ring-2 sm:w-11 ${
             hasError
               ? "border-danger focus:border-danger focus:ring-danger/20"
-              : "border-border hover:border-border-strong focus:border-primary focus:ring-primary/20"
+              : "border-md-outline-variant hover:border-md-outline focus:border-primary focus:ring-primary/20"
           }`}
         />
       ))}

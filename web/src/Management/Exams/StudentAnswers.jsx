@@ -33,7 +33,7 @@ export function StudentAnswers({ answers: answersProp }) {
     >
       <div className="flex w-full flex-col gap-4">
         {!isPropMode && student_id && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
             <ActionButton
               variant="primary"
               size="sm"
@@ -52,7 +52,7 @@ export function StudentAnswers({ answers: answersProp }) {
         )}
 
         {!isPropMode && error && !isLoading && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={reload}>
               Retry
@@ -95,8 +95,8 @@ export function StudentAnswers({ answers: answersProp }) {
                   key={answer.id ?? index}
                   className={
                     isCorrect
-                      ? "flex w-full flex-col gap-3 rounded-lg border border-success/40 bg-success/5 p-4 text-start"
-                      : "flex w-full flex-col gap-3 rounded-lg border border-border bg-surface p-4 text-start"
+                      ? "flex w-full flex-col gap-3 rounded-[24px] border border-success/40 bg-success/5 p-5 text-start"
+                      : "flex w-full flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-start"
                   }
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -115,7 +115,7 @@ export function StudentAnswers({ answers: answersProp }) {
                       <span className="block text-xs font-medium text-muted">
                         Choices
                       </span>
-                      <div className="divide-y divide-border/70 border-y border-border/70">
+                      <div className="divide-y divide-md-outline-variant/60 border-y border-md-outline-variant/60">
                         {answer.question.choices.map((choice, id) => {
                           const optionNumber = String(id + 1);
                           const isSelected = hasAnswer && String(answer.answer) === optionNumber;
@@ -138,7 +138,7 @@ export function StudentAnswers({ answers: answersProp }) {
                     </div>
                   )}
 
-                  <div className="mt-auto border-t border-border pt-2.5 text-xs font-semibold text-foreground">
+                  <div className="mt-auto border-t border-md-outline-variant pt-2.5 text-xs font-semibold text-foreground">
                     Answer: {hasAnswer ? `Option ${answer.answer}` : "No answer"}
                   </div>
                 </div>

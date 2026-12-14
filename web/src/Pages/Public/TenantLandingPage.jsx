@@ -164,7 +164,7 @@ export function TenantLandingPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas text-foreground">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-md-surface text-foreground">
         <PageLoader label="Loading campus portal..." />
       </div>
     );
@@ -176,9 +176,9 @@ export function TenantLandingPage() {
 
   if (errorMessage) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 py-16 text-foreground">
-        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 text-center">
-          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-danger/25 bg-danger/10 text-danger">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-md-surface px-6 py-16 text-foreground">
+        <div className="w-full max-w-md rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-8 text-center">
+          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl border border-danger/25 bg-danger/10 text-danger">
             <TriangleAlert className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="font-display text-lg font-bold text-foreground">
@@ -221,9 +221,9 @@ export function TenantLandingPage() {
   const globalStyles = page?.global_styles || {};
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-40 border-b border-border bg-surface">
+      <header className="sticky top-0 z-40 border-b border-md-outline-variant bg-md-surface-lowest">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:gap-6 sm:px-6">
           <Link
             to={`/s/${school.slug}`}
@@ -234,11 +234,11 @@ export function TenantLandingPage() {
                 src={logoSrc}
                 alt={school.name}
                 onError={() => setLogoError(true)}
-                className="h-8 w-8 shrink-0 rounded-md border border-border object-cover"
+                className="h-8 w-8 shrink-0 rounded-xl border border-md-outline-variant object-cover"
               />
             ) : (
               <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-black/10 text-xs font-bold"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-black/10 text-xs font-bold"
                 style={{ backgroundColor: brandColor, color: brandTextColor }}
               >
                 {schoolInitials || "N"}
@@ -289,7 +289,7 @@ export function TenantLandingPage() {
 
             <Link
               to={isAuthenticated ? "/dashboard" : "/login"}
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium leading-none whitespace-nowrap transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium leading-none whitespace-nowrap transition-[border-radius,opacity] hover:opacity-90 active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               style={{
                 backgroundColor: brandColor,
                 borderColor: isLightBrand ? "rgba(15, 23, 42, 0.18)" : brandColor,
@@ -319,15 +319,15 @@ export function TenantLandingPage() {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen ? (
-          <div className="border-t border-border bg-surface px-4 py-3 lg:hidden">
+          <div className="border-t border-md-outline-variant bg-md-surface-lowest px-4 py-3 lg:hidden">
             <div className="flex flex-col gap-1">
               <Link
                 to={`/s/${school.slug}`}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`rounded-md px-3 py-2 text-xs font-medium ${
+                className={`rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
                   !department
-                    ? "bg-primary/10 font-semibold text-primary"
-                    : "text-foreground hover:bg-surface-elevated"
+                    ? "bg-md-secondary-container font-semibold text-md-on-secondary-container"
+                    : "text-foreground hover:bg-md-surface-high"
                 }`}
               >
                 {t("tenantCampusHome")}
@@ -339,17 +339,17 @@ export function TenantLandingPage() {
                     key={dept.id || dept.slug}
                     to={`/s/${school.slug}/${dept.slug}`}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`rounded-md px-3 py-2 text-xs font-medium ${
+                    className={`rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
                       active
-                        ? "bg-primary/10 font-semibold text-primary"
-                        : "text-foreground hover:bg-surface-elevated"
+                        ? "bg-md-secondary-container font-semibold text-md-on-secondary-container"
+                        : "text-foreground hover:bg-md-surface-high"
                     }`}
                   >
                     {dept.name}
                   </Link>
                 );
               })}
-              <div className="mt-2 flex items-center gap-2 border-t border-border pt-3 sm:hidden">
+              <div className="mt-2 flex items-center gap-2 border-t border-md-outline-variant pt-3 sm:hidden">
                 <Translate />
                 <ThemeSwitcher />
               </div>
@@ -359,7 +359,7 @@ export function TenantLandingPage() {
       </header>
 
       {/* Tenant Sub-Route Bar (/s/:slug & /s/:slug/:deptSlug) */}
-      <div className="border-b border-border bg-canvas/70">
+      <div className="border-b border-md-outline-variant bg-md-surface-low">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs sm:px-6">
           <div
             dir="ltr"
@@ -372,10 +372,10 @@ export function TenantLandingPage() {
             <div className="flex flex-wrap items-center gap-1">
               <Link
                 to={`/s/${school.slug}`}
-                className={`rounded-sm border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   !department
-                    ? "border-border bg-surface text-foreground"
-                    : "border-transparent text-muted hover:border-border/60 hover:bg-surface/60 hover:text-foreground"
+                    ? "border-md-outline-variant bg-md-surface-lowest text-foreground"
+                    : "border-transparent text-muted hover:border-md-outline-variant/60 hover:bg-md-surface-lowest/60 hover:text-foreground"
                 }`}
               >
                 {t("tenantOverview")}
@@ -384,10 +384,10 @@ export function TenantLandingPage() {
                 <Link
                   key={dept.id || dept.slug}
                   to={`/s/${school.slug}/${dept.slug}`}
-                  className={`rounded-sm border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                     department?.slug === dept.slug
-                      ? "border-border bg-surface text-foreground"
-                      : "border-transparent text-muted hover:border-border/60 hover:bg-surface/60 hover:text-foreground"
+                      ? "border-md-outline-variant bg-md-surface-lowest text-foreground"
+                      : "border-transparent text-muted hover:border-md-outline-variant/60 hover:bg-md-surface-lowest/60 hover:text-foreground"
                   }`}
                 >
                   {dept.name}
@@ -413,7 +413,7 @@ export function TenantLandingPage() {
       </main>
 
       {/* Tenant Footer */}
-      <footer className="border-t border-border bg-surface text-foreground">
+      <footer className="border-t border-md-outline-variant bg-md-surface-low text-foreground">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <div className="flex flex-col justify-between gap-8 md:flex-row md:items-start">
             <div className="max-w-sm space-y-2">
@@ -423,11 +423,11 @@ export function TenantLandingPage() {
                     src={logoSrc}
                     alt={school.name}
                     onError={() => setLogoError(true)}
-                    className="h-7 w-7 shrink-0 rounded-md border border-border object-cover"
+                    className="h-7 w-7 shrink-0 rounded-xl border border-md-outline-variant object-cover"
                   />
                 ) : (
                   <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-black/10 text-xs font-bold"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-black/10 text-xs font-bold"
                     style={{ backgroundColor: brandColor, color: brandTextColor }}
                   >
                     {schoolInitials || "N"}
@@ -465,7 +465,7 @@ export function TenantLandingPage() {
             ) : null}
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted sm:flex-row">
+          <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-md-outline-variant pt-6 text-xs text-muted sm:flex-row">
             <span>
               &copy; {new Date().getFullYear()} {school.name}. All rights reserved.
             </span>

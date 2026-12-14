@@ -180,7 +180,7 @@ export function InfoGroup({ id }) {
             checked={Boolean(members[s.id])}
             type="checkbox"
             disabled={savingMembers}
-            className="h-4 w-4 rounded border-border bg-surface text-primary focus:ring-2 focus:ring-primary"
+            className="h-4 w-4 rounded border-md-outline-variant bg-md-surface-lowest text-primary accent-primary focus:ring-2 focus:ring-primary/20"
             onChange={(e) => {
               setMembers((prev) => {
                 const next = { ...prev };

@@ -44,10 +44,10 @@ const productOrderSchema = z.object({
 });
 
 const getInputClassName = (hasError = false) =>
-  `h-9 w-full rounded-lg border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `h-10 w-full rounded-xl border bg-md-surface-lowest px-3.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
-      : "border-border focus:border-primary focus:ring-primary/20"
+      : "border-md-outline-variant focus:border-primary focus:ring-primary/20"
   }`;
 
 const labelCls = "mb-1.5 block text-xs font-medium text-foreground";
@@ -64,57 +64,57 @@ function ProductDetailSkeleton() {
       aria-busy="true"
       aria-label="Loading product details"
     >
-      <div className="space-y-4 rounded-lg border border-border bg-surface p-5 lg:col-span-5">
-        <div className="aspect-square w-full rounded-lg bg-skeleton" />
-        <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
-          <div className="h-6 w-2/3 rounded bg-skeleton" />
-          <div className="h-6 w-24 rounded bg-skeleton" />
+      <div className="space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-5">
+        <div className="aspect-square w-full rounded-[20px] bg-skeleton" />
+        <div className="flex items-start justify-between gap-4 border-t border-md-outline-variant pt-4">
+          <div className="h-6 w-2/3 rounded-full bg-skeleton" />
+          <div className="h-6 w-24 rounded-full bg-skeleton" />
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <div className="h-5 w-16 rounded-md bg-skeleton" />
-          <div className="h-5 w-20 rounded-md bg-skeleton" />
+          <div className="h-5 w-16 rounded-full bg-skeleton" />
+          <div className="h-5 w-20 rounded-full bg-skeleton" />
         </div>
         <div className="space-y-2 pt-1">
-          <div className="h-3.5 w-16 rounded bg-skeleton" />
-          <div className="h-9 w-full rounded-lg bg-skeleton" />
+          <div className="h-3.5 w-16 rounded-full bg-skeleton" />
+          <div className="h-10 w-full rounded-xl bg-skeleton" />
         </div>
-        <div className="h-9 w-full rounded-lg bg-skeleton" />
+        <div className="h-9 w-full rounded-full bg-skeleton" />
       </div>
 
-      <div className="space-y-5 rounded-lg border border-border bg-surface p-6 lg:col-span-7">
-        <div className="space-y-2 border-b border-border pb-4">
-          <div className="h-6 w-48 rounded bg-skeleton" />
-          <div className="h-3.5 w-72 max-w-full rounded bg-skeleton" />
+      <div className="space-y-5 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6 lg:col-span-7">
+        <div className="space-y-2 border-b border-md-outline-variant pb-4">
+          <div className="h-6 w-48 rounded-full bg-skeleton" />
+          <div className="h-3.5 w-72 max-w-full rounded-full bg-skeleton" />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <div className="h-3.5 w-20 rounded bg-skeleton" />
-            <div className="h-9 w-full rounded-lg bg-skeleton" />
+            <div className="h-3.5 w-20 rounded-full bg-skeleton" />
+            <div className="h-10 w-full rounded-xl bg-skeleton" />
           </div>
           <div className="space-y-2">
-            <div className="h-3.5 w-20 rounded bg-skeleton" />
-            <div className="h-9 w-full rounded-lg bg-skeleton" />
+            <div className="h-3.5 w-20 rounded-full bg-skeleton" />
+            <div className="h-10 w-full rounded-xl bg-skeleton" />
           </div>
         </div>
         <div className="space-y-2">
-          <div className="h-3.5 w-28 rounded bg-skeleton" />
-          <div className="h-9 w-full rounded-lg bg-skeleton" />
+          <div className="h-3.5 w-28 rounded-full bg-skeleton" />
+          <div className="h-10 w-full rounded-xl bg-skeleton" />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <div className="h-3.5 w-24 rounded bg-skeleton" />
-            <div className="h-9 w-full rounded-lg bg-skeleton" />
+            <div className="h-3.5 w-24 rounded-full bg-skeleton" />
+            <div className="h-10 w-full rounded-xl bg-skeleton" />
           </div>
           <div className="space-y-2">
-            <div className="h-3.5 w-16 rounded bg-skeleton" />
-            <div className="h-9 w-full rounded-lg bg-skeleton" />
+            <div className="h-3.5 w-16 rounded-full bg-skeleton" />
+            <div className="h-10 w-full rounded-xl bg-skeleton" />
           </div>
         </div>
-        <div className="flex items-center justify-between border-t border-border pt-4">
-          <div className="h-4 w-24 rounded bg-skeleton" />
-          <div className="h-5 w-28 rounded bg-skeleton" />
+        <div className="flex items-center justify-between border-t border-md-outline-variant pt-4">
+          <div className="h-4 w-24 rounded-full bg-skeleton" />
+          <div className="h-5 w-28 rounded-full bg-skeleton" />
         </div>
-        <div className="h-10 w-full rounded-lg bg-skeleton" />
+        <div className="h-10 w-full rounded-full bg-skeleton" />
       </div>
     </div>
   );
@@ -130,25 +130,25 @@ function ProductGridSkeleton({ count = 8 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface"
+          className="flex animate-pulse flex-col justify-between overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest"
         >
           <div>
-            <div className="border-b border-border bg-surface-elevated/40 p-3">
-              <div className="aspect-square w-full rounded-lg bg-skeleton" />
+            <div className="border-b border-md-outline-variant bg-md-surface-low/60 p-3">
+              <div className="aspect-square w-full rounded-[20px] bg-skeleton" />
             </div>
             <div className="space-y-2.5 p-4">
               <div className="flex items-start justify-between gap-2">
-                <div className="h-4 w-2/3 rounded bg-skeleton" />
-                <div className="h-4 w-16 rounded bg-skeleton" />
+                <div className="h-4 w-2/3 rounded-full bg-skeleton" />
+                <div className="h-4 w-16 rounded-full bg-skeleton" />
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <div className="h-5 w-14 rounded-md bg-skeleton" />
-                <div className="h-5 w-16 rounded-md bg-skeleton" />
+                <div className="h-5 w-14 rounded-full bg-skeleton" />
+                <div className="h-5 w-16 rounded-full bg-skeleton" />
               </div>
             </div>
           </div>
-          <div className="border-t border-border bg-surface-elevated/25 p-4 pt-3">
-            <div className="h-9 w-full rounded-lg bg-skeleton" />
+          <div className="border-t border-md-outline-variant bg-md-surface-low/40 p-4 pt-3">
+            <div className="h-9 w-full rounded-full bg-skeleton" />
           </div>
         </div>
       ))}
@@ -338,14 +338,14 @@ export function ProductDetails() {
   const firstNameError = fieldErrors.firstName || fieldErrors.firstname;
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
-      <div className="sticky top-[61px] z-20 border-b border-border bg-surface">
+      <div className="sticky top-[61px] z-20 border-b border-md-outline-variant bg-md-surface/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             to="/library"
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span>{t("backToLibrary")}</span>
@@ -354,7 +354,7 @@ export function ProductDetails() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/library/cart"
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ShoppingCart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t("goToCart")}</span>
@@ -368,7 +368,7 @@ export function ProductDetails() {
               <ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t("quickCart")}</span>
               {cartCount > 0 ? (
-                <span className="font-mono-num rounded-sm bg-white/20 px-1.5 py-0.5 text-xs font-bold leading-none">
+                <span className="font-mono-num rounded-full bg-white/20 px-1.5 py-0.5 text-xs font-bold leading-none">
                   {cartCount}
                 </span>
               ) : null}
@@ -394,7 +394,7 @@ export function ProductDetails() {
           ) : productError || !product?.id ? (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
+              className="flex flex-col items-center justify-center gap-4 rounded-[24px] border border-danger/30 bg-danger/5 p-10 text-center"
             >
               <div className="space-y-1">
                 <h1 className="font-display text-lg font-bold text-foreground">
@@ -410,7 +410,7 @@ export function ProductDetails() {
                 </ActionButton>
                 <Link
                   to="/library"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-9 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("backToLibrary")}
                 </Link>
@@ -418,14 +418,14 @@ export function ProductDetails() {
             </div>
           ) : (
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-              <div className="space-y-4 rounded-lg border border-border bg-surface p-5 lg:col-span-5">
-                <div className="aspect-square overflow-hidden rounded-lg border border-border bg-canvas">
+              <div className="space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-5">
+                <div className="aspect-square overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low">
                   <SafeBoundary variant="inline" fallback={null}>
                     <ProductPhotos key={product.id} product={product} />
                   </SafeBoundary>
                 </div>
 
-                <div className="space-y-2.5 border-t border-border pt-4">
+                <div className="space-y-2.5 border-t border-md-outline-variant pt-4">
                   <div className="flex items-start justify-between gap-4">
                     <h1 className="font-display text-lg font-semibold text-foreground">
                       {product.name}
@@ -440,7 +440,7 @@ export function ProductDetails() {
                       {productTags.map((tag, tagIndex) => (
                         <span
                           key={`${tag}-${tagIndex}`}
-                          className="rounded-md border border-border bg-surface-elevated px-2.5 py-0.5 text-xs font-medium text-muted"
+                          className="rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-xs font-medium text-muted"
                         >
                           {tag}
                         </span>
@@ -484,9 +484,9 @@ export function ProductDetails() {
               <form
                 onSubmit={create_order}
                 noValidate
-                className="space-y-4 rounded-lg border border-border bg-surface p-6 lg:col-span-7"
+                className="space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6 lg:col-span-7"
               >
-                <div className="border-b border-border pb-4">
+                <div className="border-b border-md-outline-variant pb-4">
                   <h2 className="font-display text-xl font-bold text-foreground">
                     Express direct order
                   </h2>
@@ -597,7 +597,7 @@ export function ProductDetails() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-border pt-4">
+                <div className="flex items-center justify-between border-t border-md-outline-variant pt-4">
                   <span className="text-xs font-medium text-muted">Order total</span>
                   <span className="font-mono-num text-base font-bold text-foreground">
                     {orderTotal.toFixed(2)} DA
@@ -619,15 +619,15 @@ export function ProductDetails() {
         </SafeBoundary>
 
         <section className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-md-outline-variant pb-4">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="font-display text-xl font-bold text-foreground">
                 Related library catalog
               </h2>
               {isProductsLoading ? (
-                <div className="h-6 w-20 animate-pulse rounded-md bg-skeleton" />
+                <div className="h-6 w-20 animate-pulse rounded-full bg-skeleton" />
               ) : !productsError ? (
-                <span className="font-mono-num rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-muted">
+                <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-low px-3 py-1 text-xs font-medium text-muted">
                   {t("libraryItemsCount", { count: filteredProducts.length })}
                 </span>
               ) : null}
@@ -648,7 +648,7 @@ export function ProductDetails() {
             ) : productsError ? (
               <div
                 role="alert"
-                className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
+                className="flex flex-col items-center justify-center gap-4 rounded-[24px] border border-danger/30 bg-danger/5 p-10 text-center"
               >
                 <div className="space-y-1">
                   <h3 className="font-display text-base font-semibold text-foreground">

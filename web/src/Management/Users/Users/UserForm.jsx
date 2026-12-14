@@ -113,27 +113,27 @@ const extractPermissionNames = (raw) => {
 };
 
 const inputCls =
-	"my-1.5 w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30";
+	"my-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 const selectStyles = {
 	control: (base, state) => ({
 		...base,
-		backgroundColor: "var(--canvas)",
-		borderColor: state.isFocused ? "var(--primary)" : "var(--border)",
-		borderRadius: "0.5rem",
+		backgroundColor: "var(--md-surface-lowest)",
+		borderColor: state.isFocused ? "var(--primary)" : "var(--md-outline-variant)",
+		borderRadius: "0.75rem",
 		minHeight: "42px",
 		boxShadow: state.isFocused
-			? "0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent)"
+			? "0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent)"
 			: "none",
 		"&:hover": {
-			borderColor: state.isFocused ? "var(--primary)" : "var(--border-strong)",
+			borderColor: state.isFocused ? "var(--primary)" : "var(--md-outline)",
 		},
 	}),
 	menu: (base) => ({
 		...base,
-		backgroundColor: "var(--surface)",
-		border: "1px solid var(--border)",
-		borderRadius: "0.5rem",
+		backgroundColor: "var(--md-surface-lowest)",
+		border: "1px solid var(--md-outline-variant)",
+		borderRadius: "1rem",
 		zIndex: 30,
 	}),
 	option: (base, state) => ({
@@ -141,27 +141,28 @@ const selectStyles = {
 		backgroundColor: state.isSelected
 			? "var(--primary)"
 			: state.isFocused
-				? "var(--surface-elevated)"
+				? "var(--md-surface-high)"
 				: "transparent",
 		color: state.isSelected ? "var(--on-primary)" : "var(--foreground)",
 		cursor: "pointer",
 	}),
 	multiValue: (base) => ({
 		...base,
-		backgroundColor: "var(--surface-elevated)",
-		border: "1px solid var(--border)",
-		borderRadius: "0.375rem",
+		backgroundColor: "var(--md-secondary-container)",
+		border: "1px solid var(--md-outline-variant)",
+		borderRadius: "9999px",
 	}),
 	multiValueLabel: (base) => ({
 		...base,
-		color: "var(--foreground)",
+		color: "var(--md-on-secondary-container)",
 		fontSize: "0.75rem",
 	}),
 	multiValueRemove: (base) => ({
 		...base,
-		color: "var(--muted)",
+		color: "var(--md-on-secondary-container)",
+		borderRadius: "9999px",
 		"&:hover": {
-			backgroundColor: "var(--accent)",
+			backgroundColor: "var(--md-surface-highest)",
 			color: "var(--foreground)",
 		},
 	}),
@@ -455,7 +456,7 @@ export function UserForm({ action, data, hide }) {
 							<input
 								id="user-email"
 								type="email"
-								className="w-full rounded-lg border border-border bg-canvas p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+								className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								placeholder="Email address"
 								disabled={action === "edit"}
 								onChange={(event) => {

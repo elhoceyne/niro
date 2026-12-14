@@ -20,12 +20,12 @@ const expenseSchema = z.object({
 });
 
 const inputCls =
-	"mt-1.5 w-full rounded-lg border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:outline-none focus:ring-2";
+	"mt-1.5 w-full rounded-xl border bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:outline-none focus:ring-2";
 
 const fieldStateCls = (hasError) =>
 	hasError
 		? "border-danger focus:border-danger focus:ring-danger/20"
-		: "border-border focus:border-primary focus:ring-primary/20";
+		: "border-md-outline-variant focus:border-primary focus:ring-primary/20";
 
 export function ExpenseForm({ action, data, hide }) {
 	const [type, setType] = useState("");
@@ -169,7 +169,7 @@ export function ExpenseForm({ action, data, hide }) {
 						id="expense-date"
 						type="date"
 						aria-invalid={Boolean(mergedFieldErrors.date) || undefined}
-						className={`${inputCls} ${fieldStateCls(mergedFieldErrors.date)}`}
+						className={`font-mono-num ${inputCls} ${fieldStateCls(mergedFieldErrors.date)}`}
 						onChange={(e) => {
 							setDate(e.target.value);
 							clearFieldError("date");
@@ -198,7 +198,7 @@ export function ExpenseForm({ action, data, hide }) {
 					<FieldError error={mergedFieldErrors.description} />
 				</div>
 
-				<div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+				<div className="flex items-center justify-end gap-2 border-t border-md-outline-variant pt-4">
 					{hide ? (
 						<ActionButton
 							type="button"

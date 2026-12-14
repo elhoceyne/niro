@@ -187,7 +187,7 @@ export function NotificationDropdown() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t("liveAlerts")}
-        className="rounded-lg px-2.5"
+        className="px-3"
       >
         <Bell className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
         <span
@@ -211,13 +211,13 @@ export function NotificationDropdown() {
         bodyClassName="flex flex-col overflow-hidden! p-0!"
         headerExtra={
           unreadCount > 0 ? (
-            <span className="font-mono-num rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+            <span className="font-mono-num rounded-full bg-md-primary-container px-2.5 py-0.5 text-xs font-semibold text-md-on-primary-container">
               {unreadCount}
             </span>
           ) : null
         }
       >
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-elevated/35 px-4 py-2.5">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low px-4 py-2.5">
           <ActionButton
             type="button"
             variant="secondary"
@@ -235,14 +235,14 @@ export function NotificationDropdown() {
           <Link
             to="/inbox"
             onClick={() => setOpen(false)}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <span>{t("openInbox")}</span>
             <ChevronRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="flex-1 divide-y divide-border overflow-y-auto">
+        <div className="flex-1 divide-y divide-md-outline-variant overflow-y-auto">
           {isLoading && items.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted">
               <InlineSpinner className="h-4 w-4 text-primary" />
@@ -251,7 +251,7 @@ export function NotificationDropdown() {
           ) : error ? (
             <div
               role="alert"
-              className="m-4 rounded-lg border border-danger/25 bg-danger/10 p-4 text-center text-xs text-danger"
+              className="m-4 rounded-[20px] border border-danger/25 bg-danger/10 p-4 text-center text-xs text-danger"
             >
               <p>{error}</p>
               <ActionButton
@@ -278,7 +278,7 @@ export function NotificationDropdown() {
               return (
                 <div
                   key={notification.id ?? idx}
-                  className={`flex items-start justify-between gap-3 p-4 text-xs transition-colors hover:bg-surface-elevated/50 ${typeStyle}`}
+                  className={`flex items-start justify-between gap-3 p-4 text-xs transition-colors hover:bg-md-surface-low ${typeStyle}`}
                 >
                   <Link
                     to="/inbox"

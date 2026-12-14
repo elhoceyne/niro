@@ -167,7 +167,7 @@ export function CardStudents() {
 			</div>
 
 			{usersError || userError ? (
-				<div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger/10 p-3">
+				<div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5">
 					<FormErrorBanner
 						message={usersError || userError}
 						className="flex-1 border-0 bg-transparent p-0"
@@ -190,7 +190,7 @@ export function CardStudents() {
 				<div className="md:col-span-2">
 					{selectedUserId ? (
 						userLoading && !user?.id ? (
-							<div className="rounded-lg border border-border bg-surface p-4">
+							<div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 								<DetailSkeleton variant="modal" />
 							</div>
 						) : (
@@ -216,7 +216,7 @@ export function CardStudents() {
 					)}
 				</div>
 
-				<div className="rounded-lg border border-border bg-surface p-4">
+				<div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 					<div className="mb-3 flex flex-col">
 						<SelectOption
 							dataLabel="student-selector"
@@ -234,14 +234,14 @@ export function CardStudents() {
 						/>
 					</div>
 
-					<div className="sticky top-0 rounded-lg">
+					<div className="sticky top-0 rounded-[20px]">
 						{selectedUserId && userLoading && !user?.id ? (
 							<DetailSkeleton variant="sidebar" />
 						) : selectedUserId && user?.id ? (
 							<>
 								<div className="flex w-full flex-col gap-4">
 									<div className="flex w-full flex-col items-center gap-4">
-										<div className="relative aspect-square w-28 overflow-hidden rounded-lg border border-border bg-surface-elevated">
+										<div className="relative aspect-square w-28 overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-low">
 											{avatarUrl && !avatarError ? (
 												<img
 													className="h-full w-full object-cover"
@@ -277,7 +277,7 @@ export function CardStudents() {
 													<span
 														title="Inscription fee is paid"
 														aria-label="Inscription fee is paid"
-														className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-success/30 bg-success/10 leading-none text-success"
+														className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-success/30 bg-success/10 leading-none text-success"
 													>
 														<i className="fa-solid fa-check" aria-hidden="true" />
 													</span>
@@ -321,7 +321,7 @@ export function CardStudents() {
 										</div>
 									</div>
 
-									<div className="flex w-full flex-row items-center justify-between gap-3 border-t border-border pt-4">
+									<div className="flex w-full flex-row items-center justify-between gap-3 border-t border-md-outline-variant pt-4">
 										<div>
 											<p className="text-xs font-medium text-muted">To be paid price</p>
 											<p

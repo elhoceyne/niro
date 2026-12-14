@@ -204,7 +204,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 								type="checkbox"
 								checked={Boolean(paid[checkout.id])}
 								aria-label={`Select ${groupObj?.module || "checkout"}`}
-								className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+								className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
 								onChange={(event) => {
 									setPaid((prev) => {
 										const newPaid = { ...prev };
@@ -226,7 +226,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 								checked={Boolean(groupObj?.id && groups[groupObj.id])}
 								disabled={!groupObj?.id}
 								aria-label={`Select ${groupObj?.module || "session"}`}
-								className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+								className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
 								onChange={(event) => {
 									if (!groupObj?.id) return;
 									setGroups((prev) => {
@@ -297,7 +297,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 								)}
 								min={0}
 								value={paid[checkout.id].paid_price}
-								className="w-20 rounded-md border border-border bg-canvas px-2 py-1 text-center text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="font-mono-num w-20 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-2 py-1 text-center text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(event) => {
 									const val = event.target.value;
 									setPaid((prev) => ({
@@ -404,7 +404,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 						max={checkout.price}
 						min={0}
 						value={paid[checkout.id].discount ?? 0}
-						className="w-20 rounded-md border border-border bg-canvas px-2 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						className="font-mono-num w-20 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-2 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						onChange={(event) => {
 							const val = event.target.value;
 							const numDiscount = val === "" ? 0 : Number(val);

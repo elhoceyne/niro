@@ -112,7 +112,7 @@ export const SelectOption = ({
           event.preventDefault();
           if (!disabled) setShowMenu((prev) => !prev);
         }}
-        className="inline-flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 text-start text-sm leading-none text-foreground transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-start text-sm leading-none text-foreground transition-colors hover:border-md-outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className={`truncate ${!selectedOption?.id ? "text-muted" : "text-foreground"}`}>
           {!selectedOption?.id ? placeholder : optionLabel(selectedOption)}
@@ -127,10 +127,10 @@ export const SelectOption = ({
         <div
           role="listbox"
           data-label={`${baseLabel}-menu`}
-          className="absolute start-0 top-full z-50 mt-1.5 flex w-full min-w-[220px] flex-col gap-2 rounded-lg border border-border-strong bg-surface p-2"
+          className="absolute start-0 top-full z-50 mt-1.5 flex w-full min-w-[220px] flex-col gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-lowest p-2.5"
         >
           <div>
-            <div className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-canvas px-3 text-sm text-foreground transition-colors focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-primary/25">
+            <div className="flex h-9 w-full items-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground transition-colors focus-within:border-primary focus-within:bg-md-surface-lowest focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-primary/25">
               <Search className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <input
                 type="text"
@@ -181,10 +181,10 @@ export const SelectOption = ({
                   data-label={optionLabel(option)}
                   key={option.id ?? idx}
                   onClick={() => onItemClick(option)}
-                  className={`inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+                  className={`inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
                     active
-                      ? "bg-primary font-medium text-on-primary"
-                      : "bg-transparent text-foreground hover:bg-surface-elevated"
+                      ? "bg-md-secondary-container font-medium text-md-on-secondary-container"
+                      : "bg-transparent text-foreground hover:bg-md-surface-high"
                   }`}
                 >
                   <span className="truncate">{optionLabel(option)}</span>
@@ -195,7 +195,7 @@ export const SelectOption = ({
           </div>
 
           {withPagination && setPage && (
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-2 text-xs text-muted">
+            <div className="flex items-center justify-between gap-3 border-t border-md-outline-variant pt-2 text-xs text-muted">
               <span className="font-mono-num">
                 Page {page} / {lastPage || 1}
               </span>

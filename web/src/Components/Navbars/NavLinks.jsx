@@ -11,7 +11,7 @@ export const NavLinks = ({ items = [] }) => {
       aria-label="Section navigation"
       className="scrollbar-hide mb-6 flex w-full overflow-x-auto pb-1"
     >
-      <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-elevated p-1">
+      <div className="inline-flex items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1">
         {items.map((item) => {
           const isActive = pathname === item.link;
           return (
@@ -19,10 +19,10 @@ export const NavLinks = ({ items = [] }) => {
               key={item.link}
               to={item.link}
               aria-current={isActive ? "page" : undefined}
-              className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium leading-none whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+              className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium leading-none whitespace-nowrap transition-[border-radius,background-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                 isActive
-                  ? "border-border bg-surface text-foreground"
-                  : "border-transparent text-muted hover:bg-surface/60 hover:text-foreground"
+                  ? "border-md-outline-variant/60 bg-md-secondary-container text-md-on-secondary-container"
+                  : "border-transparent text-muted hover:bg-md-surface-high hover:text-foreground"
               }`}
             >
               {item.icon ? (

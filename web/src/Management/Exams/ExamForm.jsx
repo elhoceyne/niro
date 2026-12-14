@@ -177,7 +177,7 @@ export function ExamForm() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
         <ActionButton
           variant="secondary"
           size="sm"
@@ -195,14 +195,14 @@ export function ExamForm() {
       <form onSubmit={submit} noValidate className="flex flex-col gap-5 py-2">
         <FormErrorBanner message={bannerError} />
 
-        <div className="grid w-full grid-cols-1 gap-4 rounded-lg border border-border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid w-full grid-cols-1 gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="exam-title" className="mb-1.5 block text-xs font-medium text-muted">
               Title
             </label>
             <input
               id="exam-title"
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               onChange={(e) => {
                 setTitle(e.target.value);
                 clearFieldError("title");
@@ -220,7 +220,7 @@ export function ExamForm() {
             <input
               id="exam-date"
               type="datetime-local"
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               placeholder="Date"
               onChange={(e) => {
                 setDate(e.target.value);
@@ -240,7 +240,7 @@ export function ExamForm() {
               onWheel={(e) => e.target.blur()}
               min="1"
               value={nb_question || ""}
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               placeholder="Number of questions"
               onChange={(e) => handleQuestionCountChange(e.target.value)}
             />
@@ -256,7 +256,7 @@ export function ExamForm() {
               onWheel={(e) => e.target.blur()}
               min="1"
               value={duration}
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               placeholder="Duration in minutes"
               onChange={(e) => {
                 setDuration(e.target.value);
@@ -269,7 +269,7 @@ export function ExamForm() {
 
         <div className="grid w-full grid-cols-1 gap-4">
           {questions.map((question, index) => (
-            <div key={index} className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+            <div key={index} className="flex w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
               <h5 className="font-display text-base font-semibold text-foreground">Question {index + 1}</h5>
               <div className="w-full space-y-3">
                 <div>
@@ -278,7 +278,7 @@ export function ExamForm() {
                   </label>
                   <textarea
                     id={`question-${index}-content`}
-                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     onChange={(e) => {
                       const val = e.target.value;
                       updateQuestion(index, (q) => ({ ...q, content: val }));
@@ -291,7 +291,7 @@ export function ExamForm() {
                 </div>
 
                 <div className="flex w-full flex-wrap items-center gap-3">
-                  <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-surface-elevated px-4 text-xs font-medium leading-none text-foreground transition-colors hover:border-primary hover:bg-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
+                  <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-md-outline-variant bg-md-surface-low px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-primary hover:bg-md-surface-container active:rounded-xl focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
                     <i className="fa-solid fa-plus leading-none" aria-hidden="true" />
                     <span>Upload audio</span>
                     <input
@@ -350,7 +350,7 @@ export function ExamForm() {
                     onWheel={(e) => e.target.blur()}
                     min="1"
                     value={question.nb_choice}
-                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     onChange={(e) => {
                       const parsed = parseInt(e.target.value, 10);
                       if (!Number.isNaN(parsed) && parsed > 0) {
@@ -376,7 +376,7 @@ export function ExamForm() {
                   </label>
                   <select
                     id={`question-${index}-answer`}
-                    className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     value={question.answer}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -401,7 +401,7 @@ export function ExamForm() {
                   <div key={id}>
                     <input
                       aria-label={`Question ${index + 1} choice ${id + 1}`}
-                      className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                       onChange={(e) => {
                         const val = e.target.value;
                         updateQuestion(index, (q) => ({

@@ -31,10 +31,10 @@ export function Profession() {
   const { t } = useTranslation();
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
-      <section className="border-b border-border bg-surface py-12 sm:py-14">
+      <section className="border-b border-md-outline-variant bg-md-surface-low py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <SafeBoundary title="Showcase unavailable">
             <NiroProfession t={t} />
@@ -58,9 +58,9 @@ export function Profession() {
             return (
               <div
                 key={track.title}
-                className="rounded-lg border border-border bg-surface p-6"
+                className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6"
               >
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 leading-none text-primary">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/20 bg-md-primary-container leading-none text-md-on-primary-container">
                   <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                 </span>
                 <h3 className="mt-4 font-display text-base font-semibold text-foreground">
@@ -74,7 +74,7 @@ export function Profession() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-lg border border-border bg-surface-elevated/70 p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-6 rounded-[28px] border border-md-outline-variant bg-md-surface-low p-6 sm:p-8">
           <div className="space-y-1">
             <h3 className="font-display text-lg font-bold text-foreground">
               {t("professionCtaTitle")}
@@ -86,13 +86,13 @@ export function Profession() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/dawarat"
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-10 items-center justify-center rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-4 text-xs font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color] hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("browseDawarat")}
             </Link>
             <Link
               to="/register/profession"
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-10 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("enrollProfession")}
             </Link>

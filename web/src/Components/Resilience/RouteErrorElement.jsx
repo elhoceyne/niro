@@ -41,13 +41,13 @@ export function RouteErrorElement() {
   const isSevere = status >= 500 || status === 403;
   const badgeTone = isSevere
     ? "border-danger/25 bg-danger/10 text-danger"
-    : "border-primary/25 bg-primary/10 text-primary";
+    : "border-primary/25 bg-md-primary-container text-md-on-primary-container";
 
   return (
-    <div className="flex min-h-[75vh] w-full items-center justify-center bg-canvas px-6 py-12 text-foreground">
-      <div className="w-full max-w-lg rounded-lg border border-border bg-surface p-8 text-center">
+    <div className="flex min-h-[75vh] w-full items-center justify-center bg-md-surface px-6 py-12 text-foreground">
+      <div className="w-full max-w-lg rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-8 text-center">
         <div
-          className={`font-mono-num mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-lg border text-xl font-bold leading-none ${badgeTone}`}
+          className={`font-mono-num mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border text-xl font-bold leading-none ${badgeTone}`}
         >
           {status}
         </div>

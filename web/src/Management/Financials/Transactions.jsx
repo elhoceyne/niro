@@ -50,9 +50,9 @@ const CHART_ITEMS = [
 ];
 
 const CHART_TOOLTIP_STYLE = {
-  backgroundColor: "var(--surface)",
-  borderColor: "var(--border)",
-  borderRadius: "0.5rem",
+  backgroundColor: "var(--md-surface-lowest)",
+  borderColor: "var(--md-outline-variant)",
+  borderRadius: "1rem",
   color: "var(--foreground)",
   fontSize: "12px",
 };
@@ -84,7 +84,7 @@ export function Transactions() {
           }
         />
 
-        <div className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+        <div className="flex w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-sm font-semibold text-foreground">
@@ -100,7 +100,7 @@ export function Transactions() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-end gap-4 border-y border-border/70 py-3">
+          <div className="flex flex-wrap items-end gap-4 border-y border-md-outline-variant/70 py-3">
             <div className="flex max-w-full flex-col gap-1.5">
               <span className="text-xs font-medium text-muted">Time range</span>
               <SegmentedTabs
@@ -123,7 +123,7 @@ export function Transactions() {
           </div>
 
           {error && !isLoading ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 p-4">
               <FormErrorBanner
                 message={error}
                 className="flex-1 border-0 bg-transparent p-0"
@@ -158,20 +158,20 @@ export function Transactions() {
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
-                        stroke="var(--border)"
+                        stroke="var(--md-outline-variant)"
                         strokeOpacity={0.7}
                       />
                       <XAxis
                         dataKey="date"
                         tick={AXIS_TICK}
-                        stroke="var(--border)"
+                        stroke="var(--md-outline-variant)"
                         tickLine={false}
                         padding={{ left: 16, right: 16 }}
                       />
                       <YAxis
                         domain={domain}
                         tick={AXIS_TICK}
-                        stroke="var(--border)"
+                        stroke="var(--md-outline-variant)"
                         tickLine={false}
                         width={56}
                       />
@@ -181,7 +181,7 @@ export function Transactions() {
                         dataKey="date"
                         height={28}
                         stroke="var(--primary)"
-                        fill="var(--surface-elevated)"
+                        fill="var(--md-surface-container)"
                       />
                       <Bar dataKey="total" radius={[4, 4, 0, 0]}>
                         {transactions.map((tx, i) => (
@@ -205,20 +205,20 @@ export function Transactions() {
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
-                        stroke="var(--border)"
+                        stroke="var(--md-outline-variant)"
                         strokeOpacity={0.7}
                       />
                       <XAxis
                         dataKey="date"
                         tick={AXIS_TICK}
-                        stroke="var(--border)"
+                        stroke="var(--md-outline-variant)"
                         tickLine={false}
                         padding={{ left: 16, right: 16 }}
                       />
                       <YAxis
                         domain={domain}
                         tick={AXIS_TICK}
-                        stroke="var(--border)"
+                        stroke="var(--md-outline-variant)"
                         tickLine={false}
                         width={56}
                       />
@@ -228,7 +228,7 @@ export function Transactions() {
                         dataKey="date"
                         height={28}
                         stroke="var(--primary)"
-                        fill="var(--surface-elevated)"
+                        fill="var(--md-surface-container)"
                       />
                       <Line
                         type="monotone"

@@ -440,11 +440,11 @@ function CounterWidget({ settings, isEditor }) {
   return (
     <div
       ref={containerRef}
-      className="flex flex-col items-center gap-2 rounded-lg border border-current/10 bg-white/5 px-5 py-6 text-center"
+      className="flex flex-col items-center gap-2 rounded-[24px] border border-current/10 bg-white/5 px-5 py-6 text-center"
     >
       {settings.icon ? (
         <div
-          className="mb-1 flex h-11 w-11 items-center justify-center rounded-lg"
+          className="mb-1 flex h-11 w-11 items-center justify-center rounded-2xl"
           style={{
             backgroundColor: "color-mix(in srgb, var(--el-secondary, #f59e0b) 18%, transparent)",
             color: "var(--el-secondary, #f59e0b)",
@@ -559,7 +559,7 @@ function AccordionWidget({ settings }) {
           {settings.title}
         </h3>
       ) : null}
-      <div className="divide-y divide-slate-200/80 overflow-hidden rounded-lg border border-slate-200/80 bg-white/95">
+      <div className="divide-y divide-slate-200/80 overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/95">
         {items.map((item, idx) => {
           const isOpen = openIndices.includes(idx);
           const question = item?.question || item?.title || `Item ${idx + 1}`;
@@ -681,8 +681,8 @@ function TabsWidget({ settings }) {
       {activeItem && (
         <div
           role="tabpanel"
-          className="rounded-lg border border-slate-200/80 bg-white/95 p-5 text-sm leading-relaxed text-slate-700"
-          style={{ borderRadius: "var(--el-radius, 16px)" }}
+          className="rounded-[20px] border border-slate-200/80 bg-white/95 p-5 text-sm leading-relaxed text-slate-700"
+          style={{ borderRadius: "var(--el-radius, 20px)" }}
         >
           {activeItem.content || activeItem.body || ""}
         </div>
@@ -722,7 +722,7 @@ function AlertWidget({ settings, isEditor }) {
   return (
     <div
       role="alert"
-      className={`flex items-start gap-3 rounded-lg border px-4 py-3.5 ${palette.wrap} ${
+      className={`flex items-start gap-3 rounded-[20px] border px-4 py-3.5 ${palette.wrap} ${
         dismissed ? "opacity-50" : ""
       }`}
     >
@@ -745,7 +745,7 @@ function AlertWidget({ settings, isEditor }) {
           onClick={() => setDismissed((prev) => !prev)}
           aria-label={dismissed ? "Restore notice" : "Dismiss notice"}
           title={dismissed ? "Restore notice" : "Dismiss notice"}
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-current/20 bg-white/60 text-current/80 leading-none transition-colors hover:bg-white hover:text-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current/20 bg-white/60 text-current/80 leading-none transition-[border-radius,background-color,color] hover:bg-white hover:text-current active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
         >
           <i
             className={`fa-solid ${dismissed ? "fa-rotate-left" : "fa-xmark"} text-sm`}
@@ -860,7 +860,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
   };
 
   const inputCls = (hasErr) =>
-    `w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 ${
+    `w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 ${
       hasErr
         ? "border-rose-500 focus:border-rose-500 focus:ring-rose-500/20"
         : "border-slate-200 focus:border-[var(--el-primary,#1d4ed8)] focus:ring-[var(--el-primary,#1d4ed8)]/20"
@@ -868,8 +868,8 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
 
   return (
     <div
-      className="w-full rounded-lg border border-slate-200/80 bg-white p-6 text-slate-900 sm:p-7"
-      style={{ borderRadius: "var(--el-radius, 16px)" }}
+      className="w-full rounded-[24px] border border-slate-200/80 bg-white p-6 text-slate-900 sm:p-7"
+      style={{ borderRadius: "var(--el-radius, 24px)" }}
     >
       {settings.title ? (
         <h3
@@ -884,7 +884,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
       ) : null}
 
       {submitted ? (
-        <div className="mt-5 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+        <div className="mt-5 flex items-start gap-3 rounded-[20px] border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
           <i className="fa-solid fa-circle-check mt-0.5 text-emerald-600" aria-hidden="true" />
           <div className="space-y-2.5">
             <p className="font-medium">
@@ -1101,10 +1101,10 @@ function GalleryWidget({ settings, isEditor }) {
                   ? `View ${item?.caption || item?.alt || `gallery image ${idx + 1}`}`
                   : undefined
               }
-              className={`group relative overflow-hidden rounded-lg border border-slate-200/80 bg-slate-100 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-primary,#1d4ed8)] ${aspectCls} ${
+              className={`group relative overflow-hidden rounded-[20px] border border-slate-200/80 bg-slate-100 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-primary,#1d4ed8)] ${aspectCls} ${
                 canOpenLightbox ? "cursor-zoom-in" : "cursor-default"
               }`}
-              style={{ borderRadius: "var(--el-radius, 16px)" }}
+              style={{ borderRadius: "var(--el-radius, 20px)" }}
             >
               {src ? (
                 <img
@@ -1145,7 +1145,7 @@ function GalleryWidget({ settings, isEditor }) {
                 onClick={() =>
                   setActiveIndex((prev) => (prev - 1 + items.length) % items.length)
                 }
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-100 transition-colors hover:border-slate-500 hover:bg-[#2d313d] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-3.5 text-xs font-medium leading-none text-slate-100 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] hover:text-white active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <i className="fa-solid fa-chevron-left text-xs rtl:rotate-180" aria-hidden="true" />
                 <span>Previous</span>
@@ -1156,7 +1156,7 @@ function GalleryWidget({ settings, isEditor }) {
               <button
                 type="button"
                 onClick={() => setActiveIndex((prev) => (prev + 1) % items.length)}
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-100 transition-colors hover:border-slate-500 hover:bg-[#2d313d] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-3.5 text-xs font-medium leading-none text-slate-100 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] hover:text-white active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <span>Next</span>
                 <i className="fa-solid fa-chevron-right text-xs rtl:rotate-180" aria-hidden="true" />
@@ -1169,7 +1169,7 @@ function GalleryWidget({ settings, isEditor }) {
           <img
             src={resolveMediaUrl(activeItem.src || activeItem.url)}
             alt={activeItem.alt || activeItem.caption || ""}
-            className="max-h-full max-w-full rounded-lg object-contain"
+            className="max-h-full max-w-full rounded-2xl object-contain"
           />
         ) : null}
       </Dialog>
@@ -1188,7 +1188,7 @@ function getGridClass(cols, device) {
 
 function DynamicEmptyBanner({ label, isEditor }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/80 px-6 py-8 text-center">
+    <div className="rounded-[24px] border border-dashed border-slate-300 bg-slate-50/80 px-6 py-8 text-center">
       <i className="fa-solid fa-database mb-2 text-lg text-slate-400" />
       <p className="text-sm font-medium text-slate-600">
         {isEditor
@@ -1414,8 +1414,8 @@ export function WidgetRenderer({
 
         return (
           <div
-            className={`w-full overflow-hidden rounded-lg bg-slate-900 ${aspectCls}`}
-            style={{ borderRadius: "var(--el-radius, 16px)" }}
+            className={`w-full overflow-hidden rounded-[24px] bg-slate-900 ${aspectCls}`}
+            style={{ borderRadius: "var(--el-radius, 24px)" }}
           >
             {parsed.kind === "iframe" ? (
               <iframe
@@ -1501,7 +1501,7 @@ export function WidgetRenderer({
             style={{ height: h }}
             className={
               isEditor
-                ? "flex w-full items-center justify-center rounded-lg border border-dashed border-slate-300/80 text-xs font-medium text-slate-400"
+                ? "flex w-full items-center justify-center rounded-2xl border border-dashed border-slate-300/80 text-xs font-medium text-slate-400"
                 : "w-full"
             }
           >
@@ -1521,7 +1521,7 @@ export function WidgetRenderer({
             : shape === "square"
               ? "rounded-none"
               : shape === "rounded"
-                ? "rounded-lg"
+                ? "rounded-2xl"
                 : "rounded-full";
         const node = (
           <span
@@ -1567,13 +1567,13 @@ export function WidgetRenderer({
 
         return (
           <div
-            className={`h-full rounded-lg border border-slate-200/80 bg-white p-6 transition-colors hover:border-slate-300 ${
+            className={`h-full rounded-[24px] border border-slate-200/80 bg-white p-6 transition-colors hover:border-slate-300 ${
               isLeft ? "flex items-start gap-4" : "flex flex-col gap-4"
             }`}
-            style={{ borderRadius: "var(--el-radius, 16px)" }}
+            style={{ borderRadius: "var(--el-radius, 24px)" }}
           >
             <div
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-lg"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg"
               style={{ backgroundColor: iconBg, color: iconColor }}
             >
               <i className={resolveIconClass(settings.icon)} />
@@ -1616,12 +1616,12 @@ export function WidgetRenderer({
 
         return (
           <div
-            className={`overflow-hidden rounded-lg border border-slate-200/80 bg-white ${
+            className={`overflow-hidden rounded-[24px] border border-slate-200/80 bg-white ${
               horizontal
                 ? `grid grid-cols-1 md:grid-cols-2 ${pos === "right" ? "md:[&>*:first-child]:order-2" : ""}`
                 : "flex flex-col"
             }`}
-            style={{ borderRadius: "var(--el-radius, 16px)" }}
+            style={{ borderRadius: "var(--el-radius, 24px)" }}
           >
             <div className={horizontal ? "h-full min-h-[200px]" : "aspect-[16/10] w-full"}>
               <ImageWidget
@@ -1816,8 +1816,8 @@ export function WidgetRenderer({
 
         return (
           <div
-            className="flex h-full flex-col justify-between gap-5 rounded-lg border border-slate-200/80 bg-white p-6 text-slate-900"
-            style={{ borderRadius: "var(--el-radius, 16px)" }}
+            className="flex h-full flex-col justify-between gap-5 rounded-[24px] border border-slate-200/80 bg-white p-6 text-slate-900"
+            style={{ borderRadius: "var(--el-radius, 24px)" }}
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -1883,12 +1883,12 @@ export function WidgetRenderer({
 
         return (
           <div
-            className={`relative flex h-full flex-col justify-between rounded-lg border bg-white p-7 text-slate-900 ${
+            className={`relative flex h-full flex-col justify-between rounded-[24px] border bg-white p-7 text-slate-900 ${
               highlighted ? "border-2" : "border-slate-200/80"
             }`}
             style={{
               borderColor: highlighted ? accent : undefined,
-              borderRadius: "var(--el-radius, 20px)",
+              borderRadius: "var(--el-radius, 24px)",
             }}
           >
             <div>
@@ -1981,7 +1981,7 @@ export function WidgetRenderer({
 
         return (
           <div
-            className={`rounded-lg border p-7 sm:p-9 ${
+            className={`rounded-[28px] border p-7 sm:p-9 ${
               centered
                 ? "flex flex-col items-center text-center gap-5"
                 : "flex flex-col justify-between gap-6 lg:flex-row lg:items-center"
@@ -1997,7 +1997,7 @@ export function WidgetRenderer({
                 settings.variant === "primary"
                   ? "var(--el-primary, #1d4ed8)"
                   : undefined,
-              borderRadius: "var(--el-radius, 20px)",
+              borderRadius: "var(--el-radius, 28px)",
             }}
           >
             <div className="max-w-2xl space-y-2">
@@ -2090,7 +2090,7 @@ export function WidgetRenderer({
           settings.shape === "square"
             ? "rounded-none"
             : settings.shape === "rounded"
-              ? "rounded-lg"
+              ? "rounded-2xl"
               : "rounded-full";
 
         return (
@@ -2142,8 +2142,8 @@ export function WidgetRenderer({
 
         return (
           <div
-            className="overflow-hidden rounded-lg border border-slate-200/80 bg-white"
-            style={{ borderRadius: "var(--el-radius, 16px)" }}
+            className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white"
+            style={{ borderRadius: "var(--el-radius, 24px)" }}
           >
             {embedSrc ? (
               <iframe
@@ -2267,8 +2267,8 @@ export function WidgetRenderer({
             {innerCards.map((card, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border border-slate-200/80 bg-white p-5"
-                style={{ borderRadius: "var(--el-radius, 16px)" }}
+                className="rounded-[20px] border border-slate-200/80 bg-white p-5"
+                style={{ borderRadius: "var(--el-radius, 20px)" }}
               >
                 {card?.title ? (
                   <h4
@@ -2342,12 +2342,12 @@ export function WidgetRenderer({
               return (
                 <div
                   key={dept.id || dept.slug}
-                  className="group flex flex-col justify-between rounded-lg border border-slate-200/80 bg-white p-6 text-slate-900 transition-[transform,border-color] hover:-translate-y-0.5 hover:border-slate-300"
-                  style={{ borderRadius: "var(--el-radius, 16px)" }}
+                  className="group flex flex-col justify-between rounded-[24px] border border-slate-200/80 bg-white p-6 text-slate-900 transition-[transform,border-color] hover:-translate-y-0.5 hover:border-slate-300"
+                  style={{ borderRadius: "var(--el-radius, 24px)" }}
                 >
                   <div>
                     <div
-                      className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg text-lg"
+                      className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl text-lg"
                       style={{
                         backgroundColor: `color-mix(in srgb, ${accent} 14%, transparent)`,
                         color: accent,
@@ -2443,8 +2443,8 @@ export function WidgetRenderer({
                 return (
                   <div
                     key={g.id}
-                    className="flex flex-col justify-between rounded-lg border border-slate-200/80 bg-white p-5 text-slate-900 transition-colors hover:border-slate-300"
-                    style={{ borderRadius: "var(--el-radius, 16px)" }}
+                    className="flex flex-col justify-between rounded-[24px] border border-slate-200/80 bg-white p-5 text-slate-900 transition-colors hover:border-slate-300"
+                    style={{ borderRadius: "var(--el-radius, 24px)" }}
                   >
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2579,11 +2579,11 @@ export function WidgetRenderer({
                     key={teacherUser.id}
                     href="/our-teachers"
                     isEditor={isEditor}
-                    className="flex items-start gap-4 rounded-lg border border-slate-200/80 bg-white p-5 text-slate-900 transition-colors hover:border-slate-300"
-                    style={{ borderRadius: "var(--el-radius, 16px)" }}
+                    className="flex items-start gap-4 rounded-[24px] border border-slate-200/80 bg-white p-5 text-slate-900 transition-colors hover:border-slate-300"
+                    style={{ borderRadius: "var(--el-radius, 24px)" }}
                   >
                     <div
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white"
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sm font-bold text-white"
                       style={{ backgroundColor: "var(--el-primary, #1d4ed8)" }}
                     >
                       {initials || "T"}
@@ -2657,8 +2657,8 @@ export function WidgetRenderer({
               return (
                 <div
                   key={d.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-lg border border-slate-200/80 bg-white text-slate-900 transition-colors hover:border-slate-300"
-                  style={{ borderRadius: "var(--el-radius, 16px)" }}
+                  className="flex flex-col justify-between overflow-hidden rounded-[24px] border border-slate-200/80 bg-white text-slate-900 transition-colors hover:border-slate-300"
+                  style={{ borderRadius: "var(--el-radius, 24px)" }}
                 >
                   <div>
                     <div className="relative aspect-[16/9] w-full bg-slate-100">
@@ -2793,8 +2793,8 @@ export function WidgetRenderer({
               return (
                 <div
                   key={p.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-lg border border-slate-200/80 bg-white text-slate-900 transition-colors hover:border-slate-300"
-                  style={{ borderRadius: "var(--el-radius, 16px)" }}
+                  className="flex flex-col justify-between overflow-hidden rounded-[24px] border border-slate-200/80 bg-white text-slate-900 transition-colors hover:border-slate-300"
+                  style={{ borderRadius: "var(--el-radius, 24px)" }}
                 >
                   <div>
                     <div className="relative aspect-[4/3] w-full bg-slate-100">
@@ -2858,7 +2858,7 @@ export function WidgetRenderer({
 
       default:
         return (
-          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-slate-500">
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-slate-500">
             Unsupported widget: <code>{type}</code>
           </div>
         );

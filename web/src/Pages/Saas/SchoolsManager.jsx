@@ -188,7 +188,7 @@ function SchoolForm({ action, school, onClose }) {
 
   const labelClass = "block text-xs font-medium text-foreground";
   const inputClass =
-    "mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none";
+    "mt-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none";
 
   return (
     <form onSubmit={handleSubmit} noValidate className="w-full min-w-0 space-y-4">
@@ -361,19 +361,19 @@ function SchoolForm({ action, school, onClose }) {
             Choose whether each resource is isolated per department or shared globally across all departments in this complex.
           </span>
         </div>
-        <div className="divide-y divide-border rounded-lg border border-border bg-surface">
+        <div className="divide-y divide-md-outline-variant overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-lowest">
           {MODULE_SCOPE_OPTIONS.map((mod) => {
             const currentScope = form.module_scopes?.[mod.key] || "department";
             return (
               <div
                 key={mod.key}
-                className="flex flex-col justify-between gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0">
                   <div className="text-xs font-medium text-foreground">{mod.label}</div>
                   <div className="text-xs text-muted">{mod.help}</div>
                 </div>
-                <div className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface-elevated p-0.5">
+                <div className="inline-flex shrink-0 items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-0.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -382,9 +382,9 @@ function SchoolForm({ action, school, onClose }) {
                         [mod.key]: "department",
                       })
                     }
-                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                       currentScope === "department"
-                        ? "bg-surface text-foreground"
+                        ? "bg-md-secondary-container text-md-on-secondary-container"
                         : "text-muted hover:text-foreground"
                     }`}
                   >
@@ -398,7 +398,7 @@ function SchoolForm({ action, school, onClose }) {
                         [mod.key]: "global",
                       })
                     }
-                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                       currentScope === "global"
                         ? "bg-primary text-on-primary"
                         : "text-muted hover:text-foreground"
@@ -414,7 +414,7 @@ function SchoolForm({ action, school, onClose }) {
       </div>
 
       {!isEdit && (
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-surface-elevated/60 p-3">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3.5">
           <input
             type="checkbox"
             checked={Boolean(form.seed_defaults)}
@@ -523,13 +523,13 @@ export function SchoolsManager() {
           }
         />
 
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-4 sm:flex-row sm:items-center sm:justify-between">
           <SearchInput
             id="schools-search"
             value={search}
             onChange={(val) => setSearch(val)}
             placeholder="Search by school name, slug, domain, or plan..."
-            className="flex-1 bg-canvas"
+            className="flex-1 bg-md-surface-lowest"
           />
           <div className="flex items-center gap-2 text-xs text-muted">
             <span className="font-mono-num">
@@ -580,8 +580,10 @@ export function SchoolsManager() {
               return (
                 <article
                   key={school.id}
-                  className={`flex flex-col overflow-hidden rounded-lg border bg-surface transition-colors ${
-                    isActive ? "border-primary bg-primary/[0.03]" : "border-border"
+                  className={`flex flex-col overflow-hidden rounded-[24px] border transition-colors ${
+                    isActive
+                      ? "border-primary bg-md-primary-container/25"
+                      : "border-md-outline-variant bg-md-surface-lowest"
                   }`}
                 >
                   <div className="flex flex-1 flex-col p-5">
@@ -659,7 +661,7 @@ export function SchoolsManager() {
 
                       <Link
                         to={`/saas/schools/${school.id}/departments`}
-                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <i className="fa-solid fa-sitemap text-xs text-primary" aria-hidden="true" />
                         <span>Departments</span>
@@ -667,7 +669,7 @@ export function SchoolsManager() {
 
                       <Link
                         to={`/saas/pages?school_id=${school.id}`}
-                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <i className="fa-solid fa-file-lines text-xs text-primary" aria-hidden="true" />
                         <span>Pages</span>
@@ -677,7 +679,7 @@ export function SchoolsManager() {
                         to={`/s/${school.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <span>Live Site</span>
                         <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />

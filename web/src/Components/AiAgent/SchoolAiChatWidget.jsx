@@ -35,7 +35,7 @@ function renderInlineMarkdown(text, keyPrefix) {
       return (
         <code
           key={`${keyPrefix}-c-${idx}`}
-          className="rounded bg-canvas px-1 py-0.5 font-mono text-xs text-primary"
+          className="rounded-md bg-md-surface-container px-1.5 py-0.5 font-mono text-xs text-primary"
         >
           {part.slice(1, -1)}
         </code>
@@ -270,7 +270,7 @@ function ChatDrawerContent({
   return (
     <section
       aria-label={agentName}
-      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border-strong bg-surface text-foreground sm:w-[26rem]"
+      className="pointer-events-auto flex max-h-[78vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest text-foreground sm:w-[26rem]"
     >
       {/* Header */}
       <header
@@ -313,16 +313,16 @@ function ChatDrawerContent({
       </header>
 
       {/* Messages */}
-      <div className="flex-1 space-y-2.5 overflow-y-auto bg-canvas/60 p-3.5 text-xs">
+      <div className="flex-1 space-y-2.5 overflow-y-auto bg-md-surface p-3.5 text-xs">
         {isConfigLoading && messages.length === 0 ? (
-          <div className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted">
+          <div className="flex items-center gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-2.5 text-xs text-muted">
             <InlineSpinner className="h-3.5 w-3.5 text-primary" />
             <span>Loading campus assistant...</span>
           </div>
         ) : null}
 
         {!isConfigLoading && messages.length === 0 ? (
-          <div className="rounded-md border border-border bg-surface px-3 py-2.5 text-xs text-muted">
+          <div className="rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-2.5 text-xs text-muted">
             Ask a question about {department?.name || school.name} below, or pick a topic.
           </div>
         ) : null}
@@ -338,10 +338,10 @@ function ChatDrawerContent({
               className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
             >
               <div
-                className={`max-w-[85%] rounded-lg px-3 py-2 text-xs leading-relaxed ${
+                className={`max-w-[85%] rounded-[20px] px-3.5 py-2.5 text-xs leading-relaxed ${
                   isUser
                     ? ""
-                    : "border border-border bg-surface text-foreground"
+                    : "border border-md-outline-variant bg-md-surface-lowest text-foreground"
                 }`}
                 style={
                   isUser
@@ -366,7 +366,7 @@ function ChatDrawerContent({
                       return (
                         <span
                           key={`${msg.id}-src-${idx}`}
-                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-elevated px-2 py-1 text-xs font-medium leading-none text-muted"
+                          className="inline-flex items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-1 text-xs font-medium leading-none text-muted"
                         >
                           <BookOpen className="h-3 w-3 shrink-0" aria-hidden="true" />
                           <span>{label}</span>
@@ -381,7 +381,7 @@ function ChatDrawerContent({
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-1 text-xs font-medium leading-none text-primary transition hover:border-primary/40"
+                          className="inline-flex items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-lowest px-2.5 py-1 text-xs font-medium leading-none text-primary transition hover:border-primary/40 hover:bg-md-surface-high"
                         >
                           <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                           <span>{label}</span>
@@ -393,7 +393,7 @@ function ChatDrawerContent({
                       <Link
                         key={`${msg.id}-src-${idx}`}
                         to={url}
-                        className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface px-2 py-1 text-xs font-medium leading-none text-primary transition hover:border-primary/40"
+                        className="inline-flex items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-lowest px-2.5 py-1 text-xs font-medium leading-none text-primary transition hover:border-primary/40 hover:bg-md-surface-high"
                       >
                         <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                         <span>{label}</span>
@@ -417,7 +417,7 @@ function ChatDrawerContent({
             <div
               role="status"
               aria-label="Assistant is typing"
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted"
+              className="inline-flex items-center gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-2 text-xs text-muted"
             >
               <InlineSpinner className="h-3 w-3 text-primary" />
               <span>Thinking...</span>
@@ -428,7 +428,7 @@ function ChatDrawerContent({
         {error ? (
           <div
             role="alert"
-            className="break-words rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
+            className="break-words rounded-[20px] border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs text-danger"
           >
             {error}
           </div>
@@ -439,7 +439,7 @@ function ChatDrawerContent({
 
       {/* Quick Prompt Chips */}
       {quickChips.length > 0 ? (
-        <div className="border-t border-border bg-surface px-3 py-2">
+        <div className="border-t border-md-outline-variant bg-md-surface-low px-3 py-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {quickChips.map((chip) => (
               <ActionButton
@@ -449,7 +449,7 @@ function ChatDrawerContent({
                 size="xs"
                 disabled={isSending}
                 onClick={() => handleChipClick(chip.prompt)}
-                className="h-auto min-h-7 rounded-md py-1 text-xs font-medium whitespace-normal text-start hover:border-primary/40"
+                className="h-auto min-h-7 py-1.5 text-xs font-medium whitespace-normal text-start hover:border-primary/40"
               >
                 {chip.label}
               </ActionButton>
@@ -462,7 +462,7 @@ function ChatDrawerContent({
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="border-t border-border bg-surface p-2.5"
+        className="border-t border-md-outline-variant bg-md-surface-lowest p-3"
       >
         <div className="flex items-center gap-2">
           <input
@@ -476,7 +476,7 @@ function ChatDrawerContent({
             placeholder="Ask about fees, schedules, or library..."
             aria-label="Ask a question"
             aria-invalid={inputError ? "true" : undefined}
-            className="h-9 w-full rounded-lg border border-border bg-canvas px-3 text-xs text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+            className="h-9 w-full rounded-full border border-md-outline-variant bg-md-surface-low px-4 text-xs text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
           <ActionButton
             type="submit"

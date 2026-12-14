@@ -66,7 +66,7 @@ export function IndexNavbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-surface text-foreground">
+      <header className="sticky top-0 z-40 w-full border-b border-md-outline-variant bg-md-surface/95 text-foreground backdrop-blur-md">
         <nav
           aria-label="Primary navigation"
           className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3.5 sm:px-6"
@@ -100,10 +100,10 @@ export function IndexNavbar() {
                   <Link
                     to={item.to}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex items-center rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                       active
-                        ? "bg-primary/10 font-semibold text-primary"
-                        : "text-muted hover:bg-surface-elevated/70 hover:text-foreground"
+                        ? "bg-md-secondary-container font-semibold text-md-on-secondary-container"
+                        : "text-muted hover:bg-md-surface-high hover:text-foreground"
                     }`}
                   >
                     {item.label}
@@ -119,7 +119,7 @@ export function IndexNavbar() {
               to="/library"
               aria-label={t("searchAlt")}
               title={t("library")}
-              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated/80 text-foreground leading-none transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-foreground leading-none transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
@@ -130,14 +130,14 @@ export function IndexNavbar() {
             </div>
 
             {authStatus === "loading" ? (
-              <div className="inline-flex h-8 w-8 items-center justify-center">
+              <div className="inline-flex h-9 w-9 items-center justify-center">
                 <InlineSpinner className="h-4 w-4 text-primary" />
               </div>
             ) : authStatus === "authenticated" ? (
               <div className="flex items-center gap-2">
                 <Link
                   to="/dashboard"
-                  className="hidden h-8 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary whitespace-nowrap transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
+                  className="hidden h-9 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary whitespace-nowrap transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
                 >
                   <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t("dashboard")}</span>
@@ -147,7 +147,7 @@ export function IndexNavbar() {
             ) : (
               <Link
                 to="/login"
-                className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary whitespace-nowrap transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-9 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary whitespace-nowrap transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("login")}
               </Link>
@@ -176,7 +176,7 @@ export function IndexNavbar() {
               <Link
                 to="/dashboard"
                 onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("dashboard")}</span>
@@ -185,7 +185,7 @@ export function IndexNavbar() {
               <Link
                 to="/login"
                 onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-9 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("login")}
               </Link>
@@ -193,7 +193,7 @@ export function IndexNavbar() {
           </div>
         }
       >
-        <div className="mb-3 border-b border-border pb-3">
+        <div className="mb-3 border-b border-md-outline-variant pb-3">
           <Link
             to="/"
             onClick={() => setDrawerOpen(false)}
@@ -212,10 +212,10 @@ export function IndexNavbar() {
                   to={item.to}
                   onClick={() => setDrawerOpen(false)}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center rounded-lg px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                  className={`flex items-center rounded-full px-3.5 py-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                     active
-                      ? "bg-primary/10 font-semibold text-primary"
-                      : "text-foreground hover:bg-surface-elevated"
+                      ? "bg-md-secondary-container font-semibold text-md-on-secondary-container"
+                      : "text-foreground hover:bg-md-surface-high"
                   }`}
                 >
                   {item.label}

@@ -144,8 +144,8 @@ export function Dashboard() {
 			</Dialog>
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-				<div className="rounded-lg border border-border bg-surface p-5 lg:col-span-8">
-					<div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+				<div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-8">
+					<div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant pb-3">
 						<div>
 							<h4 className="font-display text-base font-semibold text-foreground">Dawarat Tickets</h4>
 							<p className="text-xs text-muted">Issue seats and manage student workshop passes</p>
@@ -175,7 +175,7 @@ export function Dashboard() {
 					</SafeBoundary>
 				</div>
 
-				<div className="rounded-lg border border-border bg-surface p-5 lg:col-span-4">
+				<div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-4">
 					<div className="mb-4 flex flex-row items-center justify-between gap-2">
 						<div className="min-w-0 flex-1">
 							<SelectOption
@@ -211,7 +211,7 @@ export function Dashboard() {
 						</div>
 					) : null}
 
-					<div className="sticky top-0 rounded-lg pt-1">
+					<div className="sticky top-0 pt-1">
 						{selectedUserId && isLoadingUser && !user?.id ? (
 							<DetailSkeleton variant="sidebar" />
 						) : selectedUserId && userError ? (
@@ -229,13 +229,13 @@ export function Dashboard() {
 											<div className="relative w-28 aspect-square">
 												{avatarUrl && !avatarFailed ? (
 													<img
-														className="w-full aspect-square rounded-lg border border-border object-cover cursor-pointer"
+														className="w-full aspect-square rounded-[20px] border border-md-outline-variant object-cover cursor-pointer"
 														src={avatarUrl}
 														alt={user.firstname || "User avatar"}
 														onError={() => setAvatarFailed(true)}
 													/>
 												) : (
-													<div className="w-full aspect-square rounded-lg border border-border bg-surface-elevated flex items-center justify-center text-muted">
+													<div className="w-full aspect-square rounded-[20px] border border-md-outline-variant bg-md-surface-container flex items-center justify-center text-muted">
 														<i className="fa-solid fa-user text-3xl" />
 													</div>
 												)}
@@ -313,7 +313,7 @@ export function Dashboard() {
 										</div>
 									</div>
 
-									<div className="flex w-full flex-auto flex-row items-center justify-between border-t border-border pt-4">
+									<div className="flex w-full flex-auto flex-row items-center justify-between border-t border-md-outline-variant pt-4">
 										<div>
 											<h6 className="text-xs font-medium text-muted">{t("kpiFinancialBalance")}</h6>
 											<h6

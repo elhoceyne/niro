@@ -58,7 +58,7 @@ export function NiroReceiptShell({
     <div className={`w-full ${className}`}>
       <div
         ref={activeRef}
-        className={`print-surface w-full rounded-lg border border-slate-200 bg-white p-6 text-slate-900 ${surfaceClassName}`}
+        className={`print-surface w-full rounded-[24px] border border-slate-200 bg-white p-6 text-slate-900 ${surfaceClassName}`}
       >
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <NiroLogo variant="mono" size="sm" subBrand={subBrand} />
@@ -128,7 +128,7 @@ export function NiroReceiptShell({
             ) : null}
             {hasQr ? (
               <SafeBoundary variant="inline" fallback={null}>
-                <div className="rounded-md border border-slate-200 bg-white p-1.5">
+                <div className="rounded-2xl border border-slate-200 bg-white p-1.5">
                   <QRCode value={String(qrValue)} size={72} />
                 </div>
               </SafeBoundary>

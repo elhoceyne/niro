@@ -76,10 +76,10 @@ const normalizePhonesList = (user) => {
 };
 
 const inputCls =
-	"mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+	"mt-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 const inlineInputCls =
-	"w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+	"w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 const labelCls = "block text-xs font-medium text-muted";
 
@@ -478,7 +478,7 @@ export function TeacherForm({ action, data, hide }) {
 								{level_list.map((item, index) => (
 									<li
 										key={index}
-										className="flex flex-row items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium capitalize text-foreground"
+										className="flex flex-row items-center gap-2 rounded-full border border-md-outline-variant bg-md-secondary-container py-1 ps-3 pe-1.5 text-xs font-medium capitalize text-md-on-secondary-container"
 									>
 										<span>{item}</span>
 										<IconButton
@@ -517,7 +517,7 @@ export function TeacherForm({ action, data, hide }) {
 								{module_list.map((item, index) => (
 									<li
 										key={index}
-										className="flex flex-row items-center gap-2 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium capitalize text-foreground"
+										className="flex flex-row items-center gap-2 rounded-full border border-md-outline-variant bg-md-secondary-container py-1 ps-3 pe-1.5 text-xs font-medium capitalize text-md-on-secondary-container"
 									>
 										<span>{subjectLabel(item)}</span>
 										<IconButton

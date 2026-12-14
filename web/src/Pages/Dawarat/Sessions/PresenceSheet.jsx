@@ -132,7 +132,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
               checked={isPresent}
               disabled={pendingStudentId !== null || isCanceling}
               aria-label={`Mark ${student.user?.firstname || "student"} present`}
-              className="h-4 w-4 cursor-pointer rounded border-border bg-surface text-primary focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-4 w-4 cursor-pointer rounded border-md-outline-variant bg-md-surface-lowest text-primary focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
               onChange={(e) => {
                 if (e.target.checked) handleMarkPresence(presence.id, student.id);
                 else handleRemovePresence(presence.id, student.id);
@@ -146,7 +146,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
 
   return (
     <SafeBoundary variant="section" title="Presence sheet error">
-      <div className="flex w-full flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+      <div className="flex w-full flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4">
         <div className="flex w-full flex-col justify-between gap-3">
           <div className="flex w-full items-start justify-between gap-2">
             <div className="min-w-0">
@@ -187,7 +187,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
               {" - "}
               {moment(presence.ends_at).format("HH:mm")}
             </span>
-            <span className="font-mono-num rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-foreground">
+            <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-foreground">
               {presence.present_count} / {presence.students?.length ?? 0}
             </span>
           </div>
@@ -262,7 +262,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
           rowKey={(student, idx) => student.id ?? idx}
           emptyMessage="No students found."
           tableWrapperClassName="max-h-48 overflow-y-auto"
-          className="rounded-lg shadow-none"
+          className="rounded-[20px] shadow-none"
         />
       </div>
     </SafeBoundary>

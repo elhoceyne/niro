@@ -26,10 +26,10 @@ const ENTRANCE_ANIMATIONS = [
 ];
 
 const DARK_INPUT_CLS =
-  "w-full rounded border border-[#353945] bg-[#16181e] px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none";
+  "w-full rounded-xl border border-[#353945] bg-[#16181e] px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none";
 
 const DARK_SELECT_CLS =
-  "w-full rounded border border-[#353945] bg-[#16181e] px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none";
+  "w-full rounded-xl border border-[#353945] bg-[#16181e] px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none";
 
 function normalizePresets(raw) {
   const list = Array.isArray(raw) ? raw : [];
@@ -265,7 +265,7 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
         className={DARK_INPUT_CLS}
       />
       {type === "image" && currentVal && (
-        <div className="mt-1 overflow-hidden rounded border border-[#353945] bg-[#16181e]">
+        <div className="mt-1 overflow-hidden rounded-xl border border-[#353945] bg-[#16181e]">
           <img
             src={currentVal}
             alt={label}
@@ -476,7 +476,7 @@ export function InspectorPanel({
                         onClick={() =>
                           onApplyColumnPreset?.(selectedNode.id, preset.widths)
                         }
-                        className="w-full gap-0.5! border-[#353945]! bg-[#16181e]! p-1! hover:border-indigo-500! hover:bg-[#262932]!"
+                        className="w-full gap-0.5! rounded-xl! border-[#353945]! bg-[#16181e]! p-1! hover:border-indigo-500! hover:bg-[#262932]!"
                       >
                         {preset.widths.map((w, i) => (
                           <span
@@ -619,7 +619,7 @@ export function InspectorPanel({
                           width: Math.max(10, Math.min(100, Number(e.target.value) || 10)),
                         })
                       }
-                      className="w-16 rounded border border-[#353945] bg-[#16181e] px-2 py-1 text-center text-xs text-slate-100"
+                      className="w-16 rounded-xl border border-[#353945] bg-[#16181e] px-2 py-1 text-center text-xs text-slate-100"
                     />
                   </div>
                 </div>

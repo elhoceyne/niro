@@ -23,11 +23,11 @@ export function Exams() {
   return (
     <SafeBoundary title="Unable to load exams" onReset={reload}>
       <div className="flex w-full flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
           <div className="flex items-center gap-2.5">
             <h4 className="font-display text-lg font-semibold text-foreground">Exams</h4>
             {!isLoading && exams.length > 0 && (
-              <span className="font-mono-num rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-xs font-medium text-muted">
+              <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-xs font-medium text-muted">
                 {exams.length}
               </span>
             )}
@@ -48,7 +48,7 @@ export function Exams() {
         </div>
 
         {error && !isLoading && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={reload}>
               Retry
@@ -81,7 +81,7 @@ export function Exams() {
               return (
                 <div
                   key={exam.id ?? id}
-                  className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-5 text-foreground transition-colors hover:border-border-strong"
+                  className="flex flex-col justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-foreground transition-colors hover:border-primary/40 hover:bg-md-surface-low/50"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1.5">
@@ -157,7 +157,7 @@ export function Exams() {
                     </div>
                   </div>
 
-                  <div className="divide-y divide-border/60 border-t border-border pt-1.5 text-sm">
+                  <div className="divide-y divide-md-outline-variant/60 border-t border-md-outline-variant pt-1.5 text-sm">
                     <div className="flex items-center justify-between gap-2 py-1.5">
                       <span className="text-muted">Date</span>
                       <span className="font-mono-num font-medium text-foreground">

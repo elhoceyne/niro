@@ -66,7 +66,7 @@ export function BuilderToolbar({
           onChange={(e) => onTitleChange?.(e.target.value)}
           placeholder="Untitled Page"
           aria-label="Page title"
-          className="w-36 min-w-[110px] max-w-[220px] truncate rounded border border-transparent bg-[#262932]/60 px-2 py-1 text-xs font-semibold text-white transition-colors hover:border-[#353945] focus:border-indigo-500 focus:bg-[#16181e] focus:outline-none sm:w-48"
+          className="w-36 min-w-[110px] max-w-[220px] truncate rounded-xl border border-transparent bg-[#262932]/60 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:border-[#353945] focus:border-indigo-500 focus:bg-[#16181e] focus:outline-none sm:w-48"
         />
 
         <span
@@ -95,7 +95,7 @@ export function BuilderToolbar({
         <div
           role="group"
           aria-label="Preview device"
-          className="flex items-center gap-0.5 rounded-md border border-[#353945] bg-[#16181e] p-0.5"
+          className="flex items-center gap-0.5 rounded-full border border-[#353945] bg-[#16181e] p-0.5"
         >
           {devices.map((d) => {
             const active = device === d.id;
@@ -120,7 +120,7 @@ export function BuilderToolbar({
           })}
         </div>
 
-        <div className="flex items-center gap-0.5 rounded-md border border-[#353945] bg-[#16181e] p-0.5">
+        <div className="flex items-center gap-0.5 rounded-full border border-[#353945] bg-[#16181e] p-0.5">
           <IconButton
             size="sm"
             tone="neutral"
@@ -218,7 +218,7 @@ export function BuilderToolbar({
             rel="noopener noreferrer"
             title="Open Live Page in New Tab"
             aria-label="Open Live Page in New Tab"
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-[#353945] bg-[#262932] px-2.5 text-xs font-medium leading-none text-slate-200 transition-colors hover:border-slate-500 hover:bg-[#2d313d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-200 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <i className="fa-regular fa-eye text-xs text-indigo-400" aria-hidden="true" />
             <span className="hidden md:inline">Preview</span>

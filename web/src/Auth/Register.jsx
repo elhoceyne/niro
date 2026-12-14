@@ -51,7 +51,7 @@ const step2Schema = z
   });
 
 const INPUT_BASE =
-  "h-9 w-full rounded-lg border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+  "h-10 w-full rounded-xl border bg-md-surface-lowest px-3.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
 
 const LABEL_BASE = "mb-1.5 block text-xs font-medium text-foreground";
 
@@ -59,7 +59,7 @@ const inputClass = (hasError) =>
   `${INPUT_BASE} ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
-      : "border-border focus:border-primary focus:ring-primary/20"
+      : "border-md-outline-variant focus:border-primary focus:ring-primary/20"
   }`;
 
 export function Register() {
@@ -212,17 +212,17 @@ export function Register() {
       subtitle={t("authCreateSub")}
       branchLabel={branchLabel}
     >
-      <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface-elevated p-1">
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1">
         <Link
           to={annex ? `/login/${annex}` : "/login"}
-          className="rounded-md py-2 text-center text-sm font-medium text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="rounded-full py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-md-surface-high hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("login")}
         </Link>
         <Link
           to={annex ? `/register/${annex}` : "/register"}
           aria-current="page"
-          className="rounded-md border border-border bg-surface py-2 text-center text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="rounded-full border border-md-outline-variant/60 bg-md-secondary-container py-2 text-center text-sm font-semibold text-md-on-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("register")}
         </Link>
@@ -231,7 +231,7 @@ export function Register() {
       {/* Step progress indicator */}
       <nav
         aria-label="Registration steps"
-        className="mb-5 flex items-center justify-between gap-2.5 rounded-lg border border-border bg-surface-elevated/70 px-3 py-2 text-xs"
+        className="mb-5 flex items-center justify-between gap-2.5 rounded-full border border-md-outline-variant bg-md-surface-container/60 px-3.5 py-2 text-xs"
       >
         <ActionButton
           type="button"

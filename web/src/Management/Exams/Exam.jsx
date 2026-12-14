@@ -169,7 +169,7 @@ export function Exam() {
       </Dialog>
 
       <div className="flex w-full flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
           <div className="flex flex-wrap items-center gap-3">
             <ActionButton
               variant="secondary"
@@ -200,10 +200,10 @@ export function Exam() {
                   {exam.status}
                 </StatusBadge>
               ) : null}
-              <span className="font-mono-num rounded-md border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium text-muted">
+              <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-container px-3 py-1 text-xs font-medium text-muted">
                 {questions.length} {questions.length === 1 ? "question" : "questions"}
               </span>
-              <span className="font-mono-num rounded-md border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium text-muted">
+              <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-container px-3 py-1 text-xs font-medium text-muted">
                 {students.length} {students.length === 1 ? "submission" : "submissions"}
               </span>
             </div>
@@ -211,7 +211,7 @@ export function Exam() {
         </div>
 
         {exam.error && !exam.isLoading && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
             <FormErrorBanner
               message={exam.error}
               className="flex-1 border-0 bg-transparent p-0"
@@ -240,7 +240,7 @@ export function Exam() {
               return (
                 <div
                   key={question.id ?? index}
-                  className="flex w-full flex-col gap-3 rounded-lg border border-border bg-surface p-4 text-start"
+                  className="flex w-full flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-start"
                 >
                   <h5 className="font-display text-sm font-semibold text-foreground">
                     Question {index + 1}
@@ -260,7 +260,7 @@ export function Exam() {
                       <span className="block text-xs font-medium text-muted">
                         Choices
                       </span>
-                      <div className="divide-y divide-border/70 border-y border-border/70">
+                      <div className="divide-y divide-md-outline-variant/60 border-y border-md-outline-variant/60">
                         {question.choices.map((choice, id) => {
                           const optionNumber = String(id + 1);
                           const isCorrectChoice =
@@ -281,7 +281,7 @@ export function Exam() {
                       </div>
                     </div>
                   )}
-                  <div className="mt-auto border-t border-border pt-2.5 text-xs font-semibold text-foreground">
+                  <div className="mt-auto border-t border-md-outline-variant pt-2.5 text-xs font-semibold text-foreground">
                     Answer: {answerDisplay}
                   </div>
                 </div>

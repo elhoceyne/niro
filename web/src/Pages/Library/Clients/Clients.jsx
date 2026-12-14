@@ -151,7 +151,7 @@ export function Clients() {
 							</label>
 							<select
 								id="clients-per-page"
-								className="h-9 rounded-lg border border-border bg-surface px-2.5 text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								value={perPage}
 								onChange={(e) => {
 									setPerPage(e.target.value);

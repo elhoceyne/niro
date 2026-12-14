@@ -213,7 +213,7 @@ export function Cards() {
                   to={`/s/${activeSchool.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3.5 text-xs font-medium leading-none text-foreground whitespace-nowrap transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none text-foreground whitespace-nowrap transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span dir="ltr">/s/{activeSchool.slug}</span>
@@ -232,7 +232,7 @@ export function Cards() {
         />
 
         {/* Role-Aware Perspective Strip */}
-        <div className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface px-5 py-4 md:flex-row md:items-center">
+        <div className="flex flex-col justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-low px-5 py-4 md:flex-row md:items-center">
           <div className="space-y-0.5">
             <div className="text-xs text-muted">
               {t("activeRolePerspective")} ({permCount})
@@ -246,7 +246,7 @@ export function Cards() {
           </div>
           <Link
             to="/saas/schools"
-            className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg border border-border bg-surface-elevated px-3 text-xs font-medium leading-none text-primary whitespace-nowrap transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:self-center"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 self-start rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-4 text-xs font-medium leading-none text-md-on-secondary-container whitespace-nowrap transition-[border-radius,background-color] hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:self-center"
           >
             <span>{t("manageTenantsBtn")}</span>
             <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-rotate-90" aria-hidden="true" />
@@ -254,7 +254,7 @@ export function Cards() {
         </div>
 
         {error && !isLoading ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-danger/30 bg-danger/10 p-4">
             <FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={reload}>
               {t("retry")}
@@ -305,7 +305,7 @@ export function Cards() {
 
         {/* Interactive Recharts Visualizations */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="rounded-lg border border-border bg-surface p-5 lg:col-span-8">
+          <div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">
@@ -385,7 +385,7 @@ export function Cards() {
             )}
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-5 lg:col-span-4">
+          <div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-4">
             <div className="mb-5">
               <h2 className="text-sm font-semibold text-foreground">
                 {t("campusDistTitle")}
@@ -431,8 +431,8 @@ export function Cards() {
         </div>
 
         {/* Quick Operations & Modules Grid (Preserving All 13 Modal Launchers) */}
-        <div className="overflow-hidden rounded-lg border border-border bg-surface">
-          <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest">
+          <div className="flex items-center justify-between gap-3 border-b border-md-outline-variant bg-md-surface-low/60 px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold text-foreground">
                 {t("opsDeckTitle")}
@@ -443,13 +443,13 @@ export function Cards() {
             </div>
             <Link
               to="/stats"
-              className="text-xs font-medium text-primary whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="rounded-full bg-md-secondary-container px-3.5 py-1.5 text-xs font-medium text-md-on-secondary-container whitespace-nowrap transition-colors hover:bg-md-surface-highest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("fullAnalytics")}
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4">
             {QUICK_MODULES.map((mod, idx) => {
               const Icon = mod.icon;
               return (
@@ -457,10 +457,10 @@ export function Cards() {
                   key={mod.key}
                   type="button"
                   onClick={() => open(idx + 1, mod.key)}
-                  className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated/35 p-3.5 text-start transition-colors hover:border-primary/40 hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3.5 text-start transition-colors hover:border-primary/40 hover:bg-md-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-primary leading-none">
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-md-primary-container text-md-on-primary-container leading-none">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">

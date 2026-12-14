@@ -167,7 +167,7 @@ export function CardParents() {
 							</label>
 							<select
 								id="parents-per-page"
-								className="mt-1 h-9 rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="mt-1 h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								value={perPage}
 								onChange={(event) => {
 									setCurrentPage(1);
@@ -189,7 +189,7 @@ export function CardParents() {
 							<select
 								id="parents-gender"
 								value={gender}
-								className="mt-1 h-9 rounded-lg border border-border bg-surface px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="mt-1 h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(event) => {
 									setCurrentPage(1);
 									setGender(event.target.value);

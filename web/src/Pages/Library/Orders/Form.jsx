@@ -147,7 +147,7 @@ export function Form({ hide }) {
 	const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
 
 	const inputCls =
-		"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+		"h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 	const labelCls = "block text-xs font-medium text-muted";
 	const orderTotal = products.reduce(
 		(sum, p) => sum + (Number(p.price) || 0) * (Number(p.qte) || 0),
@@ -225,7 +225,7 @@ export function Form({ hide }) {
 							</ActionButton>
 						</div>
 						<FieldError error={fieldErrors.products} />
-						<div className="divide-y divide-border rounded-lg border border-border bg-surface-elevated/40">
+						<div className="divide-y divide-md-outline-variant overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low">
 							{products.map((product, index) => (
 								<div key={index} className="p-3">
 									<div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12">
@@ -293,7 +293,7 @@ export function Form({ hide }) {
 						</div>
 					</div>
 				</div>
-				<div className="flex items-center justify-between border-t border-border pt-3">
+				<div className="flex items-center justify-between border-t border-md-outline-variant pt-3">
 					<span className="text-xs font-medium text-muted">Order total</span>
 					<span className="font-mono-num text-base font-bold text-foreground">
 						{orderTotal.toFixed(2)} DA

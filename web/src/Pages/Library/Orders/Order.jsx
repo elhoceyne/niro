@@ -211,7 +211,7 @@ export function Order() {
 									{tags.map((tag, idx) => (
 										<span
 											key={`${tag}-${idx}`}
-											className="inline-flex items-center rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-xs font-medium text-muted"
+											className="inline-flex items-center rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-xs font-medium text-muted"
 										>
 											{tag}
 										</span>
@@ -393,7 +393,7 @@ export function Order() {
 			>
 				{previewProduct ? (
 					<div className="w-full space-y-4">
-						<div className="mx-auto w-full max-w-sm overflow-hidden rounded-lg border border-border bg-canvas">
+						<div className="mx-auto w-full max-w-sm overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low">
 							<SafeBoundary variant="inline" fallback={null}>
 								<ProductPhotos product={previewProduct} />
 							</SafeBoundary>
@@ -403,7 +403,7 @@ export function Order() {
 								{previewTags.map((tag, idx) => (
 									<span
 										key={`${tag}-${idx}`}
-										className="rounded-md border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium text-muted"
+										className="rounded-full border border-md-outline-variant bg-md-surface-container px-3 py-1 text-xs font-medium text-muted"
 									>
 										{tag}
 									</span>
@@ -491,7 +491,7 @@ export function Order() {
 
 			<SafeBoundary title="Unable to display order details" onReset={reload}>
 				{error && !hasOrder ? (
-					<div className="space-y-3 rounded-lg border border-border bg-surface p-5">
+					<div className="space-y-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 						<FormErrorBanner message={error} />
 						<div className="flex justify-end">
 							<ActionButton
@@ -513,7 +513,7 @@ export function Order() {
 					/>
 				) : (
 					<div className="flex flex-col gap-6">
-						<div className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-5">
+						<div className="grid grid-cols-1 gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-5 sm:grid-cols-2 lg:grid-cols-5">
 							{summaryFields.map(({ key, label, icon, value }) => (
 								<div key={key} className="min-w-0 space-y-1.5">
 									<div className="flex items-center gap-1.5 text-xs font-medium text-muted">

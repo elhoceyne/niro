@@ -162,7 +162,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
   };
 
   const inputClass =
-    "mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+    "mt-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
   const labelClass = "block text-xs font-medium text-foreground";
 
   return (
@@ -244,7 +244,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
               aria-label="Accent color picker"
               value={/^#[0-9A-Fa-f]{6}$/.test(form.accent_color) ? form.accent_color : "#1d4ed8"}
               onChange={(e) => updateField("accent_color", e.target.value)}
-              className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-border bg-canvas p-1 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="h-10 w-12 shrink-0 cursor-pointer rounded-xl border border-md-outline-variant bg-md-surface-lowest p-1 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
             <input
               id="dept-accent-color"
@@ -252,7 +252,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
               value={form.accent_color}
               onChange={(e) => updateField("accent_color", e.target.value)}
               placeholder="#1d4ed8"
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 font-mono text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <FieldError error={mergedFieldErrors.accent_color} />
@@ -263,7 +263,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
             Icon class
           </label>
           <div className="mt-1.5 flex items-center gap-2">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated leading-none text-primary">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-md-outline-variant bg-md-primary-container leading-none text-md-on-primary-container">
               <i className={form.icon || "fa-solid fa-layer-group"} aria-hidden="true" />
             </span>
             <input
@@ -272,7 +272,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
               value={form.icon}
               onChange={(e) => updateField("icon", e.target.value)}
               placeholder="fa-solid fa-school"
-              className="w-full rounded-lg border border-border bg-canvas px-3 py-2 font-mono text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 font-mono text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <FieldError error={mergedFieldErrors.icon} />
@@ -303,12 +303,12 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
       </div>
 
       <div className="space-y-2.5 pt-1">
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-surface-elevated/60 px-3 py-2.5">
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-3">
           <input
             type="checkbox"
             checked={Boolean(form.is_active)}
             onChange={(e) => updateField("is_active", e.target.checked)}
-            className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+            className="h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
           />
           <span className="text-sm font-medium text-foreground">
             Active department (visible on public school portal)
@@ -316,12 +316,12 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         </label>
 
         {!isEdit && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-surface-elevated/60 px-3 py-2.5">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-3">
             <input
               type="checkbox"
               checked={Boolean(form.seed_landing_page)}
               onChange={(e) => updateField("seed_landing_page", e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary"
+              className="mt-0.5 h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
             />
             <div>
               <span className="block text-sm font-medium text-foreground">
@@ -335,7 +335,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+      <div className="flex items-center justify-end gap-2 border-t border-md-outline-variant pt-4">
         <ActionButton variant="secondary" onClick={onClose} disabled={isPending}>
           Cancel
         </ActionButton>
@@ -532,7 +532,7 @@ export function DepartmentsManager() {
         return (
           <div className="flex min-w-[220px] items-start gap-3">
             <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border leading-none text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-md-outline-variant leading-none text-white"
               style={{ backgroundColor: accent }}
             >
               <i className={dept.icon || typeInfo.icon} aria-hidden="true" />
@@ -592,11 +592,11 @@ export function DepartmentsManager() {
         const accent = dept.accent_color || currentSchool?.primary_color || "#1d4ed8";
         return (
           <span
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-xs text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 font-mono text-xs text-foreground"
             title={`Accent color: ${accent}`}
           >
             <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full border border-border/50"
+              className="h-2.5 w-2.5 shrink-0 rounded-full border border-md-outline-variant/60"
               style={{ backgroundColor: accent }}
               aria-hidden="true"
             />
@@ -623,7 +623,7 @@ export function DepartmentsManager() {
           <>
             <Link
               to={editPageUrl}
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-2.5 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
               <span>Edit landing page</span>
@@ -636,7 +636,7 @@ export function DepartmentsManager() {
                 rel="noopener noreferrer"
                 aria-label={`View ${dept.name} live`}
                 title="View live"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated/80 text-xs leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-xs leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true" />
               </Link>
@@ -671,7 +671,7 @@ export function DepartmentsManager() {
   ];
 
   const selectClass =
-    "h-9 rounded-lg border border-border bg-surface-elevated px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+    "h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs font-medium text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
   return (
     <SafeBoundary variant="section" title="Departments Manager error">
@@ -692,7 +692,7 @@ export function DepartmentsManager() {
           />
         </Dialog>
 
-        <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-4 border-b border-md-outline-variant pb-5 lg:flex-row lg:items-end">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <Link to="/saas/schools" className="font-medium hover:text-primary">
@@ -733,7 +733,7 @@ export function DepartmentsManager() {
             {effectiveSchoolId && (
               <Link
                 to={`/saas/pages?school_id=${effectiveSchoolId}`}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-4 text-xs font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <i className="fa-solid fa-file-lines text-xs text-primary" aria-hidden="true" />
                 <span>All pages</span>
@@ -743,8 +743,8 @@ export function DepartmentsManager() {
         </div>
 
         {!effectiveSchoolId && !isLoadingSchools ? (
-          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
+          <div className="flex flex-col items-center justify-center rounded-[24px] border border-dashed border-md-outline-variant bg-md-surface-low/60 px-6 py-14 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-md-primary-container text-md-on-primary-container">
               <i className="fa-solid fa-building-columns text-lg" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-foreground">
@@ -755,7 +755,7 @@ export function DepartmentsManager() {
             </p>
             <Link
               to="/saas/schools"
-              className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span>Go to school complexes</span>
             </Link>
@@ -771,7 +771,7 @@ export function DepartmentsManager() {
             headerActions={
               <div className="flex flex-wrap items-center gap-2">
                 {isReordering && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-md-primary-container px-3 py-1 text-xs font-medium text-md-on-primary-container">
                     <InlineSpinner className="h-3.5 w-3.5" />
                     <span>Saving order...</span>
                   </span>

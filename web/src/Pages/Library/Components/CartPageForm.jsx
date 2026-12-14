@@ -50,20 +50,20 @@ const cartPageSchema = z.object({
 function CartItemSkeleton() {
 	return (
 		<div
-			className="flex w-full animate-pulse flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row"
+			className="flex w-full animate-pulse flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4 sm:flex-row"
 			aria-busy="true"
 			aria-label="Loading cart item"
 		>
-			<div className="aspect-square w-full shrink-0 rounded-lg bg-skeleton sm:w-32" />
+			<div className="aspect-square w-full shrink-0 rounded-[20px] bg-skeleton sm:w-32" />
 			<div className="flex flex-1 flex-col justify-between gap-3">
 				<div className="flex items-start justify-between gap-3">
-					<div className="h-4 w-48 rounded bg-skeleton" />
-					<div className="h-4 w-20 rounded bg-skeleton" />
+					<div className="h-4 w-48 rounded-full bg-skeleton" />
+					<div className="h-4 w-20 rounded-full bg-skeleton" />
 				</div>
 				<div className="flex items-center gap-2">
-					<div className="h-4 w-16 rounded bg-skeleton" />
-					<div className="h-9 flex-1 rounded-lg bg-skeleton" />
-					<div className="h-9 w-9 shrink-0 rounded-lg bg-skeleton" />
+					<div className="h-4 w-16 rounded-full bg-skeleton" />
+					<div className="h-10 flex-1 rounded-xl bg-skeleton" />
+					<div className="h-9 w-9 shrink-0 rounded-full bg-skeleton" />
 				</div>
 			</div>
 		</div>
@@ -190,7 +190,7 @@ export function CartPageForm() {
 	};
 
 	const inputCls =
-		"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+		"h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 	const labelCls = "mb-1.5 block text-xs font-medium text-muted";
 	const orderTotal = cartProducts.reduce(
 		(sum, p) => sum + (Number(p.price) || 0) * (Number(p.qte) || 0),
@@ -209,13 +209,13 @@ export function CartPageForm() {
 						description="Add products from the library catalog below to place an order."
 					/>
 				) : (
-					<div className="divide-y divide-border rounded-lg border border-border bg-surface">
+					<div className="divide-y divide-md-outline-variant overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest">
 						{cartProducts.map((product, index) => (
 							<div
 								className="flex w-full flex-col gap-4 p-4 sm:flex-row"
 								key={product.id}
 							>
-								<div className="aspect-square w-full shrink-0 overflow-hidden rounded-lg border border-border bg-canvas sm:w-32">
+								<div className="aspect-square w-full shrink-0 overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low sm:w-32">
 									<SafeBoundary variant="inline" fallback={null}>
 										<ProductPhotos product={product} />
 									</SafeBoundary>
@@ -272,7 +272,7 @@ export function CartPageForm() {
 			<form
 				onSubmit={create_order}
 				noValidate
-				className="flex w-full flex-col rounded-lg border border-border bg-surface p-5 lg:sticky lg:top-20 lg:w-1/3"
+				className="flex w-full flex-col rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:sticky lg:top-20 lg:w-1/3"
 			>
 				<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
 					<div className="sm:col-span-2">
@@ -367,7 +367,7 @@ export function CartPageForm() {
 						<FieldError error={fieldErrors.gender} />
 					</div>
 					{cartProducts.length > 0 ? (
-						<div className="flex items-center justify-between border-t border-border pt-3 sm:col-span-2">
+						<div className="flex items-center justify-between border-t border-md-outline-variant pt-3 sm:col-span-2">
 							<span className="text-xs font-medium text-muted">Order total</span>
 							<span className="font-mono-num text-base font-bold text-foreground">
 								{orderTotal.toFixed(2)} DA

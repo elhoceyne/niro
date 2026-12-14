@@ -5,9 +5,9 @@ const VARIANT_CLASSES = {
   primary:
     "border border-primary bg-primary text-on-primary hover:bg-primary-hover hover:border-primary-hover",
   secondary:
-    "border border-border bg-surface-elevated text-foreground hover:bg-accent hover:border-border-strong",
+    "border border-md-outline-variant/60 bg-md-secondary-container text-md-on-secondary-container hover:bg-md-surface-highest hover:border-md-outline",
   outline:
-    "border border-border bg-surface text-foreground hover:bg-surface-elevated hover:border-border-strong",
+    "border border-md-outline-variant bg-md-surface-lowest text-foreground hover:bg-md-surface-high hover:border-md-outline",
   danger:
     "border border-danger bg-danger text-white hover:bg-danger-hover hover:border-danger-hover",
   "danger-subtle":
@@ -17,17 +17,17 @@ const VARIANT_CLASSES = {
   warning:
     "border border-warning bg-warning text-white hover:bg-warning-hover hover:border-warning-hover",
   ghost:
-    "border border-transparent bg-transparent text-foreground hover:border-border hover:bg-surface-elevated",
+    "border border-transparent bg-transparent text-foreground hover:border-md-outline-variant hover:bg-md-surface-high",
 };
 
 const SIZE_CLASSES = {
-  xs: "h-7 px-2.5 text-xs gap-1.5 rounded-md",
-  sm: "h-8 px-3 text-xs gap-1.5 rounded-md",
-  md: "h-9 px-3.5 text-xs gap-2 rounded-lg",
-  lg: "h-10 px-4 text-sm gap-2 rounded-lg",
-  "icon-sm": "h-7 w-7 p-0 text-xs rounded-md shrink-0",
-  icon: "h-8 w-8 p-0 text-xs rounded-lg shrink-0",
-  "icon-lg": "h-9 w-9 p-0 text-sm rounded-lg shrink-0",
+  xs: "h-7 px-3 text-xs gap-1.5 rounded-full active:rounded-xl",
+  sm: "h-8 px-3.5 text-xs gap-1.5 rounded-full active:rounded-xl",
+  md: "h-9 px-4 text-xs gap-2 rounded-full active:rounded-xl",
+  lg: "h-10 px-5 text-sm gap-2 rounded-full active:rounded-xl",
+  "icon-sm": "h-7 w-7 p-0 text-xs rounded-full active:rounded-lg shrink-0",
+  icon: "h-8 w-8 p-0 text-xs rounded-full active:rounded-xl shrink-0",
+  "icon-lg": "h-9 w-9 p-0 text-sm rounded-full active:rounded-xl shrink-0",
 };
 
 export function ActionButton({
@@ -71,7 +71,7 @@ export function ActionButton({
       aria-busy={loading ? "true" : undefined}
       data-label={resolvedDataLabel}
       onClick={handleClick}
-      className={`inline-flex items-center justify-center leading-none font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 ${sizeCls} ${variantCls} ${className}`}
+      className={`inline-flex items-center justify-center leading-none font-medium whitespace-nowrap transition-[border-radius,background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 ${sizeCls} ${variantCls} ${className}`}
       {...rest}
     >
       {isIconSize ? (

@@ -58,7 +58,7 @@ export class ErrorBoundary extends React.Component {
       return (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
+          className="flex items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger"
         >
           <span className="flex min-w-0 items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -78,9 +78,9 @@ export class ErrorBoundary extends React.Component {
 
     if (variant === "page") {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-6 py-12 text-foreground">
-          <div className="w-full max-w-lg rounded-lg border border-border bg-surface p-8 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-lg border border-danger/25 bg-danger/10 text-danger leading-none">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-md-surface px-6 py-12 text-foreground">
+          <div className="w-full max-w-lg rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-8 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-danger/25 bg-danger/10 text-danger leading-none">
               <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden="true" />
             </div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
@@ -117,9 +117,9 @@ export class ErrorBoundary extends React.Component {
     return (
       <div
         role="alert"
-        className="flex flex-col items-center justify-center rounded-lg border border-danger/25 bg-surface p-6 text-center"
+        className="flex flex-col items-center justify-center rounded-[24px] border border-danger/25 bg-md-surface-lowest p-6 text-center"
       >
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-danger/25 bg-danger/10 text-danger leading-none">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl border border-danger/25 bg-danger/10 text-danger leading-none">
           <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
         </div>
         <h3 className="font-display text-base font-semibold text-foreground">{title}</h3>

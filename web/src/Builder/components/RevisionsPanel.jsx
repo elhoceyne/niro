@@ -162,7 +162,7 @@ export function RevisionsPanel({
                     </span>
                   </ActionButton>
                 ))}
-                <div className="flex items-center justify-between rounded border border-indigo-500 bg-indigo-600/20 px-2.5 py-2 text-xs text-indigo-200">
+                <div className="flex items-center justify-between rounded-xl border border-indigo-500 bg-indigo-600/20 px-2.5 py-2 text-xs text-indigo-200">
                   <span className="font-semibold">Current State</span>
                   <span className="text-xs">Active</span>
                 </div>
@@ -224,7 +224,7 @@ export function RevisionsPanel({
                   return (
                     <div
                       key={rev.id}
-                      className="rounded-lg border border-[#353945] bg-[#262932] p-2.5"
+                      className="rounded-2xl border border-[#353945] bg-[#262932] p-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

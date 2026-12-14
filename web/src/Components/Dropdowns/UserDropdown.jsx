@@ -94,9 +94,9 @@ export const UserDropdown = () => {
       {open ? (
         <div
           role="menu"
-          className="absolute end-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-border-strong bg-surface text-foreground"
+          className="absolute end-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest text-foreground"
         >
-          <div className="border-b border-border px-4 py-3">
+          <div className="border-b border-md-outline-variant bg-md-surface-low/60 px-4 py-3">
             <p className="truncate text-sm font-semibold text-foreground">{displayName}</p>
             {roleLabel ? (
               <p className="mt-0.5 truncate text-xs capitalize text-muted">{roleLabel}</p>
@@ -108,7 +108,7 @@ export const UserDropdown = () => {
               to="/dashboard"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-primary"
+              className="flex items-center gap-2.5 rounded-full px-3.5 py-2 font-medium text-foreground transition-colors hover:bg-md-surface-high focus-visible:outline-2 focus-visible:outline-primary"
             >
               <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <span>{t("dashboard")}</span>
@@ -117,7 +117,7 @@ export const UserDropdown = () => {
               to="/profile"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-primary"
+              className="flex items-center gap-2.5 rounded-full px-3.5 py-2 font-medium text-foreground transition-colors hover:bg-md-surface-high focus-visible:outline-2 focus-visible:outline-primary"
             >
               <UserIcon className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <span>{t("profile")}</span>
@@ -126,19 +126,19 @@ export const UserDropdown = () => {
               to="/settings"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 font-medium text-foreground transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-primary"
+              className="flex items-center gap-2.5 rounded-full px-3.5 py-2 font-medium text-foreground transition-colors hover:bg-md-surface-high focus-visible:outline-2 focus-visible:outline-primary"
             >
               <Settings className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               <span>{t("settings")}</span>
             </Link>
           </div>
 
-          <div className="border-t border-border p-1.5">
+          <div className="border-t border-md-outline-variant p-1.5">
             <Link
               to="/logout"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-primary"
+              className="flex items-center gap-2.5 rounded-full px-3.5 py-2 text-xs font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-primary"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t("logout")}</span>

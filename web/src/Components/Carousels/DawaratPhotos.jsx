@@ -25,7 +25,7 @@ export const DawaratPhotos = ({ product }) => {
   };
 
   return (
-    <div className="group relative aspect-square h-full w-full overflow-hidden rounded-lg bg-canvas">
+    <div className="group relative aspect-square h-full w-full overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-container">
       {pictures.length > 0 && !isImageFailed ? (
         <img
           src={activeUrl}
@@ -41,7 +41,7 @@ export const DawaratPhotos = ({ product }) => {
           className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated p-4 text-center text-muted">
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-[20px] bg-md-surface-low p-4 text-center text-muted">
           <ImageOff className="h-6 w-6 opacity-60" aria-hidden="true" />
           <span className="text-xs font-medium">No photos available</span>
         </div>
@@ -54,7 +54,7 @@ export const DawaratPhotos = ({ product }) => {
             size="sm"
             onClick={prevPhoto}
             aria-label="Previous photo"
-            className="absolute start-2 top-1/2 z-10 -translate-y-1/2 bg-surface/95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+            className="absolute start-2 top-1/2 z-10 -translate-y-1/2 bg-md-surface-lowest/95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
           >
             <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
           </IconButton>
@@ -64,7 +64,7 @@ export const DawaratPhotos = ({ product }) => {
             size="sm"
             onClick={nextPhoto}
             aria-label="Next photo"
-            className="absolute end-2 top-1/2 z-10 -translate-y-1/2 bg-surface/95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+            className="absolute end-2 top-1/2 z-10 -translate-y-1/2 bg-md-surface-lowest/95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
           >
             <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
           </IconButton>

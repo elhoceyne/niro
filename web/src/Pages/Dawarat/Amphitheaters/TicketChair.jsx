@@ -27,7 +27,7 @@ export const TicketChair = ({ onClick, row, col, chairs }) => {
 					? "border-2 border-warning text-slate-950"
 					: cell.selected
 						? "border-black/15 text-white"
-						: "border-border/60 bg-surface-elevated/50 text-muted/40"
+						: "border-md-outline-variant/60 bg-md-surface-container/60 text-muted/40"
 			}`}
 		>
 			{cell.selected ? (

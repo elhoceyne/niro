@@ -258,7 +258,7 @@ export function KillSwitchPanel({
   return (
     <div className="space-y-6">
       {error && (
-        <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
           <ActionButton variant="secondary" size="sm" onClick={reload}>
             Retry
@@ -270,15 +270,15 @@ export function KillSwitchPanel({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Tier 1: Global Platform Kill Switch */}
         <section
-          className={`rounded-lg border p-5 ${
+          className={`rounded-[24px] border p-5 ${
             globalState.killed
               ? "border-danger/50 bg-danger/5"
-              : "border-border bg-surface"
+              : "border-md-outline-variant bg-md-surface-lowest"
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-md-outline-variant pb-3">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-danger/25 bg-danger/10 text-danger leading-none">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-danger/25 bg-danger/10 text-danger leading-none">
                 <i className="fa-solid fa-power-off text-sm" aria-hidden="true" />
               </span>
               <div>
@@ -302,13 +302,13 @@ export function KillSwitchPanel({
 
           <div className="mt-4 space-y-3">
             {globalState.env_forced && (
-              <div className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">
+              <div className="rounded-[20px] border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs font-semibold text-danger">
                 Forced ON via <code>GOOGLE_GEMINI_KILL_SWITCH=true</code> in backend environment.
               </div>
             )}
 
             {globalState.killed && globalState.reason && (
-              <div className="rounded-lg border border-danger/20 bg-surface px-3 py-2 text-xs text-foreground">
+              <div className="rounded-[20px] border border-danger/20 bg-md-surface-low px-3.5 py-2.5 text-xs text-foreground">
                 <span className="font-semibold text-danger">Reason:</span> {globalState.reason}
               </div>
             )}
@@ -329,7 +329,7 @@ export function KillSwitchPanel({
                       value={globalReason}
                       onChange={(e) => setGlobalReason(e.target.value)}
                       placeholder="e.g. Invoice spike protection"
-                      className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                      className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -343,7 +343,7 @@ export function KillSwitchPanel({
                       id="ks-global-duration"
                       value={globalDuration}
                       onChange={(e) => setGlobalDuration(e.target.value)}
-                      className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                      className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                     >
                       {DURATION_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -388,15 +388,15 @@ export function KillSwitchPanel({
 
         {/* Tier 2: Per-School Kill Switch & Daily Circuit Breaker */}
         <section
-          className={`rounded-lg border p-5 ${
+          className={`rounded-[24px] border p-5 ${
             schoolState.killed
               ? "border-danger/50 bg-danger/5"
-              : "border-border bg-surface"
+              : "border-md-outline-variant bg-md-surface-lowest"
           }`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-md-outline-variant pb-3">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-warning/25 bg-warning/15 text-warning leading-none">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl border border-warning/25 bg-warning/15 text-warning leading-none">
                 <i className="fa-solid fa-school-lock text-sm" aria-hidden="true" />
               </span>
               <div>
@@ -420,14 +420,14 @@ export function KillSwitchPanel({
 
           <div className="mt-4 space-y-3">
             {/* Daily circuit breaker meter */}
-            <div className="border-b border-border pb-3">
+            <div className="border-b border-md-outline-variant pb-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-foreground">Daily Token Circuit Breaker</span>
                 <span className="font-mono-num text-muted">
                   {formatNum(tokensToday)} / {formatNum(dailyBudget)} ({dailyPct}%)
                 </span>
               </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-md-surface-container">
                 <div
                   className={`h-full transition-[width] ${
                     dailyPct >= 90 ? "bg-danger" : dailyPct >= 70 ? "bg-warning" : "bg-primary"
@@ -442,7 +442,7 @@ export function KillSwitchPanel({
             </div>
 
             {schoolState.killed && schoolState.reason && (
-              <div className="rounded-lg border border-danger/20 bg-surface px-3 py-2 text-xs text-foreground">
+              <div className="rounded-[20px] border border-danger/20 bg-md-surface-low px-3.5 py-2.5 text-xs text-foreground">
                 <span className="font-semibold text-danger">Status:</span> {schoolState.reason}
               </div>
             )}
@@ -461,7 +461,7 @@ export function KillSwitchPanel({
                   value={schoolReason}
                   onChange={(e) => setSchoolReason(e.target.value)}
                   placeholder="e.g. Updating curriculum catalog"
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
               </div>
               <div>
@@ -475,7 +475,7 @@ export function KillSwitchPanel({
                   id="ks-school-duration"
                   value={schoolDuration}
                   onChange={(e) => setSchoolDuration(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 >
                   {DURATION_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -516,8 +516,8 @@ export function KillSwitchPanel({
       {/* Tier 3: Per-User & Visitor Kill Switches */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Top Consumers Today + Manual Block Form */}
-        <section className="space-y-4 rounded-lg border border-border bg-surface p-5 xl:col-span-6">
-          <div className="border-b border-border pb-3">
+        <section className="space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 xl:col-span-6">
+          <div className="border-b border-md-outline-variant pb-3">
             <h2 className="text-base font-bold text-foreground">
               Tier 3: Block User / Visitor
             </h2>
@@ -546,7 +546,7 @@ export function KillSwitchPanel({
                     setUserErrors((p) => ({ ...p, target_id: undefined }));
                   }}
                   placeholder="UUID or visitor key"
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
                 <FieldError error={userErrors.target_id} />
               </div>
@@ -562,7 +562,7 @@ export function KillSwitchPanel({
                   id="ks-user-duration"
                   value={userForm.duration_minutes}
                   onChange={(e) => setUserForm((p) => ({ ...p, duration_minutes: e.target.value }))}
-                  className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 >
                   {DURATION_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -586,7 +586,7 @@ export function KillSwitchPanel({
                 value={userForm.reason}
                 onChange={(e) => setUserForm((p) => ({ ...p, reason: e.target.value }))}
                 placeholder="Excessive token usage / automated scraping"
-                className="w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
               <FieldError error={userErrors.reason} />
             </div>
@@ -597,7 +597,7 @@ export function KillSwitchPanel({
                   type="checkbox"
                   checked={userForm.global}
                   onChange={(e) => setUserForm((p) => ({ ...p, global: e.target.checked }))}
-                  className="h-4 w-4 rounded border-border text-danger"
+                  className="h-4 w-4 rounded-md border-md-outline-variant text-danger accent-danger"
                 />
                 <span>Block across ALL schools (global user kill switch)</span>
               </label>
@@ -615,7 +615,7 @@ export function KillSwitchPanel({
           </form>
 
           {/* Top Consumers Today */}
-          <div className="border-t border-border pt-2">
+          <div className="border-t border-md-outline-variant pt-2">
             <SafeBoundary variant="section" title="Top consumers table error">
               <DataTable
                 title="Top Token Consumers Today"

@@ -88,7 +88,7 @@ export function Navbar({
   const portalUrl = activeSchool?.slug ? `/s/${activeSchool.slug}` : "/";
 
   return (
-    <header className="no-print sticky top-0 z-20 h-14 w-full border-b border-border bg-surface text-foreground">
+    <header className="no-print sticky top-0 z-20 h-14 w-full border-b border-md-outline-variant bg-md-surface/95 text-foreground backdrop-blur-md">
       <nav className="flex h-full w-full items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           {/* Mobile drawer toggle */}
@@ -139,7 +139,7 @@ export function Navbar({
             to={portalUrl}
             target={activeSchool?.slug ? "_blank" : undefined}
             rel={activeSchool?.slug ? "noopener noreferrer" : undefined}
-            className="hidden h-8 items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-medium leading-none text-on-primary whitespace-nowrap transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
+            className="hidden h-9 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary whitespace-nowrap transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
           >
             <span>{t("viewPublicPortal")}</span>
             <ExternalLink className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />

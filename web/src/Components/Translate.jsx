@@ -48,7 +48,7 @@ export const Translate = ({ className = "" }) => {
         aria-expanded={openOptions}
         aria-haspopup="menu"
         aria-label={t("language")}
-        className="rounded-lg bg-surface-elevated/80 px-2.5"
+        className="px-3"
       >
         <Globe className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
         <span>{isArabic ? "العربية (RTL)" : "EN"}</span>
@@ -62,15 +62,15 @@ export const Translate = ({ className = "" }) => {
         <div
           role="menu"
           aria-label={t("language")}
-          className="absolute end-0 top-full z-50 mt-1.5 flex w-44 flex-col gap-1 rounded-lg border border-border-strong bg-surface p-1.5 text-xs text-foreground shadow-xs"
+          className="absolute end-0 top-full z-50 mt-1.5 flex w-44 flex-col gap-1 rounded-[20px] border border-md-outline-variant bg-md-surface-lowest p-1.5 text-xs text-foreground shadow-sm"
         >
           <button
             type="button"
             role="menuitemradio"
             aria-checked={!isArabic}
             onClick={() => selectLanguage("en")}
-            className={`inline-flex w-full items-center justify-between rounded-md px-2.5 py-2 text-start leading-none transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
-              !isArabic ? "bg-primary/10 font-semibold text-primary" : ""
+            className={`inline-flex w-full items-center justify-between rounded-full px-3 py-2 text-start leading-none transition-[border-radius,background-color,color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+              !isArabic ? "bg-md-secondary-container font-semibold text-md-on-secondary-container" : ""
             }`}
           >
             <span>English (LTR)</span>
@@ -81,8 +81,8 @@ export const Translate = ({ className = "" }) => {
             role="menuitemradio"
             aria-checked={isArabic}
             onClick={() => selectLanguage("ar")}
-            className={`inline-flex w-full items-center justify-between rounded-md px-2.5 py-2 text-start leading-none transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
-              isArabic ? "bg-primary/10 font-semibold text-primary" : ""
+            className={`inline-flex w-full items-center justify-between rounded-full px-3 py-2 text-start leading-none transition-[border-radius,background-color,color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+              isArabic ? "bg-md-secondary-container font-semibold text-md-on-secondary-container" : ""
             }`}
           >
             <span>العربية (RTL)</span>

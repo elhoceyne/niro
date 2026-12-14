@@ -8,12 +8,12 @@ export function FooterSmallDark() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative z-20 w-full border-t border-border bg-surface text-muted">
+    <footer className="relative z-20 w-full border-t border-md-outline-variant bg-md-surface-low text-muted">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-4 sm:flex-row sm:px-6">
         <div className="flex items-center gap-3">
           <Link
             to="/"
-            className="inline-flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <NiroLogo size="sm" />
           </Link>
@@ -25,7 +25,7 @@ export function FooterSmallDark() {
             <li>
               <Link
                 to="/"
-                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="rounded-full transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("home")}
               </Link>
@@ -33,7 +33,7 @@ export function FooterSmallDark() {
             <li>
               <Link
                 to="/about"
-                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="rounded-full transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("about")}
               </Link>
@@ -41,7 +41,7 @@ export function FooterSmallDark() {
             <li>
               <Link
                 to="/library"
-                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="rounded-full transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("library")}
               </Link>
@@ -49,7 +49,7 @@ export function FooterSmallDark() {
             <li>
               <Link
                 to="/dawarat"
-                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="rounded-full transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("dawarat")}
               </Link>
@@ -57,7 +57,7 @@ export function FooterSmallDark() {
             <li>
               <Link
                 to="/contact"
-                className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="rounded-full transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 {t("contact")}
               </Link>

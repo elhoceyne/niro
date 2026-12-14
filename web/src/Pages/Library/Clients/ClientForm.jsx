@@ -151,7 +151,7 @@ export function ClientForm({ action, data, hide }) {
 	const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
 
 	const inputCls =
-		"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+		"h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 	const labelCls = "mb-1.5 block text-xs font-medium text-muted";
 
 	return (

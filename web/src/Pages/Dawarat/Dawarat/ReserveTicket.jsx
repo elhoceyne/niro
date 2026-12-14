@@ -34,10 +34,10 @@ const reserveTicketSchema = z.object({
 });
 
 const getInputClassName = (hasError) =>
-  `h-9 w-full rounded-lg border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `h-9 w-full rounded-xl border bg-md-surface-lowest px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
-      : "border-border focus:border-primary focus:ring-primary/20"
+      : "border-md-outline-variant focus:border-primary focus:ring-primary/20"
   }`;
 
 const labelCls = "mb-1.5 block text-xs font-medium text-foreground";
@@ -65,15 +65,15 @@ function formatSessionStart(value) {
 function WorkshopCardSkeleton() {
   return (
     <div
-      className="animate-pulse space-y-4 rounded-lg border border-border bg-surface p-5"
+      className="animate-pulse space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5"
       aria-busy="true"
       aria-label="Loading workshop details"
     >
-      <div className="aspect-square w-full rounded-lg bg-skeleton" />
-      <div className="space-y-3 border-t border-border pt-4">
+      <div className="aspect-square w-full rounded-[20px] bg-skeleton" />
+      <div className="space-y-3 border-t border-md-outline-variant pt-4">
         <div className="flex flex-wrap gap-2">
-          <div className="h-5 w-24 rounded-md bg-skeleton" />
-          <div className="h-5 w-20 rounded-md bg-skeleton" />
+          <div className="h-5 w-24 rounded-full bg-skeleton" />
+          <div className="h-5 w-20 rounded-full bg-skeleton" />
         </div>
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-2 flex-1">
@@ -270,14 +270,14 @@ export function ReserveTicket() {
   const firstNameError = fieldErrors.firstName || fieldErrors.firstname || fieldErrors.name;
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         <div className="mb-6 flex items-center justify-between gap-4">
           <Link
             to="/dawarat"
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium leading-none text-foreground transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span>All Dawarat workshops</span>
@@ -292,7 +292,7 @@ export function ReserveTicket() {
               ) : dawaratError || !dawarat?.id ? (
                 <div
                   role="alert"
-                  className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-8 text-center"
+                  className="flex flex-col items-center justify-center gap-4 rounded-[24px] border border-danger/30 bg-danger/5 p-8 text-center"
                 >
                   <div className="space-y-1">
                     <h1 className="font-display text-base font-semibold text-foreground">
@@ -308,21 +308,21 @@ export function ReserveTicket() {
                     </ActionButton>
                     <Link
                       to="/dawarat"
-                      className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      className="inline-flex h-9 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       Back to Dawarat
                     </Link>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-4 overflow-hidden rounded-lg border border-border bg-surface p-5">
-                  <div className="aspect-square overflow-hidden rounded-lg border border-border bg-canvas">
+                <div className="space-y-4 overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
+                  <div className="aspect-square overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-container">
                     <SafeBoundary variant="inline" fallback={null}>
                       <DawaratPhotos key={dawarat.id} product={dawarat} />
                     </SafeBoundary>
                   </div>
 
-                  <div className="space-y-3 border-t border-border pt-4">
+                  <div className="space-y-3 border-t border-md-outline-variant pt-4">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge tone="primary">{levelLabel || "Workshop"}</StatusBadge>
                       {remainingSeats !== null ? (
@@ -351,7 +351,7 @@ export function ReserveTicket() {
                     </div>
 
                     {firstSessionLabel || venueLabel ? (
-                      <div className="space-y-1.5 border-t border-border/70 pt-3 text-xs text-muted">
+                      <div className="space-y-1.5 border-t border-md-outline-variant/70 pt-3 text-xs text-muted">
                         {firstSessionLabel ? (
                           <p className="flex items-center gap-2">
                             <Clock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -374,9 +374,9 @@ export function ReserveTicket() {
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="space-y-4 rounded-lg border border-border bg-surface p-6 lg:col-span-7"
+              className="space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6 lg:col-span-7"
             >
-              <div className="border-b border-border pb-4">
+              <div className="border-b border-md-outline-variant pb-4">
                 <h2 className="font-display text-xl font-bold text-foreground">
                   Reserve workshop seat
                 </h2>
@@ -560,7 +560,7 @@ export function ReserveTicket() {
         }
       >
         <div className="w-full space-y-4">
-          <div className="flex items-start gap-3 rounded-lg border border-success/30 bg-success/10 p-3.5">
+          <div className="flex items-start gap-3 rounded-[20px] border border-success/30 bg-success/10 p-3.5">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
             <div className="space-y-1 text-xs">
               <p className="font-semibold text-foreground">
@@ -573,7 +573,7 @@ export function ReserveTicket() {
           </div>
 
           {submittedReservation ? (
-            <dl className="divide-y divide-border rounded-lg border border-border bg-surface-elevated/40 text-xs">
+            <dl className="divide-y divide-border rounded-[20px] border border-md-outline-variant bg-md-surface-low text-xs">
               <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
                 <dt className="text-muted">Attendee</dt>
                 <dd className="font-medium text-foreground text-end">{submittedReservation.name}</dd>

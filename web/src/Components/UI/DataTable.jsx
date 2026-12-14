@@ -8,12 +8,12 @@ import {
 } from "@/Components/UI/Primitives";
 
 const ROW_TONES = {
-  default: "bg-surface hover:bg-surface-elevated/50",
-  selected: "bg-primary/10 hover:bg-primary/15",
+  default: "bg-md-surface-lowest hover:bg-md-surface-low",
+  selected: "bg-md-primary-container/50 hover:bg-md-primary-container/75",
   danger: "bg-danger/10 hover:bg-danger/15",
   warning: "bg-warning/10 hover:bg-warning/15",
   success: "bg-success/10 hover:bg-success/15",
-  group: "bg-surface-elevated/80 font-semibold hover:bg-accent/70",
+  group: "bg-md-surface-container font-semibold hover:bg-md-surface-high",
 };
 
 const SKELETON_WIDTHS = ["w-3/4", "w-5/6", "w-2/3", "w-4/5", "w-1/2"];
@@ -178,7 +178,7 @@ export function DataTable({
                 >
                   <div className={`inline-flex items-center gap-1.5 ${justifyCls}`}>
                     {Array.from({ length: count }).map((__, i) => (
-                      <div key={i} className="h-7 w-7 rounded-lg bg-skeleton" />
+                      <div key={i} className="h-7 w-7 rounded-full bg-skeleton" />
                     ))}
                   </div>
                 </td>
@@ -196,7 +196,7 @@ export function DataTable({
                   : "";
             return (
               <td key={col.key} className={`${cellPad} align-middle ${alignCls}`}>
-                <div className={`h-4 rounded bg-skeleton ${widthCls} ${barAlign}`} />
+                <div className={`h-4 rounded-full bg-skeleton ${widthCls} ${barAlign}`} />
               </td>
             );
           })}
@@ -209,8 +209,8 @@ export function DataTable({
       className={`w-full border-collapse text-start text-sm ${tableClassName}`}
     >
       <thead
-        className={`border-b border-border text-xs font-semibold text-muted whitespace-nowrap ${
-          stickyHeader ? "sticky top-0 z-10 bg-surface-elevated" : "bg-surface-elevated/75"
+        className={`border-b border-md-outline-variant text-xs font-semibold text-muted whitespace-nowrap ${
+          stickyHeader ? "sticky top-0 z-10 bg-md-surface-container" : "bg-md-surface-container/85"
         }`}
       >
         <tr>
@@ -308,7 +308,7 @@ export function DataTable({
   const shellContent = (
     <>
       {hasHeader ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant bg-md-surface-low/60 px-5 py-4">
           <div className="min-w-0">
             {typeof title === "string" ? (
               <h3 className="font-display text-sm font-semibold text-foreground">
@@ -330,7 +330,7 @@ export function DataTable({
       ) : null}
 
       {hasToolbar ? (
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border bg-surface-elevated/35 px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-md-outline-variant bg-md-surface-low/40 px-5 py-3.5">
           {toolbar ? (
             <div className="flex flex-wrap items-end gap-3">{toolbar}</div>
           ) : (
@@ -373,7 +373,7 @@ export function DataTable({
       </div>
 
       {hasFooter ? (
-        <div className="border-t border-border bg-surface-elevated/30 px-4 py-3 sm:px-5">
+        <div className="border-t border-md-outline-variant bg-md-surface-low/50 px-5 py-3.5">
           {footer || (pagination ? <TablePagination {...pagination} /> : null)}
         </div>
       ) : null}
@@ -391,7 +391,7 @@ export function DataTable({
   return (
     <div
       data-label={resolvedTableLabel}
-      className={`w-full overflow-hidden rounded-lg border border-border bg-surface ${className}`}
+      className={`w-full overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest ${className}`}
     >
       {shellContent}
     </div>

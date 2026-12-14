@@ -20,8 +20,8 @@ const TYPE_TONE = {
 function InboxListSkeleton({ embedded = false }) {
   return (
     <div
-      className={`divide-y divide-border ${
-        embedded ? "" : "overflow-hidden rounded-lg border border-border bg-surface"
+      className={`divide-y divide-md-outline-variant ${
+        embedded ? "" : "overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest"
       }`}
       aria-busy="true"
       aria-label="Loading notifications"
@@ -34,14 +34,14 @@ function InboxListSkeleton({ embedded = false }) {
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-center gap-2">
               <div className="h-3.5 w-3.5 rounded-full bg-skeleton" />
-              <div className="h-3.5 w-44 rounded bg-skeleton" />
-              <div className="h-4 w-14 rounded-md bg-skeleton" />
+              <div className="h-3.5 w-44 rounded-full bg-skeleton" />
+              <div className="h-4 w-14 rounded-full bg-skeleton" />
             </div>
-            <div className="h-3 w-3/4 rounded bg-skeleton" />
+            <div className="h-3 w-3/4 rounded-full bg-skeleton" />
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <div className="h-8 w-24 rounded-md bg-skeleton" />
-            <div className="h-8 w-8 rounded-lg bg-skeleton" />
+            <div className="h-8 w-24 rounded-full bg-skeleton" />
+            <div className="h-8 w-8 rounded-full bg-skeleton" />
           </div>
         </div>
       ))}
@@ -117,7 +117,7 @@ export function Inbox({ embedded = false } = {}) {
         )}
 
         {error ? (
-          <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
               Retry
@@ -134,8 +134,8 @@ export function Inbox({ embedded = false } = {}) {
           />
         ) : (
           <div
-            className={`divide-y divide-border ${
-              embedded ? "" : "overflow-hidden rounded-lg border border-border bg-surface"
+            className={`divide-y divide-md-outline-variant ${
+              embedded ? "" : "overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest"
             }`}
           >
             {notifications.map((notification, idx) => {
@@ -143,8 +143,8 @@ export function Inbox({ embedded = false } = {}) {
               return (
                 <div
                   key={notification.id ?? idx}
-                  className={`flex flex-wrap items-center justify-between gap-4 p-4 transition-colors hover:bg-surface-elevated/50 ${
-                    isUnread ? "bg-primary/[0.03]" : ""
+                  className={`flex flex-wrap items-center justify-between gap-4 p-4 transition-colors hover:bg-md-surface-low ${
+                    isUnread ? "bg-md-primary-container/25" : ""
                   }`}
                 >
                   <Link

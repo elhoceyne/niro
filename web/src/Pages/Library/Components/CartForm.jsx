@@ -153,7 +153,7 @@ export function CartForm() {
 	};
 
 	const inputCls =
-		"h-9 w-full rounded-lg border border-border bg-canvas px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+		"h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 	const labelCls = "mb-1.5 block text-xs font-medium text-muted";
 	const orderTotal = cartProducts.reduce(
 		(sum, p) => sum + (Number(p.price) || 0) * (Number(p.qte) || 0),
@@ -170,13 +170,13 @@ export function CartForm() {
 						description="Add products from the library catalog to place an order."
 					/>
 				) : (
-					<div className="divide-y divide-border rounded-lg border border-border bg-surface-elevated/40">
+					<div className="divide-y divide-md-outline-variant overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-low">
 						{cartProducts.map((product, index) => (
 							<div
 								className="flex w-full flex-col gap-4 p-4 sm:flex-row"
 								key={product.id}
 							>
-								<div className="aspect-square w-full shrink-0 overflow-hidden rounded-lg border border-border bg-canvas sm:w-32">
+								<div className="aspect-square w-full shrink-0 overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-lowest sm:w-32">
 									<SafeBoundary variant="inline" fallback={null}>
 										<ProductPhotos product={product} />
 									</SafeBoundary>
@@ -228,7 +228,7 @@ export function CartForm() {
 			<form
 				onSubmit={create_order}
 				noValidate
-				className="flex w-full flex-col rounded-lg border border-border bg-surface-elevated/40 p-5 lg:sticky lg:top-0 lg:w-2/5"
+				className="flex w-full flex-col rounded-[24px] border border-md-outline-variant bg-md-surface-low p-5 lg:sticky lg:top-0 lg:w-2/5"
 			>
 				<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
 					<div className="sm:col-span-2">
@@ -373,7 +373,7 @@ export function CartForm() {
 						/>
 					</div>
 					{cartProducts.length > 0 ? (
-						<div className="flex items-center justify-between border-t border-border pt-3 sm:col-span-2">
+						<div className="flex items-center justify-between border-t border-md-outline-variant pt-3 sm:col-span-2">
 							<span className="text-xs font-medium text-muted">Order total</span>
 							<span className="font-mono-num text-base font-bold text-foreground">
 								{orderTotal.toFixed(2)} DA

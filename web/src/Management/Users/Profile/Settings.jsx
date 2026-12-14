@@ -76,13 +76,13 @@ const passwordFormSchema = z
 	});
 
 const INPUT_BASE =
-	"w-full rounded-lg border bg-canvas px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
+	"w-full rounded-xl border bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
 
 const inputClass = (hasError) =>
 	`${INPUT_BASE} ${
 		hasError
 			? "border-danger focus:border-danger focus:ring-danger/20"
-			: "border-border focus:border-primary focus:ring-primary/20"
+			: "border-md-outline-variant focus:border-primary focus:ring-primary/20"
 	}`;
 
 const LABEL_CLS = "mb-1.5 block text-xs font-medium text-foreground";
@@ -94,50 +94,50 @@ function SettingsSkeleton() {
 			aria-busy="true"
 			aria-label="Loading settings"
 		>
-			<div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
+			<div className="flex flex-col justify-between gap-4 border-b border-md-outline-variant pb-5 sm:flex-row sm:items-end">
 				<div className="space-y-2">
-					<div className="h-7 w-36 rounded-lg bg-skeleton" />
-					<div className="h-4 w-72 max-w-full rounded bg-skeleton" />
+					<div className="h-7 w-36 rounded-full bg-skeleton" />
+					<div className="h-4 w-72 max-w-full rounded-full bg-skeleton" />
 				</div>
-				<div className="h-9 w-28 rounded-lg bg-skeleton" />
+				<div className="h-9 w-28 rounded-full bg-skeleton" />
 			</div>
 
-			<div className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center">
+			<div className="flex flex-col justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 sm:flex-row sm:items-center">
 				<div className="flex items-center gap-4">
-					<div className="h-24 w-24 shrink-0 rounded-lg bg-skeleton sm:h-28 sm:w-28" />
+					<div className="h-24 w-24 shrink-0 rounded-[24px] bg-skeleton sm:h-28 sm:w-28" />
 					<div className="space-y-2.5">
-						<div className="h-5 w-44 rounded bg-skeleton" />
-						<div className="h-3.5 w-52 rounded bg-skeleton" />
-						<div className="h-5 w-20 rounded-md bg-skeleton" />
+						<div className="h-5 w-44 rounded-full bg-skeleton" />
+						<div className="h-3.5 w-52 rounded-full bg-skeleton" />
+						<div className="h-5 w-20 rounded-full bg-skeleton" />
 					</div>
 				</div>
-				<div className="h-24 w-24 shrink-0 rounded-lg bg-skeleton sm:h-28 sm:w-28" />
+				<div className="h-24 w-24 shrink-0 rounded-[20px] bg-skeleton sm:h-28 sm:w-28" />
 			</div>
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-				<div className="rounded-lg border border-border bg-surface lg:col-span-7">
-					<div className="border-b border-border px-5 py-4">
-						<div className="h-5 w-40 rounded bg-skeleton" />
+				<div className="overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest lg:col-span-7">
+					<div className="border-b border-md-outline-variant bg-md-surface-low/60 px-5 py-4">
+						<div className="h-5 w-40 rounded-full bg-skeleton" />
 					</div>
 					<div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2">
 						{Array.from({ length: 6 }).map((_, idx) => (
 							<div key={idx} className="space-y-2">
-								<div className="h-3.5 w-24 rounded bg-skeleton" />
-								<div className="h-9 w-full rounded-lg bg-skeleton" />
+								<div className="h-3.5 w-24 rounded-full bg-skeleton" />
+								<div className="h-9 w-full rounded-xl bg-skeleton" />
 							</div>
 						))}
 					</div>
 				</div>
 
-				<div className="rounded-lg border border-border bg-surface lg:col-span-5">
-					<div className="border-b border-border px-5 py-4">
-						<div className="h-5 w-36 rounded bg-skeleton" />
+				<div className="overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest lg:col-span-5">
+					<div className="border-b border-md-outline-variant bg-md-surface-low/60 px-5 py-4">
+						<div className="h-5 w-36 rounded-full bg-skeleton" />
 					</div>
 					<div className="space-y-4 p-5">
 						{Array.from({ length: 3 }).map((_, idx) => (
 							<div key={idx} className="space-y-2">
-								<div className="h-3.5 w-28 rounded bg-skeleton" />
-								<div className="h-9 w-full rounded-lg bg-skeleton" />
+								<div className="h-3.5 w-28 rounded-full bg-skeleton" />
+								<div className="h-9 w-full rounded-xl bg-skeleton" />
 							</div>
 						))}
 					</div>
@@ -371,7 +371,7 @@ export function Settings() {
 				action={
 					<Link
 						to="/profile"
-						className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 text-xs font-medium leading-none whitespace-nowrap text-foreground transition-colors hover:border-border-strong hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+						className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none whitespace-nowrap text-foreground transition-[border-radius,background-color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 					>
 						<span>{t("profile")}</span>
 						<ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
@@ -380,7 +380,7 @@ export function Settings() {
 			/>
 
 			{error ? (
-				<div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/10 p-3 sm:flex-row sm:items-center sm:justify-between">
+				<div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5 sm:flex-row sm:items-center sm:justify-between">
 					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 					<ActionButton
 						type="button"
@@ -397,9 +397,9 @@ export function Settings() {
 
 			{photoError ? <FormErrorBanner message={photoError} /> : null}
 
-			<section className="flex w-full flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center">
+			<section className="flex w-full flex-col justify-between gap-5 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 sm:flex-row sm:items-center">
 				<div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-					<div className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-elevated focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary sm:h-28 sm:w-28">
+					<div className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-low focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary sm:h-28 sm:w-28">
 						{avatarUrl && !avatarError ? (
 							<img
 								className="h-full w-full object-cover"
@@ -423,7 +423,7 @@ export function Settings() {
 							{changingPhoto ? (
 								<InlineSpinner className="h-5 w-5 text-white" label="Uploading photo" />
 							) : (
-								<span className="inline-flex items-center gap-1 rounded-md border border-white/25 bg-slate-950/70 px-2 py-1 text-xs font-medium">
+								<span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-slate-950/75 px-2.5 py-1 text-xs font-medium">
 									<Camera className="h-3 w-3 shrink-0" aria-hidden="true" />
 									<span>Change</span>
 								</span>
@@ -433,7 +433,7 @@ export function Settings() {
 						{!changingPhoto ? (
 							<span
 								aria-hidden="true"
-								className="pointer-events-none absolute end-1.5 bottom-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-md border border-border bg-surface-elevated text-foreground transition-opacity group-hover:opacity-0"
+								className="pointer-events-none absolute end-1.5 bottom-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-lowest text-foreground transition-opacity group-hover:opacity-0"
 							>
 								<Camera className="h-3 w-3" />
 							</span>
@@ -491,7 +491,7 @@ export function Settings() {
 						<div className="flex shrink-0 flex-col items-center gap-1.5 self-start sm:self-center">
 							<div
 								aria-label={`Account QR code for ID ${user.id}`}
-								className="h-24 w-24 rounded-lg border border-border bg-white p-2 sm:h-28 sm:w-28"
+								className="h-24 w-24 rounded-[20px] border border-md-outline-variant bg-white p-2 sm:h-28 sm:w-28"
 							>
 								<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 							</div>
@@ -502,9 +502,9 @@ export function Settings() {
 			</section>
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-				<section className="overflow-hidden rounded-lg border border-border bg-surface lg:col-span-7">
-					<div className="flex items-center gap-3 border-b border-border px-5 py-4">
-						<span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-foreground">
+				<section className="overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest lg:col-span-7">
+					<div className="flex items-center gap-3 border-b border-md-outline-variant bg-md-surface-low/60 px-5 py-4">
+						<span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-md-primary-container text-md-on-primary-container">
 							<UserCog className="h-4 w-4" aria-hidden="true" />
 						</span>
 						<div className="min-w-0">
@@ -660,7 +660,7 @@ export function Settings() {
 							</div>
 						</div>
 
-						<div className="flex items-center justify-end border-t border-border pt-4">
+						<div className="flex items-center justify-end border-t border-md-outline-variant pt-4">
 							<ActionButton
 								type="submit"
 								variant="primary"
@@ -673,9 +673,9 @@ export function Settings() {
 					</form>
 				</section>
 
-				<section className="overflow-hidden rounded-lg border border-border bg-surface lg:col-span-5">
-					<div className="flex items-center gap-3 border-b border-border px-5 py-4">
-						<span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-foreground">
+				<section className="overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest lg:col-span-5">
+					<div className="flex items-center gap-3 border-b border-md-outline-variant bg-md-surface-low/60 px-5 py-4">
+						<span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-md-primary-container text-md-on-primary-container">
 							<KeyRound className="h-4 w-4" aria-hidden="true" />
 						</span>
 						<div className="min-w-0">
@@ -736,7 +736,7 @@ export function Settings() {
 							hideLabel={t("authHidePassword")}
 						/>
 
-						<div className="flex items-center justify-end border-t border-border pt-4">
+						<div className="flex items-center justify-end border-t border-md-outline-variant pt-4">
 							<ActionButton
 								type="submit"
 								variant="primary"

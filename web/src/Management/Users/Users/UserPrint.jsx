@@ -31,7 +31,7 @@ export function UserPrint({ user }) {
 		.join(" ");
 
 	return (
-		<div className="print-surface flex w-full flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 text-slate-900">
+		<div className="print-surface flex w-full flex-col gap-4 rounded-[24px] border border-slate-200 bg-white p-5 text-slate-900">
 			<div className="flex items-center justify-between border-b border-slate-200 pb-3">
 				<NiroLogo variant="mono" size="sm" />
 				{user?.role ? (
@@ -43,7 +43,7 @@ export function UserPrint({ user }) {
 
 			<div className="flex flex-row items-center justify-between gap-4">
 				<div className="flex flex-row items-center gap-4">
-					<div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+					<div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-[20px] border border-slate-200 bg-slate-100">
 						{avatarUrl && !imgError ? (
 							<img
 								className="h-full w-full object-cover"
@@ -76,7 +76,7 @@ export function UserPrint({ user }) {
 
 				{user?.id ? (
 					<SafeBoundary variant="inline" fallback={null}>
-						<div className="h-28 w-28 shrink-0 rounded-lg border border-slate-200 bg-white p-1.5">
+						<div className="h-28 w-28 shrink-0 rounded-[20px] border border-slate-200 bg-white p-1.5">
 							<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 						</div>
 					</SafeBoundary>

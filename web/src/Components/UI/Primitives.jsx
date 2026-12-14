@@ -14,8 +14,8 @@ const DETAIL_TONES = {
 };
 
 const BADGE_TONES = {
-  neutral: "border-border bg-surface-elevated text-muted",
-  primary: "border-primary/25 bg-primary/10 text-primary",
+  neutral: "border-md-outline-variant bg-md-surface-container text-muted",
+  primary: "border-primary/25 bg-md-primary-container text-md-on-primary-container",
   success: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   warning: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
   danger: "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400",
@@ -24,9 +24,9 @@ const BADGE_TONES = {
 
 const ICON_BUTTON_TONES = {
   neutral:
-    "border-border bg-surface-elevated/80 text-foreground hover:border-border-strong hover:bg-accent",
+    "border-md-outline-variant bg-md-surface-low text-foreground hover:border-md-outline hover:bg-md-surface-highest",
   primary:
-    "border-primary/30 bg-primary/10 text-primary hover:border-primary/50 hover:bg-primary/20",
+    "border-primary/30 bg-md-primary-container/60 text-primary hover:border-primary/50 hover:bg-md-primary-container",
   info: "border-info/30 bg-info/10 text-info hover:border-info/50 hover:bg-info/20",
   warning:
     "border-warning/30 bg-warning/10 text-warning hover:border-warning/50 hover:bg-warning/20",
@@ -37,24 +37,24 @@ const ICON_BUTTON_TONES = {
 };
 
 const ICON_BUTTON_SIZES = {
-  sm: "h-7 w-7 text-xs rounded-md",
-  md: "h-8 w-8 text-xs rounded-lg",
-  lg: "h-9 w-9 text-sm rounded-lg",
+  sm: "h-7 w-7 text-xs rounded-full active:rounded-lg",
+  md: "h-8 w-8 text-xs rounded-full active:rounded-xl",
+  lg: "h-9 w-9 text-sm rounded-full active:rounded-xl",
 };
 
 const ROW_TONES = {
-  default: "bg-surface hover:bg-surface-elevated/50",
-  selected: "bg-primary/10 hover:bg-primary/15",
+  default: "bg-md-surface-lowest hover:bg-md-surface-low",
+  selected: "bg-md-primary-container/50 hover:bg-md-primary-container/75",
   danger: "bg-danger/10 hover:bg-danger/15",
   warning: "bg-warning/10 hover:bg-warning/15",
   success: "bg-success/10 hover:bg-success/15",
-  group: "bg-surface-elevated/80 font-semibold hover:bg-accent/70",
+  group: "bg-md-surface-container font-semibold hover:bg-md-surface-high",
 };
 
 export function SectionHeader({ title, subtitle, action, className = "" }) {
   return (
     <div
-      className={`flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end ${className}`}
+      className={`flex flex-col justify-between gap-4 border-b border-md-outline-variant pb-5 sm:flex-row sm:items-end ${className}`}
     >
       <div className="min-w-0 space-y-1">
         <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-[1.75rem]">
@@ -88,9 +88,9 @@ export function KpiCard({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       data-label={typeof label === "string" ? label : undefined}
-      className={`w-full rounded-lg border border-border bg-surface p-4 text-start transition-colors ${
+      className={`w-full rounded-[24px] border border-md-outline-variant bg-md-surface-low p-5 text-start transition-colors ${
         onClick
-          ? "hover:border-primary/50 hover:bg-surface-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
+          ? "hover:border-primary/50 hover:bg-md-surface-container focus-visible:outline-2 focus-visible:outline-primary"
           : ""
       } ${className}`}
     >
@@ -117,7 +117,7 @@ export function SegmentedTabs({
   return (
     <div
       role="tablist"
-      className={`inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-surface-elevated p-1 ${className}`}
+      className={`inline-flex flex-wrap items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1 ${className}`}
     >
       {items.map((item) => {
         const active = item.id === activeId;
@@ -130,9 +130,9 @@ export function SegmentedTabs({
             aria-selected={active}
             data-label={item.dataLabel || item.id}
             onClick={() => onChange?.(item.id)}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium leading-none whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium leading-none whitespace-nowrap transition-[border-radius,background-color,color] active:rounded-xl ${
               active
-                ? "border-border bg-surface text-foreground"
+                ? "border-md-outline-variant/60 bg-md-secondary-container text-md-on-secondary-container"
                 : "border-transparent text-muted hover:text-foreground"
             }`}
           >
@@ -186,7 +186,7 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`rounded-lg border border-dashed border-border bg-surface-elevated/40 px-6 py-12 text-center ${className}`}
+      className={`rounded-[24px] border border-dashed border-md-outline-variant bg-md-surface-low/60 px-6 py-12 text-center ${className}`}
     >
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       <p className="mx-auto mt-1 max-w-md text-xs text-muted">{description}</p>
@@ -207,7 +207,7 @@ export function StatusBadge({ tone = "neutral", children, className = "" }) {
   const cls = BADGE_TONES[tone] || BADGE_TONES.neutral;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${cls} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${cls} ${className}`}
     >
       {children}
     </span>
@@ -273,15 +273,15 @@ export function DataTableShell({
 }) {
   return (
     <div
-      className={`w-full overflow-hidden rounded-lg border border-border bg-surface ${className}`}
+      className={`w-full overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest ${className}`}
     >
       {header ? (
-        <div className="border-b border-border px-4 py-3.5 sm:px-5">
+        <div className="border-b border-md-outline-variant bg-md-surface-low/60 px-5 py-4">
           {header}
         </div>
       ) : null}
       {toolbar ? (
-        <div className="border-b border-border bg-surface-elevated/35 px-4 py-3 sm:px-5">
+        <div className="border-b border-md-outline-variant bg-md-surface-low/40 px-5 py-3.5">
           {toolbar}
         </div>
       ) : null}
@@ -289,7 +289,7 @@ export function DataTableShell({
         {children}
       </div>
       {footer ? (
-        <div className="border-t border-border bg-surface-elevated/30 px-4 py-3 sm:px-5">
+        <div className="border-t border-md-outline-variant bg-md-surface-low/50 px-5 py-3.5">
           {footer}
         </div>
       ) : null}
@@ -311,7 +311,7 @@ export function Table({ children, className = "", ...rest }) {
 export function TableHead({ children, className = "", ...rest }) {
   return (
     <thead
-      className={`border-b border-border bg-surface-elevated/75 text-xs font-semibold text-muted whitespace-nowrap ${className}`}
+      className={`border-b border-md-outline-variant bg-md-surface-container/85 text-xs font-semibold text-muted whitespace-nowrap ${className}`}
       {...rest}
     >
       {children}
@@ -504,7 +504,7 @@ export function SearchInput({
 }) {
   return (
     <div
-      className={`flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-primary/25 ${className}`}
+      className={`flex h-9 w-full items-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground transition-colors focus-within:border-primary focus-within:bg-md-surface-lowest focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-primary/25 ${className}`}
     >
       <Search className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
       <input
@@ -523,7 +523,7 @@ export function SearchInput({
           aria-label="Clear search"
           data-label="clear-search"
           onClick={() => onChange?.("")}
-          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted transition-colors hover:bg-surface-elevated hover:text-foreground"
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-md-surface-highest hover:text-foreground"
         >
           <X className="h-3 w-3" />
         </button>

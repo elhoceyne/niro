@@ -33,7 +33,7 @@ const normalizePhonesList = (user) => {
 const labelCls = "block text-xs font-medium text-foreground";
 
 const inputCls =
-	"mt-1.5 w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60";
+	"mt-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function StudentForm({ action, hide, data }) {
 	const [email, setEmail] = useState("");
@@ -297,7 +297,7 @@ export function StudentForm({ action, hide, data }) {
 						<input
 							id="student-email"
 							type="email"
-							className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
+							className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
 							placeholder="Email address"
 							disabled={action === "edit"}
 							onChange={(event) => {
@@ -353,7 +353,7 @@ export function StudentForm({ action, hide, data }) {
 									type="tel"
 									aria-label={`Phone number ${index + 1}`}
 									data-label={`student-phone-${index + 1}`}
-									className="w-full rounded-lg border border-border bg-canvas px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+									className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 									placeholder="Phone number"
 									value={phoneNumber}
 									onChange={(event) => updatePhoneNumber(index, event.target.value)}

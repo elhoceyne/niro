@@ -123,28 +123,28 @@ export function Dialog({
       : DIALOG_SIZES[size] || DIALOG_SIZES.md;
 
   const heightClass = isDrawer
-    ? "h-dvh max-h-dvh rounded-none sm:rounded-s-lg"
+    ? "h-dvh max-h-dvh rounded-none sm:rounded-s-[28px]"
     : height
-      ? "max-h-[90vh] rounded-lg"
+      ? "max-h-[90vh] rounded-[28px]"
       : fixedHeight
-        ? "h-[min(85vh,800px)] max-h-[90vh] rounded-lg"
-        : "max-h-[90vh] rounded-lg";
+        ? "h-[min(85vh,800px)] max-h-[90vh] rounded-[28px]"
+        : "max-h-[90vh] rounded-[28px]";
 
   const surfaceClass = isDark
     ? "border-[#2d313d] bg-[#16181e] text-slate-100"
-    : "border-border bg-surface text-foreground";
+    : "border-md-outline-variant bg-md-surface-lowest text-foreground";
 
   const headerClass = isDark
     ? "border-[#2d313d] bg-[#1e2128]"
-    : "border-border bg-surface-elevated/60";
+    : "border-md-outline-variant bg-md-surface-container/75";
 
   const closeBtnClass = isDark
-    ? "border-[#353945] bg-[#262932] text-slate-300 hover:border-slate-500 hover:bg-[#2d313d] hover:text-white"
-    : "border-border bg-surface text-muted hover:border-border-strong hover:bg-surface-elevated hover:text-foreground";
+    ? "border-[#353945] bg-[#262932] text-slate-300 hover:border-slate-500 hover:bg-[#2d3d3d] hover:text-white"
+    : "border-md-outline-variant bg-md-surface-lowest text-muted hover:border-md-outline hover:bg-md-surface-high hover:text-foreground";
 
   const footerClass = isDark
     ? "border-[#2d313d] bg-[#1e2128]"
-    : "border-border bg-surface-elevated/40";
+    : "border-md-outline-variant bg-md-surface-container/55";
 
   const accessibleLabel =
     typeof title === "string" && title.trim() ? title : "Dialog";
@@ -200,7 +200,7 @@ export function Dialog({
                 onClick={handleClose}
                 aria-label={closeLabel}
                 data-label="dialog-close"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${closeBtnClass}`}
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border leading-none transition-[border-radius,background-color,border-color,color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${closeBtnClass}`}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

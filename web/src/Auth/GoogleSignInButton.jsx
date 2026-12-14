@@ -14,11 +14,11 @@ export function GoogleSignInButton({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <div className="h-px flex-1 bg-border" />
+        <div className="h-px flex-1 bg-md-outline-variant" />
         <span className="text-xs font-medium text-muted whitespace-nowrap">
           {t("authOrContinueWith")}
         </span>
-        <div className="h-px flex-1 bg-border" />
+        <div className="h-px flex-1 bg-md-outline-variant" />
       </div>
 
       <ActionButton

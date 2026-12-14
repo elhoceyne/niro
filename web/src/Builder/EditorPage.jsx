@@ -417,12 +417,12 @@ export function EditorPage() {
         data-theme="dark"
         className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-[#14161b] p-6 text-slate-200"
       >
-        <div className="w-full max-w-md space-y-4 rounded-lg border border-[#353945] bg-[#1e2128] p-6">
+        <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#353945] bg-[#1e2128] p-6">
           <FormErrorBanner message={error || "Landing page not found."} />
           <div className="flex items-center justify-between gap-2">
             <Link
               to="/saas/pages"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#353945] bg-[#262932] px-4 text-xs font-medium leading-none text-slate-200 transition-colors hover:border-slate-500 hover:bg-[#2d313d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-4 text-xs font-medium leading-none text-slate-200 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <i className="fa-solid fa-arrow-left text-xs rtl:rotate-180" aria-hidden="true" />
               <span>Back to Pages</span>

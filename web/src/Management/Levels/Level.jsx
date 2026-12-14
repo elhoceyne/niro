@@ -114,7 +114,7 @@ export function Level() {
   return (
     <SafeBoundary title="Unable to load level details" onReset={loadLevel}>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
           <ActionButton variant="primary" size="sm" onClick={() => navigate("/levels")}>
             <i
               className="fa-solid fa-arrow-left inline-flex items-center justify-center leading-none rtl:rotate-180"
@@ -128,7 +128,7 @@ export function Level() {
         </div>
 
         {level ? (
-          <dl className="grid grid-cols-1 divide-y divide-border rounded-lg border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse">
+          <dl className="grid grid-cols-1 divide-y divide-md-outline-variant rounded-[24px] border border-md-outline-variant bg-md-surface-low sm:grid-cols-3 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse">
             <div className="p-4 text-start">
               <dt className="text-xs font-medium text-muted">Education</dt>
               <dd className="mt-1 text-base font-semibold capitalize text-foreground">

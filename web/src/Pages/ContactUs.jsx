@@ -33,10 +33,10 @@ const INITIAL_FORM = {
 };
 
 const inputClass = (hasError) =>
-  `w-full rounded-lg border bg-canvas px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
+  `w-full rounded-xl border bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
     hasError
       ? "border-danger focus:border-danger focus:ring-danger/20"
-      : "border-border focus:border-primary focus:ring-primary/20"
+      : "border-md-outline-variant focus:border-primary focus:ring-primary/20"
   }`;
 
 export function ContactUs() {
@@ -103,10 +103,10 @@ export function ContactUs() {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-surface text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
-      <section className="border-b border-border bg-canvas/70 py-10 sm:py-12">
+      <section className="border-b border-md-outline-variant bg-md-surface-low py-10 sm:py-12">
         <div className="mx-auto max-w-6xl space-y-2 px-4 sm:px-6">
           <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             {t("contactHeadline")}
@@ -124,7 +124,7 @@ export function ContactUs() {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="flex h-full flex-col rounded-lg border border-border bg-surface p-6 sm:p-8">
+            <div className="flex h-full flex-col rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6 sm:p-8">
               <div className="mb-6 space-y-1.5">
                 <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
                   {t("sendInquiry")}
@@ -137,7 +137,7 @@ export function ContactUs() {
               {sentNotice ? (
                 <div
                   role="status"
-                  className="mb-5 flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-3 text-start text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                  className="mb-5 flex items-start gap-2.5 rounded-[20px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-start text-xs font-medium text-emerald-700 dark:text-emerald-300"
                 >
                   <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center leading-none">
                     <Check className="h-4 w-4" aria-hidden="true" />

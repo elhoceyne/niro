@@ -151,7 +151,7 @@ export function GroupDetail() {
   );
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
+    <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6">
@@ -178,7 +178,7 @@ export function GroupDetail() {
           {!isLoading && (error || !group) ? (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center gap-4 rounded-lg border border-danger/30 bg-danger/5 p-10 text-center"
+              className="flex flex-col items-center justify-center gap-4 rounded-[24px] border border-danger/30 bg-danger/5 p-10 text-center"
             >
               <div className="space-y-1">
                 <h1 className="font-display text-lg font-bold text-foreground">
@@ -194,7 +194,7 @@ export function GroupDetail() {
                 </ActionButton>
                 <Link
                   to="/program"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex h-9 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   Return to program
                 </Link>
@@ -206,19 +206,19 @@ export function GroupDetail() {
                 <section
                   aria-busy="true"
                   aria-label="Loading group summary"
-                  className="animate-pulse rounded-lg border border-border bg-surface p-6"
+                  className="animate-pulse rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6"
                 >
                   <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-4">
-                      <div className="h-14 w-14 shrink-0 rounded-lg bg-skeleton" />
+                      <div className="h-14 w-14 shrink-0 rounded-2xl bg-skeleton" />
                       <div className="space-y-2">
                         <div className="h-6 w-48 rounded bg-skeleton" />
                         <div className="h-3.5 w-36 rounded bg-skeleton" />
                       </div>
                     </div>
-                    <div className="h-9 w-28 shrink-0 rounded-lg bg-skeleton" />
+                    <div className="h-9 w-28 shrink-0 rounded-full bg-skeleton" />
                   </div>
-                  <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-6 sm:grid-cols-4">
+                  <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-md-outline-variant pt-6 sm:grid-cols-4">
                     {Array.from({ length: 4 }).map((_, idx) => (
                       <div key={idx} className="space-y-2">
                         <div className="h-3 w-20 rounded bg-skeleton" />
@@ -228,7 +228,7 @@ export function GroupDetail() {
                   </div>
                 </section>
               ) : (
-                <section className="rounded-lg border border-border bg-surface p-6">
+                <section className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6">
                   <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-4">
                       {avatarUrl && !avatarFailed ? (
@@ -236,10 +236,10 @@ export function GroupDetail() {
                           src={avatarUrl}
                           alt={teacherName}
                           onError={() => setAvatarFailed(true)}
-                          className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover"
+                          className="h-14 w-14 shrink-0 rounded-2xl border border-md-outline-variant object-cover"
                         />
                       ) : (
-                        <span className="font-mono-num flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-sm font-bold text-primary">
+                        <span className="font-mono-num flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-md-primary-container text-sm font-bold text-md-on-primary-container">
                           {teacherName.slice(0, 2).toUpperCase()}
                         </span>
                       )}
@@ -264,21 +264,21 @@ export function GroupDetail() {
                     {group.type === "dawarat" ? (
                       <Link
                         to={`/dawarat/${group.id}/register`}
-                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         Reserve Seat
                       </Link>
                     ) : (
                       <Link
                         to="/register"
-                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-colors hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         Enroll now
                       </Link>
                     )}
                   </div>
 
-                  <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-6 sm:grid-cols-4">
+                  <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-md-outline-variant pt-6 sm:grid-cols-4">
                     <div>
                       <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

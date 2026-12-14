@@ -299,7 +299,7 @@ export function DawaratForm({ action, data, hide }) {
 							<input
 								id="dawarat-name"
 								type="text"
-								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("name", e.target.value)}
 								value={formData.name}
 								placeholder="Dawarat name"
@@ -315,7 +315,7 @@ export function DawaratForm({ action, data, hide }) {
 								id="dawarat-annex"
 								type="text"
 								list="dawaratAnnexOptions"
-								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("annex", e.target.value)}
 								value={formData.annex}
 								placeholder="Select or type an annex"
@@ -410,7 +410,7 @@ export function DawaratForm({ action, data, hide }) {
 								min="0"
 								max="100"
 								onWheel={(e) => e.target.blur()}
-								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("percentage", e.target.value)}
 								value={formData.percentage}
 								placeholder="Enter percentage for this group"
@@ -429,7 +429,7 @@ export function DawaratForm({ action, data, hide }) {
 								type="number"
 								min="0"
 								onWheel={(e) => e.target.blur()}
-								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("nb_session", e.target.value)}
 								value={formData.nb_session}
 								placeholder="Sessions per month"
@@ -446,7 +446,7 @@ export function DawaratForm({ action, data, hide }) {
 								type="number"
 								min="0"
 								onWheel={(e) => e.target.blur()}
-								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("capacity", e.target.value)}
 								value={formData.capacity}
 								placeholder="Max capacity"
@@ -463,7 +463,7 @@ export function DawaratForm({ action, data, hide }) {
 								type="number"
 								min="0"
 								onWheel={(e) => e.target.blur()}
-								className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("price_per_month", e.target.value)}
 								value={formData.price_per_month}
 								placeholder="Price per month"
@@ -477,7 +477,7 @@ export function DawaratForm({ action, data, hide }) {
 						<div className="flex w-full flex-row gap-4 overflow-x-auto pb-1">
 							<div className="shrink-0">
 								<label className="block cursor-pointer text-foreground">
-									<div className="flex h-[120px] w-[200px] items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-surface-elevated/40 text-xs font-medium text-muted transition-colors hover:border-primary hover:bg-surface-elevated hover:text-foreground">
+									<div className="flex h-[120px] w-[200px] items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-md-outline-variant bg-md-surface-low text-xs font-medium text-muted transition-colors hover:border-primary hover:bg-md-surface-container hover:text-foreground">
 										{loadingImages ? (
 											<>
 												<InlineSpinner className="h-4 w-4" />
@@ -497,7 +497,7 @@ export function DawaratForm({ action, data, hide }) {
 								<div key={`existing-${photo.id}`} className="relative shrink-0">
 									<img
 										src={getFileUrl(photo.url)}
-										className="h-[120px] w-[200px] rounded-lg border border-border object-cover"
+										className="h-[120px] w-[200px] rounded-[20px] border border-md-outline-variant object-cover"
 										alt={`existing-photo-${photo.id}`}
 									/>
 									<IconButton
@@ -505,7 +505,7 @@ export function DawaratForm({ action, data, hide }) {
 										size="sm"
 										aria-label="Remove existing photo"
 										title="Remove"
-										className="absolute top-1.5 end-1.5 rounded-full bg-surface/95"
+										className="absolute top-1.5 end-1.5 rounded-full bg-md-surface-lowest/95"
 										onClick={(e) => handleRemoveExistingPhoto(e, photo.id)}
 									>
 										<i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -516,7 +516,7 @@ export function DawaratForm({ action, data, hide }) {
 								<div key={`new-${index}`} className="relative shrink-0">
 									<img
 										src={item.previewUrl}
-										className="h-[120px] w-[200px] rounded-lg border border-border object-cover"
+										className="h-[120px] w-[200px] rounded-[20px] border border-md-outline-variant object-cover"
 										alt={`uploaded-image-${index}`}
 									/>
 									<IconButton
@@ -524,7 +524,7 @@ export function DawaratForm({ action, data, hide }) {
 										size="sm"
 										aria-label="Remove uploaded image"
 										title="Remove"
-										className="absolute top-1.5 end-1.5 rounded-full bg-surface/95"
+										className="absolute top-1.5 end-1.5 rounded-full bg-md-surface-lowest/95"
 										onClick={(e) => handleRemoveNewImage(e, index)}
 									>
 										<i className="fa-solid fa-xmark" aria-hidden="true" />

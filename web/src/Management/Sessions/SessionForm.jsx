@@ -107,7 +107,7 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
 
   return (
     <form onSubmit={addEvent} noValidate className="w-full space-y-4">
-      <div className="flex items-center justify-between rounded-lg border border-border bg-surface-elevated/60 px-3.5 py-2.5">
+      <div className="flex items-center justify-between rounded-[20px] border border-md-outline-variant bg-md-surface-low px-4 py-3">
         <span className="text-xs font-medium text-muted">Time slot</span>
         <span className="font-mono-num text-sm font-semibold text-foreground">
           {moment(selectedInfo?.startStr).format("dddd HH:mm")}
@@ -144,7 +144,7 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
           </label>
           <select
             id="session-repeating"
-            className="h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             onChange={(e) => {
               setRepeating(e.target.value);
               clearFieldError("repeating");

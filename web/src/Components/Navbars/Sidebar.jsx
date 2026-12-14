@@ -290,13 +290,13 @@ export function Sidebar({
 
       <aside
         aria-label="Sidebar navigation"
-        className={`no-print fixed inset-y-0 start-0 z-40 flex h-screen shrink-0 flex-col border-e border-border bg-surface text-foreground transition-[width] duration-200 lg:sticky lg:top-0 lg:flex ${
+        className={`no-print fixed inset-y-0 start-0 z-40 flex h-screen shrink-0 flex-col border-e border-md-outline-variant bg-md-surface-low text-foreground transition-[width] duration-200 lg:sticky lg:top-0 lg:flex ${
           isMobileOpen ? "flex" : "hidden lg:flex"
         } ${collapsed ? "lg:w-16" : "w-64"}`}
       >
         {/* Brand Header */}
         <div
-          className={`flex h-14 shrink-0 items-center border-b border-border px-4 ${
+          className={`flex h-14 shrink-0 items-center border-b border-md-outline-variant px-4 ${
             collapsed ? "justify-center" : "justify-between"
           }`}
         >
@@ -347,10 +347,10 @@ export function Sidebar({
                   {sectionTitle}
                 </div>
               ) : (
-                <div className="mx-auto my-2 h-px w-6 bg-border" />
+                <div className="mx-auto my-2 h-px w-6 bg-md-outline-variant" />
               )}
 
-              <ul className="space-y-0.5">
+              <ul className="space-y-1">
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const active = isItemActive(item);
@@ -367,17 +367,17 @@ export function Sidebar({
                         onClick={closeMobile}
                         title={collapsed ? itemLabel : undefined}
                         aria-current={active ? "page" : undefined}
-                        className={`flex items-center rounded-md border px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                          collapsed ? "justify-center" : "gap-2.5"
+                        className={`flex items-center rounded-full border px-3.5 py-2.5 text-xs font-medium whitespace-nowrap transition-[border-radius,background-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                          collapsed ? "justify-center px-0" : "gap-2.5"
                         } ${
                           active
-                            ? "border-primary/20 bg-primary/10 font-semibold text-primary"
-                            : "border-transparent text-muted hover:bg-surface-elevated/60 hover:text-foreground"
+                            ? "border-md-outline-variant/50 bg-md-secondary-container font-semibold text-md-on-secondary-container"
+                            : "border-transparent text-muted hover:bg-md-surface-high hover:text-foreground"
                         }`}
                       >
                         <Icon
                           className={`h-4 w-4 shrink-0 ${
-                            active ? "text-primary" : "text-muted"
+                            active ? "text-md-on-secondary-container" : "text-muted"
                           }`}
                           aria-hidden="true"
                         />
@@ -395,7 +395,7 @@ export function Sidebar({
         </nav>
 
         {/* Footer Brand Kit, Role & Collapse Control */}
-        <div className="space-y-2 border-t border-border p-3">
+        <div className="space-y-2 border-t border-md-outline-variant p-3">
           {!collapsed ? (
             <div className="flex items-center justify-between px-1 py-0.5 text-xs">
               <span className="text-muted">{t("roleLabel")}</span>

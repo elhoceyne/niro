@@ -22,7 +22,7 @@ const levelSchema = z.object({
 
 const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-muted";
 const SELECT_CLASS =
-  "w-full rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+  "w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 export function LevelForm({ action, data, getLevels, hide }) {
   const [education, setEducation] = useState("");

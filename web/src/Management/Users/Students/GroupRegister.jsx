@@ -73,7 +73,7 @@ export function GroupRegister({ student, hide, setStep }) {
 							type="checkbox"
 							checked={Boolean(selected)}
 							aria-label={`Select ${other_group.name}`}
-							className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+							className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
 							onChange={(event) => {
 								setGroups((prev) => {
 									const newGroups = { ...prev };
@@ -145,7 +145,7 @@ export function GroupRegister({ student, hide, setStep }) {
 							type="number"
 							aria-label={`Discount for ${other_group.name}`}
 							onWheel={(event) => event.target.blur()}
-							className="w-24 rounded-lg border border-border bg-canvas px-2.5 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+							className="font-mono-num w-24 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-2.5 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 							value={selected.discount ?? 0}
 							max={baseTotal}
 							min={0}
