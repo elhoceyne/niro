@@ -35,7 +35,7 @@ export function Footer() {
               </p>
               <div className="flex flex-wrap gap-2.5 pt-1">
                 <Link
-                  to="/register"
+                  to="/#niro-contact"
                   className="inline-flex h-9 items-center justify-center rounded-full bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("becomeStudent")}

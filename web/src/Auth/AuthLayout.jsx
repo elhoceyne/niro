@@ -19,11 +19,11 @@ export function AuthLayout({
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
       <div className="grid flex-1 lg:grid-cols-12">
-        {/* Editorial Campus Photography Panel */}
+        {/* Editorial School Management Photography Panel */}
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white lg:col-span-5 lg:flex xl:p-12">
           <img
             src={campusHero}
-            alt="Niro Campus"
+            alt="Niro School Management SaaS"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
           />
           <div
@@ -120,22 +120,22 @@ export function AuthLayout({
 
           <div className="mx-auto flex w-full max-w-lg items-center justify-center gap-5 text-xs text-muted">
             <Link
-              to="/program"
+              to="/#niro-plans"
               className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              {t("program")}
+              {t("navPlans")}
             </Link>
             <Link
-              to="/dawarat"
+              to="/about"
               className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              {t("dawarat")}
+              {t("about")}
             </Link>
             <Link
-              to="/library"
+              to="/#niro-contact"
               className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              {t("library")}
+              {t("locationEnroll")}
             </Link>
           </div>
         </main>

@@ -86,7 +86,7 @@ export function Login() {
   };
 
   const branchLabel = annex
-    ? `Niro ${annex.charAt(0).toUpperCase()}${annex.slice(1)}`
+    ? `School Portal — ${annex.charAt(0).toUpperCase()}${annex.slice(1)}`
     : "";
 
   return (
@@ -95,21 +95,23 @@ export function Login() {
       subtitle={t("authSignInSub")}
       branchLabel={branchLabel}
     >
-      <div className="mb-6 grid grid-cols-2 gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1">
-        <Link
-          to={annex ? `/login/${annex}` : "/login"}
-          aria-current="page"
-          className="rounded-full border border-md-outline-variant/60 bg-md-secondary-container py-2 text-center text-sm font-semibold text-md-on-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          {t("login")}
-        </Link>
-        <Link
-          to={annex ? `/register/${annex}` : "/register"}
-          className="rounded-full border border-transparent py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-md-surface-high hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          {t("register")}
-        </Link>
-      </div>
+      {annex ? (
+        <div className="mb-6 grid grid-cols-2 gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1">
+          <Link
+            to={`/login/${annex}`}
+            aria-current="page"
+            className="rounded-full border border-md-outline-variant/60 bg-md-secondary-container py-2 text-center text-sm font-semibold text-md-on-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {t("login")}
+          </Link>
+          <Link
+            to={`/register/${annex}`}
+            className="rounded-full border border-transparent py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-md-surface-high hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {t("register")}
+          </Link>
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormErrorBanner message={bannerError} />
@@ -192,6 +194,29 @@ export function Login() {
           disabled={isPending || isGooglePending}
           onClick={() => signInWithGoogle({ location })}
         />
+
+        {!annex ? (
+          <div className="space-y-1.5 border-t border-md-outline-variant pt-4 text-center text-xs text-muted">
+            <p>
+              Subscribing a school to Niro?{" "}
+              <Link
+                to="/#niro-contact"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Request school setup
+              </Link>
+            </p>
+            <p>
+              Invited by a school?{" "}
+              <Link
+                to="/register"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Portal registration
+              </Link>
+            </p>
+          </div>
+        ) : null}
       </form>
     </AuthLayout>
   );

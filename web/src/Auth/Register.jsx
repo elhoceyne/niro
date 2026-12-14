@@ -203,7 +203,7 @@ export function Register() {
   };
 
   const branchLabel = annex
-    ? `Enrolling in Niro ${annex.charAt(0).toUpperCase()}${annex.slice(1)}`
+    ? `School Portal — ${annex.charAt(0).toUpperCase()}${annex.slice(1)}`
     : "";
 
   return (
@@ -212,6 +212,18 @@ export function Register() {
       subtitle={t("authCreateSub")}
       branchLabel={branchLabel}
     >
+      {!annex ? (
+        <div className="mb-5 rounded-[20px] border border-md-outline-variant bg-md-surface-container p-4 text-xs leading-relaxed text-muted">
+          Student and parent accounts are managed individually by each school subscribed to Niro.{" "}
+          <Link
+            to="/#niro-contact"
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Want Niro for your school? Request setup
+          </Link>
+          .
+        </div>
+      ) : null}
       <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1">
         <Link
           to={annex ? `/login/${annex}` : "/login"}

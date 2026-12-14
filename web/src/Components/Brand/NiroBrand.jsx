@@ -5,10 +5,10 @@ import { ActionButton } from "@/Components/Resilience";
 import { Dialog } from "@/Components/UI/Dialog";
 
 export const NIRO_SLOGAN = {
-  en: "Every branch. One campus.",
-  ar: "كل الأقسام. منظومة واحدة.",
-  subEn: "The operating system for multi-department education.",
-  subAr: "نظام التشغيل الموحّد للمجمعات التعليمية متعددة الأقسام.",
+  en: "Every school. One platform.",
+  ar: "كل مدرسة. منصة واحدة.",
+  subEn: "Multi-tenant school management SaaS — built per school.",
+  subAr: "منصة سحابية متكاملة لإدارة المدارس والأكاديميات لكل مؤسسة على حدة.",
 };
 
 /**
@@ -505,7 +505,7 @@ export function BrandKitModal({ open, onClose }) {
           <div className="flex items-center gap-2.5">
             <span className="h-7 w-7 shrink-0 rounded-md border border-border bg-[#0F172A]" />
             <div>
-              <div className="font-semibold text-foreground">Campus Ink</div>
+              <div className="font-semibold text-foreground">Niro Ink</div>
               <div className="font-mono-num text-[11px] text-muted">#0F172A</div>
             </div>
           </div>

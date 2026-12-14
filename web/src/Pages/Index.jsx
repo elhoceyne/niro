@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
@@ -68,6 +68,7 @@ function SegmentedToggle({ options, value, onChange, ariaLabel, mono = false }) 
 
 export function Index() {
   const { t, i18n } = useTranslation();
+  const { hash } = useLocation();
   const isAr = i18n.language === "ar";
   const isAuthenticated =
     typeof window !== "undefined" &&
@@ -95,6 +96,15 @@ export function Index() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!hash) return;
+    const id = hash.replace(/^#/, "");
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [hash]);
 
   const cycleLabel = billing === "annual" ? t("billingAnnual") : t("billingMonthly");
   const selectedPlanLabel =
@@ -126,12 +136,12 @@ export function Index() {
           ? [
               "إدارة كاملة للأفواج، الأساتذة، الحضور والامتحانات",
               "نقطة بيع المكتبة، تذاكر الدورات والمحاسبة",
-              "بوابة عامة ومساعد ذكي مضبوط التكلفة",
+              "بوابة عامة وبوابة تسجيل للطلبة خاصة بالمدرسة + مساعد ذكي",
             ]
           : [
               "All modules: groups, teachers, attendance & exams",
               "Bookstore POS, Dawarat QR ticketing & finances",
-              "Public campus portal + cost-guarded AI concierge",
+              "Per-school public portal & student registration + AI assistant",
             ],
         cta: t("tier1Cta"),
       },
@@ -180,12 +190,12 @@ export function Index() {
         },
         included: isAr
           ? [
-              "أقسام ومجمعات متعددة دون قيود مسبقة",
+              "أقسام ومدارس متعددة دون قيود مسبقة",
               "تحديد سعات الطلبة والأفواج والمكتبة والدورات حسب الرغبة",
               "إعداد مخصص لمشاركة الوحدات ودعم فني مباشر",
             ]
           : [
-              "Unlimited multi-department & multi-campus scale",
+              "Unlimited multi-department & multi-school scale",
               "Custom caps for students, groups, library & dawarat",
               "Tailored global/per-dept policies & onboarding SLA",
             ],
@@ -355,7 +365,7 @@ export function Index() {
           name: orgName.trim(),
           email: email.trim(),
           phone_number: phone.trim(),
-          message: `Campus Provisioning Walkthrough | Plan: ${selectedPlanLabel} | Departments: ${deptCount}${enterpriseDetails}`,
+          message: `School Subscription & Provisioning Request | Plan: ${selectedPlanLabel} | Departments: ${deptCount}${enterpriseDetails}`,
         },
         { silent: true }
       );
@@ -390,15 +400,23 @@ export function Index() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link
-                    to={isAuthenticated ? "/dashboard" : "/register"}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-6 text-sm font-medium leading-none text-on-primary whitespace-nowrap transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  >
-                    <span>
-                      {isAuthenticated ? t("heroDashboardCta") : t("heroPrimaryCta")}
-                    </span>
-                    <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
-                  </Link>
+                  {isAuthenticated ? (
+                    <Link
+                      to="/dashboard"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-6 text-sm font-medium leading-none text-on-primary whitespace-nowrap transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      <span>{t("heroDashboardCta")}</span>
+                      <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <a
+                      href="#niro-contact"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-6 text-sm font-medium leading-none text-on-primary whitespace-nowrap transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      <span>{t("heroPrimaryCta")}</span>
+                      <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                    </a>
+                  )}
                   <a
                     href="#niro-plans"
                     className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-5 text-sm font-medium leading-none text-md-on-secondary-container whitespace-nowrap transition-[border-radius,background-color] hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

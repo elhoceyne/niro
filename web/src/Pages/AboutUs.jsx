@@ -74,10 +74,10 @@ export function AboutUs() {
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
-                to="/register"
+                to="/#niro-contact"
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <span>{t("register")}</span>
+                <span>{t("heroPrimaryCta")}</span>
                 <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
               </Link>
               <Link
@@ -93,7 +93,7 @@ export function AboutUs() {
             <div className="overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest">
               <SafeImage
                 src={campusHero}
-                alt="Niro Campus Complex"
+                alt="Niro School Management SaaS"
                 className="h-full min-h-[280px] w-full object-cover sm:min-h-[340px]"
               />
             </div>
