@@ -81,7 +81,7 @@ const STATUS_TONES = {
 	rejected: "danger",
 };
 
-function SuperAdminGlobalHub({ onManagedSchool }) {
+function SuperAdminGlobalHub({ onManagedSchool, isPlatformEmployee = false, platformPermissions = [] }) {
 	const { t, i18n } = useTranslation();
 	const dateLocale =
 		i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
@@ -363,7 +363,7 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 				align: "end",
 				render: (s) => (
 					<>
-						{String(s.status || "").toLowerCase() === "pending" && (
+						{!isPlatformEmployee && String(s.status || "").toLowerCase() === "pending" && (
 							<Link
 								to="/saas/schools?status=pending"
 								data-label={`hub-validate-school-${s.id}`}
@@ -373,15 +373,17 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 								<span>{t("validateSchoolAction", { defaultValue: "Validate" })}</span>
 							</Link>
 						)}
-						<IconButton
-							tone="primary"
-							size="sm"
-							aria-label={t("recordSubscriptionPayment")}
-							data-label={`record-sub-${s.id}`}
-							onClick={() => openSubscriptionModal(s)}
-						>
-							<CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-						</IconButton>
+						{(!isPlatformEmployee || platformPermissions.includes("saas_clients")) && (
+							<IconButton
+								tone="primary"
+								size="sm"
+								aria-label={t("recordSubscriptionPayment")}
+								data-label={`record-sub-${s.id}`}
+								onClick={() => openSubscriptionModal(s)}
+							>
+								<CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+							</IconButton>
+						)}
 						<ActionButton
 							type="button"
 							variant="secondary"
@@ -398,7 +400,7 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 				),
 			},
 		],
-		[t, switchingId, isSwitching, handleManageSchool, openSubscriptionModal]
+		[t, switchingId, isSwitching, handleManageSchool, openSubscriptionModal, isPlatformEmployee, platformPermissions]
 	);
 
 	const saasTxColumns = useMemo(
@@ -478,16 +480,26 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 							<Download className="h-3.5 w-3.5" aria-hidden="true" />
 							<span>{t("exportAllSchoolsCsv")}</span>
 						</ActionButton>
-						<ActionButton
-							type="button"
-							variant="primary"
-							size="sm"
-							data-label="record-subscription-btn"
-							onClick={() => openSubscriptionModal(null)}
+						{(!isPlatformEmployee || platformPermissions.includes("saas_clients")) && (
+							<ActionButton
+								type="button"
+								variant="primary"
+								size="sm"
+								data-label="record-subscription-btn"
+								onClick={() => openSubscriptionModal(null)}
+							>
+								<CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+								<span>{t("recordSubscriptionPayment")}</span>
+							</ActionButton>
+						)}
+						<Link
+							to="/saas/platform"
+							data-label="hub-open-platform-erp-link"
+							className="inline-flex h-9 items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-semibold text-foreground hover:bg-md-surface-high"
 						>
-							<CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-							<span>{t("recordSubscriptionPayment")}</span>
-						</ActionButton>
+							<ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+							<span>{t("navSaasPlatform", { defaultValue: "Niro Platform ERP" })}</span>
+						</Link>
 					</div>
 				}
 			/>
@@ -873,6 +885,30 @@ export function Dashboard() {
 	}
 
 	if (role === "employee") {
+		const platformPerms = [
+			...(Array.isArray(user?.platform_permissions) ? user.platform_permissions : []),
+			...(Array.isArray(user?.permissions)
+				? user.permissions
+						.filter((p) => typeof p === "string" || !p?.school_id)
+						.map((p) => (typeof p === "string" ? p : p?.name))
+				: []),
+		].filter((p) => String(p).startsWith("saas_"));
+
+		if (platformPerms.length > 0 && !user?.school_id) {
+			return (
+				<SafeBoundary
+					variant="section"
+					title={t("globalHubUnavailable")}
+					fallback={<DetailSkeleton />}
+				>
+					<SuperAdminGlobalHub
+						isPlatformEmployee={true}
+						platformPermissions={[...new Set(platformPerms)]}
+					/>
+				</SafeBoundary>
+			);
+		}
+
 		return (
 			<SafeBoundary
 				variant="section"

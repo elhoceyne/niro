@@ -16,6 +16,16 @@ export async function updateNiroPlan(id, payload) {
   return data?.plan ?? data;
 }
 
+export async function deleteNiroPlan(id) {
+  const { data } = await api.delete(`/saas/platform/plans/${id}`);
+  return data;
+}
+
+export async function fetchNiroClients() {
+  const { data } = await api.get("/saas/platform/clients");
+  return data;
+}
+
 export async function fetchNiroEmployees() {
   const { data } = await api.get("/saas/platform/employees");
   return data?.data ?? [];
@@ -46,8 +56,23 @@ export async function payNiroExpense(id, payload = {}) {
   return data?.expense ?? data;
 }
 
+export async function updateNiroExpense(id, payload) {
+  const { data } = await api.put(`/saas/platform/expenses/${id}`, payload);
+  return data?.expense ?? data;
+}
+
+export async function deleteNiroExpense(id) {
+  const { data } = await api.delete(`/saas/platform/expenses/${id}`);
+  return data;
+}
+
 export async function fetchNiroFinancials() {
   const { data } = await api.get("/saas/platform/financials");
+  return data;
+}
+
+export async function adjustNiroPlatformWallet(payload) {
+  const { data } = await api.post("/saas/platform/wallet/adjust", payload);
   return data;
 }
 

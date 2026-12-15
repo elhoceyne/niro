@@ -86,6 +86,10 @@ class AuthController extends Controller
         $accessToken = $user->createToken('API Token');
         $token = $accessToken->token;
 
+        $platformPermissions = $user->role === 'admin'
+            ? ['*']
+            : $user->permissions->whereNull('school_id')->pluck('name')->values()->all();
+
         $data = [
             'id' => $user->id,
             'role' => $user->role,
@@ -94,17 +98,20 @@ class AuthController extends Controller
             'access_token_id' => $token->id,
             'profile_picture' => $user->profile_picture,
             'permissions' => $user->permissions,
+            'platform_permissions' => $platformPermissions,
             'user' => [
                 'id' => $user->id,
                 'firstname' => $user->firstname,
                 'lastname' => $user->lastname,
                 'email' => $user->email,
                 'role' => $user->role,
+                'school_id' => $user->school_id,
                 'gender' => $user->gender,
                 'verified' => $user->hasVerifiedEmail(),
                 'profile_picture' => $user->profile_picture,
                 'wallet' => $user->wallet,
                 'permissions' => $user->permissions,
+                'platform_permissions' => $platformPermissions,
             ],
         ];
 
@@ -137,11 +144,23 @@ class AuthController extends Controller
             ->orderBy('name');
 
         if ($user->role !== 'admin') {
-            $schoolsQuery->where(function ($q) use ($user) {
+            $assignedIds = \App\Models\NiroEmployeeSchool::query()
+                ->where('employee_user_id', $user->id)
+                ->pluck('school_id')
+                ->all();
+            $schoolsQuery->where(function ($q) use ($user, $assignedIds) {
                 $q->where('owner_id', $user->id)
                     ->orWhereHas('members', fn ($m) => $m->where('users.id', $user->id));
+                if ($assignedIds !== []) {
+                    $q->orWhereIn('id', $assignedIds);
+                }
             });
         }
+
+        $platformPermissions = $user->role === 'admin'
+            ? ['*']
+            : $user->permissions->whereNull('school_id')->pluck('name')->values()->all();
+        $user->setAttribute('platform_permissions', $platformPermissions);
 
         $schools = $schoolsQuery->get();
         $tenant = app(TenantContext::class);

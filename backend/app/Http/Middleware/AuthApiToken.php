@@ -21,7 +21,11 @@ class AuthApiToken
             $school = $tenant->school();
             $hasAccess = $school->owner_id === $user->id
                 || $user->school_id === $school->id
-                || $school->members()->where('users.id', $user->id)->exists();
+                || $school->members()->where('users.id', $user->id)->exists()
+                || \App\Models\NiroEmployeeSchool::query()
+                    ->where('employee_user_id', $user->id)
+                    ->where('school_id', $school->id)
+                    ->exists();
 
             if (!$hasAccess) {
                 return response()->json(['message' => 'You do not have access to this school.'], 403);

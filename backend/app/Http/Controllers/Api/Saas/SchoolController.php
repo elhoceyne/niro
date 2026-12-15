@@ -166,9 +166,16 @@ class SchoolController extends Controller
             ])
             ->withCount(['departments', 'members'])
             ->when($user->role !== 'admin', function ($q) use ($user) {
-                $q->where(function ($sub) use ($user) {
+                $assignedIds = \App\Models\NiroEmployeeSchool::query()
+                    ->where('employee_user_id', $user->id)
+                    ->pluck('school_id')
+                    ->all();
+                $q->where(function ($sub) use ($user, $assignedIds) {
                     $sub->where('owner_id', $user->id)
                         ->orWhereHas('members', fn ($m) => $m->where('users.id', $user->id));
+                    if ($assignedIds !== []) {
+                        $sub->orWhereIn('id', $assignedIds);
+                    }
                 });
             })
             ->when($status, fn ($q) => $q->where('status', $status))

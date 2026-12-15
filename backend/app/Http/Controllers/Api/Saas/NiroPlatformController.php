@@ -27,7 +27,7 @@ class NiroPlatformController extends Controller
 
     public function plans(Request $request): JsonResponse
     {
-        $this->authorizePlatformStaff($request);
+        $this->authorizePlatformPermission($request, 'saas_plans');
         $plans = NiroSubscriptionPlan::query()
             ->orderBy('sort_order')
             ->orderBy('monthly_price')
@@ -38,7 +38,7 @@ class NiroPlatformController extends Controller
 
     public function storePlan(Request $request): JsonResponse
     {
-        $this->authorizeSuperAdminOnly($request);
+        $this->authorizePlatformPermission($request, 'saas_plans');
 
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:niro_subscription_plans,code'],
@@ -84,7 +84,7 @@ class NiroPlatformController extends Controller
 
     public function updatePlan(Request $request, string $id): JsonResponse
     {
-        $this->authorizeSuperAdminOnly($request);
+        $this->authorizePlatformPermission($request, 'saas_plans');
         $plan = NiroSubscriptionPlan::findOrFail($id);
 
         $validated = $request->validate([
@@ -117,9 +117,23 @@ class NiroPlatformController extends Controller
         return response()->json(['plan' => $plan->fresh()], 200);
     }
 
+    public function deletePlan(Request $request, string $id): JsonResponse
+    {
+        $this->authorizePlatformPermission($request, 'saas_plans');
+        $plan = NiroSubscriptionPlan::findOrFail($id);
+
+        if (School::query()->where('plan', $plan->code)->exists()) {
+            abort(422, "Cannot delete plan '{$plan->name}' while client schools are assigned to it.");
+        }
+
+        $plan->delete();
+
+        return response()->json(['message' => 'Plan deleted successfully.'], 200);
+    }
+
     public function employees(Request $request): JsonResponse
     {
-        $this->authorizePlatformStaff($request);
+        $this->authorizePlatformPermission($request, 'saas_employees');
 
         $employees = User::query()
             ->whereIn('role', ['admin', 'employee'])
@@ -171,7 +185,7 @@ class NiroPlatformController extends Controller
 
     public function createEmployee(Request $request): JsonResponse
     {
-        $actor = $this->authorizeSuperAdminOnly($request);
+        $actor = $this->authorizePlatformPermission($request, 'saas_employees');
 
         $validated = $request->validate([
             'firstname' => ['required', 'string', 'max:100'],
@@ -196,10 +210,12 @@ class NiroPlatformController extends Controller
                 'password' => Hash::make($validated['password']),
                 'role' => 'employee',
                 'gender' => $validated['gender'] ?? 'male',
+                'address' => '',
                 'birthdate' => $validated['birthdate'] ?? '1992-01-01',
                 'birthplace' => $validated['birthplace'] ?? 'Algiers',
                 'school_id' => null,
             ]);
+            $user->forceFill(['email_verified_at' => now()])->save();
 
             $permNames = collect($validated['permissions'] ?? ['saas_clients', 'saas_financials'])
                 ->map(fn ($p) => trim((string) $p))
@@ -231,7 +247,7 @@ class NiroPlatformController extends Controller
 
     public function syncEmployeeAssignments(Request $request, string $userId): JsonResponse
     {
-        $actor = $this->authorizeSuperAdminOnly($request);
+        $actor = $this->authorizePlatformPermission($request, 'saas_employees');
         $target = User::findOrFail($userId);
         if ($target->role === 'admin') {
             abort(403, 'Platform super-administrator permissions are immutable.');
@@ -288,7 +304,7 @@ class NiroPlatformController extends Controller
 
     public function expenses(Request $request): JsonResponse
     {
-        $this->authorizePlatformStaff($request);
+        $this->authorizePlatformPermission($request, 'saas_expenses');
 
         $expenses = NiroSystemExpense::query()
             ->with(['employee:id,firstname,lastname,email', 'recorder:id,firstname,lastname'])
@@ -301,7 +317,7 @@ class NiroPlatformController extends Controller
 
     public function storeExpense(Request $request): JsonResponse
     {
-        $actor = $this->authorizePlatformStaff($request);
+        $actor = $this->authorizePlatformPermission($request, 'saas_expenses');
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:200'],
@@ -364,7 +380,7 @@ class NiroPlatformController extends Controller
 
     public function payExpense(Request $request, string $id): JsonResponse
     {
-        $actor = $this->authorizePlatformStaff($request);
+        $actor = $this->authorizePlatformPermission($request, 'saas_expenses');
 
         $validated = $request->validate([
             'payment_method' => ['nullable', 'string', 'max:30'],
@@ -414,10 +430,154 @@ class NiroPlatformController extends Controller
         ], 200);
     }
 
+    public function updateExpense(Request $request, string $id): JsonResponse
+    {
+        $this->authorizePlatformPermission($request, 'saas_expenses');
+        $expense = NiroSystemExpense::findOrFail($id);
+        if ($expense->status === 'paid') {
+            abort(422, 'Paid expenses cannot be modified.');
+        }
+
+        $validated = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:200'],
+            'category' => ['sometimes', 'nullable', 'string', 'in:salary,infrastructure,marketing,legal,operations,other'],
+            'recurrence' => ['sometimes', 'nullable', 'string', 'in:one_time,monthly,yearly'],
+            'amount' => ['sometimes', 'required', 'integer', 'gt:0'],
+            'due_date' => ['sometimes', 'required', 'date'],
+            'employee_user_id' => ['sometimes', 'nullable', 'uuid', 'exists:users,id'],
+            'payment_method' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
+        ]);
+
+        if (array_key_exists('due_date', $validated)) {
+            $validated['due_date'] = Carbon::parse($validated['due_date'])->toDateString();
+        }
+        $expense->update($validated);
+
+        return response()->json([
+            'expense' => $expense->fresh(['employee:id,firstname,lastname,email', 'recorder:id,firstname,lastname']),
+        ], 200);
+    }
+
+    public function deleteExpense(Request $request, string $id): JsonResponse
+    {
+        $this->authorizePlatformPermission($request, 'saas_expenses');
+        $expense = NiroSystemExpense::findOrFail($id);
+        if ($expense->status === 'paid') {
+            abort(422, 'Paid expenses cannot be deleted cleanly from audit history.');
+        }
+
+        $expense->delete();
+
+        return response()->json(['message' => 'Pending expense deleted.'], 200);
+    }
+
+    public function walletAdjust(Request $request): JsonResponse
+    {
+        $actor = $this->authorizePlatformPermission($request, 'saas_financials');
+
+        $validated = $request->validate([
+            'direction' => ['required', 'string', 'in:in,out'],
+            'amount' => ['required', 'integer', 'gt:0'],
+            'payment_method' => ['nullable', 'string', 'max:30'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $res = DB::transaction(function () use ($actor, $validated) {
+            $wallet = $this->resolvePlatformWallet($actor);
+            $locked = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
+            $amount = (int) $validated['amount'];
+            $dir = (string) $validated['direction'];
+
+            if ($dir === 'out' && (int) $locked->balance < $amount) {
+                abort(422, 'Insufficient Niro platform wallet balance for withdrawal.');
+            }
+
+            $locked->balance = $dir === 'in'
+                ? (int) $locked->balance + $amount
+                : (int) $locked->balance - $amount;
+            $locked->save();
+
+            $tx = $this->ledger->record([
+                'school_id' => null,
+                'department_id' => null,
+                'user_id' => $actor->id,
+                'actor_id' => $actor->id,
+                'direction' => $dir,
+                'type' => $dir === 'in' ? 'platform_wallet_deposit' : 'platform_wallet_withdrawal',
+                'payment_method' => $validated['payment_method'] ?? 'bank_transfer',
+                'amount' => $amount,
+                'reference_type' => 'wallet',
+                'reference_id' => $locked->id,
+                'notes' => trim((string) ($validated['notes'] ?? ($dir === 'in' ? 'Platform capital deposit' : 'Platform wallet withdrawal'))),
+                'occurred_at' => now(),
+            ]);
+            if ($tx->school_id !== null || $tx->department_id !== null) {
+                $tx->forceFill(['school_id' => null, 'department_id' => null])->save();
+            }
+
+            return [
+                'wallet' => $locked->fresh(),
+                'transaction' => $tx->fresh(['actor:id,firstname,lastname,email']),
+            ];
+        });
+
+        return response()->json($res, 201);
+    }
+
+    public function clients(Request $request): JsonResponse
+    {
+        $user = $this->authorizePlatformPermission($request, 'saas_clients', 'saas_financials');
+        $assignedSchoolIds = $this->assignedSchoolIdsForUser($user);
+
+        $schools = School::query()
+            ->with('owner:id,firstname,lastname,email')
+            ->withCount(['departments', 'members'])
+            ->when(is_array($assignedSchoolIds), fn ($q) => $q->whereIn('id', $assignedSchoolIds))
+            ->orderBy('name')
+            ->get();
+
+        $revBySchool = Transaction::query()
+            ->where('type', 'saas_subscription')
+            ->where('direction', 'in')
+            ->when(is_array($assignedSchoolIds), fn ($q) => $q->whereIn('school_id', $assignedSchoolIds))
+            ->selectRaw('school_id, SUM(ABS(amount)) as total_amount')
+            ->groupBy('school_id')
+            ->pluck('total_amount', 'school_id');
+
+        $rows = $schools->map(fn (School $s): array => [
+            'id' => $s->id,
+            'name' => $s->name,
+            'slug' => $s->slug,
+            'plan' => $s->plan,
+            'billing_cycle' => $s->billing_cycle ?? 'monthly',
+            'status' => $s->status,
+            'max_departments' => (int) ($s->max_departments ?? 1),
+            'max_students' => (int) ($s->max_students ?? 100),
+            'departments_count' => (int) ($s->departments_count ?? 0),
+            'applied_discount_percent' => (int) ($s->applied_discount_percent ?? 0),
+            'subscription_starts_at' => optional($s->subscription_starts_at)->toDateString(),
+            'subscription_ends_at' => optional($s->subscription_ends_at)->toDateString(),
+            'saas_revenue_collected' => round((float) ($revBySchool[$s->id] ?? 0), 2),
+            'owner' => $s->owner ? [
+                'id' => $s->owner->id,
+                'firstname' => $s->owner->firstname,
+                'lastname' => $s->owner->lastname,
+                'email' => $s->owner->email,
+            ] : null,
+        ])->values()->all();
+
+        return response()->json([
+            'scope' => is_array($assignedSchoolIds) ? 'assigned_clients' : 'global',
+            'data' => $rows,
+        ], 200);
+    }
+
     public function financials(Request $request): JsonResponse
     {
-        $user = $this->authorizePlatformStaff($request);
+        $user = $this->authorizePlatformPermission($request, 'saas_financials', 'saas_clients');
         $assignedSchoolIds = $this->assignedSchoolIdsForUser($user);
+        $canViewExpenses = $user->role === 'admin' || $this->hasPlatformPermission($user, 'saas_expenses');
 
         $saasRevenueQuery = Transaction::query()
             ->where('type', 'saas_subscription')
@@ -426,35 +586,43 @@ class NiroPlatformController extends Controller
 
         $totalSaasRevenue = (float) (clone $saasRevenueQuery)->sum(DB::raw('ABS(amount)'));
 
-        $paidExpensesTotal = (float) NiroSystemExpense::query()
-            ->where('status', 'paid')
-            ->sum('amount');
+        $paidExpensesTotal = $canViewExpenses
+            ? (float) NiroSystemExpense::query()->where('status', 'paid')->sum('amount')
+            : 0.0;
 
-        $pendingExpensesTotal = (float) NiroSystemExpense::query()
-            ->where('status', 'pending')
-            ->sum('amount');
+        $pendingExpensesTotal = $canViewExpenses
+            ? (float) NiroSystemExpense::query()->where('status', 'pending')->sum('amount')
+            : 0.0;
 
-        $recurringMonthlySalaries = (float) NiroSystemExpense::query()
-            ->where('category', 'salary')
-            ->where('recurrence', 'monthly')
-            ->sum('amount');
+        $recurringMonthlySalaries = $canViewExpenses
+            ? (float) NiroSystemExpense::query()
+                ->where('category', 'salary')
+                ->where('recurrence', 'monthly')
+                ->sum('amount')
+            : 0.0;
 
         $schoolsQuery = School::query()
             ->when(is_array($assignedSchoolIds), fn ($q) => $q->whereIn('id', $assignedSchoolIds));
+        $scopedSchools = (clone $schoolsQuery)->get(['id', 'plan', 'status']);
 
         $plansMap = NiroSubscriptionPlan::query()->pluck('monthly_price', 'code');
-        $estimatedMrr = (float) (clone $schoolsQuery)
+        $estimatedMrr = (float) $scopedSchools
             ->where('status', 'active')
-            ->get(['id', 'plan'])
             ->sum(fn (School $s) => (float) ($plansMap[strtolower((string) $s->plan)] ?? 0));
+
+        $allowedTxTypes = $canViewExpenses
+            ? ['saas_subscription', 'niro_expense', 'platform_wallet_deposit', 'platform_wallet_withdrawal']
+            : ['saas_subscription'];
 
         $recentTransactions = Transaction::query()
             ->with(['school:id,name,slug', 'actor:id,firstname,lastname,email'])
-            ->whereIn('type', ['saas_subscription', 'niro_expense'])
-            ->when(is_array($assignedSchoolIds), function ($q) use ($assignedSchoolIds): void {
-                $q->where(function ($sub) use ($assignedSchoolIds): void {
-                    $sub->whereIn('school_id', $assignedSchoolIds)
-                        ->orWhereNull('school_id');
+            ->whereIn('type', $allowedTxTypes)
+            ->when(is_array($assignedSchoolIds), function ($q) use ($assignedSchoolIds, $canViewExpenses): void {
+                $q->where(function ($sub) use ($assignedSchoolIds, $canViewExpenses): void {
+                    $sub->whereIn('school_id', $assignedSchoolIds);
+                    if ($canViewExpenses) {
+                        $sub->orWhereNull('school_id');
+                    }
                 });
             })
             ->orderByDesc('occurred_at')
@@ -462,9 +630,80 @@ class NiroPlatformController extends Controller
             ->limit(40)
             ->get();
 
+        $revByMonth = (clone $saasRevenueQuery)
+            ->where('occurred_at', '>=', now()->subMonths(5)->startOfMonth())
+            ->get(['amount', 'occurred_at', 'created_at'])
+            ->groupBy(fn (Transaction $t) => Carbon::parse($t->occurred_at ?? $t->created_at)->format('Y-m'));
+
+        $expByMonth = $canViewExpenses
+            ? NiroSystemExpense::query()
+                ->where('status', 'paid')
+                ->where('paid_at', '>=', now()->subMonths(5)->startOfMonth())
+                ->get(['amount', 'paid_at'])
+                ->groupBy(fn (NiroSystemExpense $e) => Carbon::parse($e->paid_at)->format('Y-m'))
+            : collect();
+
+        $monthlyCashflow = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $cursor = now()->subMonths($i)->startOfMonth();
+            $ym = $cursor->format('Y-m');
+            $rev = round((float) ($revByMonth->get($ym)?->sum(fn ($t) => abs((float) $t->amount)) ?? 0), 2);
+            $exp = round((float) ($expByMonth->get($ym)?->sum('amount') ?? 0), 2);
+            $monthlyCashflow[] = [
+                'month' => $ym,
+                'label' => $cursor->format('M Y'),
+                'revenue' => $rev,
+                'expenses' => $exp,
+                'net' => round($rev - $exp, 2),
+            ];
+        }
+
+        $revBySchoolId = (clone $saasRevenueQuery)
+            ->get(['school_id', 'amount'])
+            ->groupBy('school_id');
+
+        $planStats = [];
+        foreach ($scopedSchools as $sc) {
+            $planCode = strtolower((string) ($sc->plan ?: 'starter'));
+            if (! isset($planStats[$planCode])) {
+                $planStats[$planCode] = [
+                    'plan' => $planCode,
+                    'schools_count' => 0,
+                    'mrr' => 0.0,
+                    'collected' => 0.0,
+                ];
+            }
+            $planStats[$planCode]['schools_count'] += 1;
+            if (strtolower((string) $sc->status) === 'active') {
+                $planStats[$planCode]['mrr'] += (float) ($plansMap[$planCode] ?? 0);
+            }
+            $planStats[$planCode]['collected'] += (float) ($revBySchoolId->get($sc->id)?->sum(fn ($t) => abs((float) $t->amount)) ?? 0);
+        }
+
+        $expenseByCategory = $canViewExpenses
+            ? NiroSystemExpense::query()
+                ->selectRaw('category, SUM(amount) as total')
+                ->groupBy('category')
+                ->get()
+                ->map(fn ($r): array => ['category' => $r->category, 'total' => round((float) $r->total, 2)])
+                ->values()
+                ->all()
+            : [];
+
+        $clientsByStatus = $scopedSchools
+            ->groupBy(fn (School $s) => strtolower((string) ($s->status ?: 'active')))
+            ->map(fn ($group, $status): array => ['status' => $status, 'count' => $group->count()])
+            ->values()
+            ->all();
+
+        $platformWalletBalance = ($user->role === 'admin' || $this->hasPlatformPermission($user, 'saas_financials'))
+            ? (int) $this->resolvePlatformWallet($user)->balance
+            : 0;
+
         return response()->json([
             'scope' => is_array($assignedSchoolIds) ? 'assigned_clients' : 'global',
             'assigned_school_ids' => $assignedSchoolIds,
+            'permissions' => $this->platformPermissionsFor($user),
             'summary' => [
                 'saas_revenue' => round($totalSaasRevenue, 2),
                 'paid_expenses' => round($paidExpensesTotal, 2),
@@ -473,8 +712,14 @@ class NiroPlatformController extends Controller
                 'estimated_mrr' => round($estimatedMrr, 2),
                 'estimated_arr' => round($estimatedMrr * 12, 2),
                 'net_platform_profit' => round($totalSaasRevenue - $paidExpensesTotal, 2),
-                'platform_wallet_balance' => (int) $this->resolvePlatformWallet($user)->balance,
-                'clients_count' => (clone $schoolsQuery)->count(),
+                'platform_wallet_balance' => $platformWalletBalance,
+                'clients_count' => $scopedSchools->count(),
+            ],
+            'charts' => [
+                'monthly_cashflow' => $monthlyCashflow,
+                'revenue_by_plan' => array_values($planStats),
+                'expense_by_category' => $expenseByCategory,
+                'clients_by_status' => $clientsByStatus,
             ],
             'recent_transactions' => $recentTransactions,
         ], 200);
@@ -501,6 +746,51 @@ class NiroPlatformController extends Controller
         $locked = Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
         $locked->balance = (int) $locked->balance - $amount;
         $locked->save();
+    }
+
+    private function platformPermissionsFor(User $user): array
+    {
+        if ($user->role === 'admin') {
+            return ['*'];
+        }
+
+        return Permission::query()
+            ->where('user_id', $user->id)
+            ->whereNull('school_id')
+            ->where('name', 'like', 'saas_%')
+            ->pluck('name')
+            ->values()
+            ->all();
+    }
+
+    private function hasPlatformPermission(User $user, string ...$anyOfPermissions): bool
+    {
+        if ($user->role === 'admin') {
+            return true;
+        }
+        if ($anyOfPermissions === []) {
+            return false;
+        }
+
+        return Permission::query()
+            ->where('user_id', $user->id)
+            ->whereNull('school_id')
+            ->whereIn('name', $anyOfPermissions)
+            ->exists();
+    }
+
+    private function authorizePlatformPermission(Request $request, string ...$requiredPerms): User
+    {
+        $user = $this->authorizePlatformStaff($request);
+        if ($user->role === 'admin' || $requiredPerms === []) {
+            return $user;
+        }
+
+        if (! $this->hasPlatformPermission($user, ...$requiredPerms)) {
+            abort(403, 'You lack the required Niro platform permission.');
+        }
+
+        return $user;
     }
 
     private function authorizeSuperAdminOnly(Request $request): User

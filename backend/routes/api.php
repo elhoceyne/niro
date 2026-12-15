@@ -519,13 +519,18 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::get('/plans', 'plans');
             Route::post('/plans', 'storePlan');
             Route::put('/plans/{id}', 'updatePlan');
+            Route::delete('/plans/{id}', 'deletePlan');
+            Route::get('/clients', 'clients');
             Route::get('/employees', 'employees');
             Route::post('/employees', 'createEmployee');
             Route::put('/employees/{userId}/assignments', 'syncEmployeeAssignments');
             Route::get('/expenses', 'expenses');
             Route::post('/expenses', 'storeExpense');
+            Route::put('/expenses/{id}', 'updateExpense');
             Route::post('/expenses/{id}/pay', 'payExpense');
+            Route::delete('/expenses/{id}', 'deleteExpense');
             Route::get('/financials', 'financials');
+            Route::post('/wallet/adjust', 'walletAdjust');
         });
 
     Route::prefix('parent')

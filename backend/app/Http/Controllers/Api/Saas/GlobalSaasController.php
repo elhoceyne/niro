@@ -42,7 +42,7 @@ class GlobalSaasController extends Controller
 
     public function recordSubscriptionPayment(Request $request): JsonResponse
     {
-        $actor = $this->authorizeSuperAdmin($request);
+        $actor = $this->authorizeSubscriptionRecorder($request);
 
         $validated = $request->validate([
             'school_id' => ['required', 'uuid', 'exists:schools,id'],
@@ -55,6 +55,10 @@ class GlobalSaasController extends Controller
         ]);
 
         $school = School::findOrFail($validated['school_id']);
+        $assignedIds = $this->assignedSchoolIdsFor($actor);
+        if (is_array($assignedIds) && ! in_array((string) $school->id, $assignedIds, true)) {
+            abort(403, 'You are not assigned to manage this client school.');
+        }
 
         $result = DB::transaction(function () use ($school, $validated, $actor) {
             $cycle = $validated['billing_cycle'] ?? ($school->billing_cycle ?: 'monthly');
@@ -72,9 +76,12 @@ class GlobalSaasController extends Controller
             }
             $school->save();
 
-            // Credit Niro Platform Wallet (school_id = null on platform admin)
+            // Credit Niro Platform Wallet (school_id = null on platform owner)
+            $platformOwner = $actor->role === 'admin'
+                ? $actor
+                : (User::query()->where('role', 'admin')->first() ?? $actor);
             $platformWallet = Wallet::query()->firstOrCreate(
-                ['user_id' => $actor->id, 'school_id' => null],
+                ['user_id' => $platformOwner->id, 'school_id' => null],
                 ['balance' => 0, 'auto_checkout' => true]
             );
             $lockedPw = Wallet::query()->lockForUpdate()->findOrFail($platformWallet->id);
@@ -401,15 +408,21 @@ class GlobalSaasController extends Controller
             'pending_schools' => $schools->where('status', 'pending')->count(),
             'suspended_schools' => $schools->where('status', 'suspended')->count(),
             'rejected_schools' => $schools->where('status', 'rejected')->count(),
-            'total_students' => Student::query()
-                ->whereHas('user', fn ($q) => $q->whereNull('deleted_at'))
-                ->count(),
-            'total_teachers' => Teacher::query()
-                ->whereHas('user', fn ($q) => $q->whereNull('deleted_at'))
-                ->count(),
-            'total_groups' => (int) Group::withoutGlobalScope('tenant')->where('type', '!=', 'dawarat')->count(),
-            'total_dawarats' => (int) Group::withoutGlobalScope('tenant')->where('type', 'dawarat')->count(),
-            'total_products' => (int) Product::withoutGlobalScope('tenant')->count(),
+            'total_students' => is_array($assignedSchoolIds)
+                ? (int) collect($schoolRows)->sum('students_count')
+                : Student::query()->whereHas('user', fn ($q) => $q->whereNull('deleted_at'))->count(),
+            'total_teachers' => is_array($assignedSchoolIds)
+                ? (int) collect($schoolRows)->sum('teachers_count')
+                : Teacher::query()->whereHas('user', fn ($q) => $q->whereNull('deleted_at'))->count(),
+            'total_groups' => is_array($assignedSchoolIds)
+                ? (int) collect($schoolRows)->sum('groups_count')
+                : (int) Group::withoutGlobalScope('tenant')->where('type', '!=', 'dawarat')->count(),
+            'total_dawarats' => is_array($assignedSchoolIds)
+                ? (int) collect($schoolRows)->sum('dawarats_count')
+                : (int) Group::withoutGlobalScope('tenant')->where('type', 'dawarat')->count(),
+            'total_products' => is_array($assignedSchoolIds)
+                ? (int) collect($schoolRows)->sum('products_count')
+                : (int) Product::withoutGlobalScope('tenant')->count(),
             'platform_money_in' => round($platformMoneyIn, 2),
             'platform_money_out' => round($platformMoneyOut, 2),
             'platform_expenses' => round($platformExpenses, 2),
@@ -423,6 +436,29 @@ class GlobalSaasController extends Controller
             'schools' => $schoolRows,
             'saas_transactions' => $saasTransactions,
         ];
+    }
+
+    private function authorizeSubscriptionRecorder(Request $request): User
+    {
+        $user = auth('api')->user() ?? $request->user();
+        if (! $user instanceof User) {
+            abort(401, 'Unauthorized');
+        }
+        if ($user->role === 'admin') {
+            return $user;
+        }
+        if (
+            $user->role === 'employee'
+            && Permission::query()
+                ->where('user_id', $user->id)
+                ->whereNull('school_id')
+                ->where('name', 'saas_clients')
+                ->exists()
+        ) {
+            return $user;
+        }
+
+        abort(403, 'Only Niro super-administrators or authorized account managers can record subscriptions.');
     }
 
     private function authorizeSuperAdmin(Request $request): User
