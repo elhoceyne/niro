@@ -13,6 +13,7 @@ import {
   GraduationCap,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
   Megaphone,
   Paintbrush,
   Palette,
@@ -207,7 +208,7 @@ const NAV_SECTIONS = [
   },
 ];
 
-const KNOWN_ROLES = new Set(["admin", "employee", "teacher", "student", "parent", "supervisor"]);
+const KNOWN_ROLES = new Set(["admin", "owner", "employee", "teacher", "student", "parent", "supervisor"]);
 
 export function Sidebar({
   sidebar,
@@ -326,10 +327,40 @@ export function Sidebar({
         </div>
 
         {/* Multi-Tenant School Complex Switcher */}
-        {!collapsed && (role === "admin" || role === "employee") ? (
+        {!collapsed && (role === "admin" || role === "owner" || role === "employee") ? (
           <SafeBoundary variant="inline" fallback={null}>
             <TenantSwitcher variant="sidebar" />
           </SafeBoundary>
+        ) : null}
+
+        {/* Principal Daily Desk Launcher */}
+        {role === "admin" || role === "owner" || role === "employee" ? (
+          <div className="border-b border-md-outline-variant px-3 py-2.5">
+            <Link
+              to="/principal-desk"
+              onClick={closeMobile}
+              data-label="navPrincipalDesk"
+              title={
+                collapsed
+                  ? t("principalDesk", { defaultValue: "Principal Desk" })
+                  : undefined
+              }
+              className={`flex items-center rounded-full border border-primary/25 bg-md-primary-container text-xs font-semibold text-md-on-primary-container transition-[border-radius,background-color] hover:border-primary/45 hover:bg-md-primary-container/85 active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                collapsed
+                  ? "h-9 w-full justify-center px-0"
+                  : "justify-between gap-2 px-3.5 py-2"
+              }`}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {!collapsed ? (
+                  <span className="truncate">
+                    {t("principalDesk", { defaultValue: "Principal Desk" })}
+                  </span>
+                ) : null}
+              </span>
+            </Link>
+          </div>
         ) : null}
 
         {/* Navigation Sections */}

@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ExternalLink, LayoutGrid, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { activeSchoolIdAtom, schoolsAtom } from "@/config/tenantAtoms.js";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { Translate } from "@/Components/Translate";
@@ -13,6 +13,7 @@ import { IconButton } from "@/Components/UI/Primitives";
 
 const ROUTE_TITLES = [
   ["/dashboard", "navExecutiveOverview"],
+  ["/principal-desk", "principalDesk"],
   ["/saas/schools", "navSchools"],
   ["/saas/departments", "navDepartments"],
   ["/saas/pages", "navBuilder"],
@@ -86,6 +87,7 @@ export function Navbar({
       : resolvedTitleKey
   );
   const portalUrl = activeSchool?.slug ? `/s/${activeSchool.slug}` : "/";
+  const isDeskStaff = role === "admin" || role === "owner" || role === "employee";
 
   return (
     <header className="no-print sticky top-0 z-30 h-14 w-full border-b border-md-outline-variant bg-md-surface/95 text-foreground backdrop-blur-md">
@@ -139,6 +141,16 @@ export function Navbar({
           <Translate />
           <ThemeSwitcher showLabel />
           <NotificationDropdown />
+          {isDeskStaff ? (
+            <Link
+              to="/principal-desk"
+              data-label="navbar-principal-desk"
+              className="hidden h-9 items-center justify-center gap-1.5 rounded-full border border-primary/25 bg-md-primary-container px-3.5 text-xs font-semibold leading-none text-md-on-primary-container whitespace-nowrap transition-[border-radius,background-color] hover:border-primary/45 hover:bg-md-primary-container/85 active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:inline-flex"
+            >
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t("principalDesk", { defaultValue: "Principal Desk" })}</span>
+            </Link>
+          ) : null}
           <Link
             to={portalUrl}
             target={activeSchool?.slug ? "_blank" : undefined}

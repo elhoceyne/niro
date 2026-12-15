@@ -159,6 +159,10 @@ const AiAgentManager = lazyNamed(
   "AiAgentManager"
 );
 const EditorPage = lazyNamed(() => import("@/Builder/EditorPage"), "EditorPage");
+const PrincipalDeskPage = lazyNamed(
+  () => import("@/Pages/PrincipalDesk/PrincipalDeskPage"),
+  "PrincipalDeskPage"
+);
 
 // Error pages
 const Error403 = lazyNamed(() => import("@/Pages/Errors/Error403"), "Error403");
@@ -212,6 +216,9 @@ const router = createBrowserRouter(
 
       {/* Fullscreen Elementor Builder Studio */}
       <Route path="/builder/:pageId" element={<EditorPage />} />
+
+      {/* Fullscreen Focused Principal Daily Desk */}
+      <Route path="/principal-desk" element={<PrincipalDeskPage />} />
 
       {/* Auth */}
       <Route path="/login/:annex?" element={<Login />} />

@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\School\ParentController;
 use App\Http\Controllers\Api\School\SessionController;
 use App\Http\Controllers\Api\School\StudentController;
 use App\Http\Controllers\Api\School\TeacherController;
+use App\Http\Controllers\Api\School\PrincipalDeskController;
 use App\Http\Controllers\Api\Library\OrderController;
 use App\Http\Controllers\Api\Library\ProductController;
 use App\Http\Controllers\Api\Auth\WalletController;
@@ -483,6 +484,14 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::get('/global-overview', 'overview');
             Route::get('/global-overview/export', 'exportCsv');
             Route::post('/subscriptions/record', 'recordSubscriptionPayment');
+        });
+
+    Route::prefix('principal-desk')
+        ->controller(PrincipalDeskController::class)
+        ->group(function () {
+            Route::get('/overview', 'overview');
+            Route::get('/students/{studentId}/summary', 'studentSummary');
+            Route::post('/teachers/{teacherId}/notify', 'notifyTeacher');
         });
 
     Route::prefix('schools/{schoolId}/departments')
