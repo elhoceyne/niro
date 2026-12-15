@@ -145,7 +145,7 @@ export function DeskTopBar({
 
         <div
           data-label="desk-school-badge"
-          className="inline-flex min-w-0 max-w-[170px] items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-2.5 py-1 text-xs font-medium text-foreground"
+          className="inline-flex min-w-0 max-w-[138px] 2xl:max-w-[180px] items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-2.5 py-1 text-xs font-medium text-foreground"
           title={activeSchool?.name || t("school", { defaultValue: "School" })}
         >
           <span
@@ -164,7 +164,7 @@ export function DeskTopBar({
           onChange={handleDepartmentChange}
           aria-label={t("allDepartments", { defaultValue: "All Departments" })}
           data-label="desk-department-switcher"
-          className="h-8 max-w-[155px] rounded-full border border-md-outline-variant bg-md-surface-low px-2.5 text-xs font-medium text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+          className="h-8 max-w-[136px] 2xl:max-w-[165px] rounded-full border border-md-outline-variant bg-md-surface-low px-2 text-xs font-medium text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
         >
           <option value="">
             {t("allDepartments", { defaultValue: "All Departments" })}
@@ -211,11 +211,11 @@ export function DeskTopBar({
         {/* Live Daily KPI Chips on wide screens */}
         <div
           data-label="desk-daily-kpis"
-          className="hidden items-center gap-1.5 xl:flex"
+          className="hidden items-center gap-1 2xl:gap-1.5 xl:flex"
         >
           <span
             data-label="desk-kpi-sessions"
-            className="font-mono-num inline-flex shrink-0 items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-2.5 py-0.5 text-[11px] font-medium text-foreground whitespace-nowrap"
+            className="font-mono-num inline-flex shrink-0 items-center gap-1 2xl:gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-2 2xl:px-2.5 py-0.5 text-[11px] font-medium text-foreground whitespace-nowrap"
           >
             <CalendarCheck className="h-3 w-3 text-primary" aria-hidden="true" />
             <span className="text-muted">
@@ -226,7 +226,7 @@ export function DeskTopBar({
 
           <span
             data-label="desk-kpi-present"
-            className="font-mono-num inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 whitespace-nowrap dark:text-emerald-400"
+            className="font-mono-num inline-flex shrink-0 items-center gap-1 2xl:gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 2xl:px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 whitespace-nowrap dark:text-emerald-400"
           >
             <span>{t("deskPresentToday", { defaultValue: "Present" })}:</span>
             <span className="font-semibold">{Number(kpis.present_today ?? 0)}</span>
@@ -234,7 +234,7 @@ export function DeskTopBar({
 
           <span
             data-label="desk-kpi-cash-in"
-            className="font-mono-num inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-700 whitespace-nowrap dark:text-sky-400"
+            className="font-mono-num inline-flex shrink-0 items-center gap-1 2xl:gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-2 2xl:px-2.5 py-0.5 text-[11px] font-medium text-sky-700 whitespace-nowrap dark:text-sky-400"
           >
             <TrendingUp className="h-3 w-3" aria-hidden="true" />
             <span>{t("deskCashIn", { defaultValue: "Cash In" })}:</span>
@@ -243,7 +243,7 @@ export function DeskTopBar({
 
           <span
             data-label="desk-kpi-expenses"
-            className="font-mono-num inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 whitespace-nowrap dark:text-amber-400"
+            className="font-mono-num inline-flex shrink-0 items-center gap-1 2xl:gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 2xl:px-2.5 py-0.5 text-[11px] font-medium text-amber-700 whitespace-nowrap dark:text-amber-400"
           >
             <TrendingDown className="h-3 w-3" aria-hidden="true" />
             <span>{t("deskExpensesToday", { defaultValue: "Expenses" })}:</span>
