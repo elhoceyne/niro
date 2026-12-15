@@ -13,11 +13,14 @@ import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useDeleteUser, useUserDetail, useUsersQuery } from "@/hooks/useUsers.js";
+import { extractApiErrors } from "@/config/axios.js";
 import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
 import { StudentForm } from "@/Management/Users/Students/StudentForm";
 import { Checkouts } from "@/Management/Users/Users/Checkouts";
 import { Fees } from "@/Management/Users/Users/Fees";
 import { getFileUrl } from "@/services/files.js";
+import { activateStudentAccount } from "@/services/principalDesk.js";
+import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { UserPrint } from "../Users/UserPrint";
 
@@ -56,6 +59,7 @@ export function CardStudents() {
 	const [step, setStep] = useState(false);
 	const [form, setForm] = useState(false);
 	const [avatarError, setAvatarError] = useState(false);
+	const [activatingId, setActivatingId] = useState(null);
 
 	useEffect(() => {
 		setSelectedUserId(null);
@@ -105,6 +109,22 @@ export function CardStudents() {
 	const hideInfo = () => {
 		setStep(false);
 		if (selectedUserId) reloadUser();
+	};
+
+	const handleActivate = async (studentId) => {
+		if (!studentId || activatingId === studentId) return;
+		setActivatingId(studentId);
+		try {
+			await activateStudentAccount(studentId);
+			notifySuccess(
+				t("studentActivatedSuccess", { defaultValue: "Student account activated." })
+			);
+			await Promise.all([reloadUsers(), selectedUserId ? reloadUser() : Promise.resolve()]);
+		} catch (err) {
+			notifyError(extractApiErrors(err).message);
+		} finally {
+			setActivatingId(null);
+		}
 	};
 
 	const handleDelete = async (targetId) => {
@@ -180,15 +200,50 @@ export function CardStudents() {
 				},
 			},
 			{
+				key: "account_status",
+				header: t("studentAccountStatus", { defaultValue: "Account" }),
+				render: (row) => {
+					const isActivated = Boolean(row.email_verified_at);
+					return (
+						<StatusBadge
+							tone={isActivated ? "success" : "warning"}
+							data-label={`student-status-badge-${row.id}`}
+						>
+							{isActivated
+								? t("accountActive", { defaultValue: "Activated" })
+								: t("accountPending", { defaultValue: "Pending Activation" })}
+						</StatusBadge>
+					);
+				},
+			},
+			{
 				key: "actions",
 				header: t("commonActions"),
 				type: "actions",
 				align: "end",
-				skeletonActions: 2,
+				skeletonActions: 3,
 				render: (row) => {
 					const isDeleting = deletingId === row.id;
+					const studentId = row.student?.id;
+					const isActivated = Boolean(row.email_verified_at);
 					return (
 						<>
+							{!isActivated && studentId ? (
+								<IconButton
+									tone="success"
+									size="md"
+									loading={activatingId === studentId}
+									disabled={activatingId !== null || deletingId !== null}
+									aria-label={t("activateAccount", { defaultValue: "Activate" })}
+									dataLabel={`student-activate-${row.id}`}
+									onClick={(e) => {
+										e.stopPropagation();
+										handleActivate(studentId);
+									}}
+								>
+									<i className="fa-solid fa-user-check" aria-hidden="true" />
+								</IconButton>
+							) : null}
 							<IconButton
 								tone="primary"
 								size="md"
@@ -207,6 +262,7 @@ export function CardStudents() {
 								size="md"
 								loading={isDeleting}
 								disabled={deletingId !== null}
+								dataLabel={`student-delete-${row.id}`}
 								onClick={(e) => {
 									e.stopPropagation();
 									handleDelete(row.id);
@@ -221,7 +277,7 @@ export function CardStudents() {
 			},
 		],
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[deletingId, t]
+		[activatingId, deletingId, t]
 	);
 
 	const avatarUrl = getFileUrl(user?.profile_picture?.url);
@@ -253,6 +309,7 @@ export function CardStudents() {
 			<Dialog
 				open={form}
 				size="md"
+				dataLabel="student-form-dialog"
 				title={t("studentForm")}
 				subtitle={t("studentFormAddSub")}
 				closeLabel={t("close")}
@@ -264,6 +321,7 @@ export function CardStudents() {
 			<Dialog
 				open={option !== ""}
 				size="md"
+				dataLabel="student-wallet-dialog"
 				title={option === "deposit" ? t("walletDeposit") : t("walletWithdraw")}
 				closeLabel={t("close")}
 				onClose={() => {
@@ -287,6 +345,7 @@ export function CardStudents() {
 				open={Boolean(step)}
 				size="xl"
 				fixedHeight
+				dataLabel="student-info-dialog"
 				title={t("studentInfoTitle")}
 				closeLabel={t("close")}
 				onClose={hideInfo}
@@ -430,6 +489,29 @@ export function CardStudents() {
 													{getStudentLevel(user.student) ? (
 														<p className="text-xs text-muted">{getStudentLevel(user.student)}</p>
 													) : null}
+													<div className="mt-1.5 flex flex-wrap items-center gap-2">
+														<StatusBadge
+															tone={user.email_verified_at ? "success" : "warning"}
+															data-label="selected-student-status-badge"
+														>
+															{user.email_verified_at
+																? t("accountActive", { defaultValue: "Activated" })
+																: t("accountPending", { defaultValue: "Pending Activation" })}
+														</StatusBadge>
+														{!user.email_verified_at && user.student?.id ? (
+															<ActionButton
+																type="button"
+																variant="primary"
+																size="xs"
+																dataLabel="student-activate-btn"
+																loading={activatingId === user.student.id}
+																onClick={() => handleActivate(user.student.id)}
+															>
+																<i className="fa-solid fa-user-check" aria-hidden="true" />
+																<span>{t("activateAccount", { defaultValue: "Activate" })}</span>
+															</ActionButton>
+														) : null}
+													</div>
 												</div>
 											</div>
 

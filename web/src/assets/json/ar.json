@@ -3862,5 +3862,9 @@
   "sessionDateLabel": "التاريخ",
   "sessionEndAfterStart": "يجب أن يكون وقت النهاية بعد وقت البداية.",
   "sessionConflictTitle": "تعارض في حجز القاعة",
-  "sessionConflictDetail": "القاعة {{classroom}} محجوزة بالفعل للفوج {{group}} ({{department}})."
+  "sessionConflictDetail": "القاعة {{classroom}} محجوزة بالفعل للفوج {{group}} ({{department}}).",
+  "studentAccountStatus": "الحساب",
+  "accountActive": "مفعّل",
+  "accountPending": "بانتظار التفعيل",
+  "presenceModeMakeup": "تعويض"
 }

@@ -27,6 +27,7 @@ export function Attendance() {
       <Dialog
         open={form}
         onClose={() => setForm(false)}
+        dataLabel="presence-sessions-dialog"
         title={t("presenceSessionsTitle")}
         subtitle={t("presenceSessionsSub")}
         closeLabel={t("close")}
@@ -45,6 +46,7 @@ export function Attendance() {
             type="button"
             variant="primary"
             size="sm"
+            dataLabel="presence-new-btn"
             aria-label={t("presenceSheetCreateAria")}
             onClick={() => setForm(true)}
           >

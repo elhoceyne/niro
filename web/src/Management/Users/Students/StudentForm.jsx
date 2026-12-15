@@ -195,6 +195,7 @@ export function StudentForm({ action, hide, data }) {
 					</label>
 					<input
 						id="student-lastname"
+						data-label="student-lastname-input"
 						type="text"
 						className={inputCls}
 						placeholder={t("lastName")}
@@ -213,6 +214,7 @@ export function StudentForm({ action, hide, data }) {
 					</label>
 					<input
 						id="student-firstname"
+						data-label="student-firstname-input"
 						type="text"
 						className={inputCls}
 						placeholder={t("firstName")}
@@ -231,6 +233,7 @@ export function StudentForm({ action, hide, data }) {
 					</label>
 					<input
 						id="student-birthplace"
+						data-label="student-birthplace-input"
 						type="text"
 						className={inputCls}
 						placeholder={t("birthplace")}
@@ -249,6 +252,7 @@ export function StudentForm({ action, hide, data }) {
 					</label>
 					<input
 						id="student-address"
+						data-label="student-address-input"
 						type="text"
 						className={inputCls}
 						placeholder={t("addressLabel")}
@@ -267,6 +271,7 @@ export function StudentForm({ action, hide, data }) {
 					</label>
 					<input
 						id="student-birthdate"
+						data-label="student-birthdate-input"
 						type="date"
 						className={inputCls}
 						onChange={(event) => {
@@ -284,6 +289,7 @@ export function StudentForm({ action, hide, data }) {
 					</label>
 					<select
 						id="student-gender"
+						data-label="student-gender-select"
 						className={inputCls}
 						value={gender}
 						onChange={(event) => setGender(event.target.value)}
@@ -301,6 +307,7 @@ export function StudentForm({ action, hide, data }) {
 					<div className="mt-1.5 flex items-center gap-2">
 						<input
 							id="student-email"
+							data-label="student-email-input"
 							type="email"
 							className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
 							placeholder={t("authEmailLabel")}

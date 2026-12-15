@@ -208,7 +208,7 @@ class AttendanceController extends Controller
 
     public function presences()
     {
-        $presences = Presence::all();
+        $presences = Presence::whereHas('group')->get();
 
         return DB::transaction(function () use ($presences) {
             foreach ($presences as $presence) {
@@ -219,6 +219,9 @@ class AttendanceController extends Controller
                         $presence->update(['status' => 'ended']);
 
                         $group = Group::find($presence->group_id);
+                        if (! $group) {
+                            continue;
+                        }
                         $category = (string) ($presence->session_category ?: 'paid');
                         $consumesPaidSession = $presence->type !== 'free'
                             && in_array($category, ['paid', 'early_reschedule'], true);

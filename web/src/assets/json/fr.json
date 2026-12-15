@@ -3862,5 +3862,9 @@
   "sessionDateLabel": "Date",
   "sessionEndAfterStart": "L'heure de fin doit être postérieure à l'heure de début.",
   "sessionConflictTitle": "Conflit de salle détecté",
-  "sessionConflictDetail": "La salle {{classroom}} est déjà réservée par {{group}} ({{department}})."
+  "sessionConflictDetail": "La salle {{classroom}} est déjà réservée par {{group}} ({{department}}).",
+  "studentAccountStatus": "Compte",
+  "accountActive": "Activé",
+  "accountPending": "En attente",
+  "presenceModeMakeup": "Rattrapage"
 }

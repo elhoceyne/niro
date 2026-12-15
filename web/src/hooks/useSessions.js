@@ -354,9 +354,9 @@ export function usePresenceActions() {
   }, []);
 
   const markPresence = useCallback(
-    (presenceId, studentId) =>
+    (presenceId, studentId, extra = {}) =>
       runAction(`mark:${presenceId}:${studentId}`, () =>
-        sessionsService.markPresence(presenceId, studentId)
+        sessionsService.markPresence(presenceId, studentId, extra)
       ),
     [runAction]
   );

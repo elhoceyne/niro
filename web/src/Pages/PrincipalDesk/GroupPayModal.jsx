@@ -31,6 +31,7 @@ export function GroupPayModal({
 }) {
   const { t } = useTranslation();
   const receiptRef = useRef(null);
+  const lastOpenKeyRef = useRef(null);
 
   const pendingCheckouts = useMemo(
     () =>
@@ -65,9 +66,17 @@ export function GroupPayModal({
     },
   });
 
-  // Reset form intelligently when group / modal opens
+  // Reset form only when opening the modal (or switching groups), never when post-payment refresh updates props
   useEffect(() => {
-    if (!open || !group) return;
+    if (!open || !group) {
+      lastOpenKeyRef.current = null;
+      return;
+    }
+    const openKey = `${group.id}`;
+    if (lastOpenKeyRef.current === openKey) {
+      return;
+    }
+    lastOpenKeyRef.current = openKey;
     setError("");
     setReceipt(null);
     setPaymentMethod("cash");

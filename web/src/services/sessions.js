@@ -29,10 +29,11 @@ export async function fetchPresenceSheets(params = {}) {
   return data;
 }
 
-export async function markPresence(presenceId, studentId) {
+export async function markPresence(presenceId, studentId, extra = {}) {
   const { data } = await api.post("/attendance/mark/presence", {
     presence: presenceId,
     student: studentId,
+    ...extra,
   });
   return data;
 }

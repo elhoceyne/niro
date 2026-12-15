@@ -3862,5 +3862,9 @@
   "sessionDateLabel": "Date",
   "sessionEndAfterStart": "End time must be after start time.",
   "sessionConflictTitle": "Classroom Conflict Detected",
-  "sessionConflictDetail": "Room {{classroom}} is already booked by {{group}} ({{department}})."
+  "sessionConflictDetail": "Room {{classroom}} is already booked by {{group}} ({{department}}).",
+  "studentAccountStatus": "Account",
+  "accountActive": "Activated",
+  "accountPending": "Pending Activation",
+  "presenceModeMakeup": "Makeup"
 }

@@ -4,9 +4,16 @@ import moment from "moment";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { InlineSpinner } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
-import { IconButton, SearchInput } from "@/Components/UI/Primitives";
+import { IconButton, SearchInput, StatusBadge } from "@/Components/UI/Primitives";
 import { confirmAction, notifySuccess } from "@/utils/feedback.js";
 import { usePresenceActions } from "@/hooks/useSessions.js";
+
+const CATEGORY_META = {
+  paid: { key: "sessionCatPaid", tone: "neutral" },
+  recovery_teacher_absence: { key: "sessionCatRecovery", tone: "warning" },
+  free_extra: { key: "sessionCatFreeExtra", tone: "info" },
+  early_reschedule: { key: "sessionCatEarly", tone: "primary" },
+};
 
 const GROUP_TYPE_KEYS = {
   normal: "groupTypeNormal",
@@ -125,7 +132,16 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
       key: "student",
       header: t("roleStudent"),
       cellClassName: "font-semibold",
-      render: (student) => student.user?.firstname,
+      render: (student) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span>{student.user?.firstname}</span>
+          {student.pivot?.attendance_mode === "makeup_absence" ? (
+            <StatusBadge tone="info" data-label={`presence-makeup-badge-${student.id}`}>
+              {t("presenceModeMakeup", { defaultValue: "Makeup" })}
+            </StatusBadge>
+          ) : null}
+        </div>
+      ),
     },
     {
       key: "presence",
@@ -139,6 +155,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
           )}
           <input
             type="checkbox"
+            data-label={`presence-checkbox-${student.id}`}
             checked={student.pivot?.status === "present"}
             disabled={isCanceling || pendingStudentId !== null}
             aria-label={t("presenceMarkStudentAria", {
@@ -154,14 +171,28 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
     },
   ];
 
+  const categoryMeta =
+    CATEGORY_META[presence.session_category] || CATEGORY_META.paid;
+
   return (
-    <div className="flex w-full flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4">
+    <div
+      data-label={`presence-sheet-${presence.id}`}
+      className="flex w-full flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4"
+    >
       <div className="flex w-full flex-col justify-between gap-3">
         <div className="flex w-full items-start justify-between gap-2">
           <div className="min-w-0">
-            <h6 className="truncate text-start text-sm font-semibold text-foreground">
-              {presence.group?.module} {typeLabel}
-            </h6>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h6 className="truncate text-start text-sm font-semibold text-foreground">
+                {presence.group?.module} {typeLabel}
+              </h6>
+              <StatusBadge
+                tone={categoryMeta.tone}
+                data-label={`presence-category-badge-${presence.id}`}
+              >
+                {t(categoryMeta.key)}
+              </StatusBadge>
+            </div>
             <p className="truncate text-start text-xs font-medium text-muted">
               {presence.group?.teacher?.user?.firstname}
             </p>
@@ -170,6 +201,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
             <IconButton
               tone="danger"
               size="md"
+              dataLabel={`presence-cancel-${presence.id}`}
               loading={isCanceling}
               disabled={isCanceling || pendingStudentId !== null}
               onClick={() => cancel_session(presence)}
@@ -180,6 +212,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
             <IconButton
               tone="success"
               size="md"
+              dataLabel={`presence-dismiss-${presence.id}`}
               disabled={isCanceling}
               onClick={(e) => {
                 e.preventDefault();

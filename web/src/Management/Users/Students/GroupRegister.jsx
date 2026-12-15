@@ -74,6 +74,7 @@ export function GroupRegister({ student, hide, setStep }) {
 					<div className="flex items-center gap-3">
 						<input
 							type="checkbox"
+							data-label={`group-register-checkbox-${other_group.id}`}
 							checked={Boolean(selected)}
 							aria-label={t("selectItem", { name: other_group.name })}
 							className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
@@ -197,6 +198,7 @@ export function GroupRegister({ student, hide, setStep }) {
 	return (
 		<SafeBoundary>
 			<DataTable
+				dataLabel="group-register-table"
 				title={t("registrationForm")}
 				subtitle={
 					selectedCount > 0
@@ -212,6 +214,7 @@ export function GroupRegister({ student, hide, setStep }) {
 								type="button"
 								variant="primary"
 								size="sm"
+								dataLabel="group-register-submit-btn"
 								loading={isPending}
 								onClick={handleRegister}
 							>
