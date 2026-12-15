@@ -351,6 +351,7 @@ class GlobalSaasController extends Controller
                 'name' => $school->name,
                 'slug' => $school->slug,
                 'plan' => $school->plan,
+                'billing_cycle' => $school->billing_cycle ?? 'monthly',
                 'status' => $school->status,
                 'max_departments' => (int) ($school->max_departments ?? 0),
                 'max_students' => (int) ($school->max_students ?? 0),
@@ -397,6 +398,9 @@ class GlobalSaasController extends Controller
             'total_schools' => $schools->count(),
             'active_schools' => $schools->where('status', 'active')->count(),
             'trial_schools' => $schools->where('status', 'trial')->count(),
+            'pending_schools' => $schools->where('status', 'pending')->count(),
+            'suspended_schools' => $schools->where('status', 'suspended')->count(),
+            'rejected_schools' => $schools->where('status', 'rejected')->count(),
             'total_students' => Student::query()
                 ->whereHas('user', fn ($q) => $q->whereNull('deleted_at'))
                 ->count(),

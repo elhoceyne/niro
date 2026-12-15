@@ -42,7 +42,7 @@ class UpdateSchoolRequest extends FormRequest
             'elearn_enabled' => ['sometimes', 'nullable', 'boolean'],
             'feature_flags' => ['sometimes', 'nullable', 'array'],
             'feature_flags.*' => ['boolean'],
-            'status' => ['sometimes', 'required', 'string', 'in:active,suspended,trial'],
+            'status' => ['sometimes', 'required', 'string', 'in:pending,trial,active,suspended,rejected'],
             'max_departments' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:200'],
             'max_students' => ['sometimes', 'nullable', 'integer', 'min:10', 'max:100000'],
             'settings' => ['sometimes', 'nullable', 'array'],

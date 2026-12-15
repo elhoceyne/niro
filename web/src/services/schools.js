@@ -21,6 +21,16 @@ export async function fetchPublicSchoolCatalog(slug, config = {}) {
   return data;
 }
 
+export async function registerPublicSchool(payload) {
+  const { data } = await api.post("/public/schools/register", payload, { silent: true });
+  return data;
+}
+
+export async function validateSchool(id, payload) {
+  const { data } = await api.post(`/schools/${id}/validate`, payload);
+  return data;
+}
+
 export async function fetchSchools(params = {}) {
   const { data } = await api.get("/schools", { params });
   return data;

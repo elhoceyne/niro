@@ -81,6 +81,7 @@ export function KpiCard({
   detailTone = "neutral",
   onClick,
   icon: Icon,
+  dataLabel,
   className = "",
 }) {
   const toneClass = DETAIL_TONES[detailTone] || DETAIL_TONES.neutral;
@@ -90,7 +91,7 @@ export function KpiCard({
     <Wrapper
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      data-label={typeof label === "string" ? label : undefined}
+      data-label={dataLabel || (typeof label === "string" ? label : undefined)}
       className={`w-full rounded-[24px] border border-md-outline-variant bg-md-surface-low p-5 text-start transition-colors ${
         onClick
           ? "hover:border-primary/50 hover:bg-md-surface-container focus-visible:outline-2 focus-visible:outline-primary"
@@ -206,11 +207,13 @@ export function EmptyState({
   );
 }
 
-export function StatusBadge({ tone = "neutral", children, className = "" }) {
+export function StatusBadge({ tone = "neutral", children, className = "", dataLabel, ...rest }) {
   const cls = BADGE_TONES[tone] || BADGE_TONES.neutral;
   return (
     <span
+      data-label={rest["data-label"] || dataLabel}
       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${cls} ${className}`}
+      {...rest}
     >
       {children}
     </span>

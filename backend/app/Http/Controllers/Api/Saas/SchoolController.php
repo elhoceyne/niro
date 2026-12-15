@@ -9,13 +9,20 @@ use App\Http\Requests\Saas\StoreSchoolRequest;
 use App\Http\Requests\Saas\UpdateSchoolRequest;
 use App\Models\Department;
 use App\Models\LandingPage;
+use App\Models\Notification;
+use App\Models\Permission;
+use App\Models\PhoneNumber;
 use App\Models\School;
 use App\Models\User;
+use App\Models\Wallet;
+use App\Services\TransactionLedgerService;
 use App\Services\StarterLandingTemplates;
+use Database\Seeders\ProductionSeeder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -84,7 +91,7 @@ class SchoolController extends Controller
     {
         $school = School::query()
             ->where('slug', $slug)
-            ->where('status', 'active')
+            ->whereIn('status', ['active', 'trial'])
             ->with([
                 'departments' => fn ($q) => $q
                     ->where('is_active', true)
@@ -138,7 +145,7 @@ class SchoolController extends Controller
     {
         $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
-            'status' => ['nullable', 'string', 'in:active,suspended,trial'],
+            'status' => ['nullable', 'string', 'in:pending,trial,active,suspended,rejected'],
             'plan' => ['nullable', 'string', 'in:starter,pro,elearn,enterprise'],
             'sortBy' => ['nullable', 'string'],
             'sortDirection' => ['nullable', 'string'],
@@ -154,6 +161,7 @@ class SchoolController extends Controller
 
         $query = School::query()
             ->with([
+                'owner:id,firstname,lastname,email',
                 'departments' => fn ($q) => $q->orderBy('sort_order')->orderBy('created_at'),
             ])
             ->withCount(['departments', 'members'])
@@ -181,6 +189,295 @@ class SchoolController extends Controller
             : $query->paginate(max(1, min(100, (int) $perPage)));
 
         return response()->json($schools, 200);
+    }
+
+    public function publicRegister(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'school_name' => ['required', 'string', 'min:2', 'max:255'],
+            'owner_firstname' => ['required', 'string', 'min:2', 'max:100'],
+            'owner_lastname' => ['required', 'string', 'min:2', 'max:100'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['required', 'string', 'min:7', 'max:32'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'plan' => ['required', 'string', 'in:starter,pro,elearn,enterprise'],
+            'billing_cycle' => ['nullable', 'string', 'in:monthly,yearly'],
+            'max_departments' => ['nullable', 'integer', 'min:1', 'max:200'],
+            'max_students' => ['nullable', 'integer', 'min:10', 'max:100000'],
+            'enterprise_preferences' => ['nullable', 'array'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $planDefaults = [
+            'starter' => ['max_departments' => 1, 'max_students' => 150, 'elearn' => false],
+            'pro' => ['max_departments' => 3, 'max_students' => 600, 'elearn' => false],
+            'elearn' => ['max_departments' => 3, 'max_students' => 600, 'elearn' => true],
+            'enterprise' => ['max_departments' => 10, 'max_students' => 2000, 'elearn' => true],
+        ];
+        $plan = (string) $validated['plan'];
+        $billingCycle = (string) ($validated['billing_cycle'] ?? 'monthly');
+        $defaults = $planDefaults[$plan] ?? $planDefaults['starter'];
+
+        $maxDepartments = (int) ($validated['max_departments'] ?? $defaults['max_departments']);
+        $maxStudents = (int) ($validated['max_students'] ?? $defaults['max_students']);
+        $elearnEnabled = (bool) $defaults['elearn'];
+
+        $result = DB::transaction(function () use ($validated, $plan, $billingCycle, $maxDepartments, $maxStudents, $elearnEnabled) {
+            $owner = User::create([
+                'firstname' => trim($validated['owner_firstname']),
+                'lastname' => trim($validated['owner_lastname']),
+                'email' => strtolower(trim($validated['email'])),
+                'password' => Hash::make($validated['password']),
+                'role' => 'employee',
+                'gender' => 'male',
+                'address' => '',
+                'birthplace' => '',
+                'birthdate' => '1990-01-01',
+            ]);
+
+            PhoneNumber::create([
+                'user_id' => $owner->id,
+                'value' => trim($validated['phone']),
+            ]);
+
+            $flags = School::DEFAULT_FEATURE_FLAGS;
+            $flags['elearn'] = $elearnEnabled;
+
+            $settings = [
+                'module_scopes' => School::normalizeModuleScopes(null),
+                'elearn_enabled' => $elearnEnabled,
+                'feature_flags' => $flags,
+                'registration_request' => [
+                    'phone' => trim($validated['phone']),
+                    'requested_plan' => $plan,
+                    'billing_cycle' => $billingCycle,
+                    'enterprise_preferences' => $validated['enterprise_preferences'] ?? null,
+                    'notes' => $validated['notes'] ?? null,
+                    'submitted_at' => now()->toIso8601String(),
+                ],
+            ];
+
+            $school = School::create([
+                'owner_id' => $owner->id,
+                'name' => trim($validated['school_name']),
+                'slug' => $this->generateUniqueSchoolSlug($validated['school_name']),
+                'plan' => $plan,
+                'billing_cycle' => $billingCycle,
+                'status' => 'pending',
+                'max_departments' => $maxDepartments,
+                'max_students' => $maxStudents,
+                'settings' => $settings,
+            ]);
+
+            $owner->school_id = $school->id;
+            $owner->save();
+
+            $school->members()->syncWithoutDetaching([
+                $owner->id => [
+                    'role' => 'owner',
+                    'is_default' => true,
+                ],
+            ]);
+
+            foreach (ProductionSeeder::ALL_PERMISSIONS as $perm) {
+                Permission::query()->firstOrCreate([
+                    'user_id' => $owner->id,
+                    'school_id' => $school->id,
+                    'name' => $perm,
+                ]);
+            }
+
+            $this->seedSchoolDefaults($school, $owner->id);
+
+            $superAdmins = User::query()->where('role', 'admin')->get();
+            foreach ($superAdmins as $admin) {
+                Notification::create([
+                    'user_id' => $admin->id,
+                    'type' => 'school_registration',
+                    'title' => 'New School Registration',
+                    'content' => "{$school->name} ({$plan} / {$billingCycle}) submitted by {$owner->firstname} {$owner->lastname} and is awaiting validation.",
+                    'displayed' => false,
+                ]);
+            }
+
+            return compact('school', 'owner');
+        });
+
+        /** @var School $school */
+        $school = $result['school']->fresh()->load('owner:id,firstname,lastname,email');
+        /** @var User $owner */
+        $owner = $result['owner'];
+
+        return response()->json([
+            'message' => 'School registration submitted and awaiting Super Admin validation.',
+            'school' => $school,
+            'owner' => $owner->only(['id', 'firstname', 'lastname', 'email']),
+        ], 201);
+    }
+
+    public function validateSchool(Request $request, string $id, TransactionLedgerService $ledger): JsonResponse
+    {
+        $actor = $request->user();
+        if (! $actor || $actor->role !== 'admin') {
+            abort(403, 'Only Super Admin can validate schools.');
+        }
+
+        $validated = $request->validate([
+            'decision' => ['required', 'string', 'in:approve,trial,reject,suspend,reactivate'],
+            'plan' => ['nullable', 'string', 'in:starter,pro,elearn,enterprise'],
+            'billing_cycle' => ['nullable', 'string', 'in:monthly,yearly'],
+            'max_departments' => ['nullable', 'integer', 'min:1', 'max:200'],
+            'max_students' => ['nullable', 'integer', 'min:10', 'max:100000'],
+            'feature_flags' => ['nullable', 'array'],
+            'feature_flags.*' => ['boolean'],
+            'record_payment' => ['nullable', 'boolean'],
+            'amount' => ['nullable', 'numeric', 'gt:0'],
+            'payment_method' => ['nullable', 'string', 'max:30'],
+            'applied_discount_percent' => ['nullable', 'integer', 'min:0', 'max:90'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'rejection_reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $school = School::with('owner')->findOrFail($id);
+        $decision = (string) $validated['decision'];
+        $statusMap = [
+            'approve' => 'active',
+            'reactivate' => 'active',
+            'trial' => 'trial',
+            'reject' => 'rejected',
+            'suspend' => 'suspended',
+        ];
+        $targetStatus = $statusMap[$decision];
+
+        $result = DB::transaction(function () use ($school, $actor, $validated, $decision, $targetStatus, $request, $ledger) {
+            if (! empty($validated['plan'])) {
+                $school->plan = $validated['plan'];
+            }
+            if (! empty($validated['billing_cycle'])) {
+                $school->billing_cycle = $validated['billing_cycle'];
+            }
+            if (array_key_exists('max_departments', $validated) && $validated['max_departments'] !== null) {
+                $school->max_departments = (int) $validated['max_departments'];
+            }
+            if (array_key_exists('max_students', $validated) && $validated['max_students'] !== null) {
+                $school->max_students = (int) $validated['max_students'];
+            }
+
+            $settings = is_array($school->settings) ? $school->settings : [];
+            if (is_array($validated['feature_flags'] ?? null)) {
+                $flags = array_merge($school->featureFlags(), $validated['feature_flags']);
+                $settings['feature_flags'] = array_map('boolval', $flags);
+                $settings['elearn_enabled'] = (bool) $flags['elearn'];
+            } elseif (! empty($validated['plan'])) {
+                $isElearnPlan = in_array(strtolower((string) $validated['plan']), ['elearn', 'enterprise'], true);
+                $flags = $school->featureFlags();
+                $flags['elearn'] = $isElearnPlan ? true : ($flags['elearn'] ?? false);
+                $settings['feature_flags'] = array_map('boolval', $flags);
+                $settings['elearn_enabled'] = (bool) $flags['elearn'];
+            }
+
+            $reason = trim((string) ($validated['rejection_reason'] ?? $validated['notes'] ?? ''));
+            $settings['validation'] = [
+                'decision' => $decision,
+                'status' => $targetStatus,
+                'validated_by' => $actor->id,
+                'validated_at' => now()->toIso8601String(),
+                'reason' => $reason !== '' ? $reason : null,
+            ];
+            $school->settings = $settings;
+            $school->status = $targetStatus;
+
+            $tx = null;
+            if (in_array($targetStatus, ['active', 'trial'], true)) {
+                $cycle = $school->billing_cycle ?: 'monthly';
+                $startsAt = now();
+                $school->subscription_starts_at = $startsAt;
+                $school->subscription_ends_at = $cycle === 'yearly'
+                    ? $startsAt->copy()->addYear()
+                    : $startsAt->copy()->addMonth();
+                if (array_key_exists('applied_discount_percent', $validated) && $validated['applied_discount_percent'] !== null) {
+                    $school->applied_discount_percent = (int) $validated['applied_discount_percent'];
+                }
+                if ($targetStatus === 'trial') {
+                    $school->trial_ends_at = $startsAt->copy()->addDays(14);
+                }
+
+                if ($school->owner) {
+                    if ($school->owner->email_verified_at === null) {
+                        $school->owner->forceFill(['email_verified_at' => now()])->save();
+                    }
+                    foreach (ProductionSeeder::ALL_PERMISSIONS as $perm) {
+                        Permission::query()->firstOrCreate([
+                            'user_id' => $school->owner->id,
+                            'school_id' => $school->id,
+                            'name' => $perm,
+                        ]);
+                    }
+                }
+
+                if ($request->boolean('record_payment') && (float) ($validated['amount'] ?? 0) > 0) {
+                    $amount = (float) $validated['amount'];
+                    $platformWallet = Wallet::query()->firstOrCreate(
+                        ['user_id' => $actor->id, 'school_id' => null],
+                        ['balance' => 0, 'auto_checkout' => true]
+                    );
+                    $lockedPw = Wallet::query()->lockForUpdate()->findOrFail($platformWallet->id);
+                    $lockedPw->balance = (int) $lockedPw->balance + (int) round($amount);
+                    $lockedPw->save();
+
+                    $tx = $ledger->record([
+                        'school_id' => $school->id,
+                        'department_id' => null,
+                        'user_id' => $school->owner_id ?? $actor->id,
+                        'actor_id' => $actor->id,
+                        'direction' => 'in',
+                        'type' => 'saas_subscription',
+                        'payment_method' => $validated['payment_method'] ?? 'bank_transfer',
+                        'amount' => $amount,
+                        'reference_type' => 'school',
+                        'reference_id' => $school->id,
+                        'notes' => $reason !== '' ? $reason : ("Validated {$school->plan} ({$cycle}) subscription"),
+                    ]);
+                }
+            }
+
+            $school->save();
+
+            if ($school->owner) {
+                $notifTitle = match ($targetStatus) {
+                    'active' => 'School Approved & Activated',
+                    'trial' => 'School 14-Day Trial Activated',
+                    'rejected' => 'School Registration Rejected',
+                    'suspended' => 'School Account Suspended',
+                    default => 'School Status Updated',
+                };
+                Notification::create([
+                    'user_id' => $school->owner->id,
+                    'type' => 'school_validation',
+                    'title' => $notifTitle,
+                    'content' => $reason !== ''
+                        ? "{$school->name}: {$notifTitle}. Note: {$reason}"
+                        : "{$school->name}: {$notifTitle}.",
+                    'displayed' => false,
+                ]);
+            }
+
+            return compact('school', 'tx');
+        });
+
+        /** @var School $updated */
+        $updated = $result['school']->fresh()
+            ->load([
+                'owner:id,firstname,lastname,email',
+                'departments' => fn ($q) => $q->orderBy('sort_order')->orderBy('created_at'),
+            ])
+            ->loadCount(['departments', 'members']);
+
+        return response()->json([
+            'message' => 'School validation status updated.',
+            'school' => $updated,
+            'transaction' => $result['tx'],
+        ], 200);
     }
 
     public function store(StoreSchoolRequest $request): JsonResponse

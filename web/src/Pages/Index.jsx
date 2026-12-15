@@ -8,7 +8,7 @@ import { ActionButton, FormErrorBanner } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { SafeImage, StatusBadge } from "@/Components/UI/Primitives";
 import { sendContact } from "@/services/contacts.js";
-import { fetchPublicSchools } from "@/services/schools.js";
+import { fetchPublicSchools, registerPublicSchool } from "@/services/schools.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import { formatCurrency, translatePlan } from "@/utils/i18nDynamic.js";
@@ -35,6 +35,7 @@ function SegmentedToggle({ options, value, onChange, ariaLabel, mono = false }) 
             variant={active ? "secondary" : "ghost"}
             size="xs"
             aria-pressed={active}
+            dataLabel={opt.dataLabel}
             onClick={() => onChange(opt.value)}
             className={`${mono ? "font-mono-num" : ""} ${
               active ? "bg-md-secondary-container text-md-on-secondary-container" : ""
@@ -64,7 +65,8 @@ export function Index() {
   const [billing, setBilling] = useState("annual");
   const [currency, setCurrency] = useState("DZD");
 
-  // Walkthrough / Custom Plan request form state
+  // Walkthrough vs Self-Serve School Plan Registration state
+  const [contactMode, setContactMode] = useState("walkthrough"); // "walkthrough" | "register"
   const [selectedPlanId, setSelectedPlanId] = useState("growth");
   const [orgName, setOrgName] = useState("");
   const [email, setEmail] = useState("");
@@ -79,6 +81,19 @@ export function Index() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  // School Plan Registration form fields
+  const [regFirstName, setRegFirstName] = useState("");
+  const [regLastName, setRegLastName] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regPasswordConfirm, setRegPasswordConfirm] = useState("");
+  const [regBillingCycle, setRegBillingCycle] = useState("yearly");
+  const [regNotes, setRegNotes] = useState("");
+  const [regError, setRegError] = useState("");
+  const [regFieldErrors, setRegFieldErrors] = useState({});
+  const [regSubmitting, setRegSubmitting] = useState(false);
+  const [registeredResult, setRegisteredResult] = useState(null);
+
   const [publicSchools, setPublicSchools] = useState([]);
 
   useEffect(() => {
@@ -315,16 +330,16 @@ export function Index() {
 
   const billingOptions = useMemo(
     () => [
-      { value: "monthly", label: t("billingMonthly") },
-      { value: "annual", label: t("billingAnnual") },
+      { value: "monthly", label: t("billingMonthly"), dataLabel: "landing-billing-monthly" },
+      { value: "annual", label: t("billingAnnual"), dataLabel: "landing-billing-annual" },
     ],
     [t]
   );
 
   const currencyOptions = useMemo(
     () => [
-      { value: "DZD", label: t("currencyDzd") },
-      { value: "USD", label: "USD" },
+      { value: "DZD", label: t("currencyDzd"), dataLabel: "landing-currency-dzd" },
+      { value: "USD", label: "USD", dataLabel: "landing-currency-usd" },
     ],
     [t]
   );
@@ -334,11 +349,87 @@ export function Index() {
 
   const pickPlan = (planId) => {
     setSelectedPlanId(planId);
+    setRegBillingCycle(billing === "annual" ? "yearly" : "monthly");
     if (planId === "starter") setDeptCount("1");
     else if (planId === "growth" || planId === "elearn") setDeptCount("2-3");
     else setDeptCount("4+");
+    setContactMode("register");
     setSubmitted(false);
+    setRegisteredResult(null);
     document.getElementById("niro-contact")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleSchoolRegisterSubmit = async (e) => {
+    e.preventDefault();
+    if (regSubmitting) return;
+    setRegError("");
+    setRegFieldErrors({});
+
+    if (!orgName.trim() || orgName.trim().length < 2) {
+      setRegError(t("enterSchoolNameError"));
+      return;
+    }
+    if (!regFirstName.trim() || !regLastName.trim()) {
+      setRegError(t("registerOwnerNameRequired", { defaultValue: "Please enter the school owner first and last name." }));
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setRegError(t("enterValidEmailError"));
+      return;
+    }
+    if (phone.trim().length < 7) {
+      setRegError(t("enterValidPhoneError"));
+      return;
+    }
+    if (regPassword.length < 6) {
+      setRegError(t("registerPasswordMinError", { defaultValue: "Password must be at least 6 characters." }));
+      return;
+    }
+    if (regPassword !== regPasswordConfirm) {
+      setRegError(t("registerPasswordMismatch", { defaultValue: "Passwords do not match." }));
+      return;
+    }
+
+    const mappedPlan = selectedPlanId === "growth" ? "pro" : selectedPlanId;
+    setRegSubmitting(true);
+    try {
+      const payload = {
+        school_name: orgName.trim(),
+        owner_firstname: regFirstName.trim(),
+        owner_lastname: regLastName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        password: regPassword,
+        password_confirmation: regPasswordConfirm,
+        plan: mappedPlan,
+        billing_cycle: regBillingCycle,
+        ...(mappedPlan === "enterprise"
+          ? {
+              max_departments: Math.max(1, Number(prefDepartments || 5)),
+              max_students: Math.max(50, Number(prefStudents || 1000)),
+              enterprise_preferences: {
+                departments: Number(prefDepartments || 5),
+                students: Number(prefStudents || 1000),
+                groups: Number(prefGroups || 200),
+                library_products: Number(prefLibrary || 1000),
+                dawarat_per_year: Number(prefDawarat || 40),
+                sharing: prefSharing,
+              },
+            }
+          : {}),
+        notes: regNotes.trim() || null,
+      };
+      const res = await registerPublicSchool(payload);
+      setRegisteredResult(res);
+      notifySuccess(t("schoolRegSubmittedToast", { defaultValue: "School registration submitted for Super Admin validation." }));
+    } catch (err) {
+      const { message, fieldErrors } = extractApiErrors(err);
+      setRegError(message || t("walkthroughSubmitError"));
+      setRegFieldErrors(fieldErrors || {});
+      notifyError(message || t("walkthroughSubmitError"));
+    } finally {
+      setRegSubmitting(false);
+    }
   };
 
   const handleLeadSubmit = async (e) => {
@@ -412,13 +503,24 @@ export function Index() {
                       <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                     </Link>
                   ) : (
-                    <a
-                      href="#niro-contact"
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-6 text-sm font-medium leading-none text-on-primary whitespace-nowrap transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    >
-                      <span>{t("heroPrimaryCta")}</span>
-                      <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
-                    </a>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <a
+                        href="#niro-contact"
+                        data-label="hero-register-school-cta"
+                        onClick={() => setContactMode("register")}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-6 text-sm font-medium leading-none text-on-primary whitespace-nowrap transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        <span>{t("registerYourSchoolCta", { defaultValue: "Register Your School" })}</span>
+                        <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                      </a>
+                      <a
+                        href="#niro-contact"
+                        onClick={() => setContactMode("walkthrough")}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-lowest px-5 text-sm font-medium leading-none text-foreground whitespace-nowrap transition-[border-radius,background-color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        <span>{t("heroPrimaryCta")}</span>
+                      </a>
+                    </div>
                   )}
                   <a
                     href="#niro-plans"
@@ -607,6 +709,7 @@ export function Index() {
                 return (
                   <div
                     key={tier.id}
+                    data-label={`landing-plan-card-${tier.id}`}
                     className={`flex flex-col justify-between gap-8 rounded-[28px] border p-7 sm:p-8 ${
                       tier.featured
                         ? "border-primary bg-md-primary-container/25"
@@ -702,6 +805,7 @@ export function Index() {
                       type="button"
                       variant={tier.featured ? "primary" : "secondary"}
                       size="lg"
+                      dataLabel={`landing-plan-cta-${tier.id}`}
                       onClick={() => pickPlan(tier.id)}
                       className="w-full"
                     >
@@ -802,12 +906,323 @@ export function Index() {
               </div>
             </div>
 
-            <div className="lg:col-span-7">
-              <form
-                onSubmit={handleLeadSubmit}
-                noValidate
-                className="space-y-4 rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-7 text-xs sm:p-8"
+            <div className="space-y-3 lg:col-span-7">
+              <div
+                role="tablist"
+                aria-label={t("onboardingModeLabel", { defaultValue: "Onboarding Mode" })}
+                className="inline-flex items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-lowest p-1"
               >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={contactMode === "walkthrough"}
+                  data-label="contact-mode-walkthrough"
+                  onClick={() => setContactMode("walkthrough")}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                    contactMode === "walkthrough"
+                      ? "bg-md-secondary-container text-md-on-secondary-container"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {t("walkthroughFormTitle")}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={contactMode === "register"}
+                  data-label="contact-mode-register"
+                  onClick={() => setContactMode("register")}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                    contactMode === "register"
+                      ? "bg-primary text-on-primary"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {t("registerYourSchoolCta", { defaultValue: "Register Your School" })}
+                </button>
+              </div>
+
+              {contactMode === "register" ? (
+                <form
+                  onSubmit={handleSchoolRegisterSubmit}
+                  noValidate
+                  data-label="register-school-form"
+                  className="space-y-4 rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-7 text-xs sm:p-8"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant pb-3">
+                    <span className="text-lg font-semibold text-foreground">
+                      {t("registerYourSchoolTitle", { defaultValue: "Register School & Admin Account" })}
+                    </span>
+                    <StatusBadge tone="primary">{selectedPlanLabel}</StatusBadge>
+                  </div>
+
+                  {registeredResult ? (
+                    <div className="space-y-4 py-3" data-label="register-school-success">
+                      <div className="flex items-start gap-3 rounded-[20px] border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-900 dark:text-emerald-200">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm">
+                              {registeredResult.school?.name || orgName}
+                            </span>
+                            <StatusBadge tone="warning">
+                              {t("pendingValidationBadge", { defaultValue: "Pending Super Admin Validation" })}
+                            </StatusBadge>
+                          </div>
+                          <p className="text-xs opacity-90">
+                            {t("registerSchoolPendingBody", {
+                              defaultValue:
+                                "Your school workspace (/{{slug}}) and owner account ({{email}}) are created and awaiting Niro Super Admin approval before sign-in is enabled.",
+                              slug: registeredResult.school?.slug || "",
+                              email: registeredResult.owner?.email || email,
+                            })}
+                          </p>
+                          <div className="font-mono text-[11px] opacity-80">
+                            Plan: {registeredResult.school?.plan} · Cycle: {registeredResult.school?.billing_cycle}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ActionButton
+                          type="button"
+                          variant="secondary"
+                          size="md"
+                          dataLabel="register-school-another"
+                          onClick={() => {
+                            setRegisteredResult(null);
+                            setOrgName("");
+                            setRegFirstName("");
+                            setRegLastName("");
+                            setEmail("");
+                            setPhone("");
+                            setRegPassword("");
+                            setRegPasswordConfirm("");
+                            setRegNotes("");
+                          }}
+                        >
+                          {t("registerAnotherSchool", { defaultValue: "Register Another School" })}
+                        </ActionButton>
+                        <Link
+                          to="/login"
+                          data-label="register-school-login-link"
+                          className="inline-flex h-10 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low px-5 text-xs font-semibold text-foreground hover:bg-md-surface-high"
+                        >
+                          {t("goToLogin", { defaultValue: "Go to Sign In" })}
+                        </Link>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <FormErrorBanner message={regError} className="text-xs" />
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <label className="space-y-1.5 sm:col-span-2">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("walkthroughOrgLabel")} *
+                          </span>
+                          <input
+                            required
+                            data-label="register-school-name"
+                            value={orgName}
+                            onChange={(e) => setOrgName(e.target.value)}
+                            placeholder={t("walkthroughOrgPlaceholder")}
+                            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          />
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("ownerFirstName", { defaultValue: "Owner First Name" })} *
+                          </span>
+                          <input
+                            required
+                            data-label="register-owner-firstname"
+                            value={regFirstName}
+                            onChange={(e) => setRegFirstName(e.target.value)}
+                            placeholder="Karim"
+                            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          />
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("ownerLastName", { defaultValue: "Owner Last Name" })} *
+                          </span>
+                          <input
+                            required
+                            data-label="register-owner-lastname"
+                            value={regLastName}
+                            onChange={(e) => setRegLastName(e.target.value)}
+                            placeholder="Benali"
+                            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          />
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("walkthroughEmailLabel")} *
+                          </span>
+                          <input
+                            required
+                            type="email"
+                            data-label="register-school-email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder={t("walkthroughEmailPlaceholder")}
+                            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          />
+                          {regFieldErrors?.email?.[0] && (
+                            <span className="block text-[11px] text-danger">{regFieldErrors.email[0]}</span>
+                          )}
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("walkthroughPhoneLabel")} *
+                          </span>
+                          <input
+                            required
+                            data-label="register-school-phone"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="+213 550 00 00 00"
+                            className="font-mono-num h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          />
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("password", { defaultValue: "Password" })} *
+                          </span>
+                          <input
+                            required
+                            type="password"
+                            data-label="register-school-password"
+                            value={regPassword}
+                            onChange={(e) => setRegPassword(e.target.value)}
+                            placeholder="••••••••"
+                            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          />
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("confirmPassword", { defaultValue: "Confirm Password" })} *
+                          </span>
+                          <input
+                            required
+                            type="password"
+                            data-label="register-school-password-confirm"
+                            value={regPasswordConfirm}
+                            onChange={(e) => setRegPasswordConfirm(e.target.value)}
+                            placeholder="••••••••"
+                            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          />
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("planSelectorLabel")}
+                          </span>
+                          <select
+                            data-label="register-school-plan"
+                            value={selectedPlanId}
+                            onChange={(e) => setSelectedPlanId(e.target.value)}
+                            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          >
+                            <option value="starter">{t("tier1Name")}</option>
+                            <option value="growth">{t("tier2Name")}</option>
+                            <option value="elearn">{t("tierELearnName", { defaultValue: "E-Learn Smart" })}</option>
+                            <option value="enterprise">
+                              {t("tier3Name")} ({t("customPriceLabel")})
+                            </option>
+                          </select>
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <span className="block text-xs font-medium text-foreground">
+                            {t("billingCycle", { defaultValue: "Billing Cycle" })}
+                          </span>
+                          <select
+                            data-label="register-school-cycle"
+                            value={regBillingCycle}
+                            onChange={(e) => setRegBillingCycle(e.target.value)}
+                            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                          >
+                            <option value="monthly">{t("billingMonthly")}</option>
+                            <option value="yearly">{t("billingAnnual")}</option>
+                          </select>
+                        </label>
+                      </div>
+
+                      {selectedPlanId === "enterprise" ? (
+                        <div className="space-y-3 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-4">
+                          <div className="text-sm font-semibold text-foreground">{t("customPrefsTitle")}</div>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <label className="space-y-1">
+                              <span className="block text-xs font-medium text-foreground">{t("prefDepartmentsLabel")}</span>
+                              <input
+                                type="number"
+                                min={1}
+                                data-label="register-pref-departments"
+                                value={prefDepartments}
+                                onChange={(e) => setPrefDepartments(e.target.value)}
+                                className="font-mono-num h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm"
+                              />
+                            </label>
+                            <label className="space-y-1">
+                              <span className="block text-xs font-medium text-foreground">{t("prefStudentsLabel")}</span>
+                              <input
+                                type="number"
+                                min={50}
+                                data-label="register-pref-students"
+                                value={prefStudents}
+                                onChange={(e) => setPrefStudents(e.target.value)}
+                                className="font-mono-num h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <label className="block space-y-1.5">
+                        <span className="block text-xs font-medium text-foreground">
+                          {t("notes", { defaultValue: "Additional Notes" })}
+                        </span>
+                        <input
+                          data-label="register-school-notes"
+                          value={regNotes}
+                          onChange={(e) => setRegNotes(e.target.value)}
+                          placeholder={t("registerNotesPlaceholder", { defaultValue: "Campuses, branches, or preferred activation date..." })}
+                          className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground"
+                        />
+                      </label>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <span className="text-xs text-muted">
+                          {t("registerReviewFootnote", { defaultValue: "Super Admin reviews and activates your workspace." })}
+                        </span>
+                        <ActionButton
+                          type="submit"
+                          variant="primary"
+                          size="lg"
+                          dataLabel="register-school-submit"
+                          loading={regSubmitting}
+                          loadingText={t("walkthroughSending")}
+                        >
+                          {t("submitSchoolRegistration", { defaultValue: "Submit School Registration" })}
+                        </ActionButton>
+                      </div>
+                    </>
+                  )}
+                </form>
+              ) : (
+                <form
+                  onSubmit={handleLeadSubmit}
+                  noValidate
+                  className="space-y-4 rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-7 text-xs sm:p-8"
+                >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant pb-3">
                   <span className="text-lg font-semibold text-foreground">
                     {t("walkthroughFormTitle")}
@@ -1022,6 +1437,7 @@ export function Index() {
                   </>
                 )}
               </form>
+              )}
             </div>
           </div>
         </section>

@@ -1,4 +1,5 @@
 import { lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,6 +11,7 @@ import {
 	GraduationCap,
 	Landmark,
 	RefreshCw,
+	ShieldCheck,
 	TrendingDown,
 	TrendingUp,
 	Wallet,
@@ -67,13 +69,16 @@ const User = lazy(() =>
 const PLAN_TONES = {
 	starter: "neutral",
 	pro: "primary",
+	elearn: "info",
 	enterprise: "warning",
 };
 
 const STATUS_TONES = {
 	active: "success",
 	trial: "info",
+	pending: "warning",
 	suspended: "danger",
+	rejected: "danger",
 };
 
 function SuperAdminGlobalHub({ onManagedSchool }) {
@@ -93,6 +98,8 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 	const [subModalOpen, setSubModalOpen] = useState(false);
 	const [subSchoolId, setSubSchoolId] = useState("");
 	const [subPlan, setSubPlan] = useState("pro");
+	const [subCycle, setSubCycle] = useState("monthly");
+	const [subDiscount, setSubDiscount] = useState("0");
 	const [subAmount, setSubAmount] = useState("");
 	const [subMethod, setSubMethod] = useState("bank_transfer");
 	const [subNotes, setSubNotes] = useState("");
@@ -183,6 +190,8 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 				school_id: subSchoolId,
 				amount: numAmount,
 				plan: subPlan,
+				billing_cycle: subCycle,
+				applied_discount_percent: Number(subDiscount || 0),
 				payment_method: subMethod,
 				notes: subNotes.trim() || null,
 			});
@@ -354,6 +363,16 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 				align: "end",
 				render: (s) => (
 					<>
+						{String(s.status || "").toLowerCase() === "pending" && (
+							<Link
+								to="/saas/schools?status=pending"
+								data-label={`hub-validate-school-${s.id}`}
+								className="inline-flex h-7 items-center gap-1 rounded-full bg-warning/15 px-2.5 text-xs font-semibold text-warning hover:bg-warning/25"
+							>
+								<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+								<span>{t("validateSchoolAction", { defaultValue: "Validate" })}</span>
+							</Link>
+						)}
 						<IconButton
 							tone="primary"
 							size="sm"
@@ -477,10 +496,11 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
 				<KpiCard
+					dataLabel="kpi-total-schools"
 					label={t("kpiActiveSchools")}
 					value={`${totals.active_schools ?? 0} / ${totals.total_schools ?? 0}`}
-					detail={t("kpiTrialSchoolsDetail", { count: totals.trial_schools ?? 0 })}
-					detailTone="primary"
+					detail={`${t("kpiTrialSchoolsDetail", { count: totals.trial_schools ?? 0 })}${Number(totals.pending_schools ?? 0) > 0 ? ` · ${totals.pending_schools} ${t("pending", { defaultValue: "Pending" })}` : ""}`}
+					detailTone={Number(totals.pending_schools ?? 0) > 0 ? "warning" : "primary"}
 					icon={Building2}
 				/>
 				<KpiCard
@@ -638,8 +658,48 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 							>
 								<option value="starter">{translatePlan("starter")}</option>
 								<option value="pro">{translatePlan("pro")}</option>
+								<option value="elearn">{translatePlan("elearn")}</option>
 								<option value="enterprise">{translatePlan("enterprise")}</option>
 							</select>
+						</div>
+					</div>
+
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<div>
+							<label
+								htmlFor="sub-cycle"
+								className="block text-xs font-medium text-foreground"
+							>
+								{t("billingCycle", { defaultValue: "Billing Cycle" })}
+							</label>
+							<select
+								id="sub-cycle"
+								data-label="subscription-cycle-select"
+								value={subCycle}
+								onChange={(e) => setSubCycle(e.target.value)}
+								className={inputCls}
+							>
+								<option value="monthly">{t("billingMonthly")}</option>
+								<option value="yearly">{t("billingAnnual")}</option>
+							</select>
+						</div>
+						<div>
+							<label
+								htmlFor="sub-discount"
+								className="block text-xs font-medium text-foreground"
+							>
+								{t("discountPercent", { defaultValue: "Discount %" })}
+							</label>
+							<input
+								id="sub-discount"
+								type="number"
+								min="0"
+								max="90"
+								data-label="subscription-discount-input"
+								value={subDiscount}
+								onChange={(e) => setSubDiscount(e.target.value)}
+								className={`font-mono-num ${inputCls}`}
+							/>
 						</div>
 					</div>
 

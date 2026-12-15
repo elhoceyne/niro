@@ -54,6 +54,33 @@ class AuthController extends Controller
             ->where('email', $validated['email'])
             ->first();
 
+        if ($user->role !== 'admin') {
+            $associatedSchools = School::query()
+                ->where('owner_id', $user->id)
+                ->orWhereHas('members', fn ($m) => $m->where('users.id', $user->id))
+                ->get(['id', 'name', 'status']);
+
+            if ($associatedSchools->isNotEmpty()) {
+                $hasUsable = $associatedSchools->contains(
+                    fn ($s) => in_array(strtolower((string) $s->status), ['active', 'trial'], true)
+                );
+
+                if (! $hasUsable) {
+                    $primaryStatus = strtolower((string) ($associatedSchools->first()->status ?? 'pending'));
+                    $message = match ($primaryStatus) {
+                        'rejected' => 'Your school registration was rejected. Please contact Niro support.',
+                        'suspended' => 'Your school account is currently suspended. Please contact Niro support.',
+                        default => 'Your school registration is pending Super Admin validation.',
+                    };
+
+                    return response()->json([
+                        'message' => $message,
+                        'school_status' => $primaryStatus,
+                    ], Response::HTTP_FORBIDDEN);
+                }
+            }
+        }
+
         $remember = $request->boolean('remember_me');
         Auth::login($user, $remember);
         $accessToken = $user->createToken('API Token');

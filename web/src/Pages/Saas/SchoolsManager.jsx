@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -11,6 +11,7 @@ import {
   useSchools,
   useSwitchSchool,
 } from "@/hooks/useSchools.js";
+import { validateSchool } from "@/services/schools.js";
 import { exportGlobalSaasCsv } from "@/services/saasGlobal.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import {
@@ -40,8 +41,12 @@ const PLAN_TONES = {
 const STATUS_TONES = {
   active: "success",
   trial: "info",
+  pending: "warning",
   suspended: "danger",
+  rejected: "danger",
 };
+
+const VALIDATION_STATUS_FILTERS = ["all", "pending", "active", "trial", "suspended", "rejected"];
 
 const MODULE_SCOPE_OPTIONS = [
   { key: "groups", labelKey: "saasScopeGroupsLabel", shortKey: "saasScopeGroupsShort", helpKey: "saasScopeGroupsHelp" },
@@ -84,6 +89,7 @@ function buildSchoolFormSchema(t) {
         t("saasInvalidHexSecondary")
       ),
     plan: z.enum(["starter", "pro", "elearn", "enterprise"]),
+    status: z.enum(["pending", "trial", "active", "suspended", "rejected"]).optional(),
     elearn_enabled: z.boolean().optional(),
     max_departments: z
       .string()
@@ -128,6 +134,7 @@ function buildInitialValues(school) {
     primary_color: school?.primary_color || "#1d4ed8",
     secondary_color: school?.secondary_color || "#f59e0b",
     plan: initialPlan,
+    status: (school?.status || "active").toLowerCase(),
     elearn_enabled:
       school?.elearn_enabled !== undefined
         ? Boolean(school.elearn_enabled)
@@ -209,6 +216,7 @@ function SchoolForm({ action, school, onClose }) {
       primary_color: v.primary_color || "#1d4ed8",
       secondary_color: v.secondary_color || "#f59e0b",
       plan: v.plan,
+      ...(isEdit && v.status ? { status: v.status } : {}),
       elearn_enabled: Boolean(v.elearn_enabled),
       feature_flags: {
         ...(form.feature_flags || {}),
@@ -394,6 +402,27 @@ function SchoolForm({ action, school, onClose }) {
           />
           <FieldError error={mergedFieldErrors.max_departments} />
         </div>
+
+        {isEdit && (
+          <div>
+            <label htmlFor="school-form-status" className={labelClass}>
+              {t("status", { defaultValue: "Status" })}
+            </label>
+            <select
+              id="school-form-status"
+              data-label="school-form-status"
+              value={form.status}
+              onChange={(e) => updateField("status", e.target.value)}
+              className={inputClass}
+            >
+              <option value="pending">{translateStatus("pending")}</option>
+              <option value="trial">{translateStatus("trial")}</option>
+              <option value="active">{translateStatus("active")}</option>
+              <option value="suspended">{translateStatus("suspended")}</option>
+              <option value="rejected">{translateStatus("rejected")}</option>
+            </select>
+          </div>
+        )}
       </div>
 
       <div className="space-y-2.5 border-t border-border pt-4">
@@ -531,11 +560,12 @@ function SchoolForm({ action, school, onClose }) {
       )}
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-        <ActionButton variant="secondary" onClick={onClose} disabled={isPending}>
+        <ActionButton variant="secondary" dataLabel="school-form-cancel" onClick={onClose} disabled={isPending}>
           {t("builderCancel")}
         </ActionButton>
         <ActionButton
           type="submit"
+          dataLabel="school-form-submit"
           loading={isPending}
           loadingText={isEdit ? t("builderSaving") : t("saasCreating")}
         >
@@ -548,11 +578,29 @@ function SchoolForm({ action, school, onClose }) {
 
 export function SchoolsManager() {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const user = useAtomValue(userAtom);
   const isSuperAdmin = (user?.role || window.localStorage.getItem("role")) === "admin";
+  const initialStatusParam = (searchParams.get("status") || "all").toLowerCase();
+  const [statusFilter, setStatusFilter] = useState(
+    VALIDATION_STATUS_FILTERS.includes(initialStatusParam) ? initialStatusParam : "all"
+  );
   const [search, setSearch] = useState("");
   const [modalState, setModalState] = useState({ open: false, action: "add", school: null });
+  const [validateTarget, setValidateTarget] = useState(null);
+  const [valPlan, setValPlan] = useState("pro");
+  const [valCycle, setValCycle] = useState("yearly");
+  const [valMaxDepts, setValMaxDepts] = useState("3");
+  const [valMaxStudents, setValMaxStudents] = useState("600");
+  const [valRecordPayment, setValRecordPayment] = useState(false);
+  const [valAmount, setValAmount] = useState("307200");
+  const [valMethod, setValMethod] = useState("bank_transfer");
+  const [valDiscount, setValDiscount] = useState("20");
+  const [valReason, setValReason] = useState("");
+  const [valSaving, setValSaving] = useState(false);
+  const [valError, setValError] = useState("");
   const [switchingSchoolId, setSwitchingSchoolId] = useState(null);
+  const [statusBusyId, setStatusBusyId] = useState(null);
   const [exportingCsv, setExportingCsv] = useState(false);
 
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
@@ -561,22 +609,107 @@ export function SchoolsManager() {
   const { switchSchool, isPending: isSwitching, error: switchError } = useSwitchSchool();
   const pageError = error || deleteError || switchError;
 
+  useEffect(() => {
+    const paramStatus = (searchParams.get("status") || "").toLowerCase();
+    if (paramStatus && VALIDATION_STATUS_FILTERS.includes(paramStatus)) {
+      setStatusFilter(paramStatus);
+    }
+  }, [searchParams]);
+
   const schoolList = useMemo(
     () => (Array.isArray(schools) ? schools : schools?.data ?? []),
     [schools]
   );
 
+  const statusCounts = useMemo(() => {
+    const counts = { all: schoolList.length, pending: 0, active: 0, trial: 0, suspended: 0, rejected: 0 };
+    for (const s of schoolList) {
+      const k = (s.status || "active").toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(counts, k)) {
+        counts[k] += 1;
+      }
+    }
+    return counts;
+  }, [schoolList]);
+
   const filteredSchools = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return schoolList;
     return schoolList.filter((school) => {
-      const haystack = [school.name, school.slug, school.tagline, school.domain, school.plan]
+      const sk = (school.status || "active").toLowerCase();
+      if (statusFilter !== "all" && sk !== statusFilter) return false;
+      if (!query) return true;
+      const ownerName = school.owner
+        ? `${school.owner.firstname || ""} ${school.owner.lastname || ""} ${school.owner.email || ""}`
+        : "";
+      const haystack = [school.name, school.slug, school.tagline, school.domain, school.plan, ownerName]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
       return haystack.includes(query);
     });
-  }, [schoolList, search]);
+  }, [schoolList, search, statusFilter]);
+
+  const openValidateModal = (school) => {
+    setValidateTarget(school);
+    setValPlan(school.plan || "pro");
+    setValCycle(school.billing_cycle || "yearly");
+    setValMaxDepts(String(school.max_departments ?? 3));
+    setValMaxStudents(String(school.max_students ?? 600));
+    setValRecordPayment(false);
+    setValAmount(school.plan === "elearn" ? "422400" : school.plan === "starter" ? "139200" : "307200");
+    setValMethod("bank_transfer");
+    setValDiscount("20");
+    setValReason("");
+    setValError("");
+  };
+
+  const handleValidationDecision = async (decision) => {
+    if (!validateTarget || valSaving) return;
+    setValSaving(true);
+    setValError("");
+    try {
+      await validateSchool(validateTarget.id, {
+        decision,
+        plan: valPlan,
+        billing_cycle: valCycle,
+        max_departments: Number(valMaxDepts || 1),
+        max_students: Number(valMaxStudents || 50),
+        record_payment: (decision === "approve" || decision === "trial") ? valRecordPayment : false,
+        amount: valRecordPayment ? Number(valAmount || 0) : undefined,
+        payment_method: valRecordPayment ? valMethod : undefined,
+        applied_discount_percent: Number(valDiscount || 0),
+        rejection_reason: decision === "reject" ? valReason.trim() || "Did not meet verification criteria." : undefined,
+        notes: valReason.trim() || undefined,
+      });
+      notifySuccess(
+        t("schoolValidatedToast", {
+          defaultValue: "School validation decision applied.",
+        })
+      );
+      setValidateTarget(null);
+      await reload();
+    } catch (err) {
+      const msg = err?.response?.data?.message || t("validationActionFailed", { defaultValue: "Failed to validate school." });
+      setValError(msg);
+      notifyError(msg);
+    } finally {
+      setValSaving(false);
+    }
+  };
+
+  const handleQuickStatusChange = async (school, decision) => {
+    if (statusBusyId) return;
+    setStatusBusyId(school.id);
+    try {
+      await validateSchool(school.id, { decision });
+      notifySuccess(t("schoolValidatedToast", { defaultValue: "School validation decision applied." }));
+      await reload();
+    } catch (err) {
+      notifyError(err?.response?.data?.message || t("validationActionFailed", { defaultValue: "Failed to update school status." }));
+    } finally {
+      setStatusBusyId(null);
+    }
+  };
 
   const openCreateModal = () => setModalState({ open: true, action: "add", school: null });
   const openEditModal = (school) => setModalState({ open: true, action: "edit", school });
@@ -655,7 +788,7 @@ export function SchoolsManager() {
                   </ActionButton>
                 </>
               ) : null}
-              <ActionButton onClick={openCreateModal} className="shrink-0">
+              <ActionButton onClick={openCreateModal} dataLabel="schools-new-btn" className="shrink-0">
                 <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
                 <span>{t("saasNewSchoolComplex")}</span>
               </ActionButton>
@@ -663,21 +796,266 @@ export function SchoolsManager() {
           }
         />
 
-        <div className="flex flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-4 sm:flex-row sm:items-center sm:justify-between">
-          <SearchInput
-            id="schools-search"
-            value={search}
-            onChange={(val) => setSearch(val)}
-            placeholder={t("saasSearchSchoolsPlaceholder")}
-            className="flex-1 bg-md-surface-lowest"
-          />
-          <div className="flex items-center gap-2 text-xs text-muted">
-            <span className="font-mono-num">
-              {t("saasComplexesCountSummary", {
-                shown: filteredSchools.length,
-                total: schoolList.length,
-              })}
-            </span>
+        <Dialog
+          open={Boolean(validateTarget)}
+          onClose={() => !valSaving && setValidateTarget(null)}
+          size="md"
+          dataLabel="validate-school-dialog"
+          title={t("validateSchoolTitle", { defaultValue: "Validate School Application" })}
+          subtitle={validateTarget ? `${validateTarget.name} (/${validateTarget.slug})` : ""}
+          closeLabel={t("close")}
+        >
+          {validateTarget && (
+            <div className="space-y-4 text-xs">
+              <FormErrorBanner message={valError} />
+
+              <div className="rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3.5 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-foreground">
+                    {validateTarget.owner
+                      ? `${validateTarget.owner.firstname || ""} ${validateTarget.owner.lastname || ""} (${validateTarget.owner.email})`
+                      : validateTarget.name}
+                  </span>
+                  <StatusBadge tone={STATUS_TONES[(validateTarget.status || "pending").toLowerCase()] || "warning"}>
+                    {translateStatus(validateTarget.status || "pending")}
+                  </StatusBadge>
+                </div>
+                {validateTarget.settings?.registration_request?.phone && (
+                  <div className="font-mono text-[11px] text-muted">
+                    Phone: {validateTarget.settings.registration_request.phone}
+                    {validateTarget.settings.registration_request.notes
+                      ? ` · Notes: ${validateTarget.settings.registration_request.notes}`
+                      : ""}
+                  </div>
+                )}
+                {validateTarget.settings?.registration_request?.enterprise_preferences && (
+                  <div className="font-mono text-[11px] text-primary">
+                    Enterprise Request: {JSON.stringify(validateTarget.settings.registration_request.enterprise_preferences)}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="block font-medium text-foreground">{t("saasPlan")}</span>
+                  <select
+                    data-label="validate-plan-select"
+                    value={valPlan}
+                    onChange={(e) => setValPlan(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
+                  >
+                    <option value="starter">{translatePlan("starter")}</option>
+                    <option value="pro">{translatePlan("pro")}</option>
+                    <option value="elearn">{translatePlan("elearn")}</option>
+                    <option value="enterprise">{translatePlan("enterprise")}</option>
+                  </select>
+                </label>
+
+                <label className="space-y-1">
+                  <span className="block font-medium text-foreground">{t("billingCycle", { defaultValue: "Billing Cycle" })}</span>
+                  <select
+                    data-label="validate-cycle-select"
+                    value={valCycle}
+                    onChange={(e) => setValCycle(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
+                  >
+                    <option value="monthly">{t("billingMonthly")}</option>
+                    <option value="yearly">{t("billingAnnual")}</option>
+                  </select>
+                </label>
+
+                <label className="space-y-1">
+                  <span className="block font-medium text-foreground">{t("saasMaxDepartments")}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={200}
+                    data-label="validate-max-depts"
+                    value={valMaxDepts}
+                    onChange={(e) => setValMaxDepts(e.target.value)}
+                    className="font-mono-num h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
+                  />
+                </label>
+
+                <label className="space-y-1">
+                  <span className="block font-medium text-foreground">{t("studentsLabel")}</span>
+                  <input
+                    type="number"
+                    min={10}
+                    data-label="validate-max-students"
+                    value={valMaxStudents}
+                    onChange={(e) => setValMaxStudents(e.target.value)}
+                    className="font-mono-num h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-3 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3.5">
+                <label className="flex cursor-pointer items-center gap-2 font-medium text-foreground">
+                  <input
+                    type="checkbox"
+                    data-label="validate-record-payment"
+                    checked={valRecordPayment}
+                    onChange={(e) => setValRecordPayment(e.target.checked)}
+                    className="h-4 w-4 rounded border-border text-primary"
+                  />
+                  <span>{t("validateRecordPaymentLabel", { defaultValue: "Record initial subscription payment into Platform Wallet" })}</span>
+                </label>
+
+                {valRecordPayment && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <label className="space-y-1">
+                      <span className="block text-[11px] text-muted">{t("amount")} (DZD)</span>
+                      <input
+                        type="number"
+                        min={1}
+                        data-label="validate-payment-amount"
+                        value={valAmount}
+                        onChange={(e) => setValAmount(e.target.value)}
+                        className="font-mono-num h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[11px] text-muted">{t("paymentMethodLabel")}</span>
+                      <select
+                        data-label="validate-payment-method"
+                        value={valMethod}
+                        onChange={(e) => setValMethod(e.target.value)}
+                        className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
+                      >
+                        <option value="bank_transfer">Bank Transfer</option>
+                        <option value="ccp">CCP</option>
+                        <option value="baridimob">BaridiMob</option>
+                        <option value="cash">Cash</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[11px] text-muted">{t("discountPercent", { defaultValue: "Discount %" })}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={90}
+                        data-label="validate-discount-percent"
+                        value={valDiscount}
+                        onChange={(e) => setValDiscount(e.target.value)}
+                        className="font-mono-num h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <label className="block space-y-1">
+                <span className="block font-medium text-foreground">
+                  {t("validationReasonLabel", { defaultValue: "Notes / Rejection Reason" })}
+                </span>
+                <textarea
+                  rows={2}
+                  data-label="validate-reason-input"
+                  value={valReason}
+                  onChange={(e) => setValReason(e.target.value)}
+                  placeholder={t("validationReasonPlaceholder", { defaultValue: "Optional approval note or rejection reason..." })}
+                  className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2"
+                />
+              </label>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-md-outline-variant pt-3">
+                <ActionButton
+                  type="button"
+                  variant="danger-subtle"
+                  size="sm"
+                  dataLabel="validate-reject-btn"
+                  loading={valSaving}
+                  onClick={() => handleValidationDecision("reject")}
+                >
+                  {t("rejectSchoolBtn", { defaultValue: "Reject" })}
+                </ActionButton>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <ActionButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    dataLabel="validate-cancel-btn"
+                    onClick={() => setValidateTarget(null)}
+                    disabled={valSaving}
+                  >
+                    {t("cancel")}
+                  </ActionButton>
+                  <ActionButton
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    dataLabel="validate-trial-btn"
+                    loading={valSaving}
+                    onClick={() => handleValidationDecision("trial")}
+                  >
+                    {t("approveTrialBtn", { defaultValue: "14-Day Trial" })}
+                  </ActionButton>
+                  <ActionButton
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    dataLabel="validate-approve-btn"
+                    loading={valSaving}
+                    onClick={() => handleValidationDecision("approve")}
+                  >
+                    {t("approveActivateBtn", { defaultValue: "Approve & Activate" })}
+                  </ActionButton>
+                </div>
+              </div>
+            </div>
+          )}
+        </Dialog>
+
+        <div className="space-y-3 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <SearchInput
+              id="schools-search"
+              data-label="schools-search-input"
+              value={search}
+              onChange={(val) => setSearch(val)}
+              placeholder={t("saasSearchSchoolsPlaceholder")}
+              className="flex-1 bg-md-surface-lowest"
+            />
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span className="font-mono-num">
+                {t("saasComplexesCountSummary", {
+                  shown: filteredSchools.length,
+                  total: schoolList.length,
+                })}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {VALIDATION_STATUS_FILTERS.map((st) => {
+              const active = statusFilter === st;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  data-label={`schools-filter-${st}`}
+                  onClick={() => {
+                    setStatusFilter(st);
+                    if (st === "all") {
+                      searchParams.delete("status");
+                      setSearchParams(searchParams, { replace: true });
+                    } else {
+                      setSearchParams({ status: st }, { replace: true });
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-primary bg-primary text-on-primary"
+                      : "border-md-outline-variant bg-md-surface-lowest text-muted hover:text-foreground"
+                  }`}
+                >
+                  <span>{st === "all" ? t("all", { defaultValue: "All" }) : translateStatus(st)}</span>
+                  <span className="font-mono-num opacity-80">({statusCounts[st] ?? 0})</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -723,6 +1101,7 @@ export function SchoolsManager() {
               return (
                 <article
                   key={school.id}
+                  data-label={`school-card-${school.id}`}
                   className={`flex flex-col overflow-hidden rounded-[24px] border transition-colors ${
                     isActive
                       ? "border-primary bg-md-primary-container/25"
@@ -753,11 +1132,13 @@ export function SchoolsManager() {
 
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <StatusBadge
+                          data-label={`school-plan-badge-${school.id}`}
                           tone={PLAN_TONES[planKey] || "neutral"}
                         >
                           {translatePlan(school.plan || "starter")}
                         </StatusBadge>
                         <StatusBadge
+                          data-label={`school-status-badge-${school.id}`}
                           tone={STATUS_TONES[statusKey] || "success"}
                         >
                           {translateStatus(school.status || "active")}
@@ -769,7 +1150,7 @@ export function SchoolsManager() {
                     </div>
 
                     <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm text-muted">
-                      {school.tagline || school.description || t("saasNoTaglineProvided")}
+                      {school.tagline || school.description || (school.owner ? `${school.owner.firstname || ""} ${school.owner.lastname || ""} · ${school.owner.email || ""}` : t("saasNoTaglineProvided"))}
                     </p>
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-border/80 py-2.5 text-xs text-muted">
@@ -796,6 +1177,7 @@ export function SchoolsManager() {
                       <ActionButton
                         variant={isActive ? "secondary" : "primary"}
                         size="sm"
+                        dataLabel={`school-switch-btn-${school.id}`}
                         disabled={isActive || isSwitching}
                         loading={isSwitchingThis}
                         loadingText={t("saasSwitching")}
@@ -807,6 +1189,7 @@ export function SchoolsManager() {
 
                       <Link
                         to={`/saas/schools/${school.id}/departments`}
+                        data-label={`school-departments-link-${school.id}`}
                         className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <i className="fa-solid fa-sitemap text-xs text-primary" aria-hidden="true" />
@@ -815,6 +1198,7 @@ export function SchoolsManager() {
 
                       <Link
                         to={`/saas/pages?school_id=${school.id}`}
+                        data-label={`school-pages-link-${school.id}`}
                         className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <i className="fa-solid fa-file-lines text-xs text-primary" aria-hidden="true" />
@@ -825,6 +1209,7 @@ export function SchoolsManager() {
                         to={`/s/${school.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
+                        data-label={`school-live-link-${school.id}`}
                         className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <span>{t("saasLiveSite")}</span>
@@ -833,9 +1218,43 @@ export function SchoolsManager() {
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
+                      {isSuperAdmin && statusKey === "pending" && (
+                        <ActionButton
+                          variant="primary"
+                          size="sm"
+                          dataLabel={`school-validate-btn-${school.id}`}
+                          onClick={() => openValidateModal(school)}
+                        >
+                          <i className="fa-solid fa-shield-halved text-xs" aria-hidden="true" />
+                          <span>{t("validateSchoolAction", { defaultValue: "Validate" })}</span>
+                        </ActionButton>
+                      )}
+                      {isSuperAdmin && (statusKey === "active" || statusKey === "trial") && (
+                        <ActionButton
+                          variant="outline"
+                          size="sm"
+                          dataLabel={`school-suspend-btn-${school.id}`}
+                          loading={statusBusyId === school.id}
+                          onClick={() => handleQuickStatusChange(school, "suspend")}
+                        >
+                          <span>{t("suspendBtn", { defaultValue: "Suspend" })}</span>
+                        </ActionButton>
+                      )}
+                      {isSuperAdmin && (statusKey === "suspended" || statusKey === "rejected") && (
+                        <ActionButton
+                          variant="secondary"
+                          size="sm"
+                          dataLabel={`school-reactivate-btn-${school.id}`}
+                          loading={statusBusyId === school.id}
+                          onClick={() => handleQuickStatusChange(school, "reactivate")}
+                        >
+                          <span>{t("reactivateBtn", { defaultValue: "Reactivate" })}</span>
+                        </ActionButton>
+                      )}
                       <ActionButton
                         variant="secondary"
                         size="sm"
+                        dataLabel={`school-edit-btn-${school.id}`}
                         disabled={deletingId !== null}
                         onClick={() => openEditModal(school)}
                       >
@@ -845,6 +1264,7 @@ export function SchoolsManager() {
                       <ActionButton
                         variant="danger-subtle"
                         size="sm"
+                        dataLabel={`school-delete-btn-${school.id}`}
                         disabled={deletingId !== null}
                         loading={isDeleting}
                         loadingText={t("saasDeleting")}

@@ -143,6 +143,7 @@ Route::post('/guest-order', [UserController::class, 'create']);
 
 // Public SaaS Directory & Tenant Landing Pages
 Route::prefix('public')->group(function () {
+    Route::post('/schools/register', [SchoolController::class, 'publicRegister']);
     Route::get('/schools', [SchoolController::class, 'publicIndex']);
     Route::get('/schools/{slug}', [SchoolController::class, 'publicShow']);
     Route::get('/schools/{slug}/catalog', [PublicCatalogController::class, 'catalog']);
@@ -486,6 +487,7 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::get('/{id}', 'show');
             Route::put('/{id}', 'update');
             Route::delete('/{id}', 'destroy');
+            Route::post('/{id}/validate', 'validateSchool');
             Route::post('/{id}/switch', 'switchSchool');
             Route::get('/{id}/members', 'members');
             Route::post('/{id}/members', 'addMember');
