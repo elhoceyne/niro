@@ -257,6 +257,37 @@ function AlertDialogViewport({ alert }) {
   const [confirmLoading, setConfirmLoading] = useState(false);
   const confirmBtnRef = useRef(null);
   const inputRef = useRef(null);
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    if (!alert) return undefined;
+    const el = dialogRef.current;
+    if (!el) return undefined;
+
+    if (typeof el.showModal === "function") {
+      if (!el.open) {
+        try {
+          el.showModal();
+        } catch {
+          el.setAttribute("open", "");
+        }
+      }
+    } else {
+      el.setAttribute("open", "");
+    }
+
+    return () => {
+      if (typeof el.close === "function" && el.open) {
+        try {
+          el.close();
+        } catch {
+          el.removeAttribute("open");
+        }
+      } else {
+        el.removeAttribute("open");
+      }
+    };
+  }, [alert]);
 
   useEffect(() => {
     if (!alert) return;
@@ -411,8 +442,15 @@ function AlertDialogViewport({ alert }) {
     : [confirmBtn, denyBtn, cancelBtn].filter(Boolean);
 
   return (
-    <div
-      className="niro-backdrop-enter no-print fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+    <dialog
+      ref={dialogRef}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (alert.allowEscapeKey && !confirmLoading) {
+          handleDismiss("esc");
+        }
+      }}
+      className="niro-backdrop-enter no-print fixed inset-0 z-[100] m-0 flex h-screen w-screen max-h-none max-w-none items-center justify-center border-0 bg-slate-950/60 p-4 backdrop-blur-sm backdrop:bg-transparent"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && alert.allowOutsideClick) {
           handleDismiss("backdrop");
@@ -559,7 +597,7 @@ function AlertDialogViewport({ alert }) {
           </div>
         ) : null}
       </div>
-    </div>
+    </dialog>
   );
 }
 

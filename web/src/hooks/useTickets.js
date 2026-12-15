@@ -7,7 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { atom, useAtom } from "jotai";
+import { atom, useAtom, useAtomValue } from "jotai";
+import { activeDepartmentIdAtom, activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
@@ -28,6 +29,8 @@ const ticketsRefreshAtom = atom(0);
 export function useTickets(params = {}) {
   const [tickets, setTickets] = useAtom(ticketsAtom);
   const [refresh] = useAtom(ticketsRefreshAtom);
+  const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+  const activeDepartmentId = useAtomValue(activeDepartmentIdAtom);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
@@ -60,7 +63,7 @@ export function useTickets(params = {}) {
 
   useEffect(() => {
     reload();
-  }, [refresh, reload]);
+  }, [refresh, activeSchoolId, activeDepartmentId, reload]);
 
   return useMemo(() => {
     const callable = () => reload();
@@ -75,6 +78,8 @@ export function useTickets(params = {}) {
 export function useWaitingTickets(params = {}) {
   const [tickets, setTickets] = useAtom(waitingTicketsAtom);
   const [refresh] = useAtom(ticketsRefreshAtom);
+  const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+  const activeDepartmentId = useAtomValue(activeDepartmentIdAtom);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
@@ -107,7 +112,7 @@ export function useWaitingTickets(params = {}) {
 
   useEffect(() => {
     reload();
-  }, [refresh, reload]);
+  }, [refresh, activeSchoolId, activeDepartmentId, reload]);
 
   return { tickets, isLoading, error, reload };
 }

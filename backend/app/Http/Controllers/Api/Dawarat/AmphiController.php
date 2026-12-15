@@ -165,6 +165,12 @@ class AmphiController extends Controller
     {
         $amphi = Amphi::findOrFail($id);
 
+        if ($amphi->dawarat()->exists()) {
+            return response()->json([
+                'message' => 'Cannot delete an amphitheater that is assigned to existing workshops.',
+            ], 422);
+        }
+
         return DB::transaction(function () use ($amphi) {
             $amphi->sections()->delete();
             $deleted = $amphi->delete();

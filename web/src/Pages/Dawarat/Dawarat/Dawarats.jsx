@@ -248,6 +248,7 @@ export function Dawarats({ minimal = false }) {
 							tone="info"
 							size="md"
 							aria-label={t("dawaratInfo")}
+							dataLabel={`dawarat-info-${dawarat.id}`}
 							disabled={isRowActionBlocked}
 							onClick={(e) => {
 								e.stopPropagation();
@@ -261,6 +262,7 @@ export function Dawarats({ minimal = false }) {
 							tone="warning"
 							size="md"
 							aria-label={t("editDawarat")}
+							dataLabel={`dawarat-edit-${dawarat.id}`}
 							loading={isEditLoading}
 							disabled={isRowActionBlocked}
 							onClick={(e) => {
@@ -274,6 +276,7 @@ export function Dawarats({ minimal = false }) {
 							tone="danger"
 							size="md"
 							aria-label={t("deleteDawarat")}
+							dataLabel={`dawarat-delete-${dawarat.id}`}
 							loading={isDeleting}
 							disabled={isRowActionBlocked}
 							onClick={(e) => {
@@ -296,6 +299,7 @@ export function Dawarats({ minimal = false }) {
 				onClose={hide}
 				size="xl"
 				fixedHeight
+				dataLabel="dawarat-form-dialog"
 				closeLabel={t("close")}
 				title={method === "edit" ? t("editDawarat") : t("dawaratForm")}
 			>
@@ -307,6 +311,7 @@ export function Dawarats({ minimal = false }) {
 				onClose={hide}
 				size="xl"
 				fixedHeight
+				dataLabel="dawarat-info-dialog"
 				closeLabel={t("close")}
 				title={t("dawaratInfo")}
 			>
@@ -314,6 +319,7 @@ export function Dawarats({ minimal = false }) {
 			</Dialog>
 
 			<DataTable
+				dataLabel="dawarats-table"
 				title={
 					!minimal ? (
 						<div className="flex flex-wrap items-center gap-2">
@@ -329,6 +335,7 @@ export function Dawarats({ minimal = false }) {
 						<ActionButton
 							variant="primary"
 							size="sm"
+							dataLabel="add-dawarat-btn"
 							onClick={() => showForm("add")}
 						>
 							<i className="fa-solid fa-plus" aria-hidden="true" />

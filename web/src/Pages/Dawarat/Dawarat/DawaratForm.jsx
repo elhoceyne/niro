@@ -351,6 +351,7 @@ export function DawaratForm({ action, data, hide }) {
 							</label>
 							<input
 								id="dawarat-name"
+								data-label="dawarat-name-input"
 								type="text"
 								className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("name", e.target.value)}
@@ -523,6 +524,7 @@ export function DawaratForm({ action, data, hide }) {
 							</label>
 							<input
 								id="dawarat-sessions"
+								data-label="dawarat-sessions-input"
 								type="number"
 								min="0"
 								onWheel={(e) => e.target.blur()}
@@ -540,6 +542,7 @@ export function DawaratForm({ action, data, hide }) {
 							</label>
 							<input
 								id="dawarat-capacity"
+								data-label="dawarat-capacity-input"
 								type="number"
 								min="0"
 								onWheel={(e) => e.target.blur()}
@@ -557,6 +560,7 @@ export function DawaratForm({ action, data, hide }) {
 							</label>
 							<input
 								id="dawarat-price"
+								data-label="dawarat-price-input"
 								type="number"
 								min="0"
 								onWheel={(e) => e.target.blur()}

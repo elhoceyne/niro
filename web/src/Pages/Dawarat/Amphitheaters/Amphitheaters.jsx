@@ -127,6 +127,7 @@ export function Amphitheaters() {
 								tone="warning"
 								size="md"
 								aria-label={t("editAmphitheater")}
+								dataLabel={`amphi-edit-${amphi.id}`}
 								disabled={deletingId !== null}
 								onClick={() => showForm("edit", amphi)}
 							>
@@ -136,6 +137,7 @@ export function Amphitheaters() {
 								tone="danger"
 								size="md"
 								aria-label={t("deleteAmphitheater")}
+								dataLabel={`amphi-delete-${amphi.id}`}
 								loading={isDeleting}
 								disabled={deletingId !== null}
 								onClick={() => deleteAmphitheater(amphi.id)}
@@ -156,6 +158,7 @@ export function Amphitheaters() {
 			<Dialog
 				open={form}
 				size="full"
+				dataLabel="amphi-form-dialog"
 				title={method === "edit" ? t("editAmphitheater") : t("addAmphitheater")}
 				subtitle={
 					method === "edit"
@@ -171,6 +174,7 @@ export function Amphitheaters() {
 			<Dialog
 				open={Boolean(previewAmphi)}
 				size="xl"
+				dataLabel="amphi-preview-dialog"
 				title={previewAmphi?.name || t("amphitheater")}
 				subtitle={previewAmphi?.location || undefined}
 				closeLabel={t("close")}

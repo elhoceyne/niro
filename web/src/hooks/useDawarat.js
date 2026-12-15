@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { atom, useAtom } from "jotai";
+import { atom, useAtom, useAtomValue } from "jotai";
+import { activeDepartmentIdAtom, activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
@@ -19,6 +20,8 @@ export function useDawarats(params = {}) {
   const [dawarats, setDawarats] = useAtom(dawaratsAtom);
   const [totalPages, setTotalPages] = useAtom(dawaratsTotalPagesAtom);
   const [refresh] = useAtom(dawaratsRefreshAtom);
+  const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+  const activeDepartmentId = useAtomValue(activeDepartmentIdAtom);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
@@ -52,7 +55,7 @@ export function useDawarats(params = {}) {
 
   useEffect(() => {
     reload();
-  }, [refresh, reload]);
+  }, [refresh, activeSchoolId, activeDepartmentId, reload]);
 
   return { dawarats, totalPages, isLoading, error, reload };
 }

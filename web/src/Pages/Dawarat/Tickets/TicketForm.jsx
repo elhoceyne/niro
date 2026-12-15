@@ -153,6 +153,12 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 			setStudentId(data.student_id ?? "");
 			setDawarat(data.dawarat ?? {});
 			setDiscount(data.discount ?? 0);
+		} else if (action === "add" && data?.dawarat?.id) {
+			const prefill = data.dawarat;
+			setDawarat({
+				...prefill,
+				label: `${prefill.module ? `${prefill.module} ` : ""}${prefill.teacher?.user?.firstname ?? ""}`.trim() || prefill.name || "",
+			});
 		}
 	}, [action, data]);
 

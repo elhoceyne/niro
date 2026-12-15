@@ -657,10 +657,10 @@ export function InfoDawarat({ id }) {
 
 	const dawaratTabs = useMemo(
 		() => [
-			{ id: "tickets", label: t("dawaratTickets"), icon: Ticket },
-			{ id: "sessions", label: t("dawaratSessions"), icon: Calendar },
-			{ id: "editing_sessions", label: t("editDawaratSessions"), icon: Users },
-			{ id: "payouts", label: t("dawaratTeacherPayouts"), icon: Banknote },
+			{ id: "tickets", label: t("dawaratTickets"), icon: Ticket, dataLabel: "dawarat-tab-tickets" },
+			{ id: "sessions", label: t("dawaratSessions"), icon: Calendar, dataLabel: "dawarat-tab-sessions" },
+			{ id: "editing_sessions", label: t("editDawaratSessions"), icon: Users, dataLabel: "dawarat-tab-editing-sessions" },
+			{ id: "payouts", label: t("dawaratTeacherPayouts"), icon: Banknote, dataLabel: "dawarat-tab-payouts" },
 		],
 		[t]
 	);
@@ -732,6 +732,7 @@ export function InfoDawarat({ id }) {
 									tone="success"
 									size="md"
 									aria-label={t("markTicketPaid")}
+									dataLabel={`info-pay-ticket-${row.id}`}
 									loading={isPaying}
 									disabled={isAnyActioning}
 									onClick={() => pay(row)}
@@ -744,6 +745,7 @@ export function InfoDawarat({ id }) {
 									tone="danger"
 									size="md"
 									aria-label={t("cancelTicket")}
+									dataLabel={`info-cancel-ticket-${row.id}`}
 									loading={isCanceling}
 									disabled={isAnyActioning}
 									onClick={() => cancel(row)}
@@ -756,6 +758,7 @@ export function InfoDawarat({ id }) {
 									tone="warning"
 									size="md"
 									aria-label={t("editTicket")}
+									dataLabel={`info-edit-ticket-${row.id}`}
 									disabled={isAnyActioning}
 									onClick={() => showForm("edit", row)}
 								>
@@ -767,6 +770,7 @@ export function InfoDawarat({ id }) {
 									tone="danger"
 									size="md"
 									aria-label={t("deleteTicket")}
+									dataLabel={`info-delete-ticket-${row.id}`}
 									loading={isDeleting}
 									disabled={isAnyActioning}
 									onClick={() => handleDelete(row.id)}
@@ -873,6 +877,7 @@ export function InfoDawarat({ id }) {
 				open={form}
 				onClose={hideForm}
 				size="lg"
+				dataLabel="info-ticket-form-dialog"
 				closeLabel={t("close")}
 				title={method === "edit" ? t("editTicket") : t("ticketForm")}
 			>
@@ -883,6 +888,7 @@ export function InfoDawarat({ id }) {
 				open={printTicket}
 				onClose={() => setPrintTicket(false)}
 				size="md"
+				dataLabel="info-ticket-receipt-dialog"
 				closeLabel={t("close")}
 				title={t("printTicket")}
 			>
@@ -957,11 +963,13 @@ export function InfoDawarat({ id }) {
 
 					{option === "tickets" ? (
 						<DataTable
+							dataLabel="info-dawarat-tickets-table"
 							title={t("tickets")}
 							headerActions={
 								<ActionButton
 									variant="primary"
 									size="sm"
+									dataLabel="info-add-ticket-btn"
 									onClick={() => showForm("add", { dawarat })}
 								>
 									<i className="fa-solid fa-plus" aria-hidden="true" />

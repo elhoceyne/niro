@@ -55,24 +55,31 @@ class DawaratController extends Controller
 
         $perPage = $request->query('perPage', 10);
         [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_GROUP_SORT_COLUMNS);
-        $search = $request->query('search', "");
+        $search = strtolower(trim((string) $request->query('search', '')));
         $levelId = $request->query('level_id');
         $teacherId = $request->query('teacher_id');
 
         $schoolScopeId = app(TenantContext::class)->schoolId()
             ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
 
-        $teachersQuery = Teacher::with(['user', 'groups' => function ($query) use ($levelId, $search, $sortBy, $sortDirection, $schoolScopeId) {
+        $applyDawaratFilters = function ($query) use ($levelId, $search, $schoolScopeId): void {
             $query->when($schoolScopeId, fn ($q) => $q->where('groups.school_id', $schoolScopeId))
-                ->when($levelId, function ($q) use ($levelId) {
-                    $q->where('level_id', $levelId);
-                })
+                ->when($levelId, fn ($q) => $q->where('level_id', $levelId))
                 ->where('type', 'dawarat')
-                ->whereRaw('LOWER(module) LIKE ?', ["%$search%"])
-                ->orderBy($sortBy, $sortDirection)
+                ->when($search !== '', function ($q) use ($search): void {
+                    $q->where(function ($sub) use ($search): void {
+                        $sub->whereRaw('LOWER(module) LIKE ?', ["%$search%"])
+                            ->orWhereRaw('LOWER(name) LIKE ?', ["%$search%"]);
+                    });
+                });
+        };
+
+        $teachersQuery = Teacher::with(['user', 'groups' => function ($query) use ($applyDawaratFilters, $sortBy, $sortDirection): void {
+            $applyDawaratFilters($query);
+            $query->orderBy($sortBy, $sortDirection)
                 ->with(['level', 'photos', 'amphi', 'tickets', 'sessions.sessionTeachers.teacher.user'])
                 ->withCount(['tickets' => fn ($q) => $q->where('status', '!=', 'canceled')]);
-        }, 'user'])
+        }])
             ->when(! $request->user() && ! $schoolScopeId, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($schoolScopeId, function ($q) use ($schoolScopeId) {
                 $q->whereHas('user', function ($u) use ($schoolScopeId) {
@@ -85,7 +92,7 @@ class DawaratController extends Controller
                         });
                 });
             })
-            ->has('groups');
+            ->whereHas('groups', $applyDawaratFilters);
 
         if ($teacherId) {
             $teachersQuery->where('id', $teacherId);
@@ -282,6 +289,12 @@ class DawaratController extends Controller
     public function delete($id)
     {
         $group = Group::findOrFail($id);
+
+        if ($group->tickets()->exists()) {
+            return response()->json([
+                'message' => 'Cannot delete a workshop that has existing tickets.',
+            ], 422);
+        }
 
         return DB::transaction(function () use ($group) {
             $group->delete();

@@ -130,6 +130,7 @@ export function Tickets() {
 									tone="success"
 									size="md"
 									aria-label={t("payTicket")}
+									dataLabel={`pay-ticket-${row.id}`}
 									loading={isPaying}
 									disabled={isAnyActioning}
 									onClick={() => pay(row)}
@@ -142,6 +143,7 @@ export function Tickets() {
 									tone="danger"
 									size="md"
 									aria-label={t("cancelTicket")}
+									dataLabel={`cancel-ticket-${row.id}`}
 									loading={isCanceling}
 									disabled={isAnyActioning}
 									onClick={() => cancel(row)}
@@ -154,6 +156,7 @@ export function Tickets() {
 									tone="warning"
 									size="md"
 									aria-label={t("editTicket")}
+									dataLabel={`edit-ticket-${row.id}`}
 									disabled={isAnyActioning}
 									onClick={() => showForm("edit", row)}
 								>
@@ -165,6 +168,7 @@ export function Tickets() {
 									tone="danger"
 									size="md"
 									aria-label={t("deleteTicket")}
+									dataLabel={`delete-ticket-${row.id}`}
 									loading={isDeleting}
 									disabled={isAnyActioning}
 									onClick={() => deleteTicket(row.id)}
@@ -177,6 +181,7 @@ export function Tickets() {
 									tone="neutral"
 									size="md"
 									aria-label={t("printTicket")}
+									dataLabel={`print-ticket-${row.id}`}
 									disabled={isAnyActioning}
 									onClick={() => {
 										setTicket(row);
@@ -203,6 +208,7 @@ export function Tickets() {
 			<Dialog
 				open={form}
 				size="xl"
+				dataLabel="ticket-form-dialog"
 				closeLabel={t("close")}
 				title={method === "edit" ? t("editTicket") : t("addTicket")}
 				subtitle={
@@ -218,6 +224,7 @@ export function Tickets() {
 			<Dialog
 				open={printTicket}
 				size="md"
+				dataLabel="ticket-receipt-dialog"
 				closeLabel={t("close")}
 				title={t("printTicket")}
 				subtitle={ticket?.student?.user?.firstname || undefined}
@@ -227,12 +234,14 @@ export function Tickets() {
 			</Dialog>
 
 			<DataTable
+				dataLabel="dawarat-tickets-table"
 				title={t("tickets")}
 				subtitle={t("ticketsPageSubtitle")}
 				headerActions={
 					<ActionButton
 						variant="primary"
 						size="sm"
+						dataLabel="add-ticket-btn"
 						onClick={() => showForm("add")}
 					>
 						<i className="fa-solid fa-plus inline-flex items-center justify-center leading-none" aria-hidden="true" />

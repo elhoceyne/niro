@@ -380,6 +380,7 @@ export function AmphiForm({ hide, data, action }) {
             </label>
             <input
               id="amphi-name"
+              data-label="amphi-name-input"
               type="text"
               placeholder={t("amphiNamePlaceholder")}
               className={inputCls}
@@ -398,6 +399,7 @@ export function AmphiForm({ hide, data, action }) {
             </label>
             <input
               id="amphi-location"
+              data-label="amphi-location-input"
               type="text"
               placeholder={t("locationPlaceholder")}
               className={inputCls}
