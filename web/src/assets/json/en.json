@@ -3597,5 +3597,6 @@
   "previewSeatMap": "Preview seat map",
   "venueSelectSeatRequired": "Please click an available seat on the seating map to book your place.",
   "venueChoosePlaceTitle": "Select Your Exact Seat",
-  "venueNoSeatSelectedYet": "No seat selected yet"
+  "venueNoSeatSelectedYet": "No seat selected yet",
+  "studentsDirectorySubtitle": "Click any student row to manage groups, wallet balance, and checkouts."
 }

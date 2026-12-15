@@ -3597,5 +3597,6 @@
   "previewSeatMap": "معاينة مخطط المقاعد",
   "venueSelectSeatRequired": "يرجى النقر على مقعد متاح في المخطط لحجز مكانك.",
   "venueChoosePlaceTitle": "اختر مقعدك بدقة",
-  "venueNoSeatSelectedYet": "لم يتم اختيار مقعد بعد"
+  "venueNoSeatSelectedYet": "لم يتم اختيار مقعد بعد",
+  "studentsDirectorySubtitle": "انقر على أي طالب لإدارة أفواجه ورصيد محفظته ومستحقاته."
 }

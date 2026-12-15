@@ -262,27 +262,29 @@ export function MyStudents() {
       key: "name",
       header: t("colName"),
       sortable: true,
-      cellClassName: "font-semibold capitalize",
-      render: (student) => getStudentName(student) || "—",
-    },
-    {
-      key: "email",
-      header: t("colEmail"),
-      sortable: true,
-      render: (student) => student.user?.email || "—",
+      render: (student) => (
+        <div className="min-w-0">
+          <div className="truncate font-semibold capitalize text-foreground">
+            {getStudentName(student) || "—"}
+          </div>
+          <div className="truncate text-xs text-muted">
+            {student.user?.email || "—"}
+          </div>
+        </div>
+      ),
     },
     {
       key: "level",
       header: t("level"),
       sortable: true,
-      cellClassName: "text-muted",
+      cellClassName: "max-w-[190px] truncate text-xs text-muted",
       render: (student) => getStudentLevel(student) || "—",
     },
     {
       key: "phone",
-      header: t("contactPhoneNumber"),
+      header: t("phone"),
       mono: true,
-      cellClassName: "text-muted",
+      cellClassName: "text-xs text-muted whitespace-nowrap",
       render: (student) => formatPhones(student.user?.phone_numbers) || "—",
     },
     {
@@ -295,8 +297,8 @@ export function MyStudents() {
           return <span className="text-xs text-muted">—</span>;
         }
         return (
-          <div className="inline-flex items-center gap-2">
-            <span className="font-semibold text-foreground">
+          <div className="inline-flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-foreground whitespace-nowrap">
               {formatCurrency(w.balance ?? 0, "DZD")}
             </span>
             <StatusBadge tone={w.auto_checkout ? "primary" : "neutral"}>
@@ -324,7 +326,7 @@ export function MyStudents() {
       align: "end",
       skeletonActions: 2,
       render: (student) => (
-        <div className="inline-flex items-center gap-1.5">
+        <div className="inline-flex shrink-0 items-center gap-1.5">
           {student.user_id ? (
             <ActionButton
               type="button"
@@ -337,7 +339,7 @@ export function MyStudents() {
               }}
             >
               <Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t("walletManageAction")}</span>
+              <span>{t("wallet")}</span>
             </ActionButton>
           ) : null}
           {student.user_id ? (

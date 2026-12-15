@@ -79,6 +79,14 @@ class UserController extends Controller
 
         return $usersQuery->with([
             'phone_numbers',
+            'wallet' => fn ($q) => $activeSchoolId
+                ? $q->where(fn ($w) => $w->where('school_id', $activeSchoolId)->orWhereNull('school_id'))
+                    ->orderByRaw('CASE WHEN school_id IS NULL THEN 1 ELSE 0 END')
+                : $q,
+            'student.level',
+            'student.fee_inscription' => fn ($q) => $activeSchoolId
+                ? $q->where('fee_inscriptions.school_id', $activeSchoolId)
+                : $q,
             'permissions' => fn ($q) => $this->scopePermissionsQuery($q, $activeSchoolId),
         ])->orderBy($sortBy, $sortDirection)->paginate($perPage);
     }

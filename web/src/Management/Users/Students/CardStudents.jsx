@@ -305,7 +305,7 @@ export function CardStudents() {
 				<DataTable
 					dataLabel="students-table"
 					title={t("navStudents")}
-					subtitle={t("noStudentSelectedDesc")}
+					subtitle={t("studentsDirectorySubtitle", { defaultValue: "Click any student row to manage groups, wallet balance, and checkouts." })}
 					headerActions={
 						<ActionButton type="button" size="sm" dataLabel="student-register" onClick={showForm}>
 							<i className="fa-solid fa-plus" aria-hidden="true" />
