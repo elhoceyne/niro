@@ -9,7 +9,7 @@ import resourceTimeGridPlugin from "@fullcalendar/resource-timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import rrulePlugin from "@fullcalendar/rrule";
 import scrollgridPlugin from "@fullcalendar/scrollgrid";
-import Swal from "sweetalert2";
+import { niroAlert } from "@/Components/Feedback/feedbackStore.js";
 import { SessionForm } from "./SessionForm";
 import { Dialog } from "@/Components/UI/Dialog";
 import {
@@ -162,7 +162,7 @@ export function ProgramEditing({ defaultGroup }) {
   const handleEventClick = async (eventInfo) => {
     if (mutatingRef.current) return;
     const event = eventInfo.event;
-    const result = await Swal.fire({
+    const result = await niroAlert.fire({
       title: t("areYouSure"),
       text: t("sessionDeleteRecurringText"),
       icon: "warning",

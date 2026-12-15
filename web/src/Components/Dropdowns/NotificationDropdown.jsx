@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
-import { toast } from "react-toastify";
 import { Bell, Check, CheckCheck, ChevronRight } from "lucide-react";
+import { niroToast } from "@/Components/Feedback/feedbackStore.js";
 import notificationSound from "@/assets/audio/notification-1.wav";
 import useEcho from "@/config/echo";
 import i18n from "@/config/i18n.js";
@@ -46,11 +46,11 @@ const notifyIncoming = async () => {
     // Ignore audio context errors
   }
 
-  toast.info(i18n.t("notifNewToast", { defaultValue: "You have new notifications" }), {
-    position: "top-right",
-    hideProgressBar: true,
-    closeOnClick: true,
-    pauseOnHover: true,
+  niroToast.notify({
+    title: i18n.t("notifDesktopTitle", { defaultValue: "Niro — Live Alert" }),
+    description: i18n.t("notifNewToast", { defaultValue: "You have new notifications" }),
+    tone: "info",
+    duration: 5000,
   });
 
   if (typeof Notification !== "undefined" && Notification.permission === "granted") {
@@ -148,7 +148,7 @@ export function NotificationDropdown() {
         };
       });
     } catch (err) {
-      toast.error(extractApiErrors(err).message);
+      niroToast.error(extractApiErrors(err).message);
     } finally {
       actionLockRef.current = false;
       setMarkingId(null);
@@ -167,9 +167,9 @@ export function NotificationDropdown() {
           ? { ...prev, unread_notifications: [], unread_count: 0 }
           : prev
       );
-      toast.success(t("notifAllMarkedRead", { defaultValue: "All notifications marked as seen." }));
+      niroToast.success(t("notifAllMarkedRead", { defaultValue: "All notifications marked as seen." }));
     } catch (err) {
-      toast.error(extractApiErrors(err).message);
+      niroToast.error(extractApiErrors(err).message);
     } finally {
       actionLockRef.current = false;
       setIsMarkingAll(false);

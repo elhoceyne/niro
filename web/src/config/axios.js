@@ -1,5 +1,5 @@
 import axios from "axios";
-import Swal from "sweetalert2";
+import { niroAlert } from "@/Components/Feedback/feedbackStore.js";
 import i18n from "@/config/i18n.js";
 import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
@@ -109,7 +109,7 @@ api.interceptors.response.use(
           );
           if (!onAuthPage) {
             const lng = (i18n.language || "en").toLowerCase();
-            await Swal.fire({
+            await niroAlert.fire({
               title:
                 lng === "ar"
                   ? "انتهت الجلسة"
@@ -136,7 +136,7 @@ api.interceptors.response.use(
           responseData?.code === "EMAIL_NOT_VERIFIED" ||
           /verify|verified/i.test(msg);
         if (isUnverified) {
-          await Swal.fire({
+          await niroAlert.fire({
             title: i18n.t("authVerifyTitle"),
             text: i18n.t("authVerifySub"),
             icon: "info",
@@ -144,7 +144,7 @@ api.interceptors.response.use(
           });
           window.location.href = "/email.verify";
         } else if (!config.silent) {
-          await Swal.fire({
+          await niroAlert.fire({
             title: i18n.t("error403Title"),
             text: translateApiMessage(msg) || i18n.t("error403Text"),
             icon: "error",
@@ -156,7 +156,7 @@ api.interceptors.response.use(
         error.userMessage = message;
       } else if (status === 404) {
         if (!config.silent404 && !config.silent) {
-          await Swal.fire({
+          await niroAlert.fire({
             title: i18n.t("error404Title"),
             text: translateApiMessage(msg) || i18n.t("error404Text"),
             icon: "error",
@@ -164,7 +164,7 @@ api.interceptors.response.use(
         }
       } else if (status >= 500) {
         if (!config.silent) {
-          await Swal.fire({
+          await niroAlert.fire({
             title: i18n.t("error500Title"),
             text: i18n.t("error500Text"),
             icon: "error",
@@ -172,7 +172,7 @@ api.interceptors.response.use(
         }
       } else if (!config.silent) {
         const lng = (i18n.language || "en").toLowerCase();
-        await Swal.fire({
+        await niroAlert.fire({
           title:
             lng === "ar"
               ? "خطأ في الطلب"
@@ -184,7 +184,7 @@ api.interceptors.response.use(
         });
       }
     } else if (error.request && !config.silent) {
-      await Swal.fire({
+      await niroAlert.fire({
         title:
           (i18n.language || "en").toLowerCase() === "ar"
             ? "خطأ في الشبكة"

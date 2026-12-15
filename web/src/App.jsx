@@ -10,8 +10,7 @@ import {
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "aos/dist/aos.css";
 import AOS from "aos";
-import { ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { FeedbackHost } from "@/Components/Feedback/FeedbackHost";
 import "./config/i18n.js";
 
 import { DashboardLayout } from "@/Layouts/DashboardLayout";
@@ -501,7 +500,7 @@ export function App() {
 
   return (
     <>
-      <ToastContainer position="top-right" autoClose={4000} newestOnTop />
+      <FeedbackHost />
       <RouterProvider router={router} />
     </>
   );

@@ -1,30 +1,63 @@
-import Swal from "sweetalert2";
-import { toast } from "react-toastify";
+import { niroAlert, niroToast } from "@/Components/Feedback/feedbackStore.js";
 import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
-const TOAST_OPTIONS = {
-  position: "top-center",
-  autoClose: 3000,
-  hideProgressBar: true,
-  closeOnClick: true,
-  pauseOnHover: true,
-  draggable: true,
-  theme: "colored",
-};
+export { niroAlert, niroToast };
 
-export function notifySuccess(message) {
-  if (!message) return;
-  toast.success(translateApiMessage(message), TOAST_OPTIONS);
+export function notifySuccess(message, options) {
+  if (!message) return null;
+  return niroToast.success(translateApiMessage(message), options);
 }
 
-export function notifyError(message) {
-  if (!message) return;
-  toast.error(translateApiMessage(message), TOAST_OPTIONS);
+export function notifyError(message, options) {
+  if (!message) return null;
+  return niroToast.error(translateApiMessage(message), options);
 }
 
-export function notifyInfo(message) {
-  if (!message) return;
-  toast.info(translateApiMessage(message), TOAST_OPTIONS);
+export function notifyWarning(message, options) {
+  if (!message) return null;
+  return niroToast.warning(translateApiMessage(message), options);
+}
+
+export function notifyInfo(message, options) {
+  if (!message) return null;
+  return niroToast.info(translateApiMessage(message), options);
+}
+
+export function notifyLoading(message, options) {
+  return niroToast.loading(translateApiMessage(message || "Working..."), options);
+}
+
+export function notifyNotification({
+  title,
+  description,
+  message,
+  tone = "info",
+  action,
+  duration,
+} = {}) {
+  return niroToast.notify({
+    title: title ? translateApiMessage(title) : "",
+    description: translateApiMessage(description || message || ""),
+    tone,
+    action,
+    duration,
+  });
+}
+
+export function notifyPromise(promiseOrFn, { loading, success, error } = {}) {
+  return niroToast.promise(promiseOrFn, {
+    loading: translateApiMessage(loading || "Working..."),
+    success:
+      typeof success === "function"
+        ? (res) => translateApiMessage(success(res))
+        : translateApiMessage(success || "Completed successfully."),
+    error:
+      typeof error === "function"
+        ? (err) => translateApiMessage(error(err))
+        : error
+          ? translateApiMessage(error)
+          : undefined,
+  });
 }
 
 export async function confirmAction({
@@ -34,17 +67,58 @@ export async function confirmAction({
   cancelText = "Cancel",
   icon = "warning",
   confirmButtonColor = "#dc2626",
+  confirmTone,
 } = {}) {
-  const result = await Swal.fire({
+  const result = await niroAlert.fire({
     title: translateApiMessage(title),
     text: translateApiMessage(text),
     icon,
     showCancelButton: true,
     confirmButtonColor,
-    cancelButtonColor: "#64748b",
+    confirmTone,
     confirmButtonText: translateApiMessage(confirmText),
     cancelButtonText: translateApiMessage(cancelText),
     reverseButtons: true,
   });
   return Boolean(result.isConfirmed);
+}
+
+export async function alertMessage({
+  title,
+  text,
+  icon = "info",
+  confirmText = "OK",
+} = {}) {
+  return niroAlert.fire({
+    title: title ? translateApiMessage(title) : "",
+    text: text ? translateApiMessage(text) : "",
+    icon,
+    confirmButtonText: translateApiMessage(confirmText),
+  });
+}
+
+export async function promptAction({
+  title,
+  text,
+  input = "text",
+  inputLabel,
+  inputPlaceholder,
+  inputValue = "",
+  inputOptions,
+  inputValidator,
+  confirmText = "Confirm",
+  cancelText = "Cancel",
+} = {}) {
+  return niroAlert.prompt({
+    title: title ? translateApiMessage(title) : "",
+    text: text ? translateApiMessage(text) : "",
+    input,
+    inputLabel: inputLabel ? translateApiMessage(inputLabel) : "",
+    inputPlaceholder: inputPlaceholder ? translateApiMessage(inputPlaceholder) : "",
+    inputValue,
+    inputOptions,
+    inputValidator,
+    confirmButtonText: translateApiMessage(confirmText),
+    cancelButtonText: translateApiMessage(cancelText),
+  });
 }
