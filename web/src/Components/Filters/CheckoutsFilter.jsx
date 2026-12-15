@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
@@ -6,19 +7,6 @@ import { SearchInput } from "@/Components/UI/Primitives";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { useStudentOptions, useGroupOptions } from "@/hooks/useFilters.js";
 import { fetchCheckouts } from "@/services/financials.js";
-
-const filterSchema = z
-	.object({
-		start_date: z.string().optional().default(""),
-		end_date: z.string().optional().default(""),
-	})
-	.refine(
-		(data) => !(data.start_date && data.end_date && data.start_date > data.end_date),
-		{
-			message: "End date must be on or after start date",
-			path: ["end_date"],
-		}
-	);
 
 export function CheckoutsFilter({
 	hide,
@@ -39,6 +27,23 @@ export function CheckoutsFilter({
 	setEndDate,
 	setStartDate,
 }) {
+	const { t } = useTranslation();
+	const filterSchema = useMemo(
+		() =>
+			z
+				.object({
+					start_date: z.string().optional().default(""),
+					end_date: z.string().optional().default(""),
+				})
+				.refine(
+					(data) => !(data.start_date && data.end_date && data.start_date > data.end_date),
+					{
+						message: t("endDateAfterStartError"),
+						path: ["end_date"],
+					}
+				),
+		[t]
+	);
 	const [draftSearch, setDraftSearch] = useState(search ?? "");
 	const [draftType, setDraftType] = useState(type ?? "all");
 	const [draftGroupId, setDraftGroupId] = useState(group_id ?? "");
@@ -116,12 +121,12 @@ export function CheckoutsFilter({
 
 			<div>
 				<label className="block text-xs font-medium text-foreground" htmlFor="checkouts-filter-search">
-					Search
+					{t("commonSearch")}
 				</label>
 				<SearchInput
 					id="checkouts-filter-search"
 					className="mt-1.5"
-					placeholder="Search checkouts..."
+					placeholder={t("searchCheckoutsPlaceholder")}
 					value={draftSearch}
 					onChange={(val) => setDraftSearch(val)}
 				/>
@@ -129,7 +134,7 @@ export function CheckoutsFilter({
 
 			<div>
 				<label className="block text-xs font-medium text-foreground" htmlFor="checkouts-filter-type">
-					Period
+					{t("periodLabel")}
 				</label>
 				<select
 					id="checkouts-filter-type"
@@ -137,22 +142,22 @@ export function CheckoutsFilter({
 					value={draftType}
 					onChange={(event) => setDraftType(event.target.value)}
 				>
-					<option value="all">All</option>
-					<option value="year">Last year</option>
-					<option value="month">Last month</option>
-					<option value="day">Last day</option>
+					<option value="all">{t("all")}</option>
+					<option value="year">{t("lastYear")}</option>
+					<option value="month">{t("lastMonth")}</option>
+					<option value="day">{t("lastDay")}</option>
 				</select>
 			</div>
 
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground">
-						Group filter
+						{t("groupFilterLabel")}
 					</label>
 					<SelectOption
 						value={draftGroupId}
 						onChange={(option) => setDraftGroupId(option?.id ?? "")}
-						placeholder="All groups"
+						placeholder={t("allGroups")}
 						data={groups}
 						page={groupPage}
 						setPage={setGroupPage}
@@ -164,12 +169,12 @@ export function CheckoutsFilter({
 
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground">
-						Student filter
+						{t("studentFilterLabel")}
 					</label>
 					<SelectOption
 						value={draftStudentId}
 						onChange={(option) => setDraftStudentId(option?.id ?? "")}
-						placeholder="All students"
+						placeholder={t("allStudents")}
 						data={students}
 						page={studentPage}
 						setPage={setStudentPage}
@@ -181,7 +186,7 @@ export function CheckoutsFilter({
 
 				<div>
 					<label className="block text-xs font-medium text-foreground" htmlFor="checkouts-filter-start">
-						Start date
+						{t("startDateLabel")}
 					</label>
 					<input
 						id="checkouts-filter-start"
@@ -198,7 +203,7 @@ export function CheckoutsFilter({
 
 				<div>
 					<label className="block text-xs font-medium text-foreground" htmlFor="checkouts-filter-end">
-						End date
+						{t("endDateLabel")}
 					</label>
 					<input
 						id="checkouts-filter-end"
@@ -216,16 +221,16 @@ export function CheckoutsFilter({
 
 			<div className="flex flex-wrap items-center justify-end gap-3 border-t border-md-outline-variant pt-4">
 				<ActionButton type="button" variant="secondary" size="md" disabled={isPending} onClick={handleReset}>
-					Reset
+					{t("reset")}
 				</ActionButton>
 				<ActionButton
 					type="submit"
 					size="md"
 					loading={isPending}
-					loadingText="Applying..."
+					loadingText={t("applyingFilters")}
 					className="flex-1 sm:flex-none"
 				>
-					Apply filters
+					{t("applyFilters")}
 				</ActionButton>
 			</div>
 		</form>

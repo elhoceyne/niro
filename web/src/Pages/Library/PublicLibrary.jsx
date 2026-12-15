@@ -16,11 +16,12 @@ import { extractApiErrors } from "@/config/axios.js";
 import { fetchProducts } from "@/services/products.js";
 
 function ProductGridSkeleton({ count = 8 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
       aria-busy="true"
-      aria-label="Loading products"
+      aria-label={t("loadingProducts")}
     >
       {Array.from({ length: count }).map((_, idx) => (
         <div
@@ -71,11 +72,11 @@ export function PublicLibrary() {
       setTotalPages(res?.last_page ?? 1);
     } catch (err) {
       const { message } = extractApiErrors(err);
-      setError(message || "Unable to load library catalog right now.");
+      setError(message || t("unableToLoadCatalog"));
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage]);
+  }, [currentPage, t]);
 
   useEffect(() => {
     loadProducts();
@@ -89,7 +90,7 @@ export function PublicLibrary() {
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
-      <SafeBoundary title="Library showcase unavailable">
+      <SafeBoundary title={t("libraryShowcaseUnavailable")}>
         <PublicLibraryCarousel />
       </SafeBoundary>
 
@@ -160,7 +161,7 @@ export function PublicLibrary() {
           ) : null}
         </div>
 
-        <SafeBoundary title="Unable to display products" onReset={loadProducts}>
+        <SafeBoundary title={t("unableToDisplayProducts")} onReset={loadProducts}>
           {isLoading ? (
             <ProductGridSkeleton count={8} />
           ) : error ? (

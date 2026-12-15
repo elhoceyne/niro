@@ -24,7 +24,8 @@ import {
   SectionHeader,
   StatusBadge,
 } from "@/Components/UI/Primitives";
-import { requiredString, validateSchema } from "@/utils/validation.js";
+import { translatePlan, translateStatus } from "@/utils/i18nDynamic.js";
+import { validateSchema } from "@/utils/validation.js";
 
 const PLAN_TONES = {
   starter: "neutral",
@@ -38,58 +39,64 @@ const STATUS_TONES = {
   suspended: "danger",
 };
 
-const schoolFormSchema = z.object({
-  name: requiredString("School name").max(255, "School name is too long"),
-  slug: z
-    .string()
-    .trim()
-    .max(120, "Slug must be 120 characters or fewer")
-    .refine(
-      (val) => val === "" || /^[a-zA-Z0-9_-]+$/.test(val),
-      "Slug may only contain letters, numbers, dashes, and underscores"
-    ),
-  domain: z.string().trim().max(255, "Domain must be 255 characters or fewer"),
-  tagline: z.string().trim().max(255, "Tagline must be 255 characters or fewer"),
-  description: z.string().trim(),
-  primary_color: z
-    .string()
-    .trim()
-    .refine(
-      (val) => val === "" || /^#[0-9A-Fa-f]{3,8}$/.test(val),
-      "Enter a valid hex color (e.g. #1d4ed8)"
-    ),
-  secondary_color: z
-    .string()
-    .trim()
-    .refine(
-      (val) => val === "" || /^#[0-9A-Fa-f]{3,8}$/.test(val),
-      "Enter a valid hex color (e.g. #f59e0b)"
-    ),
-  plan: z.enum(["starter", "pro", "enterprise"]),
-  max_departments: z
-    .string()
-    .trim()
-    .refine(
-      (val) => val === "" || (/^\d+$/.test(val) && Number(val) >= 1 && Number(val) <= 200),
-      "Max departments must be a whole number between 1 and 200"
-    ),
-  seed_defaults: z.boolean().optional(),
-  module_scopes: z
-    .object({
-      groups: z.enum(["department", "global"]),
-      teachers: z.enum(["department", "global"]),
-      library: z.enum(["department", "global"]),
-      dawarat: z.enum(["department", "global"]),
-    })
-    .optional(),
-});
-
 const MODULE_SCOPE_OPTIONS = [
-  { key: "groups", label: "Groups & Levels", help: "Academic cohorts, schedules & levels" },
-  { key: "teachers", label: "Teachers", help: "Faculty roster & assignment splits" },
-  { key: "library", label: "Library & Bookstore", help: "Catalog, stock SKUs & POS orders" },
-  { key: "dawarat", label: "Dawarat", help: "Workshops, amphitheaters & QR tickets" },
+  { key: "groups", labelKey: "saasScopeGroupsLabel", shortKey: "saasScopeGroupsShort", helpKey: "saasScopeGroupsHelp" },
+  { key: "teachers", labelKey: "teachers", shortKey: "teachers", helpKey: "saasScopeTeachersHelp" },
+  { key: "library", labelKey: "navLibraryStore", shortKey: "library", helpKey: "saasScopeLibraryHelp" },
+  { key: "dawarat", labelKey: "dawarat", shortKey: "dawarat", helpKey: "saasScopeDawaratHelp" },
 ];
+
+function buildSchoolFormSchema(t) {
+  return z.object({
+    name: z
+      .string({ error: t("saasSchoolNameRequired") })
+      .trim()
+      .min(1, t("saasSchoolNameRequired"))
+      .max(255, t("saasSchoolNameTooLong")),
+    slug: z
+      .string()
+      .trim()
+      .max(120, t("saasSlugMaxLength"))
+      .refine(
+        (val) => val === "" || /^[a-zA-Z0-9_-]+$/.test(val),
+        t("saasSlugInvalidChars")
+      ),
+    domain: z.string().trim().max(255, t("saasDomainMaxLength")),
+    tagline: z.string().trim().max(255, t("saasTaglineMaxLength")),
+    description: z.string().trim(),
+    primary_color: z
+      .string()
+      .trim()
+      .refine(
+        (val) => val === "" || /^#[0-9A-Fa-f]{3,8}$/.test(val),
+        t("saasInvalidHexPrimary")
+      ),
+    secondary_color: z
+      .string()
+      .trim()
+      .refine(
+        (val) => val === "" || /^#[0-9A-Fa-f]{3,8}$/.test(val),
+        t("saasInvalidHexSecondary")
+      ),
+    plan: z.enum(["starter", "pro", "enterprise"]),
+    max_departments: z
+      .string()
+      .trim()
+      .refine(
+        (val) => val === "" || (/^\d+$/.test(val) && Number(val) >= 1 && Number(val) <= 200),
+        t("saasMaxDeptsRange")
+      ),
+    seed_defaults: z.boolean().optional(),
+    module_scopes: z
+      .object({
+        groups: z.enum(["department", "global"]),
+        teachers: z.enum(["department", "global"]),
+        library: z.enum(["department", "global"]),
+        dawarat: z.enum(["department", "global"]),
+      })
+      .optional(),
+  });
+}
 
 function resolveModuleScopes(school) {
   const src = school?.module_scopes || school?.settings?.module_scopes || {};
@@ -121,7 +128,9 @@ function buildInitialValues(school) {
 }
 
 function SchoolForm({ action, school, onClose }) {
+  const { t } = useTranslation();
   const isEdit = action === "edit";
+  const schoolFormSchema = useMemo(() => buildSchoolFormSchema(t), [t]);
   const [form, setForm] = useState(() => buildInitialValues(school));
   const [clientErrors, setClientErrors] = useState({});
   const [clientBanner, setClientBanner] = useState("");
@@ -197,14 +206,14 @@ function SchoolForm({ action, school, onClose }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="school-name" className={labelClass}>
-            School name <span className="text-danger">*</span>
+            {t("saasSchoolNameLabel")} <span className="text-danger">*</span>
           </label>
           <input
             id="school-name"
             type="text"
             value={form.name}
             onChange={(e) => updateField("name", e.target.value)}
-            placeholder="e.g. Al-Noor Educational Complex"
+            placeholder={t("saasSchoolNamePlaceholder")}
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.name} />
@@ -212,14 +221,14 @@ function SchoolForm({ action, school, onClose }) {
 
         <div>
           <label htmlFor="school-slug" className={labelClass}>
-            URL slug
+            {t("saasUrlSlug")}
           </label>
           <input
             id="school-slug"
             type="text"
             value={form.slug}
             onChange={(e) => updateField("slug", e.target.value)}
-            placeholder="auto-generated-from-name"
+            placeholder={t("saasAutoSlugFromName")}
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.slug} />
@@ -227,7 +236,7 @@ function SchoolForm({ action, school, onClose }) {
 
         <div>
           <label htmlFor="school-domain" className={labelClass}>
-            Custom domain
+            {t("saasCustomDomain")}
           </label>
           <input
             id="school-domain"
@@ -242,14 +251,14 @@ function SchoolForm({ action, school, onClose }) {
 
         <div className="sm:col-span-2">
           <label htmlFor="school-tagline" className={labelClass}>
-            Tagline
+            {t("saasTagline")}
           </label>
           <input
             id="school-tagline"
             type="text"
             value={form.tagline}
             onChange={(e) => updateField("tagline", e.target.value)}
-            placeholder="Empowering learners from primary school to professional mastery"
+            placeholder={t("saasTaglinePlaceholder")}
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.tagline} />
@@ -257,14 +266,14 @@ function SchoolForm({ action, school, onClose }) {
 
         <div className="sm:col-span-2">
           <label htmlFor="school-description" className={labelClass}>
-            Description
+            {t("saasDescription")}
           </label>
           <textarea
             id="school-description"
             rows={3}
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
-            placeholder="Overview of your school complex, mission, and programs..."
+            placeholder={t("saasSchoolDescPlaceholder")}
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.description} />
@@ -272,12 +281,12 @@ function SchoolForm({ action, school, onClose }) {
 
         <div>
           <label htmlFor="school-primary-color" className={labelClass}>
-            Primary color
+            {t("saasPrimaryColor")}
           </label>
           <div className="mt-1.5 flex items-center gap-2">
             <input
               type="color"
-              aria-label="Primary color picker"
+              aria-label={t("saasPrimaryColorPicker")}
               value={/^#[0-9A-Fa-f]{6}$/.test(form.primary_color) ? form.primary_color : "#1d4ed8"}
               onChange={(e) => updateField("primary_color", e.target.value)}
               className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-border bg-canvas p-1"
@@ -296,12 +305,12 @@ function SchoolForm({ action, school, onClose }) {
 
         <div>
           <label htmlFor="school-secondary-color" className={labelClass}>
-            Secondary color
+            {t("saasSecondaryColor")}
           </label>
           <div className="mt-1.5 flex items-center gap-2">
             <input
               type="color"
-              aria-label="Secondary color picker"
+              aria-label={t("saasSecondaryColorPicker")}
               value={/^#[0-9A-Fa-f]{6}$/.test(form.secondary_color) ? form.secondary_color : "#f59e0b"}
               onChange={(e) => updateField("secondary_color", e.target.value)}
               className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-border bg-canvas p-1"
@@ -320,7 +329,7 @@ function SchoolForm({ action, school, onClose }) {
 
         <div>
           <label htmlFor="school-plan" className={labelClass}>
-            Plan
+            {t("saasPlan")}
           </label>
           <select
             id="school-plan"
@@ -328,16 +337,16 @@ function SchoolForm({ action, school, onClose }) {
             onChange={(e) => updateField("plan", e.target.value)}
             className={inputClass}
           >
-            <option value="starter">Starter</option>
-            <option value="pro">Pro</option>
-            <option value="enterprise">Enterprise</option>
+            <option value="starter">{t("tier1Name")}</option>
+            <option value="pro">{t("saasPlanPro")}</option>
+            <option value="enterprise">{t("tier3Name")}</option>
           </select>
           <FieldError error={mergedFieldErrors.plan} />
         </div>
 
         <div>
           <label htmlFor="school-max-departments" className={labelClass}>
-            Max departments
+            {t("saasMaxDepartments")}
           </label>
           <input
             id="school-max-departments"
@@ -355,10 +364,10 @@ function SchoolForm({ action, school, onClose }) {
       <div className="space-y-2.5 border-t border-border pt-4">
         <div>
           <span className="block text-xs font-semibold text-foreground">
-            Module Sharing Preferences
+            {t("saasModuleSharingPrefs")}
           </span>
           <span className="block text-xs text-muted">
-            Choose whether each resource is isolated per department or shared globally across all departments in this complex.
+            {t("saasModuleSharingPrefsDesc")}
           </span>
         </div>
         <div className="divide-y divide-md-outline-variant overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-lowest">
@@ -370,8 +379,8 @@ function SchoolForm({ action, school, onClose }) {
                 className="flex flex-col justify-between gap-2 px-4 py-3 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-foreground">{mod.label}</div>
-                  <div className="text-xs text-muted">{mod.help}</div>
+                  <div className="text-xs font-medium text-foreground">{t(mod.labelKey)}</div>
+                  <div className="text-xs text-muted">{t(mod.helpKey)}</div>
                 </div>
                 <div className="inline-flex shrink-0 items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-0.5">
                   <button
@@ -388,7 +397,7 @@ function SchoolForm({ action, school, onClose }) {
                         : "text-muted hover:text-foreground"
                     }`}
                   >
-                    Per Department
+                    {t("saasPerDepartment")}
                   </button>
                   <button
                     type="button"
@@ -404,7 +413,7 @@ function SchoolForm({ action, school, onClose }) {
                         : "text-muted hover:text-foreground"
                     }`}
                   >
-                    Global Shared
+                    {t("saasGlobalShared")}
                   </button>
                 </div>
               </div>
@@ -423,10 +432,10 @@ function SchoolForm({ action, school, onClose }) {
           />
           <div>
             <span className="block text-sm font-medium text-foreground">
-              Seed default departments &amp; starter landing pages
+              {t("saasSeedDefaultsLabel")}
             </span>
             <span className="block text-xs text-muted">
-              Automatically creates School, Academy, Profession, Dawarat, and Library departments with published Elementor starter pages.
+              {t("saasSeedDefaultsDesc")}
             </span>
           </div>
         </label>
@@ -434,14 +443,14 @@ function SchoolForm({ action, school, onClose }) {
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
         <ActionButton variant="secondary" onClick={onClose} disabled={isPending}>
-          Cancel
+          {t("builderCancel")}
         </ActionButton>
         <ActionButton
           type="submit"
           loading={isPending}
-          loadingText={isEdit ? "Saving..." : "Creating..."}
+          loadingText={isEdit ? t("builderSaving") : t("saasCreating")}
         >
-          {isEdit ? "Save Changes" : "Create School Complex"}
+          {isEdit ? t("saasSaveChanges") : t("saasCreateSchoolComplex")}
         </ActionButton>
       </div>
     </form>
@@ -492,17 +501,18 @@ export function SchoolsManager() {
   };
 
   return (
-    <SafeBoundary variant="section" title="Schools Manager error">
+    <SafeBoundary variant="section" title={t("saasSchoolsManagerError")}>
       <div className="space-y-6">
         <Dialog
           open={modalState.open}
           onClose={closeModal}
           size="md"
-          title={modalState.action === "edit" ? "Edit School Complex" : "New School Complex"}
+          closeLabel={t("close")}
+          title={modalState.action === "edit" ? t("saasEditSchoolComplex") : t("saasNewSchoolComplex")}
           subtitle={
             modalState.action === "edit"
-              ? "Update school branding, custom domain, and plan limits."
-              : "Configure a new multi-tenant school complex."
+              ? t("saasEditSchoolSubtitle")
+              : t("saasNewSchoolSubtitle")
           }
         >
           <SchoolForm
@@ -518,7 +528,7 @@ export function SchoolsManager() {
           action={
             <ActionButton onClick={openCreateModal} className="shrink-0">
               <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-              <span>New School Complex</span>
+              <span>{t("saasNewSchoolComplex")}</span>
             </ActionButton>
           }
         />
@@ -528,12 +538,15 @@ export function SchoolsManager() {
             id="schools-search"
             value={search}
             onChange={(val) => setSearch(val)}
-            placeholder="Search by school name, slug, domain, or plan..."
+            placeholder={t("saasSearchSchoolsPlaceholder")}
             className="flex-1 bg-md-surface-lowest"
           />
           <div className="flex items-center gap-2 text-xs text-muted">
             <span className="font-mono-num">
-              {filteredSchools.length} of {schoolList.length} complexes
+              {t("saasComplexesCountSummary", {
+                shown: filteredSchools.length,
+                total: schoolList.length,
+              })}
             </span>
           </div>
         </div>
@@ -543,7 +556,7 @@ export function SchoolsManager() {
             <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={reload} className="shrink-0">
               <i className="fa-solid fa-rotate-right text-xs" aria-hidden="true" />
-              <span>Retry</span>
+              <span>{t("retry")}</span>
             </ActionButton>
           </div>
         )}
@@ -556,13 +569,13 @@ export function SchoolsManager() {
           />
         ) : filteredSchools.length === 0 ? (
           <EmptyState
-            title={search ? "No matching school complexes" : "No school complexes yet"}
+            title={search ? t("saasNoMatchingSchools") : t("saasNoSchoolsTitle")}
             description={
               search
-                ? "Try adjusting your search query to find the school complex you are looking for."
-                : "Create your first school complex to organize departments and build landing pages."
+                ? t("saasNoMatchingSchoolsDesc")
+                : t("saasNoSchoolsEmptyDesc")
             }
-            actionLabel={!search ? "New School Complex" : undefined}
+            actionLabel={!search ? t("saasNewSchoolComplex") : undefined}
             onAction={!search ? openCreateModal : undefined}
           />
         ) : (
@@ -596,7 +609,7 @@ export function SchoolsManager() {
                           {isActive && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-on-primary">
                               <i className="fa-solid fa-check text-xs" aria-hidden="true" />
-                              Active
+                              {t("active")}
                             </span>
                           )}
                         </div>
@@ -611,37 +624,37 @@ export function SchoolsManager() {
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <StatusBadge
                           tone={PLAN_TONES[planKey] || "neutral"}
-                          className="capitalize"
                         >
-                          {school.plan || "starter"}
+                          {translatePlan(school.plan || "starter")}
                         </StatusBadge>
                         <StatusBadge
                           tone={STATUS_TONES[statusKey] || "success"}
-                          className="capitalize"
                         >
-                          {school.status || "active"}
+                          {translateStatus(school.status || "active")}
                         </StatusBadge>
                       </div>
                     </div>
 
                     <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm text-muted">
-                      {school.tagline || school.description || "No tagline provided."}
+                      {school.tagline || school.description || t("saasNoTaglineProvided")}
                     </p>
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-y border-border/80 py-2.5 text-xs text-muted">
                       <span className="font-mono-num inline-flex items-center gap-1.5 font-medium text-foreground">
                         <i className="fa-solid fa-sitemap text-primary" aria-hidden="true" />
-                        {deptCount} {deptCount === 1 ? "Department" : "Departments"}
+                        {deptCount === 1
+                          ? t("saasDeptCountOne", { count: deptCount })
+                          : t("saasDeptCountMany", { count: deptCount })}
                       </span>
                       <span className="truncate text-xs text-muted">
                         {(() => {
                           const s = resolveModuleScopes(school);
                           const globals = MODULE_SCOPE_OPTIONS.filter((m) => s[m.key] === "global").map(
-                            (m) => m.label.split(" ")[0]
+                            (m) => t(m.shortKey)
                           );
                           return globals.length
-                            ? `Global: ${globals.join(", ")}`
-                            : "All modules per-department";
+                            ? t("saasGlobalModulesList", { list: globals.join(", ") })
+                            : t("saasAllModulesPerDept");
                         })()}
                       </span>
                     </div>
@@ -652,11 +665,11 @@ export function SchoolsManager() {
                         size="sm"
                         disabled={isActive || isSwitching}
                         loading={isSwitchingThis}
-                        loadingText="Switching..."
+                        loadingText={t("saasSwitching")}
                         onClick={() => handleSwitchActive(school.id)}
                       >
                         <i className="fa-solid fa-right-left text-xs" aria-hidden="true" />
-                        <span>{isActive ? "Current Active" : "Switch Active"}</span>
+                        <span>{isActive ? t("saasCurrentActive") : t("saasSwitchActive")}</span>
                       </ActionButton>
 
                       <Link
@@ -664,7 +677,7 @@ export function SchoolsManager() {
                         className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <i className="fa-solid fa-sitemap text-xs text-primary" aria-hidden="true" />
-                        <span>Departments</span>
+                        <span>{t("navDepartments")}</span>
                       </Link>
 
                       <Link
@@ -672,7 +685,7 @@ export function SchoolsManager() {
                         className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <i className="fa-solid fa-file-lines text-xs text-primary" aria-hidden="true" />
-                        <span>Pages</span>
+                        <span>{t("pages")}</span>
                       </Link>
 
                       <Link
@@ -681,7 +694,7 @@ export function SchoolsManager() {
                         rel="noopener noreferrer"
                         className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        <span>Live Site</span>
+                        <span>{t("saasLiveSite")}</span>
                         <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />
                       </Link>
                     </div>
@@ -694,18 +707,18 @@ export function SchoolsManager() {
                         onClick={() => openEditModal(school)}
                       >
                         <i className="fa-solid fa-pen-to-square text-xs" aria-hidden="true" />
-                        <span>Edit</span>
+                        <span>{t("saasEdit")}</span>
                       </ActionButton>
                       <ActionButton
                         variant="danger-subtle"
                         size="sm"
                         disabled={deletingId !== null}
                         loading={isDeleting}
-                        loadingText="Deleting..."
+                        loadingText={t("saasDeleting")}
                         onClick={() => deleteSchool(school.id)}
                       >
                         <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
-                        <span>Delete</span>
+                        <span>{t("builderDelete")}</span>
                       </ActionButton>
                     </div>
                   </div>

@@ -20,7 +20,7 @@ export function FooterSmallDark() {
           <span className="font-mono-num text-xs text-muted">© {year}</span>
         </div>
 
-        <nav aria-label="Footer navigation">
+        <nav aria-label={t("footerNavigation")}>
           <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium">
             <li>
               <Link
@@ -40,18 +40,18 @@ export function FooterSmallDark() {
             </li>
             <li>
               <Link
-                to="/library"
+                to="/#niro-plans"
                 className="rounded-full transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                {t("library")}
+                {t("navPlans")}
               </Link>
             </li>
             <li>
               <Link
-                to="/dawarat"
+                to="/#niro-proof"
                 className="rounded-full transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                {t("dawarat")}
+                {t("navLiveSchools")}
               </Link>
             </li>
             <li>

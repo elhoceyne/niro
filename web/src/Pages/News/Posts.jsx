@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import moment from "moment/moment";
 import { ArrowRight, Pencil, Plus, Trash2, User } from "lucide-react";
 import { ActionButton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
 import { Dialog } from "@/Components/UI/Dialog";
@@ -10,9 +9,17 @@ import { usePosts, useDeletePost } from "@/hooks/usePosts.js";
 import { getFileUrl } from "@/services/files.js";
 import { PostForm } from "./PostForm";
 
+function formatDateTime(value, locale) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}
+
 function PostFeedSkeleton({ count = 3 }) {
+  const { t } = useTranslation();
   return (
-    <div className="space-y-4" role="status" aria-label="Loading posts">
+    <div className="space-y-4" role="status" aria-label={t("loadingPosts")}>
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
@@ -46,7 +53,9 @@ function PostFeedSkeleton({ count = 3 }) {
 }
 
 export function Posts() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale =
+    i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
   const navigate = useNavigate();
   const [form, setForm] = useState(false);
   const [post, setPost] = useState({});
@@ -69,7 +78,8 @@ export function Posts() {
         open={form}
         onClose={hide}
         size="md"
-        title={method === "edit" ? "Edit campus post" : "Publish campus post"}
+        title={method === "edit" ? t("editCampusPost") : t("publishCampusPost")}
+        closeLabel={t("close")}
       >
         <PostForm action={method} data={post} hide={hide} />
       </Dialog>
@@ -85,26 +95,26 @@ export function Posts() {
             onClick={() => showForm("add", {})}
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Create new post</span>
+            <span>{t("createNewPost")}</span>
           </ActionButton>
         }
       />
 
-      <SafeBoundary title="Unable to display news posts" onReset={reload}>
+      <SafeBoundary title={t("unableToDisplayNewsPosts")} onReset={reload}>
         {isLoading ? (
           <PostFeedSkeleton count={3} />
         ) : error ? (
           <div className="space-y-3 rounded-[24px] border border-danger/30 bg-danger/5 p-5">
             <FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
             <ActionButton type="button" variant="secondary" size="sm" onClick={reload}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         ) : optimisticPosts.length === 0 ? (
           <EmptyState
-            title="No posts published yet"
-            description="Create your first campus announcement or news update."
-            actionLabel="Create new post"
+            title={t("noPostsPublishedYet")}
+            description={t("noPostsPublishedYetSub")}
+            actionLabel={t("createNewPost")}
             onAction={() => showForm("add", {})}
           />
         ) : (
@@ -129,9 +139,9 @@ export function Posts() {
                         {item.title}
                       </Link>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                        <span>{item.user?.firstname || "Campus Staff"}</span>
+                        <span>{item.user?.firstname || t("campusStaff")}</span>
                         <span className="font-mono-num">
-                          {moment(item.updated_at).format("YYYY-MM-DD HH:mm")}
+                          {formatDateTime(item.updated_at, dateLocale)}
                         </span>
                       </div>
                     </div>
@@ -142,8 +152,8 @@ export function Posts() {
                           tone="neutral"
                           size="sm"
                           onClick={() => showForm("edit", item)}
-                          aria-label="Edit post"
-                          title="Edit post"
+                          aria-label={t("editPost")}
+                          title={t("editPost")}
                         >
                           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         </IconButton>
@@ -153,8 +163,8 @@ export function Posts() {
                           loading={deletingId === item.id}
                           disabled={deletingId === item.id}
                           onClick={() => deletePost(item.id)}
-                          aria-label="Delete post"
-                          title="Delete post"
+                          aria-label={t("deletePost")}
+                          title={t("deletePost")}
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </IconButton>
@@ -175,7 +185,7 @@ export function Posts() {
                           key={photo.id ?? index}
                           className="h-32 w-52 shrink-0 rounded-[20px] border border-md-outline-variant object-cover"
                           src={getFileUrl(photo.url)}
-                          alt={item.title || `Post photo ${index + 1}`}
+                          alt={item.title || t("postPhotoNumber", { index: index + 1 })}
                         />
                       ))}
                     </div>
@@ -187,7 +197,7 @@ export function Posts() {
                         <img
                           className="h-7 w-7 rounded-full border border-md-outline-variant object-cover"
                           src={imgUrl}
-                          alt={item.user?.firstname || "Author"}
+                          alt={item.user?.firstname || t("author")}
                         />
                       ) : (
                         <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-container text-muted leading-none">
@@ -195,7 +205,7 @@ export function Posts() {
                         </span>
                       )}
                       <span className="font-medium text-foreground">
-                        {item.user?.firstname || "Administration"}
+                        {item.user?.firstname || t("administration")}
                       </span>
                     </div>
 
@@ -205,7 +215,7 @@ export function Posts() {
                       size="xs"
                       onClick={() => navigate(`/posts/${item.id}`)}
                     >
-                      <span>Read more</span>
+                      <span>{t("readMore")}</span>
                       <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
                     </ActionButton>
                   </div>

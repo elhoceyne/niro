@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
 import { SafeBoundary } from "@/Components/Resilience";
 import { IconButton, SearchInput } from "@/Components/UI/Primitives";
@@ -15,6 +16,7 @@ function formatPhones(raw) {
 }
 
 export function Parent({ user, getUser }) {
+	const { t } = useTranslation();
 	const [show, setShow] = useState(true);
 	const [search, setSearch] = useState("");
 
@@ -34,10 +36,10 @@ export function Parent({ user, getUser }) {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex w-full flex-wrap items-center justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest px-5 py-4">
-				<h3 className="font-display text-sm font-semibold text-foreground">My Students</h3>
+				<h3 className="font-display text-sm font-semibold text-foreground">{t("myStudentsTitle")}</h3>
 				<div className="flex w-full flex-1 sm:max-w-sm">
 					<SearchInput
-						placeholder="Search students..."
+						placeholder={t("searchStudentsPlaceholder")}
 						value={search}
 						onChange={setSearch}
 					/>
@@ -46,8 +48,8 @@ export function Parent({ user, getUser }) {
 					tone="neutral"
 					size="md"
 					aria-expanded={show}
-					aria-label={show ? "Collapse students" : "Expand students"}
-					title={show ? "Collapse students" : "Expand students"}
+					aria-label={show ? t("collapseStudents") : t("expandStudents")}
+					title={show ? t("collapseStudents") : t("expandStudents")}
 					onClick={() => setShow((prev) => !prev)}
 				>
 					<i
@@ -63,7 +65,7 @@ export function Parent({ user, getUser }) {
 				<div className="flex w-full flex-col gap-6">
 					{students.length === 0 ? (
 						<div className="rounded-[24px] border border-dashed border-md-outline-variant bg-md-surface-low/60 p-6 text-center text-sm text-muted">
-							No students found.
+							{t("noStudentsFound")}
 						</div>
 					) : (
 						students.map((student, idx) => (

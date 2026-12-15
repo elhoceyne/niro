@@ -1,7 +1,9 @@
 import React, { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { IconButton } from "@/Components/UI/Primitives";
 
 export const Chair = ({ onMouseDown, onMouseUp, onMouseEnter, onClick, row, col, chairs }) => {
+	const { t } = useTranslation();
 	const chairRef = useRef(null);
 	const cell = chairs?.[row]?.[col] ?? { selected: false, selecting: false, color: null };
 
@@ -10,10 +12,10 @@ export const Chair = ({ onMouseDown, onMouseUp, onMouseEnter, onClick, row, col,
 			ref={chairRef}
 			tone={cell.selecting ? "primary" : "neutral"}
 			size="lg"
-			aria-label={`Row ${row + 1} Seat ${col + 1}`}
+			aria-label={t("rowSeatLabel", { row: row + 1, seat: col + 1 })}
 			aria-pressed={Boolean(cell.selected || cell.selecting)}
 			dataLabel={`chair-r${row + 1}-c${col + 1}`}
-			title={`Row ${row + 1}, Seat ${col + 1}`}
+			title={t("rowSeatTitle", { row: row + 1, seat: col + 1 })}
 			onMouseUp={() => onMouseUp(row, col)}
 			onClick={() => onClick(row, col)}
 			onMouseDown={() => onMouseDown(row, col)}

@@ -88,8 +88,8 @@ export function FinancialCards() {
       >
         <SafeBoundary
           variant="section"
-          title={`Unable to load ${dialogTitle}`}
-          fallback={<SectionLoader label={`Loading ${dialogTitle}...`} />}
+          title={t("unableToLoadModule", { module: dialogTitle })}
+          fallback={<SectionLoader label={t("loadingModule", { module: dialogTitle })} />}
           resetKeys={[title, modalIsOpen]}
         >
           {ActiveModal ? <ActiveModal /> : null}

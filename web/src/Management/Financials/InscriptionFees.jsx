@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { Printer, SlidersHorizontal } from "lucide-react";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { FeesFilter } from "@/Components/Filters/FeesFilter";
@@ -9,10 +10,18 @@ import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useInscriptionFees } from "@/hooks/useFinancials.js";
 import { notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency, translateStatus } from "@/utils/i18nDynamic.js";
 
-function formatCurrency(value) {
-	const num = Number(value ?? 0);
-	return Number.isFinite(num) ? `${num.toFixed(2)} DA` : `${value ?? 0}.00 DA`;
+function formatDateTime(value, locale, fallback = "—") {
+	if (!value) return fallback;
+	const parsed = moment(value);
+	if (!parsed.isValid()) return fallback;
+	return parsed.toDate().toLocaleString(locale, {
+		day: "2-digit",
+		month: "long",
+		hour: "2-digit",
+		minute: "2-digit",
+	});
 }
 
 function formatStudentName(student) {
@@ -22,6 +31,8 @@ function formatStudentName(student) {
 }
 
 export function InscriptionFees() {
+	const { t, i18n } = useTranslation();
+	const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const [group_id, setGroupId] = useState("");
 	const [student_id, setStudentId] = useState("");
 	const [search, setSearch] = useState("");
@@ -79,40 +90,40 @@ export function InscriptionFees() {
 		() => [
 			{
 				key: "date",
-				header: "Date",
+				header: t("colDate"),
 				sortable: true,
 				cellClassName: "font-semibold",
-				render: (fee) => (fee.date ? moment(fee.date).format("DD-MMMM hh:mm") : "—"),
+				render: (fee) => formatDateTime(fee.date, dateLocale),
 			},
 			{
 				key: "pay_date",
-				header: "Pay date",
+				header: t("colPayDate"),
 				cellClassName: "text-muted",
-				render: (fee) => (fee.pay_date ? moment(fee.pay_date).format("DD-MMMM hh:mm") : "N/A"),
+				render: (fee) => formatDateTime(fee.pay_date, dateLocale, t("notAvailable")),
 			},
 			{
 				key: "total",
-				header: "Price",
+				header: t("colPrice"),
 				mono: true,
 				cellClassName: "font-medium",
-				render: (fee) => formatCurrency(fee.total),
+				render: (fee) => formatCurrency(fee.total, "DZD"),
 			},
 			{
 				key: "student",
-				header: "Student",
+				header: t("colStudent"),
 				render: (fee) => formatStudentName(fee.student),
 			},
 			{
 				key: "status",
-				header: "Status",
+				header: t("colStatus"),
 				render: (fee) => (
 					<StatusBadge tone={fee.paid ? "success" : "danger"}>
-						{fee.paid ? "Paid" : "Unpaid"}
+						{translateStatus(fee.paid ? "paid" : "unpaid")}
 					</StatusBadge>
 				),
 			},
 		],
-		[]
+		[t, dateLocale]
 	);
 
 	return (
@@ -120,8 +131,9 @@ export function InscriptionFees() {
 			<Dialog
 				open={filter}
 				onClose={() => openFilter(false)}
-				title="Filter inscription fees"
-				subtitle="Narrow records by period, group, student, or date range"
+				title={t("filterFeesTitle")}
+				subtitle={t("filterFeesSubtitle")}
+				closeLabel={t("close")}
 				size="md"
 			>
 				{filter ? (
@@ -150,29 +162,29 @@ export function InscriptionFees() {
 
 			<div className="hidden print:block">
 				<div ref={ComponentRef} className="print-surface p-4">
-					<h4 className="mb-3 text-base font-bold text-slate-900">Inscription Fees</h4>
+					<h4 className="mb-3 text-base font-bold text-slate-900">{t("inscriptionFeesTitle")}</h4>
 					<table className="w-full border-collapse text-sm">
 						<thead>
 							<tr className="border-b border-slate-300">
-								<th className="py-2 text-start font-semibold text-slate-700">Date</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Pay date</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Price</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Student</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Status</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colDate")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colPayDate")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colPrice")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colStudent")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colStatus")}</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-slate-200">
 							{fees.map((fee, idx) => (
 								<tr key={fee.id ?? idx}>
 									<td className="whitespace-nowrap py-2 font-semibold">
-										{fee.date ? moment(fee.date).format("DD-MMMM hh:mm") : "—"}
+										{formatDateTime(fee.date, dateLocale)}
 									</td>
 									<td className="whitespace-nowrap py-2">
-										{fee.pay_date ? moment(fee.pay_date).format("DD-MMMM hh:mm") : "N/A"}
+										{formatDateTime(fee.pay_date, dateLocale, t("notAvailable"))}
 									</td>
-									<td className="whitespace-nowrap py-2">{formatCurrency(fee.total)}</td>
+									<td className="whitespace-nowrap py-2">{formatCurrency(fee.total, "DZD")}</td>
 									<td className="whitespace-nowrap py-2">{formatStudentName(fee.student)}</td>
-									<td className="whitespace-nowrap py-2">{fee.paid ? "Paid" : "Unpaid"}</td>
+									<td className="whitespace-nowrap py-2">{translateStatus(fee.paid ? "paid" : "unpaid")}</td>
 								</tr>
 							))}
 						</tbody>
@@ -180,17 +192,20 @@ export function InscriptionFees() {
 				</div>
 			</div>
 
-			<SafeBoundary variant="section" title="Unable to render inscription fees table">
+			<SafeBoundary variant="section" title={t("inscriptionFeesRenderError")}>
 				<DataTable
-					title="Inscription Fees"
+					title={t("inscriptionFeesTitle")}
 					subtitle={
 						!isLoading && !error
-							? `${fees.length} ${fees.length === 1 ? "record" : "records"}`
+							? fees.length === 1
+								? t("recordCountOne", { count: fees.length })
+								: t("recordCountMany", { count: fees.length })
 							: undefined
 					}
+					retryLabel={t("retry")}
 					search={search}
 					onSearchChange={setSearch}
-					searchPlaceholder="Search fees..."
+					searchPlaceholder={t("searchFeesPlaceholder")}
 					searchId="inscription-fees-search"
 					headerActions={
 						<>
@@ -201,7 +216,7 @@ export function InscriptionFees() {
 								onClick={() => openFilter(true)}
 							>
 								<SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-								<span>Filters</span>
+								<span>{t("filters")}</span>
 								{hasActiveFilters ? (
 									<span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-on-primary/20 px-1.5 text-xs font-semibold leading-none">
 										{activeFilterCount}
@@ -213,13 +228,13 @@ export function InscriptionFees() {
 									<IconButton
 										tone="neutral"
 										size="md"
-										aria-label="Print inscription fees"
-										title="Print inscription fees"
+										aria-label={t("printInscriptionFees")}
+										title={t("printInscriptionFees")}
 									>
 										<Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
 									</IconButton>
 								)}
-								onAfterPrint={() => notifySuccess("Printing completed successfully")}
+								onAfterPrint={() => notifySuccess(t("printingCompleted"))}
 								content={() => ComponentRef}
 							/>
 						</>
@@ -228,10 +243,12 @@ export function InscriptionFees() {
 						hasActiveFilters ? (
 							<div className="flex flex-wrap items-center gap-2 text-xs text-muted">
 								<span>
-									{activeFilterCount} active {activeFilterCount === 1 ? "filter" : "filters"}
+									{activeFilterCount === 1
+										? t("activeFilterOne", { count: activeFilterCount })
+										: t("activeFilterMany", { count: activeFilterCount })}
 								</span>
 								<ActionButton type="button" variant="ghost" size="xs" onClick={clearAllFilters}>
-									Clear all
+									{t("clearAll")}
 								</ActionButton>
 							</div>
 						) : undefined
@@ -247,13 +264,13 @@ export function InscriptionFees() {
 					sortBy={sortBy === "created_at" ? "date" : sortBy}
 					sortDirection={sortDirection}
 					onSort={handleSort}
-					emptyTitle="No inscription fees found"
+					emptyTitle={t("noInscriptionFeesFound")}
 					emptyDescription={
 						hasActiveFilters || search
-							? "Try adjusting your search query or clearing active filters."
-							: "Recorded student inscription fee payments will appear here."
+							? t("noInscriptionFeesMatch")
+							: t("noInscriptionFeesEmptyDesc")
 					}
-					emptyActionLabel={hasActiveFilters || search ? "Clear filters" : undefined}
+					emptyActionLabel={hasActiveFilters || search ? t("clearFilters") : undefined}
 					onEmptyAction={hasActiveFilters || search ? clearAllFilters : undefined}
 				/>
 			</SafeBoundary>

@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertCircle } from "lucide-react";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 export function FieldError({ error, className = "" }) {
   if (!error) return null;
@@ -8,7 +9,7 @@ export function FieldError({ error, className = "" }) {
       role="alert"
       className={`mt-1 text-start text-xs font-medium leading-snug text-danger ${className}`}
     >
-      {error}
+      {translateApiMessage(error)}
     </p>
   );
 }
@@ -23,7 +24,7 @@ export function FormErrorBanner({ message, className = "" }) {
       <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center leading-none">
         <AlertCircle className="h-4 w-4" aria-hidden="true" />
       </span>
-      <span className="min-w-0 flex-1">{message}</span>
+      <span className="min-w-0 flex-1">{translateApiMessage(message)}</span>
     </div>
   );
 }

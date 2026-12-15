@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import { COLUMN_PRESETS } from "../core/schema";
@@ -16,13 +17,13 @@ import {
 } from "./StyleControls";
 
 const ENTRANCE_ANIMATIONS = [
-  { value: "", label: "None" },
-  { value: "fade-in", label: "Fade In" },
-  { value: "slide-up", label: "Slide Up" },
-  { value: "slide-down", label: "Slide Down" },
-  { value: "slide-left", label: "Slide Left" },
-  { value: "slide-right", label: "Slide Right" },
-  { value: "zoom-in", label: "Zoom In" },
+  { value: "", labelKey: "builderNone" },
+  { value: "fade-in", labelKey: "builderAnimFadeIn" },
+  { value: "slide-up", labelKey: "builderAnimSlideUp" },
+  { value: "slide-down", labelKey: "builderAnimSlideDown" },
+  { value: "slide-left", labelKey: "builderAnimSlideLeft" },
+  { value: "slide-right", labelKey: "builderAnimSlideRight" },
+  { value: "zoom-in", labelKey: "builderAnimZoomIn" },
 ];
 
 const DARK_INPUT_CLS =
@@ -52,6 +53,7 @@ function parseSizeValue(val) {
 }
 
 function DynamicWidgetControl({ control, value, allSettings, onChange }) {
+  const { t } = useTranslation();
   if (typeof control.condition === "function" && !control.condition(allSettings)) {
     return null;
   }
@@ -132,14 +134,15 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
           {options.map((opt) => {
             const optVal = typeof opt === "object" ? opt.value : opt;
             const active = currentVal === optVal;
+            const alignLbl = t(`builderAlign_${optVal}`, { defaultValue: `Align ${optVal}` });
             return (
               <IconButton
                 key={optVal}
                 size="sm"
                 tone={active ? "primary" : "neutral"}
-                aria-label={`Align ${optVal}`}
+                aria-label={alignLbl}
                 aria-pressed={active}
-                title={`Align ${optVal}`}
+                title={alignLbl}
                 onClick={() => onChange(key, optVal)}
                 className={`w-full! ${
                   active
@@ -291,6 +294,7 @@ export function InspectorPanel({
   onDelete,
   onBackToElements,
 }) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("content");
 
   const widgetDef = useMemo(() => {
@@ -304,9 +308,9 @@ export function InspectorPanel({
     return (
       <div className="flex h-full flex-col items-center justify-center bg-[#1e2128] px-6 text-center text-slate-400">
         <i className="fa-solid fa-arrow-pointer mb-3 text-2xl text-slate-600" />
-        <p className="text-xs font-semibold text-slate-200">No Element Selected</p>
+        <p className="text-xs font-semibold text-slate-200">{t("builderNoElementSelected")}</p>
         <p className="mt-1 text-xs text-slate-400">
-          Click any section, column, or widget on the canvas to inspect and customize it.
+          {t("builderNoElementSelectedDesc")}
         </p>
         {onBackToElements && (
           <ActionButton
@@ -315,7 +319,7 @@ export function InspectorPanel({
             onClick={onBackToElements}
             className="mt-4 border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
           >
-            Browse Elements
+            {t("builderBrowseElements")}
           </ActionButton>
         )}
       </div>
@@ -337,12 +341,16 @@ export function InspectorPanel({
     });
   };
 
+  const widgetDisplayName = t(`builderWidget_${selectedNode.type}`, {
+    defaultValue: widgetDef?.name || widgetDef?.label || selectedNode.type || t("builderWidget"),
+  });
+
   const headerTitle =
     selectedType === "section"
-      ? "Edit Section"
+      ? t("builderEditSection")
       : selectedType === "column"
-      ? "Edit Column"
-      : `Edit ${widgetDef?.name || widgetDef?.label || selectedNode.type || "Widget"}`;
+      ? t("builderEditColumn")
+      : t("builderEditElement", { element: widgetDisplayName });
 
   const visibility = styles.visibility || {};
   const toggleVisibility = (visKey) => {
@@ -355,9 +363,9 @@ export function InspectorPanel({
   };
 
   const tabs = [
-    { id: "content", label: "Content", icon: "fa-solid fa-sliders" },
-    { id: "style", label: "Style", icon: "fa-solid fa-paintbrush" },
-    { id: "advanced", label: "Advanced", icon: "fa-solid fa-gear" },
+    { id: "content", label: t("builderTabContent"), icon: "fa-solid fa-sliders" },
+    { id: "style", label: t("builderTabStyle"), icon: "fa-solid fa-paintbrush" },
+    { id: "advanced", label: t("builderTabAdvanced"), icon: "fa-solid fa-gear" },
   ];
 
   return (
@@ -370,8 +378,8 @@ export function InspectorPanel({
               size="sm"
               tone="neutral"
               onClick={onBackToElements}
-              title="Back to Elements"
-              aria-label="Back to Elements"
+              title={t("builderBackToElements")}
+              aria-label={t("builderBackToElements")}
               className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
             >
               <i className="fa-solid fa-grip text-xs" aria-hidden="true" />
@@ -385,8 +393,8 @@ export function InspectorPanel({
             size="sm"
             tone="neutral"
             onClick={() => onDuplicate?.(selectedNode.id, selectedType)}
-            title="Duplicate"
-            aria-label="Duplicate"
+            title={t("builderDuplicate")}
+            aria-label={t("builderDuplicate")}
             className="border-transparent! bg-transparent! text-xs! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
           >
             <i className="fa-regular fa-copy" aria-hidden="true" />
@@ -395,8 +403,8 @@ export function InspectorPanel({
             size="sm"
             tone="danger"
             onClick={() => onDelete?.(selectedNode.id, selectedType)}
-            title="Delete"
-            aria-label="Delete"
+            title={t("builderDelete")}
+            aria-label={t("builderDelete")}
             className="border-transparent! bg-transparent! text-xs! text-rose-400! hover:border-rose-500/30! hover:bg-rose-500/15! hover:text-rose-300!"
           >
             <i className="fa-solid fa-trash" aria-hidden="true" />
@@ -407,7 +415,7 @@ export function InspectorPanel({
       {/* 3 Elementor Tabs */}
       <div
         role="tablist"
-        aria-label="Inspector sections"
+        aria-label={t("builderInspectorSectionsAria")}
         className="grid grid-cols-3 border-b border-[#2d313d] bg-[#16181e]"
       >
         {tabs.map((tab) => {
@@ -438,10 +446,10 @@ export function InspectorPanel({
         {activeTab === "content" && (
           <>
             {selectedType === "widget" && (
-              <ControlSection title="Widget Content" icon="fa-solid fa-cube">
+              <ControlSection title={t("builderWidgetContent")} icon="fa-solid fa-cube">
                 {!widgetDef?.controls || widgetDef.controls.length === 0 ? (
                   <p className="text-xs text-slate-400">
-                    This widget uses global defaults. Customize styling in the Style tab.
+                    {t("builderWidgetGlobalDefaultsHint")}
                   </p>
                 ) : (
                   <div className="space-y-3">
@@ -464,50 +472,55 @@ export function InspectorPanel({
 
             {selectedType === "section" && (
               <>
-                <ControlSection title="Column Structure" icon="fa-solid fa-table-columns">
+                <ControlSection title={t("builderColumnStructure")} icon="fa-solid fa-table-columns">
                   <div className="grid grid-cols-4 gap-1.5">
-                    {columnPresets.map((preset) => (
-                      <ActionButton
-                        key={preset.id}
-                        variant="secondary"
-                        size="sm"
-                        title={preset.label}
-                        aria-label={`Column layout ${preset.label}`}
-                        onClick={() =>
-                          onApplyColumnPreset?.(selectedNode.id, preset.widths)
-                        }
-                        className="w-full gap-0.5! rounded-xl! border-[#353945]! bg-[#16181e]! p-1! hover:border-indigo-500! hover:bg-[#262932]!"
-                      >
-                        {preset.widths.map((w, i) => (
-                          <span
-                            key={i}
-                            style={{ width: `${w}%` }}
-                            className="h-full rounded-[2px] bg-slate-500/70"
-                          />
-                        ))}
-                      </ActionButton>
-                    ))}
+                    {columnPresets.map((preset) => {
+                      const presetLabel = t(`builderPreset_${preset.id}`, {
+                        defaultValue: preset.label,
+                      });
+                      return (
+                        <ActionButton
+                          key={preset.id}
+                          variant="secondary"
+                          size="sm"
+                          title={presetLabel}
+                          aria-label={t("builderColumnLayoutAria", { label: presetLabel })}
+                          onClick={() =>
+                            onApplyColumnPreset?.(selectedNode.id, preset.widths)
+                          }
+                          className="w-full gap-0.5! rounded-xl! border-[#353945]! bg-[#16181e]! p-1! hover:border-indigo-500! hover:bg-[#262932]!"
+                        >
+                          {preset.widths.map((w, i) => (
+                            <span
+                              key={i}
+                              style={{ width: `${w}%` }}
+                              className="h-full rounded-[2px] bg-slate-500/70"
+                            />
+                          ))}
+                        </ActionButton>
+                      );
+                    })}
                   </div>
                 </ControlSection>
 
-                <ControlSection title="Section Layout" icon="fa-solid fa-arrows-left-right">
+                <ControlSection title={t("builderSectionLayout")} icon="fa-solid fa-arrows-left-right">
                   <div className="space-y-1">
                     <label className="block text-xs font-medium text-slate-300">
-                      Content Width
+                      {t("builderContentWidth")}
                     </label>
                     <select
                       value={settings.layout || "contained"}
                       onChange={(e) => updateSettings({ layout: e.target.value })}
                       className={DARK_SELECT_CLS}
                     >
-                      <option value="contained">Boxed (Contained)</option>
-                      <option value="full_width">Full Width</option>
+                      <option value="contained">{t("builderBoxedContained")}</option>
+                      <option value="full_width">{t("builderFullWidth")}</option>
                     </select>
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-300">Column Gap</span>
+                      <span className="font-medium text-slate-300">{t("builderColumnGap")}</span>
                       <span className="font-mono text-slate-400">
                         {parseSizeValue(settings.gap || "24px") || 24}px
                       </span>
@@ -525,7 +538,7 @@ export function InspectorPanel({
 
                   <div className="space-y-1">
                     <label className="block text-xs font-medium text-slate-300">
-                      Height
+                      {t("builderHeight")}
                     </label>
                     <select
                       value={settings.heightMode || "default"}
@@ -543,16 +556,16 @@ export function InspectorPanel({
                       }}
                       className={DARK_SELECT_CLS}
                     >
-                      <option value="default">Default (Auto)</option>
-                      <option value="fit">Fit to Screen (100vh)</option>
-                      <option value="custom">Min Height</option>
+                      <option value="default">{t("builderDefaultAuto")}</option>
+                      <option value="fit">{t("builderFitToScreen")}</option>
+                      <option value="custom">{t("builderMinHeight")}</option>
                     </select>
                   </div>
 
                   {settings.heightMode === "custom" && (
                     <div className="space-y-1">
                       <label className="block text-xs font-medium text-slate-300">
-                        Min Height (px)
+                        {t("builderMinHeightPx")}
                       </label>
                       <input
                         type="number"
@@ -570,17 +583,17 @@ export function InspectorPanel({
 
                   <div className="space-y-1">
                     <label className="block text-xs font-medium text-slate-300">
-                      Vertical Align
+                      {t("builderVerticalAlign")}
                     </label>
                     <select
                       value={settings.verticalAlign || "top"}
                       onChange={(e) => updateSettings({ verticalAlign: e.target.value })}
                       className={DARK_SELECT_CLS}
                     >
-                      <option value="top">Top</option>
-                      <option value="center">Middle</option>
-                      <option value="bottom">Bottom</option>
-                      <option value="stretch">Stretch</option>
+                      <option value="top">{t("builderSideTop")}</option>
+                      <option value="center">{t("builderMiddle")}</option>
+                      <option value="bottom">{t("builderSideBottom")}</option>
+                      <option value="stretch">{t("builderStretch")}</option>
                     </select>
                   </div>
                 </ControlSection>
@@ -588,10 +601,10 @@ export function InspectorPanel({
             )}
 
             {selectedType === "column" && (
-              <ControlSection title="Column Layout" icon="fa-solid fa-table-columns">
+              <ControlSection title={t("builderColumnLayout")} icon="fa-solid fa-table-columns">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-300">Column Width (%)</span>
+                    <span className="font-medium text-slate-300">{t("builderColumnWidthPct")}</span>
                     <span className="font-mono text-slate-400">
                       {Math.round(selectedNode.width ?? 100)}%
                     </span>
@@ -626,39 +639,39 @@ export function InspectorPanel({
 
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-slate-300">
-                    Vertical Alignment
+                    {t("builderVerticalAlignment")}
                   </label>
                   <select
                     value={settings.verticalAlign || "flex-start"}
                     onChange={(e) => updateSettings({ verticalAlign: e.target.value })}
                     className={DARK_SELECT_CLS}
                   >
-                    <option value="flex-start">Top</option>
-                    <option value="center">Middle</option>
-                    <option value="flex-end">Bottom</option>
-                    <option value="stretch">Stretch</option>
+                    <option value="flex-start">{t("builderSideTop")}</option>
+                    <option value="center">{t("builderMiddle")}</option>
+                    <option value="flex-end">{t("builderSideBottom")}</option>
+                    <option value="stretch">{t("builderStretch")}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-slate-300">
-                    Horizontal Alignment
+                    {t("builderHorizontalAlignment")}
                   </label>
                   <select
                     value={settings.horizontalAlign || "stretch"}
                     onChange={(e) => updateSettings({ horizontalAlign: e.target.value })}
                     className={DARK_SELECT_CLS}
                   >
-                    <option value="stretch">Default (Stretch)</option>
-                    <option value="flex-start">Start</option>
-                    <option value="center">Center</option>
-                    <option value="flex-end">End</option>
+                    <option value="stretch">{t("builderDefaultStretch")}</option>
+                    <option value="flex-start">{t("builderStart")}</option>
+                    <option value="center">{t("builderCenter")}</option>
+                    <option value="flex-end">{t("builderEnd")}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-slate-300">
-                    Widgets Space (px)
+                    {t("builderWidgetsSpacePx")}
                   </label>
                   <input
                     type="number"
@@ -696,9 +709,9 @@ export function InspectorPanel({
 
         {activeTab === "advanced" && (
           <>
-            <ControlSection title="Spacing (Margin & Padding)" icon="fa-solid fa-expand">
+            <ControlSection title={t("builderSpacingMarginPadding")} icon="fa-solid fa-expand">
               <BoxModelControl
-                label="Margin"
+                label={t("builderMargin")}
                 prefix="margin"
                 styles={styles}
                 onChange={updateStyles}
@@ -707,7 +720,7 @@ export function InspectorPanel({
               />
               <div className="border-t border-[#2d313d] pt-3">
                 <BoxModelControl
-                  label="Padding"
+                  label={t("builderPadding")}
                   prefix="padding"
                   styles={styles}
                   onChange={updateStyles}
@@ -717,16 +730,16 @@ export function InspectorPanel({
               </div>
             </ControlSection>
 
-            <ControlSection title="Attributes & Motion" icon="fa-solid fa-bolt">
+            <ControlSection title={t("builderAttributesMotion")} icon="fa-solid fa-bolt">
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-slate-300">
-                    Z-Index
+                    {t("builderZIndex")}
                   </label>
                   <input
                     type="number"
                     value={styles.zIndex ?? ""}
-                    placeholder="auto"
+                    placeholder={t("builderAuto")}
                     onChange={(e) =>
                       updateStyles({
                         zIndex: e.target.value === "" ? "" : Number(e.target.value),
@@ -738,12 +751,12 @@ export function InspectorPanel({
 
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-slate-300">
-                    CSS ID / Anchor
+                    {t("builderCssIdAnchor")}
                   </label>
                   <input
                     type="text"
                     value={settings.anchor || settings.cssId || ""}
-                    placeholder="e.g. admissions"
+                    placeholder={t("builderCssIdPlaceholder")}
                     onChange={(e) =>
                       updateSettings({ anchor: e.target.value, cssId: e.target.value })
                     }
@@ -754,12 +767,12 @@ export function InspectorPanel({
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">
-                  CSS Classes
+                  {t("builderCssClasses")}
                 </label>
                 <input
                   type="text"
                   value={settings.cssClasses || ""}
-                  placeholder="custom-class another-class"
+                  placeholder={t("builderCssClassesPlaceholder")}
                   onChange={(e) => updateSettings({ cssClasses: e.target.value })}
                   className={DARK_INPUT_CLS}
                 />
@@ -767,7 +780,7 @@ export function InspectorPanel({
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">
-                  Entrance Animation
+                  {t("builderEntranceAnimation")}
                 </label>
                 <select
                   value={styles.animation || ""}
@@ -775,19 +788,19 @@ export function InspectorPanel({
                   className={DARK_SELECT_CLS}
                 >
                   {ENTRANCE_ANIMATIONS.map((anim) => (
-                    <option key={anim.label} value={anim.value}>
-                      {anim.label}
+                    <option key={anim.labelKey} value={anim.value}>
+                      {t(anim.labelKey)}
                     </option>
                   ))}
                 </select>
               </div>
             </ControlSection>
 
-            <ControlSection title="Responsive Visibility" icon="fa-regular fa-eye">
+            <ControlSection title={t("builderResponsiveVisibility")} icon="fa-regular fa-eye">
               {[
-                { key: "hideDesktop", label: "Hide on Desktop", icon: "fa-desktop" },
-                { key: "hideTablet", label: "Hide on Tablet", icon: "fa-tablet-screen-button" },
-                { key: "hideMobile", label: "Hide on Mobile", icon: "fa-mobile-screen-button" },
+                { key: "hideDesktop", label: t("builderHideDesktop"), icon: "fa-desktop" },
+                { key: "hideTablet", label: t("builderHideTablet"), icon: "fa-tablet-screen-button" },
+                { key: "hideMobile", label: t("builderHideMobile"), icon: "fa-mobile-screen-button" },
               ].map((item) => (
                 <label
                   key={item.key}

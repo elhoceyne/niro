@@ -1,5 +1,6 @@
 import React, { lazy, useEffect, useMemo, useState } from "react";
 import { Navigate, Outlet, useLocation, useMatches } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAtomValue, useSetAtom } from "jotai";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { Sidebar } from "@/Components/Navbars/Sidebar";
@@ -27,39 +28,39 @@ const FinancialCards = lazy(() =>
 
 const NAV_SECTIONS = {
   department: [
-    { icon: "fa-tachometer-alt", link: "/dashboard", title: "Dashboard" },
-    { icon: "fa-user-graduate", link: "/students", title: "Students" },
-    { icon: "fa-calendar-check", link: "/attendance", title: "Attendance" },
-    { icon: "fa-users", link: "/groups", title: "Groups" },
-    { icon: "fa-chalkboard-teacher", link: "/sessions", title: "Sessions" },
-    { icon: "fa-user-tie", link: "/teachers", title: "Teachers" },
+    { icon: "fa-tachometer-alt", link: "/dashboard", titleKey: "dashboard" },
+    { icon: "fa-user-graduate", link: "/students", titleKey: "navStudents" },
+    { icon: "fa-calendar-check", link: "/attendance", titleKey: "navAttendance" },
+    { icon: "fa-users", link: "/groups", titleKey: "groupsLabel" },
+    { icon: "fa-chalkboard-teacher", link: "/sessions", titleKey: "navSessions" },
+    { icon: "fa-user-tie", link: "/teachers", titleKey: "teachers" },
   ],
   financials: [
-    { icon: "fa-file-invoice-dollar", link: "/financials", title: "Financials" },
-    { icon: "fa-money-check-dollar", link: "/financials/fees", title: "Inscription Fees" },
-    { icon: "fa-shopping-cart", link: "/financials/checkouts", title: "Checkouts" },
-    { icon: "fa-money-bill-transfer", link: "/financials/transactions", title: "Transactions" },
-    { icon: "fa-wallet", link: "/financials/expenses", title: "Expenses" },
+    { icon: "fa-file-invoice-dollar", link: "/financials", titleKey: "navFinOverview", defaultTitle: "Financials" },
+    { icon: "fa-money-check-dollar", link: "/financials/fees", titleKey: "navFinFees", defaultTitle: "Inscription Fees" },
+    { icon: "fa-shopping-cart", link: "/financials/checkouts", titleKey: "navFinCheckouts", defaultTitle: "Checkouts" },
+    { icon: "fa-money-bill-transfer", link: "/financials/transactions", titleKey: "navFinTransactions", defaultTitle: "Transactions" },
+    { icon: "fa-wallet", link: "/financials/expenses", titleKey: "navFinExpenses", defaultTitle: "Expenses" },
   ],
   library: [
-    { icon: "fa-book", link: "/library/dashboard", title: "Library Dashboard" },
-    { icon: "fa-box-open", link: "/library/products", title: "Products" },
-    { icon: "fa-shopping-cart", link: "/library/orders", title: "Orders" },
-    { icon: "fa-user", link: "/library/clients", title: "Library Client" },
+    { icon: "fa-book", link: "/library/dashboard", titleKey: "navLibDashboard", defaultTitle: "Library Dashboard" },
+    { icon: "fa-box-open", link: "/library/products", titleKey: "navLibProducts", defaultTitle: "Products" },
+    { icon: "fa-shopping-cart", link: "/library/orders", titleKey: "navLibOrders", defaultTitle: "Orders" },
+    { icon: "fa-user", link: "/library/clients", titleKey: "navLibClients", defaultTitle: "Library Client" },
   ],
   dawarat: [
-    { icon: "fa-chalkboard", link: "/dawarat/dashboard", title: "Dawarat" },
-    { icon: "fa-building", link: "/dawarat/amphitheaters", title: "Amphitheaters" },
-    { icon: "fa-users", link: "/dawarat/groups", title: "Dawarat Groups" },
-    { icon: "fa-chalkboard-teacher", link: "/dawarat/sessions", title: "Sessions" },
-    { icon: "fa-ticket-alt", link: "/dawarat/tickets", title: "Tickets" },
-    { icon: "fa-clipboard-check", link: "/dawarat/presences", title: "Presence" },
+    { icon: "fa-chalkboard", link: "/dawarat/dashboard", titleKey: "dawarat" },
+    { icon: "fa-building", link: "/dawarat/amphitheaters", titleKey: "navDawAmphis", defaultTitle: "Amphitheaters" },
+    { icon: "fa-users", link: "/dawarat/groups", titleKey: "navDawGroups", defaultTitle: "Dawarat Groups" },
+    { icon: "fa-chalkboard-teacher", link: "/dawarat/sessions", titleKey: "navSessions" },
+    { icon: "fa-ticket-alt", link: "/dawarat/tickets", titleKey: "navDawTickets", defaultTitle: "Tickets" },
+    { icon: "fa-clipboard-check", link: "/dawarat/presences", titleKey: "navDawPresence", defaultTitle: "Presence" },
   ],
   saas: [
-    { icon: "fa-school", link: "/saas/schools", title: "Schools" },
-    { icon: "fa-diagram-project", link: "/saas/departments", title: "Departments" },
-    { icon: "fa-layer-group", link: "/saas/pages", title: "Page Builder" },
-    { icon: "fa-robot", link: "/saas/ai-agent", title: "AI Support Agent" },
+    { icon: "fa-school", link: "/saas/schools", titleKey: "schoolsShort" },
+    { icon: "fa-diagram-project", link: "/saas/departments", titleKey: "navDepartments" },
+    { icon: "fa-layer-group", link: "/saas/pages", titleKey: "navSaasPageBuilder", defaultTitle: "Page Builder" },
+    { icon: "fa-robot", link: "/saas/ai-agent", titleKey: "navSaasAiAgent", defaultTitle: "AI Support Agent" },
   ],
 };
 
@@ -92,6 +93,7 @@ export const DashboardLayout = ({ children, header, links }) => {
 };
 
 function DashboardLayoutInner({ children, header, links }) {
+  const { t } = useTranslation();
   const [sidebar, setSidebar] = useState("hidden");
   const [collapsed, setCollapsed] = useState(false);
   const { pathname } = useLocation();
@@ -122,11 +124,22 @@ function DashboardLayoutInner({ children, header, links }) {
 
   const resolvedLinks = useMemo(() => {
     if (Array.isArray(links)) return links;
-    if (activeHandle?.navSection) return NAV_SECTIONS[activeHandle.navSection] ?? [];
-    if (role !== "admin" && role !== "employee") return [];
-    const sectionKey = inferSectionFromPath(pathname);
-    return sectionKey ? NAV_SECTIONS[sectionKey] ?? [] : [];
-  }, [activeHandle?.navSection, links, pathname, role]);
+    const sectionKey = activeHandle?.navSection
+      ? activeHandle.navSection
+      : role === "admin" || role === "employee"
+        ? inferSectionFromPath(pathname)
+        : null;
+    const rawItems = sectionKey ? NAV_SECTIONS[sectionKey] ?? [] : [];
+    return rawItems.map((item) => ({
+      ...item,
+      title: item.titleKey
+        ? t(
+            item.titleKey,
+            item.defaultTitle ? { defaultValue: item.defaultTitle } : undefined
+          )
+        : item.title,
+    }));
+  }, [activeHandle?.navSection, links, pathname, role, t]);
 
   const headerType =
     activeHandle?.header ??
@@ -149,7 +162,7 @@ function DashboardLayoutInner({ children, header, links }) {
     <div className="relative flex min-h-screen w-full overflow-x-hidden bg-md-surface text-foreground">
       <SafeBoundary
         variant="inline"
-        title="Sidebar failed to load"
+        title={t("sidebarLoadError", { defaultValue: "Sidebar failed to load" })}
         fallback={<div className="hidden w-64 shrink-0 border-e border-md-outline-variant bg-md-surface-low lg:block" />}
       >
         <Sidebar
@@ -163,7 +176,7 @@ function DashboardLayoutInner({ children, header, links }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <SafeBoundary
           variant="inline"
-          title="Navigation bar failed to load"
+          title={t("navbarLoadError", { defaultValue: "Navigation bar failed to load" })}
           fallback={<div className="h-14 border-b border-md-outline-variant bg-md-surface-low" />}
         >
           <Navbar
@@ -179,7 +192,7 @@ function DashboardLayoutInner({ children, header, links }) {
             <div className="mb-6">
               <SafeBoundary
                 variant="section"
-                title="Overview cards unavailable"
+                title={t("overviewCardsUnavailable", { defaultValue: "Overview cards unavailable" })}
                 fallback={<CardGridSkeleton count={4} columns={4} />}
                 resetKeys={[pathname]}
               >
@@ -193,7 +206,7 @@ function DashboardLayoutInner({ children, header, links }) {
           <div className="min-w-0 flex-1">
             <SafeBoundary
               variant="section"
-              title="Unable to render this page"
+              title={t("pageRenderError", { defaultValue: "Unable to render this page" })}
               fallback={<PageLoader />}
               resetKeys={[pathname]}
             >

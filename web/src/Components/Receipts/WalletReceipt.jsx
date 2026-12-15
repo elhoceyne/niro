@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import moment from "moment";
 import { z } from "zod";
 import { useReactToPrint } from "react-to-print";
@@ -7,23 +8,54 @@ import { FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { addWallet } from "@/services/notifications.js";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { notifySuccess } from "@/utils/feedback.js";
-import { positiveNumberSchema } from "@/utils/validation.js";
-
-const walletTransactionSchema = z.object({
-	amount: positiveNumberSchema("Amount"),
-	date: z
-		.string({ required_error: "Date is required" })
-		.trim()
-		.refine((val) => moment(val, "YYYY-MM-DD", true).isValid(), "Enter a valid date"),
-	type: z
-		.string({ required_error: "Transaction type is required" })
-		.refine((val) => val === "deposit" || val === "withdraw", "Transaction type must be deposit or withdraw"),
-});
 
 export function WalletReceipt({ user, option, hide }) {
+	const { t } = useTranslation();
 	const [amount, setAmount] = useState(500);
 	const [date, setDate] = useState(() => moment().format("YYYY-MM-DD"));
 	const receiptRef = useRef(null);
+
+	const walletTransactionSchema = useMemo(
+		() =>
+			z.object({
+				amount: z.coerce
+					.number({
+						error: t("validationAmountNumber", {
+							defaultValue: "Amount must be a number",
+						}),
+					})
+					.refine(
+						(n) => Number.isFinite(n) && n > 0,
+						t("validationAmountPositive", {
+							defaultValue: "Amount must be greater than 0",
+						})
+					),
+				date: z
+					.string({
+						required_error: t("validationDateRequired", {
+							defaultValue: "Date is required",
+						}),
+					})
+					.trim()
+					.refine(
+						(val) => moment(val, "YYYY-MM-DD", true).isValid(),
+						t("validationDateInvalid", { defaultValue: "Enter a valid date" })
+					),
+				type: z
+					.string({
+						required_error: t("validationTxTypeRequired", {
+							defaultValue: "Transaction type is required",
+						}),
+					})
+					.refine(
+						(val) => val === "deposit" || val === "withdraw",
+						t("validationTxTypeInvalid", {
+							defaultValue: "Transaction type must be deposit or withdraw",
+						})
+					),
+			}),
+		[t]
+	);
 
 	const triggerPrint = useReactToPrint({
 		contentRef: receiptRef,
@@ -59,7 +91,11 @@ export function WalletReceipt({ user, option, hide }) {
 		});
 
 		if (res.success) {
-			notifySuccess(`New ${option} receipt`);
+			notifySuccess(
+				option === "withdraw"
+					? t("walletNewWithdrawReceipt", { defaultValue: "New withdraw receipt" })
+					: t("walletNewDepositReceipt", { defaultValue: "New deposit receipt" })
+			);
 			triggerPrint();
 		}
 	};
@@ -67,9 +103,20 @@ export function WalletReceipt({ user, option, hide }) {
 	const parsedAmount = Number(amount);
 	const displayTotal = Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 0;
 	const barcodeVal = import.meta.env.VITE_URL || "NIRO";
-	const actionLabel = option
-		? `${option.charAt(0).toUpperCase()}${option.slice(1)}`
-		: "";
+	const actionLabel =
+		option === "deposit"
+			? t("walletDeposit", { defaultValue: "Deposit" })
+			: option === "withdraw"
+				? t("walletWithdraw", { defaultValue: "Withdraw" })
+				: option
+					? `${option.charAt(0).toUpperCase()}${option.slice(1)}`
+					: "";
+	const receiptTitle =
+		option === "deposit"
+			? t("walletDepositReceiptTitle", { defaultValue: "Deposit Receipt" })
+			: option === "withdraw"
+				? t("walletWithdrawReceiptTitle", { defaultValue: "Withdraw Receipt" })
+				: t("walletReceiptTitle", { defaultValue: "Wallet Receipt" });
 	const userName =
 		[user?.firstname, user?.lastname].filter(Boolean).join(" ") || "—";
 
@@ -81,7 +128,7 @@ export function WalletReceipt({ user, option, hide }) {
 				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="wallet-amount">
-							Amount
+							{t("amount")}
 						</label>
 						<input
 							id="wallet-amount"
@@ -92,7 +139,7 @@ export function WalletReceipt({ user, option, hide }) {
 							aria-invalid={Boolean(fieldErrors.amount) || undefined}
 							onWheel={(event) => event.target.blur()}
 							className="font-mono-num mt-1.5 h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
-							placeholder="Amount"
+							placeholder={t("amount")}
 							value={amount}
 							onChange={(event) => {
 								setAmount(event.target.value);
@@ -103,7 +150,7 @@ export function WalletReceipt({ user, option, hide }) {
 					</div>
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="wallet-date">
-							Date
+							{t("commonDate", { defaultValue: "Date" })}
 						</label>
 						<input
 							id="wallet-date"
@@ -124,17 +171,17 @@ export function WalletReceipt({ user, option, hide }) {
 
 			<NiroReceiptShell
 				printRef={receiptRef}
-				title={`${actionLabel || "Wallet"} Receipt`}
+				title={receiptTitle}
 				metadata={[
-					{ label: "User", value: userName },
-					{ label: "Type", value: actionLabel || "—" },
-					{ label: "Date", value: date || "—" },
+					{ label: t("receiptUserLabel", { defaultValue: "User" }), value: userName },
+					{ label: t("receiptTypeLabel", { defaultValue: "Type" }), value: actionLabel || "—" },
+					{ label: t("commonDate", { defaultValue: "Date" }), value: date || "—" },
 				]}
 				total={displayTotal}
 				barcodeValue={barcodeVal}
 				barcodeText={import.meta.env.VITE_URL || undefined}
 				showPrintButton
-				printLabel={actionLabel || "Submit"}
+				printLabel={actionLabel || t("commonSubmit", { defaultValue: "Submit" })}
 				printLoading={isPending}
 				onPrintClick={handleSubmit}
 			/>

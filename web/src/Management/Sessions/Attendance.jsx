@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAtom } from "jotai";
 import { groupsPresenceSheetsAtom } from "@/config/atoms.js";
 import { PresenceSheet } from "./PresenceSheet";
@@ -12,20 +13,23 @@ import {
 } from "@/Components/Resilience";
 import { EmptyState } from "@/Components/UI/Primitives";
 import { usePresenceSheets } from "@/hooks/useSessions.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 export function Attendance() {
+  const { t } = useTranslation();
   const [ids, setIds] = useAtom(groupsPresenceSheetsAtom);
   const [form, setForm] = useState(false);
 
   const { presences, isLoading, error, reload: getPresences } = usePresenceSheets(ids, "");
 
   return (
-    <SafeBoundary title="Unable to load attendance" onReset={getPresences}>
+    <SafeBoundary title={t("attendanceLoadError")} onReset={getPresences}>
       <Dialog
         open={form}
         onClose={() => setForm(false)}
-        title="Presence Sessions"
-        subtitle="Select a session on the calendar to open or create its presence sheet."
+        title={t("presenceSessionsTitle")}
+        subtitle={t("presenceSessionsSub")}
+        closeLabel={t("close")}
         size="xl"
         fixedHeight
       >
@@ -34,24 +38,29 @@ export function Attendance() {
 
       <div className="flex w-full flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h4 className="font-display text-lg font-semibold text-foreground">Presence Sheets</h4>
+          <h4 className="font-display text-lg font-semibold text-foreground">
+            {t("presenceSheetsTitle")}
+          </h4>
           <ActionButton
             type="button"
             variant="primary"
             size="sm"
-            aria-label="Create presence sheet"
+            aria-label={t("presenceSheetCreateAria")}
             onClick={() => setForm(true)}
           >
             <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-            <span>New presence sheet</span>
+            <span>{t("presenceSheetNew")}</span>
           </ActionButton>
         </div>
 
         {error && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/25 bg-danger/10 px-4 py-3">
-            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <FormErrorBanner
+              message={translateApiMessage(error)}
+              className="flex-1 border-0 bg-transparent p-0"
+            />
             <ActionButton variant="secondary" size="sm" onClick={getPresences}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         )}
@@ -61,9 +70,9 @@ export function Attendance() {
             <CardGridSkeleton count={3} columns={3} />
           ) : presences.length === 0 ? (
             <EmptyState
-              title="No presence sheets selected"
-              description="Open a session from the calendar to load or create a presence sheet."
-              actionLabel="New presence sheet"
+              title={t("presenceSheetsEmptyTitle")}
+              description={t("presenceSheetsEmptyDesc")}
+              actionLabel={t("presenceSheetNew")}
               onAction={() => setForm(true)}
             />
           ) : (

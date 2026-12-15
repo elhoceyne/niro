@@ -40,7 +40,7 @@ export function NiroSchool({ t }) {
         <div className="h-full overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest">
           <SafeImage
             src={campusHero}
-            alt="Niro School academic support campus"
+            alt={translate("niroSchoolImageAlt")}
             fallbackTitle={translate("branchSchoolTitle")}
             className="h-full min-h-[280px] w-full object-cover sm:min-h-[360px]"
           />

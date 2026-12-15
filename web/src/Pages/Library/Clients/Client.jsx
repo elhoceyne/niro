@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
 import { ArrowLeft, Mail, MapPin, Pencil, Phone, Printer, ShoppingBag, User } from "lucide-react";
 import { ReactToPrint } from "@/Components/ReactToPrint";
@@ -15,6 +16,7 @@ import { UserPrint } from "@/Management/Users/Users/UserPrint";
 import { useClient } from "@/hooks/useClients.js";
 import { getFileUrl } from "@/services/files.js";
 import { notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency, translateGender } from "@/utils/i18nDynamic.js";
 import { Orders } from "../Orders/Orders";
 import { ClientForm } from "./ClientForm";
 
@@ -29,6 +31,7 @@ function formatPhones(raw) {
 }
 
 export function Client() {
+	const { t } = useTranslation();
 	const { id } = useParams();
 	const navigate = useNavigate();
 	const { client, isLoading, error, reload } = useClient(id);
@@ -51,7 +54,7 @@ export function Client() {
 	);
 
 	return (
-		<SafeBoundary title="Unable to display client details" onReset={reload}>
+		<SafeBoundary title={t("unableToDisplayClientDetails")} onReset={reload}>
 			<div className="flex w-full flex-col gap-6">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<ActionButton
@@ -61,7 +64,7 @@ export function Client() {
 						onClick={() => navigate("/library/clients")}
 					>
 						<ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-						<span>Back to clients</span>
+						<span>{t("backToClients")}</span>
 					</ActionButton>
 
 					{!isLoading && !error && client?.id ? (
@@ -73,7 +76,7 @@ export function Client() {
 								onClick={() => setEditOpen(true)}
 							>
 								<Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-								<span>Edit client</span>
+								<span>{t("editClient")}</span>
 							</ActionButton>
 							<ReactToPrint
 								trigger={() => (
@@ -81,14 +84,14 @@ export function Client() {
 										type="button"
 										variant="outline"
 										size="sm"
-										aria-label="Print client badge"
-										title="Print client badge"
+										aria-label={t("printClientBadge")}
+										title={t("printClientBadge")}
 									>
 										<Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										<span>Print badge</span>
+										<span>{t("printBadge")}</span>
 									</ActionButton>
 								)}
-								onAfterPrint={() => notifySuccess("Printing completed successfully")}
+								onAfterPrint={() => notifySuccess(t("printingCompleted"))}
 								content={() => ClientRef}
 							/>
 						</div>
@@ -107,14 +110,14 @@ export function Client() {
 							onClick={reload}
 							className="shrink-0"
 						>
-							Retry
+							{t("commonRetry")}
 						</ActionButton>
 					</div>
 				) : !client?.id ? (
 					<EmptyState
-						title="Client not found"
-						description="This client record could not be loaded or no longer exists."
-						actionLabel="Back to clients"
+						title={t("clientNotFound")}
+						description={t("clientNotFoundSub")}
+						actionLabel={t("backToClients")}
 						onAction={() => navigate("/library/clients")}
 					/>
 				) : (
@@ -123,7 +126,8 @@ export function Client() {
 							open={editOpen}
 							onClose={() => setEditOpen(false)}
 							size="md"
-							title="Edit client"
+							title={t("editClient")}
+							closeLabel={t("close")}
 						>
 							<ClientForm
 								action="edit"
@@ -148,7 +152,7 @@ export function Client() {
 										<img
 											className="h-full w-full object-cover"
 											src={avatarUrl}
-											alt={client.name || "Client profile"}
+											alt={client.name || t("clientProfileAlt")}
 											onError={() => setFailedAvatarUrl(avatarUrl)}
 										/>
 									) : (
@@ -161,12 +165,12 @@ export function Client() {
 								<div className="flex min-w-0 flex-1 flex-col gap-3">
 									<div className="flex flex-wrap items-center gap-2">
 										<h1 className="font-display text-xl font-semibold capitalize tracking-tight text-foreground">
-											{client.name || "Unnamed client"}
+											{client.name || t("unnamedClient")}
 										</h1>
-										<StatusBadge tone="primary">Client</StatusBadge>
+										<StatusBadge tone="primary">{t("client")}</StatusBadge>
 										{client.gender ? (
 											<StatusBadge tone="neutral" className="capitalize">
-												{client.gender}
+												{translateGender(client.gender)}
 											</StatusBadge>
 										) : null}
 									</div>
@@ -181,7 +185,7 @@ export function Client() {
 										{phoneDisplay ? (
 											<span className="inline-flex items-center gap-1.5">
 												<Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-												<span className="font-mono-num text-foreground">{phoneDisplay}</span>
+												<span dir="ltr" className="font-mono-num text-foreground">{phoneDisplay}</span>
 											</span>
 										) : null}
 										{addressDisplay ? (
@@ -196,7 +200,7 @@ export function Client() {
 										<span className="inline-flex items-center gap-1.5">
 											<ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 											<span>
-												Orders:{" "}
+												{t("ordersCountLabel")}{" "}
 												<strong className="font-mono-num font-semibold text-foreground">
 													{orders.length}
 												</strong>
@@ -204,9 +208,9 @@ export function Client() {
 										</span>
 										{orders.length > 0 ? (
 											<span>
-												Paid total:{" "}
+												{t("paidTotalLabel")}{" "}
 												<strong className="font-mono-num font-semibold text-foreground">
-													{paidTotal.toLocaleString()} DA
+													{formatCurrency(paidTotal, "DZD")}
 												</strong>
 											</span>
 										) : null}
@@ -221,12 +225,12 @@ export function Client() {
 									</SafeBoundary>
 								</div>
 								<span className="font-mono-num text-xs font-medium text-muted">
-									ID #{client.id}
+									{t("idBadge", { id: client.id })}
 								</span>
 							</div>
 						</div>
 
-						<SafeBoundary title="Unable to display client orders" onReset={reload}>
+						<SafeBoundary title={t("unableToDisplayClientOrders")} onReset={reload}>
 							<Orders data={orders} onReload={reload} />
 						</SafeBoundary>
 					</>

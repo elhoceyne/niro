@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import moment from "moment";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { InlineSpinner } from "@/Components/Resilience";
@@ -7,32 +8,70 @@ import { IconButton, SearchInput } from "@/Components/UI/Primitives";
 import { confirmAction, notifySuccess } from "@/utils/feedback.js";
 import { usePresenceActions } from "@/hooks/useSessions.js";
 
-function PresencePrintHeader({ presence }) {
+const GROUP_TYPE_KEYS = {
+  normal: "groupTypeNormal",
+  special: "groupTypeSpecial",
+  individual: "groupTypeIndividual",
+  revision: "groupTypeRevision",
+};
+
+function formatPresenceSlot(startsAt, endsAt, language) {
+  const locale = language?.startsWith("ar")
+    ? "ar-DZ"
+    : language?.startsWith("fr")
+      ? "fr-FR"
+      : "en-US";
+  const start = moment(startsAt);
+  const end = moment(endsAt);
+  const startLabel = start.isValid()
+    ? new Intl.DateTimeFormat(locale, {
+        weekday: "long",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(start.toDate())
+    : "—";
+  const endLabel = end.isValid()
+    ? new Intl.DateTimeFormat(locale, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(end.toDate())
+    : "—";
+  return `${startLabel} - ${endLabel}`;
+}
+
+function PresencePrintHeader({ presence, language, typeLabel }) {
   return (
     <div className="mb-3 flex items-baseline justify-between border-b border-slate-300 pb-2">
       <div>
         <h4 className="text-base font-bold text-slate-900">
-          {presence.group?.module} {presence.group?.type}
+          {presence.group?.module} {typeLabel}
         </h4>
         <p className="text-xs text-slate-600">
           {presence.group?.teacher?.user?.firstname}
         </p>
       </div>
       <span className="text-xs font-medium text-slate-700">
-        {moment(presence.starts_at).format("dddd HH:mm")} -{" "}
-        {moment(presence.ends_at).format("HH:mm")}
+        {formatPresenceSlot(presence.starts_at, presence.ends_at, language)}
       </span>
     </div>
   );
 }
 
 export function PresenceSheet({ getPresences, presence, setIds, ids }) {
+  const { t, i18n } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
   const [pendingStudentId, setPendingStudentId] = useState(null);
   const [isCanceling, setIsCanceling] = useState(false);
   const ComponentRef = useRef();
 
   const { markPresence, removePresence, cancelSession } = usePresenceActions();
+
+  const typeKey = presence.group?.type
+    ? GROUP_TYPE_KEYS[String(presence.group.type).trim().toLowerCase()]
+    : null;
+  const typeLabel = typeKey ? t(typeKey) : presence.group?.type || "";
 
   const students = useMemo(() => {
     const list = presence?.students ?? [];
@@ -48,9 +87,10 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
   const cancel_session = async (pres) => {
     if (isCanceling || pendingStudentId !== null) return;
     const confirmed = await confirmAction({
-      title: "Cancel this session?",
-      text: "This will cancel the session and remove its presence sheet.",
-      confirmText: "Yes, cancel session",
+      title: t("sessionCancelConfirmTitle"),
+      text: t("sessionCancelConfirmText"),
+      confirmText: t("sessionCancelConfirmBtn"),
+      cancelText: t("cancel"),
     });
     if (!confirmed) return;
 
@@ -83,13 +123,13 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
   const columns = [
     {
       key: "student",
-      header: "Student",
+      header: t("roleStudent"),
       cellClassName: "font-semibold",
       render: (student) => student.user?.firstname,
     },
     {
       key: "presence",
-      header: "Presence",
+      header: t("presenceColumn"),
       type: "actions",
       align: "end",
       render: (student) => (
@@ -101,7 +141,9 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
             type="checkbox"
             checked={student.pivot?.status === "present"}
             disabled={isCanceling || pendingStudentId !== null}
-            aria-label={`Mark ${student.user?.firstname || "student"} present`}
+            aria-label={t("presenceMarkStudentAria", {
+              name: student.user?.firstname || t("roleStudent"),
+            })}
             className="h-4 w-4 cursor-pointer rounded border-md-outline-variant bg-md-surface-lowest text-primary accent-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
             onChange={(e) =>
               handleTogglePresence(presence.id, student.id, e.target.checked)
@@ -118,7 +160,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
         <div className="flex w-full items-start justify-between gap-2">
           <div className="min-w-0">
             <h6 className="truncate text-start text-sm font-semibold text-foreground">
-              {presence.group?.module} {presence.group?.type}
+              {presence.group?.module} {typeLabel}
             </h6>
             <p className="truncate text-start text-xs font-medium text-muted">
               {presence.group?.teacher?.user?.firstname}
@@ -131,8 +173,8 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
               loading={isCanceling}
               disabled={isCanceling || pendingStudentId !== null}
               onClick={() => cancel_session(presence)}
-              aria-label="Cancel session"
-              title="Cancel session"
+              aria-label={t("sessionCancel")}
+              title={t("sessionCancel")}
             >
               <i className="fa-solid fa-xmark" aria-hidden="true" />
             </IconButton>
@@ -144,8 +186,8 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
                 e.preventDefault();
                 cancel_presence(presence.id);
               }}
-              aria-label="Dismiss presence sheet"
-              title="Dismiss presence sheet"
+              aria-label={t("presenceSheetDismiss")}
+              title={t("presenceSheetDismiss")}
             >
               <i className="fa-solid fa-check" aria-hidden="true" />
             </IconButton>
@@ -153,9 +195,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
         </div>
         <div className="flex w-full items-center justify-between gap-2 text-xs font-semibold text-foreground">
           <span className="font-mono-num">
-            {moment(presence.starts_at).format("dddd HH:mm")}
-            {" - "}
-            {moment(presence.ends_at).format("HH:mm")}
+            {formatPresenceSlot(presence.starts_at, presence.ends_at, i18n.language)}
           </span>
           <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-foreground">
             {presence.present_count} / {presence.students?.length ?? 0}
@@ -166,7 +206,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
       <div className="flex w-full items-center gap-2">
         <SearchInput
           value={searchTerm}
-          placeholder="Search student..."
+          placeholder={t("searchStudentPlaceholder")}
           onChange={setSearchTerm}
           className="flex-1"
         />
@@ -175,28 +215,32 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
             <IconButton
               tone="neutral"
               size="lg"
-              aria-label="Print presence sheet"
-              title="Print presence sheet"
+              aria-label={t("presenceSheetPrint")}
+              title={t("presenceSheetPrint")}
             >
               <i className="fa-solid fa-print" aria-hidden="true" />
             </IconButton>
           )}
-          onAfterPrint={() => notifySuccess("Printing completed successfully")}
+          onAfterPrint={() => notifySuccess(t("printingSuccess"))}
           content={() => ComponentRef}
         />
       </div>
 
       <div className="hidden print:block">
         <div ref={ComponentRef} className="print-surface p-4">
-          <PresencePrintHeader presence={presence} />
+          <PresencePrintHeader
+            presence={presence}
+            language={i18n.language}
+            typeLabel={typeLabel}
+          />
           <table className="w-full border-collapse border border-slate-300 text-sm">
             <thead>
               <tr className="border-b border-slate-300 bg-slate-100">
                 <th className="px-3 py-2 text-start font-semibold text-slate-900">
-                  Student
+                  {t("roleStudent")}
                 </th>
                 <th className="px-3 py-2 text-end font-semibold text-slate-900">
-                  Presence
+                  {t("presenceColumn")}
                 </th>
               </tr>
             </thead>
@@ -227,7 +271,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
         columns={columns}
         data={students}
         rowKey={(student, idx) => student.id ?? idx}
-        emptyMessage="No students found."
+        emptyMessage={t("noStudentsFound")}
         tableWrapperClassName="max-h-48 overflow-y-auto"
         className="rounded-[20px] shadow-none"
       />

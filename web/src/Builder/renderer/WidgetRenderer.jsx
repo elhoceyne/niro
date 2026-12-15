@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { compileElementStyles } from "../core/styleCompiler";
 import { campusHero } from "@/assets/images";
@@ -9,11 +10,9 @@ import { extractApiErrors } from "@/config/axios.js";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { Dialog } from "@/Components/UI/Dialog";
 import {
-  emailSchema,
-  phoneSchema,
-  requiredString,
   validateSchema,
 } from "@/utils/validation.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { notifyError, notifyInfo, notifySuccess } from "@/utils/feedback.js";
 
 const ICON_CLASS_MAP = {
@@ -201,7 +200,7 @@ function formatPrice(amount) {
   if (amount === null || amount === undefined || amount === "") return "";
   const num = Number(amount);
   if (Number.isFinite(num)) {
-    return `${num.toLocaleString()} DZD`;
+    return formatCurrency(num, "DZD");
   }
   return String(amount);
 }
@@ -255,6 +254,7 @@ function InlineEditableText({
   style,
   onCommit,
 }) {
+  const { t } = useTranslation();
   const ElementTag = as;
   const [editing, setEditing] = useState(false);
   const ref = useRef(null);
@@ -291,7 +291,7 @@ function InlineEditableText({
       ref={ref}
       contentEditable={editing}
       suppressContentEditableWarning
-      title={editing ? undefined : "Double-click to edit inline"}
+      title={editing ? undefined : t("widgetDoubleClickEdit")}
       onDoubleClick={(e) => {
         e.stopPropagation();
         setEditing(true);
@@ -323,6 +323,7 @@ function InlineEditableText({
 }
 
 function ImageWidget({ settings, isEditor }) {
+  const { t } = useTranslation();
   const src = resolveMediaUrl(settings.src || settings.url);
   const [failed, setFailed] = useState(false);
 
@@ -343,7 +344,7 @@ function ImageWidget({ settings, isEditor }) {
     <div className="relative h-full w-full" style={{ borderRadius: "inherit" }}>
       <img
         src={effectiveSrc}
-        alt={settings.alt || "Campus"}
+        alt={settings.alt || t("widgetCampusAlt")}
         onError={() => {
           if (src && !failed) setFailed(true);
         }}
@@ -353,7 +354,7 @@ function ImageWidget({ settings, isEditor }) {
       />
       {isEditor && !src ? (
         <span className="pointer-events-none absolute bottom-2 end-2 rounded bg-slate-900/85 px-2 py-0.5 text-xs font-medium text-white">
-          Default campus preview
+          {t("widgetDefaultCampusPreview")}
         </span>
       ) : null}
     </div>
@@ -392,6 +393,8 @@ function ImageWidget({ settings, isEditor }) {
 }
 
 function CounterWidget({ settings, isEditor }) {
+  const { i18n } = useTranslation();
+  const locale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
   const target = Number(settings.value ?? settings.target ?? 0) || 0;
   const duration = Math.max(200, Number(settings.duration ?? 1200));
   const [displayValue, setDisplayValue] = useState(isEditor ? target : 0);
@@ -458,7 +461,7 @@ function CounterWidget({ settings, isEditor }) {
         style={{ fontFamily: "var(--el-heading-font, inherit)" }}
       >
         {settings.prefix || ""}
-        {displayValue.toLocaleString()}
+        {displayValue.toLocaleString(locale)}
         {settings.suffix || ""}
       </div>
       {settings.label ? (
@@ -469,6 +472,7 @@ function CounterWidget({ settings, isEditor }) {
 }
 
 function ProgressWidget({ settings, isEditor }) {
+  const { t } = useTranslation();
   const pct = Math.max(0, Math.min(100, Number(settings.percentage ?? settings.value ?? 0)));
   const [visible, setVisible] = useState(isEditor);
   const barRef = useRef(null);
@@ -503,7 +507,7 @@ function ProgressWidget({ settings, isEditor }) {
   return (
     <div ref={barRef} className="w-full space-y-2">
       <div className="flex items-center justify-between gap-3 text-sm font-semibold">
-        <span>{settings.title || settings.label || "Progress"}</span>
+        <span>{settings.title || settings.label || t("widgetProgress")}</span>
         {settings.showPercentage !== false && (
           <span style={{ color: barColor }}>{pct}%</span>
         )}
@@ -529,6 +533,7 @@ function ProgressWidget({ settings, isEditor }) {
 }
 
 function AccordionWidget({ settings }) {
+  const { t } = useTranslation();
   const items = useMemo(
     () => (Array.isArray(settings.items) ? settings.items : []),
     [settings.items]
@@ -562,7 +567,7 @@ function AccordionWidget({ settings }) {
       <div className="divide-y divide-slate-200/80 overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/95">
         {items.map((item, idx) => {
           const isOpen = openIndices.includes(idx);
-          const question = item?.question || item?.title || `Item ${idx + 1}`;
+          const question = item?.question || item?.title || t("builderItemIndex", { index: idx + 1 });
           const answer = item?.answer || item?.content || "";
           return (
             <div key={idx} className="transition-colors">
@@ -598,6 +603,7 @@ function AccordionWidget({ settings }) {
 }
 
 function TabsWidget({ settings }) {
+  const { t } = useTranslation();
   const items = useMemo(
     () => (Array.isArray(settings.items || settings.tabs) ? settings.items || settings.tabs : []),
     [settings.items, settings.tabs]
@@ -620,7 +626,7 @@ function TabsWidget({ settings }) {
       >
         {items.map((item, idx) => {
           const active = idx === safeIndex;
-          const label = item?.title || item?.label || `Tab ${idx + 1}`;
+          const label = item?.title || item?.label || t("widgetTabIndex", { index: idx + 1 });
           let btnCls =
             "inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-primary,#1d4ed8)]";
           let btnStyle = {};
@@ -692,6 +698,7 @@ function TabsWidget({ settings }) {
 }
 
 function AlertWidget({ settings, isEditor }) {
+  const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(false);
   const variant = settings.variant || settings.type || "info";
 
@@ -743,8 +750,8 @@ function AlertWidget({ settings, isEditor }) {
         <button
           type="button"
           onClick={() => setDismissed((prev) => !prev)}
-          aria-label={dismissed ? "Restore notice" : "Dismiss notice"}
-          title={dismissed ? "Restore notice" : "Dismiss notice"}
+          aria-label={dismissed ? t("widgetRestoreNotice") : t("widgetDismissNotice")}
+          title={dismissed ? t("widgetRestoreNotice") : t("widgetDismissNotice")}
           className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current/20 bg-white/60 text-current/80 leading-none transition-[border-radius,background-color,color] hover:bg-white hover:text-current active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
         >
           <i
@@ -757,15 +764,30 @@ function AlertWidget({ settings, isEditor }) {
   );
 }
 
-const contactFormSchema = z.object({
-  name: requiredString("Full name"),
-  email: emailSchema,
-  phone_number: phoneSchema,
-  message: requiredString("Message").min(5, "Please enter at least 5 characters"),
-});
-
 function ContactFormWidget({ settings, school, liveData, isEditor }) {
+  const { t } = useTranslation();
   const formId = useId();
+  const contactFormSchema = useMemo(
+    () =>
+      z.object({
+        name: z.string({ error: t("widgetErrNameRequired") }).trim().min(1, t("widgetErrNameRequired")),
+        email: z
+          .string({ error: t("widgetErrEmailRequired") })
+          .trim()
+          .min(1, t("widgetErrEmailRequired"))
+          .email(t("widgetErrEmailInvalid")),
+        phone_number: z
+          .string({ error: t("widgetErrPhoneRequired") })
+          .trim()
+          .min(8, t("widgetErrPhoneInvalid"))
+          .max(20, t("widgetErrPhoneTooLong")),
+        message: z
+          .string({ error: t("widgetErrMessageRequired") })
+          .trim()
+          .min(5, t("widgetErrMessageMin")),
+      }),
+    [t]
+  );
   const departments = Array.isArray(liveData?.departments) ? liveData.departments : [];
   const showPhone = settings.showPhone !== false;
   const showSubject = Boolean(settings.showSubject);
@@ -799,7 +821,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isEditor) {
-      notifyInfo("Contact form submissions are disabled in Editor preview.");
+      notifyInfo(t("widgetContactDisabledPreview"));
       return;
     }
 
@@ -847,7 +869,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
         message: "",
       });
       notifySuccess(
-        settings.successMessage || "Thank you! Your inquiry has been received."
+        settings.successMessage || t("widgetInquiryReceived")
       );
     } catch (err) {
       const { message, fieldErrors: apiErrors } = extractApiErrors(err);
@@ -888,8 +910,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
           <i className="fa-solid fa-circle-check mt-0.5 text-emerald-600" aria-hidden="true" />
           <div className="space-y-2.5">
             <p className="font-medium">
-              {settings.successMessage ||
-                "Thank you! Our admissions office received your inquiry."}
+              {settings.successMessage || t("widgetInquiryReceivedOffice")}
             </p>
             <ActionButton
               type="button"
@@ -898,7 +919,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
               onClick={() => setSubmitted(false)}
               className="border-emerald-300 bg-white text-emerald-900 hover:border-emerald-400 hover:bg-emerald-100"
             >
-              Send another inquiry
+              {t("widgetSendAnotherInquiry")}
             </ActionButton>
           </div>
         </div>
@@ -912,14 +933,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
                 htmlFor={`${formId}-name`}
                 className="mb-1.5 block text-xs font-medium text-slate-700"
               >
-                Full name *
+                {t("widgetFullNameRequired")}
               </label>
               <input
                 id={`${formId}-name`}
                 type="text"
                 value={form.name}
                 onChange={(e) => updateField("name", e.target.value)}
-                placeholder="e.g. Amira Mansouri"
+                placeholder={t("widgetFullNamePlaceholder")}
                 className={inputCls(Boolean(fieldErrors.name))}
               />
               <FieldError error={fieldErrors.name} />
@@ -930,14 +951,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
                 htmlFor={`${formId}-email`}
                 className="mb-1.5 block text-xs font-medium text-slate-700"
               >
-                Email address *
+                {t("widgetEmailRequired")}
               </label>
               <input
                 id={`${formId}-email`}
                 type="email"
                 value={form.email}
                 onChange={(e) => updateField("email", e.target.value)}
-                placeholder="you@example.com"
+                placeholder={t("widgetEmailPlaceholder")}
                 className={inputCls(Boolean(fieldErrors.email))}
               />
               <FieldError error={fieldErrors.email} />
@@ -951,7 +972,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
                   htmlFor={`${formId}-phone`}
                   className="mb-1.5 block text-xs font-medium text-slate-700"
                 >
-                  Phone number *
+                  {t("widgetPhoneRequired")}
                 </label>
                 <input
                   id={`${formId}-phone`}
@@ -971,7 +992,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
                   htmlFor={`${formId}-department`}
                   className="mb-1.5 block text-xs font-medium text-slate-700"
                 >
-                  Department
+                  {t("department")}
                 </label>
                 <select
                   id={`${formId}-department`}
@@ -979,7 +1000,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
                   onChange={(e) => updateField("department", e.target.value)}
                   className={inputCls(false)}
                 >
-                  <option value="">General Admissions</option>
+                  <option value="">{t("widgetGeneralAdmissions")}</option>
                   {departments.map((dept) => (
                     <option key={dept.id || dept.slug} value={dept.name}>
                       {dept.name}
@@ -996,14 +1017,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
                 htmlFor={`${formId}-subject`}
                 className="mb-1.5 block text-xs font-medium text-slate-700"
               >
-                Subject
+                {t("subject")}
               </label>
               <input
                 id={`${formId}-subject`}
                 type="text"
                 value={form.subject}
                 onChange={(e) => updateField("subject", e.target.value)}
-                placeholder="Program inquiry, schedule, tuition..."
+                placeholder={t("widgetSubjectPlaceholder")}
                 className={inputCls(false)}
               />
             </div>
@@ -1014,14 +1035,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
               htmlFor={`${formId}-message`}
               className="mb-1.5 block text-xs font-medium text-slate-700"
             >
-              Message *
+              {t("widgetMessageRequired")}
             </label>
             <textarea
               id={`${formId}-message`}
               rows={4}
               value={form.message}
               onChange={(e) => updateField("message", e.target.value)}
-              placeholder="Tell us about the student's level, track, or questions..."
+              placeholder={t("widgetMessagePlaceholder")}
               className={inputCls(Boolean(fieldErrors.message))}
             />
             <FieldError error={fieldErrors.message} />
@@ -1031,14 +1052,14 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
             type="submit"
             size="lg"
             loading={loading}
-            loadingText="Sending..."
+            loadingText={t("builderSending")}
             className="w-full text-sm font-semibold text-white"
             style={{
               backgroundColor: "var(--el-primary, #1d4ed8)",
               borderRadius: "var(--el-radius, 12px)",
             }}
           >
-            {settings.submitLabel || "Send Inquiry"}
+            {settings.submitLabel || t("sendInquiry")}
           </ActionButton>
         </form>
       )}
@@ -1047,6 +1068,7 @@ function ContactFormWidget({ settings, school, liveData, isEditor }) {
 }
 
 function GalleryWidget({ settings, isEditor }) {
+  const { t } = useTranslation();
   const items = useMemo(
     () => (Array.isArray(settings.items || settings.images) ? settings.items || settings.images : []),
     [settings.items, settings.images]
@@ -1081,7 +1103,9 @@ function GalleryWidget({ settings, isEditor }) {
   const activeTitle =
     activeItem?.caption ||
     activeItem?.alt ||
-    (activeItem ? `Image ${activeIndex + 1} of ${items.length}` : "Image lightbox");
+    (activeItem
+      ? t("widgetImageCount", { index: activeIndex + 1, total: items.length })
+      : t("widgetImageLightbox"));
 
   return (
     <>
@@ -1098,7 +1122,12 @@ function GalleryWidget({ settings, isEditor }) {
               }}
               aria-label={
                 canOpenLightbox
-                  ? `View ${item?.caption || item?.alt || `gallery image ${idx + 1}`}`
+                  ? t("widgetViewGalleryImage", {
+                      target:
+                        item?.caption ||
+                        item?.alt ||
+                        t("widgetGalleryImageIndex", { index: idx + 1 }),
+                    })
                   : undefined
               }
               className={`group relative overflow-hidden rounded-[20px] border border-slate-200/80 bg-slate-100 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-primary,#1d4ed8)] ${aspectCls} ${
@@ -1109,7 +1138,7 @@ function GalleryWidget({ settings, isEditor }) {
               {src ? (
                 <img
                   src={src}
-                  alt={item?.alt || item?.caption || `Gallery ${idx + 1}`}
+                  alt={item?.alt || item?.caption || t("widgetGalleryImageIndex", { index: idx + 1 })}
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy"
                 />
@@ -1135,7 +1164,7 @@ function GalleryWidget({ settings, isEditor }) {
         size="xl"
         fixedHeight
         tone="dark"
-        closeLabel="Close lightbox"
+        closeLabel={t("widgetCloseLightbox")}
         bodyClassName="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4 sm:p-6"
         footer={
           activeItem ? (
@@ -1148,7 +1177,7 @@ function GalleryWidget({ settings, isEditor }) {
                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-3.5 text-xs font-medium leading-none text-slate-100 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] hover:text-white active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <i className="fa-solid fa-chevron-left text-xs rtl:rotate-180" aria-hidden="true" />
-                <span>Previous</span>
+                <span>{t("previous")}</span>
               </button>
               <span className="font-mono-num truncate text-xs text-slate-300">
                 {activeIndex + 1} / {items.length}
@@ -1158,7 +1187,7 @@ function GalleryWidget({ settings, isEditor }) {
                 onClick={() => setActiveIndex((prev) => (prev + 1) % items.length)}
                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-3.5 text-xs font-medium leading-none text-slate-100 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] hover:text-white active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <span>Next</span>
+                <span>{t("next")}</span>
                 <i className="fa-solid fa-chevron-right text-xs rtl:rotate-180" aria-hidden="true" />
               </button>
             </div>
@@ -1187,13 +1216,14 @@ function getGridClass(cols, device) {
 }
 
 function DynamicEmptyBanner({ label, isEditor }) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-[24px] border border-dashed border-slate-300 bg-slate-50/80 px-6 py-8 text-center">
       <i className="fa-solid fa-database mb-2 text-lg text-slate-400" />
       <p className="text-sm font-medium text-slate-600">
         {isEditor
-          ? `Live ${label} preview — syncs with your school database.`
-          : `No active ${label.toLowerCase()} published yet.`}
+          ? t("widgetLiveEmptyEditor", { label })
+          : t("widgetLiveEmptyPublic", { label: label.toLowerCase() })}
       </p>
     </div>
   );
@@ -1210,6 +1240,7 @@ export function WidgetRenderer({
   onInlineEdit,
   onSelect,
 }) {
+  const { t } = useTranslation();
   if (!widget || widget.hidden) return null;
 
   const type = widget.type;
@@ -1247,7 +1278,7 @@ export function WidgetRenderer({
                 : level === "h4"
                   ? "text-lg font-semibold"
                   : "text-base font-semibold";
-        const titleValue = settings.title ?? settings.text ?? "Heading Title";
+        const titleValue = settings.title ?? settings.text ?? t("widgetHeadingTitle");
         const linkHref = settings.linkHref || settings.link;
 
         const headingInner = (
@@ -1332,7 +1363,7 @@ export function WidgetRenderer({
           ALIGN_FLEX_CLASS[settings.alignment || settings.align] || "justify-start";
         const variant = settings.variant || "primary";
         const size = settings.size || "md";
-        const label = settings.label ?? settings.text ?? "Click Here";
+        const label = settings.label ?? settings.text ?? t("widgetClickHere");
         const href = settings.href || settings.url || settings.link || "#";
         const sizeCls =
           size === "sm"
@@ -1420,7 +1451,7 @@ export function WidgetRenderer({
             {parsed.kind === "iframe" ? (
               <iframe
                 src={parsed.src}
-                title={settings.title || "Embedded Video"}
+                title={settings.title || t("widgetEmbeddedVideo")}
                 className="h-full w-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
@@ -1438,7 +1469,7 @@ export function WidgetRenderer({
             ) : (
               <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-2 text-slate-300">
                 <i className="fa-solid fa-circle-play text-3xl" />
-                <span className="text-xs">Add a YouTube, Vimeo, or MP4 URL</span>
+                <span className="text-xs">{t("widgetAddVideoUrl")}</span>
               </div>
             )}
           </div>
@@ -1505,7 +1536,7 @@ export function WidgetRenderer({
                 : "w-full"
             }
           >
-            {isEditor ? <span>Spacer ({h})</span> : null}
+            {isEditor ? <span>{t("widgetSpacer", { height: h })}</span> : null}
           </div>
         );
       }
@@ -1741,7 +1772,7 @@ export function WidgetRenderer({
                 }`}
                 style={{ fontFamily: "var(--el-heading-font, inherit)" }}
               >
-                {settings.title || settings.heading || "Welcome to Our Campus"}
+                {settings.title || settings.heading || t("widgetWelcomeCampus")}
               </h1>
 
               {settings.subtitle || settings.description ? (
@@ -1805,7 +1836,7 @@ export function WidgetRenderer({
 
       case "testimonial": {
         const rating = Math.min(5, Math.max(0, Number(settings.rating ?? 5)));
-        const author = settings.author || settings.name || "Campus Member";
+        const author = settings.author || settings.name || t("widgetCampusMember");
         const avatar = resolveMediaUrl(settings.avatar || settings.image);
         const initials = author
           .split(/\s+/)
@@ -1878,7 +1909,7 @@ export function WidgetRenderer({
         const highlighted = Boolean(settings.highlighted || settings.featured);
         const accent = settings.accentColor || "var(--el-primary, #1d4ed8)";
         const features = Array.isArray(settings.features) ? settings.features : [];
-        const ctaLabel = settings.ctaLabel || settings.buttonText || "Enroll Now";
+        const ctaLabel = settings.ctaLabel || settings.buttonText || t("widgetEnrollNow");
         const ctaHref = settings.ctaHref || settings.buttonHref || "#contact";
 
         return (
@@ -1904,7 +1935,7 @@ export function WidgetRenderer({
                 className="text-xl font-bold text-slate-900"
                 style={{ fontFamily: "var(--el-heading-font, inherit)" }}
               >
-                {settings.title || settings.name || "Plan"}
+                {settings.title || settings.name || t("plan")}
               </h3>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-3xl font-extrabold tracking-tight text-slate-900">
@@ -2017,7 +2048,7 @@ export function WidgetRenderer({
                 className="text-2xl font-bold tracking-tight sm:text-3xl"
                 style={{ fontFamily: "var(--el-heading-font, inherit)" }}
               >
-                {settings.title || "Ready to Get Started?"}
+                {settings.title || t("widgetReadyGetStarted")}
               </h3>
               {settings.description || settings.subtitle ? (
                 <p
@@ -2148,7 +2179,7 @@ export function WidgetRenderer({
             {embedSrc ? (
               <iframe
                 src={embedSrc}
-                title={settings.title || "Campus Location Map"}
+                title={settings.title || t("widgetCampusLocationMap")}
                 style={{ height: `${height}px` }}
                 className="w-full border-0"
                 loading="lazy"
@@ -2160,7 +2191,7 @@ export function WidgetRenderer({
                 className="flex flex-col items-center justify-center gap-2 bg-slate-100 text-slate-500"
               >
                 <i className="fa-solid fa-location-dot text-2xl" />
-                <span className="text-xs">Enter an address or coordinates</span>
+                <span className="text-xs">{t("widgetEnterAddress")}</span>
               </div>
             )}
             {(settings.title || settings.address) && (
@@ -2170,7 +2201,7 @@ export function WidgetRenderer({
                     className="fa-solid fa-location-dot"
                     style={{ color: "var(--el-primary, #1d4ed8)" }}
                   />
-                  <span>{settings.title || "Location"}</span>
+                  <span>{settings.title || t("widgetLocation")}</span>
                 </div>
                 {settings.address ? <span>{settings.address}</span> : null}
               </div>
@@ -2328,7 +2359,7 @@ export function WidgetRenderer({
               : [];
 
         if (items.length === 0) {
-          return <DynamicEmptyBanner label="Departments" isEditor={isEditor} />;
+          return <DynamicEmptyBanner label={t("navDepartments")} isEditor={isEditor} />;
         }
 
         return (
@@ -2374,7 +2405,7 @@ export function WidgetRenderer({
                       className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
                       style={{ color: accent }}
                     >
-                      <span>{settings.ctaLabel || "View Department"}</span>
+                      <span>{settings.ctaLabel || t("widgetViewDepartment")}</span>
                       <i className="fa-solid fa-arrow-right text-xs rtl:rotate-180" />
                     </SmartLink>
                   )}
@@ -2421,7 +2452,7 @@ export function WidgetRenderer({
               : [];
 
         if (items.length === 0) {
-          return <DynamicEmptyBanner label="Groups" isEditor={isEditor} />;
+          return <DynamicEmptyBanner label={t("builderGroups")} isEditor={isEditor} />;
         }
 
         return (
@@ -2463,7 +2494,7 @@ export function WidgetRenderer({
                         {g.price_per_month ? (
                           <span className="text-sm font-extrabold text-slate-900">
                             {formatPrice(g.price_per_month)}
-                            <span className="text-xs font-normal text-slate-500">/mo</span>
+                            <span className="text-xs font-normal text-slate-500">/{t("widgetMoShort")}</span>
                           </span>
                         ) : null}
                       </div>
@@ -2481,13 +2512,13 @@ export function WidgetRenderer({
                         {settings.showSchedule !== false && g.nb_session ? (
                           <span className="inline-flex items-center gap-1.5">
                             <i className="fa-solid fa-clock text-slate-400" />
-                            {g.nb_session} sessions
+                            {t("widgetSessionsCount", { count: g.nb_session })}
                           </span>
                         ) : null}
                         {settings.showCapacity !== false && g.capacity ? (
                           <span className="inline-flex items-center gap-1.5">
                             <i className="fa-solid fa-users text-slate-400" />
-                            {g.capacity} seats
+                            {t("programSeatsCount", { count: g.capacity })}
                           </span>
                         ) : null}
                       </div>
@@ -2502,7 +2533,7 @@ export function WidgetRenderer({
                         borderRadius: getButtonRadius(globalStyles),
                       }}
                     >
-                      <span>{settings.ctaLabel || "Join Group"}</span>
+                      <span>{settings.ctaLabel || t("widgetJoinGroup")}</span>
                       <i className="fa-solid fa-arrow-right text-xs rtl:rotate-180" />
                     </SmartLink>
                   </div>
@@ -2549,7 +2580,7 @@ export function WidgetRenderer({
               : [];
 
         if (items.length === 0) {
-          return <DynamicEmptyBanner label="Teachers" isEditor={isEditor} />;
+          return <DynamicEmptyBanner label={t("teachers")} isEditor={isEditor} />;
         }
 
         return (
@@ -2566,7 +2597,7 @@ export function WidgetRenderer({
               {items.map((teacherUser) => {
                 const fullName =
                   `${teacherUser.firstname || ""} ${teacherUser.lastname || ""}`.trim() ||
-                  "Campus Instructor";
+                  t("widgetCampusInstructor");
                 const initials = fullName
                   .split(/\s+/)
                   .slice(0, 2)
@@ -2644,7 +2675,7 @@ export function WidgetRenderer({
               : [];
 
         if (items.length === 0) {
-          return <DynamicEmptyBanner label="Dawarat Workshops" isEditor={isEditor} />;
+          return <DynamicEmptyBanner label={t("widgetDawaratWorkshops")} isEditor={isEditor} />;
         }
 
         return (
@@ -2695,7 +2726,7 @@ export function WidgetRenderer({
                         {settings.showSeatsRemaining !== false && seats ? (
                           <span className="inline-flex items-center gap-1">
                             <i className="fa-solid fa-chair" />
-                            {seats} seats
+                            {t("programSeatsCount", { count: seats })}
                           </span>
                         ) : null}
                       </div>
@@ -2704,7 +2735,7 @@ export function WidgetRenderer({
                   <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5">
                     {settings.showPrice !== false ? (
                       <span className="text-sm font-extrabold text-slate-900">
-                        {d.price_per_month ? formatPrice(d.price_per_month) : "Free"}
+                        {d.price_per_month ? formatPrice(d.price_per_month) : t("widgetFree")}
                       </span>
                     ) : (
                       <span />
@@ -2718,7 +2749,7 @@ export function WidgetRenderer({
                         borderRadius: getButtonRadius(globalStyles),
                       }}
                     >
-                      <span>{settings.ctaLabel || "Reserve Ticket"}</span>
+                      <span>{settings.ctaLabel || t("widgetReserveTicket")}</span>
                       <i className="fa-solid fa-ticket text-xs" />
                     </SmartLink>
                   </div>
@@ -2777,7 +2808,7 @@ export function WidgetRenderer({
               : [];
 
         if (items.length === 0) {
-          return <DynamicEmptyBanner label="Library Products" isEditor={isEditor} />;
+          return <DynamicEmptyBanner label={t("libraryProductsLabel")} isEditor={isEditor} />;
         }
 
         return (
@@ -2825,7 +2856,7 @@ export function WidgetRenderer({
                           inStock ? "text-emerald-600" : "text-rose-500"
                         }`}
                       >
-                        {inStock ? "In Stock" : "Out of Stock"}
+                        {inStock ? t("widgetInStock") : t("widgetOutOfStock")}
                       </span>
                     </div>
                   </div>
@@ -2846,7 +2877,7 @@ export function WidgetRenderer({
                         borderRadius: getButtonRadius(globalStyles),
                       }}
                     >
-                      <span>{settings.ctaLabel || "Order Item"}</span>
+                      <span>{settings.ctaLabel || t("widgetOrderItem")}</span>
                     </SmartLink>
                   </div>
                 </div>
@@ -2859,7 +2890,7 @@ export function WidgetRenderer({
       default:
         return (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-slate-500">
-            Unsupported widget: <code>{type}</code>
+            {t("widgetUnsupported")} <code>{type}</code>
           </div>
         );
     }

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAtom } from "jotai";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Settings, Trash2 } from "lucide-react";
 import { z } from "zod";
 import {
@@ -25,31 +26,45 @@ import { EmptyState, IconButton } from "@/Components/UI/Primitives";
 import { extractApiErrors } from "@/config/axios.js";
 import { createGuestOrder } from "@/services/orders.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency, translateGender } from "@/utils/i18nDynamic.js";
 import {
 	emailSchema,
 	phoneSchema,
-	positiveNumberSchema,
-	requiredString,
 	validateSchema,
 } from "@/utils/validation.js";
 
-const cartSchema = z.object({
-	firstName: requiredString("First name"),
-	lastName: requiredString("Last name"),
-	phone_numbers: phoneSchema,
-	email: emailSchema,
-	gender: z.string().refine((v) => v === "male" || v === "female", "Please select a gender"),
-	products: z
-		.array(
-			z.object({
-				id: z.union([z.string(), z.number()]),
-				qte: positiveNumberSchema("Quantity"),
-			})
-		)
-		.min(1, "Your cart is empty"),
-});
+function buildCartSchema(t) {
+	return z.object({
+		firstName: z
+			.string({ error: t("valFieldRequired", { field: t("contactFirstName") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("contactFirstName") })),
+		lastName: z
+			.string({ error: t("valFieldRequired", { field: t("lastName") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("lastName") })),
+		phone_numbers: phoneSchema,
+		email: emailSchema,
+		gender: z.string().refine((v) => v === "male" || v === "female", t("valSelectGender")),
+		products: z
+			.array(
+				z.object({
+					id: z.union([z.string(), z.number()]),
+					qte: z.coerce
+						.number({ error: t("valMustBeNumber", { field: t("quantity") }) })
+						.refine(
+							(n) => Number.isFinite(n) && n > 0,
+							t("valMustBeGreaterThanZero", { field: t("quantity") })
+						),
+				})
+			)
+			.min(1, t("cartEmptyTitle")),
+	});
+}
 
 export function CartForm() {
+	const { t } = useTranslation();
+	const cartSchema = useMemo(() => buildCartSchema(t), [t]);
 	const [, setForm] = useAtom(formVisibilityAtom);
 	const [, setCartCount] = useAtom(cartCountAtom);
 	const [firstName, setFirstName] = useState("");
@@ -141,7 +156,7 @@ export function CartForm() {
 			setCartProducts([]);
 			setCartCount(0);
 			setForm(false);
-			notifySuccess("Ordered successfully");
+			notifySuccess(t("orderPlacedSuccess"));
 		} catch (err) {
 			const extracted = extractApiErrors(err);
 			setFieldErrors(extracted.fieldErrors);
@@ -166,8 +181,8 @@ export function CartForm() {
 				<FieldError error={fieldErrors.products} />
 				{cartProducts.length === 0 ? (
 					<EmptyState
-						title="Your cart is empty"
-						description="Add products from the library catalog to place an order."
+						title={t("cartEmptyTitle")}
+						description={t("cartEmptyDescription")}
 					/>
 				) : (
 					<div className="divide-y divide-md-outline-variant overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-low">
@@ -185,9 +200,7 @@ export function CartForm() {
 									<Link to={"/products/" + product.id} className="flex items-start justify-between gap-3">
 										<p className="text-sm font-semibold text-foreground hover:text-primary">{product.name}</p>
 										<p className="font-mono-num shrink-0 text-sm font-bold text-primary">
-											{Number.isFinite(Number(product.price))
-												? `${Number(product.price).toFixed(2)} DA`
-												: `${product.price}.00 DA`}
+											{formatCurrency(product.price ?? 0, "DZD")}
 										</p>
 									</Link>
 									<div className="w-full">
@@ -196,7 +209,7 @@ export function CartForm() {
 												htmlFor={`cart-qty-${product.id ?? index}`}
 												className="text-xs font-medium text-muted whitespace-nowrap"
 											>
-												Quantity
+												{t("quantity")}
 											</label>
 											<input
 												id={`cart-qty-${product.id ?? index}`}
@@ -210,8 +223,8 @@ export function CartForm() {
 											<IconButton
 												tone="danger"
 												size="lg"
-												aria-label="Remove product"
-												title="Remove product"
+												aria-label={t("removeProduct")}
+												title={t("removeProduct")}
 												onClick={() => handleRemoveProduct(product.id)}
 											>
 												<Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -236,13 +249,13 @@ export function CartForm() {
 					</div>
 					<div>
 						<label htmlFor="cart-last-name" className={labelCls}>
-							Last name
+							{t("lastName")}
 						</label>
 						<input
 							id="cart-last-name"
 							type="text"
 							className={inputCls}
-							placeholder="Last name"
+							placeholder={t("lastName")}
 							onChange={(e) => {
 								setLastName(e.target.value);
 								clearFieldError("lastName");
@@ -253,13 +266,13 @@ export function CartForm() {
 					</div>
 					<div>
 						<label htmlFor="cart-first-name" className={labelCls}>
-							First name
+							{t("contactFirstName")}
 						</label>
 						<input
 							id="cart-first-name"
 							type="text"
 							className={inputCls}
-							placeholder="First name"
+							placeholder={t("contactFirstName")}
 							onChange={(e) => {
 								setFirstName(e.target.value);
 								clearFieldError("firstName");
@@ -270,14 +283,14 @@ export function CartForm() {
 					</div>
 					<div className="sm:col-span-2">
 						<label htmlFor="cart-phone" className={labelCls}>
-							Phone number
+							{t("contactPhoneNumber")}
 						</label>
 						<input
 							id="cart-phone"
 							type="tel"
 							inputMode="tel"
 							className={inputCls}
-							placeholder="Phone number"
+							placeholder={t("contactPhoneNumber")}
 							value={phone_numbers}
 							onChange={(e) => {
 								setPhones(e.target.value);
@@ -288,14 +301,14 @@ export function CartForm() {
 					</div>
 					<div className="sm:col-span-2">
 						<label htmlFor="cart-email" className={labelCls}>
-							Email address
+							{t("contactEmailAddress")}
 						</label>
 						<div className="flex items-center gap-2">
 							<input
 								id="cart-email"
 								type="email"
 								className={inputCls}
-								placeholder="Email"
+								placeholder={t("colEmail")}
 								onChange={(e) => {
 									setEmail(e.target.value);
 									clearFieldError("email");
@@ -306,8 +319,8 @@ export function CartForm() {
 								tone="neutral"
 								size="lg"
 								onClick={generateEmail}
-								aria-label="Generate email"
-								title="Generate email"
+								aria-label={t("generateEmail")}
+								title={t("generateEmail")}
 							>
 								<Settings className="h-4 w-4" aria-hidden="true" />
 							</IconButton>
@@ -316,7 +329,7 @@ export function CartForm() {
 					</div>
 					<div className="sm:col-span-2">
 						<label htmlFor="cart-gender" className={labelCls}>
-							Gender
+							{t("colGender")}
 						</label>
 						<select
 							id="cart-gender"
@@ -327,56 +340,56 @@ export function CartForm() {
 							}}
 							value={gender}
 						>
-							<option value="">Select gender</option>
-							<option value="male">Male</option>
-							<option value="female">Female</option>
+							<option value="">{t("selectGender")}</option>
+							<option value="male">{translateGender("male")}</option>
+							<option value="female">{translateGender("female")}</option>
 						</select>
 						<FieldError error={fieldErrors.gender} />
 					</div>
 					<div>
 						<label htmlFor="cart-wilaya" className={labelCls}>
-							Wilaya
+							{t("wilaya")}
 						</label>
 						<input
 							id="cart-wilaya"
 							type="text"
 							className={inputCls}
-							placeholder="Wilaya"
+							placeholder={t("wilaya")}
 							onChange={(e) => setWilaya(e.target.value)}
 							value={wilaya}
 						/>
 					</div>
 					<div>
 						<label htmlFor="cart-city" className={labelCls}>
-							City
+							{t("city")}
 						</label>
 						<input
 							id="cart-city"
 							type="text"
 							className={inputCls}
-							placeholder="City"
+							placeholder={t("city")}
 							onChange={(e) => setCity(e.target.value)}
 							value={city}
 						/>
 					</div>
 					<div className="sm:col-span-2">
 						<label htmlFor="cart-street" className={labelCls}>
-							Street
+							{t("street")}
 						</label>
 						<input
 							id="cart-street"
 							type="text"
 							className={inputCls}
-							placeholder="Street"
+							placeholder={t("street")}
 							onChange={(e) => setStreet(e.target.value)}
 							value={street}
 						/>
 					</div>
 					{cartProducts.length > 0 ? (
 						<div className="flex items-center justify-between border-t border-md-outline-variant pt-3 sm:col-span-2">
-							<span className="text-xs font-medium text-muted">Order total</span>
+							<span className="text-xs font-medium text-muted">{t("orderTotal")}</span>
 							<span className="font-mono-num text-base font-bold text-foreground">
-								{orderTotal.toFixed(2)} DA
+								{formatCurrency(orderTotal, "DZD")}
 							</span>
 						</div>
 					) : null}
@@ -385,10 +398,10 @@ export function CartForm() {
 							type="submit"
 							size="lg"
 							loading={loading}
-							loadingText="Ordering..."
+							loadingText={t("ordering")}
 							className="w-full"
 						>
-							Order now
+							{t("orderNow")}
 						</ActionButton>
 					</div>
 				</div>

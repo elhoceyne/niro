@@ -12,7 +12,7 @@ export function FooterSmall() {
         <p className="text-center sm:text-start">
           <span className="font-mono-num">© {year}</span> Niro — {t("niroSlogan")}
         </p>
-        <nav aria-label="Footer navigation">
+        <nav aria-label={t("footerNavigation")}>
           <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-medium">
             <li>
               <Link

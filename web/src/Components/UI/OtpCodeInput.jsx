@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 export function OtpCodeInput({
   id = "otp-code",
@@ -7,6 +8,7 @@ export function OtpCodeInput({
   length = 6,
   hasError = false,
 }) {
+  const { t } = useTranslation();
   const inputRefs = useRef([]);
   const normalized = String(value || "").slice(0, length);
 
@@ -79,7 +81,7 @@ export function OtpCodeInput({
           inputMode="numeric"
           autoComplete={idx === 0 ? "one-time-code" : "off"}
           maxLength={length}
-          aria-label={`Verification digit ${idx + 1}`}
+          aria-label={t("otpDigitAria", { defaultValue: "Verification digit {{index}}", index: idx + 1 })}
           value={normalized[idx] || ""}
           onChange={(e) => handleChange(idx, e.target.value)}
           onKeyDown={(e) => handleKeyDown(idx, e)}

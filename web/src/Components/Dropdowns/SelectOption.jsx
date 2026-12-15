@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { IconButton } from "@/Components/UI/Primitives";
 
-const optionLabel = (option) => {
+const optionLabel = (option, unnamedLabel = "Unnamed option") => {
   if (!option) return "";
   if (typeof option.label === "string" && option.label.trim()) return option.label;
 
@@ -17,14 +18,14 @@ const optionLabel = (option) => {
   if (group) return group;
 
   const level = [option.education, option.year, option.specialty].filter(Boolean).join(" ");
-  return level || option.name || option.email || "Unnamed option";
+  return level || option.name || option.email || unnamedLabel;
 };
 
 export const SelectOption = ({
   onChange,
   data,
   value: controlledValue,
-  placeholder = "Select...",
+  placeholder,
   page = 1,
   setPage,
   withPagination = false,
@@ -34,7 +35,10 @@ export const SelectOption = ({
   dataLabel,
   "data-label": dataLabelAttr,
 }) => {
-  const baseLabel = dataLabelAttr || dataLabel || placeholder;
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t("selectDefaultPlaceholder", { defaultValue: "Select..." });
+  const unnamedOptionLabel = t("selectUnnamedOption", { defaultValue: "Unnamed option" });
+  const baseLabel = dataLabelAttr || dataLabel || resolvedPlaceholder;
   const [internalValue, setInternalValue] = useState({});
   const [localSearch, setLocalSearch] = useState("");
   const [showMenu, setShowMenu] = useState(false);
@@ -57,9 +61,9 @@ export const SelectOption = ({
     if (withPagination || !localSearch.trim()) return safeData;
     const term = localSearch.toLowerCase();
     return safeData.filter((option) =>
-      optionLabel(option).toLowerCase().includes(term)
+      optionLabel(option, unnamedOptionLabel).toLowerCase().includes(term)
     );
-  }, [safeData, withPagination, localSearch]);
+  }, [safeData, withPagination, localSearch, unnamedOptionLabel]);
 
   const isSelected = (option) =>
     selectedOption?.id !== undefined &&
@@ -115,7 +119,7 @@ export const SelectOption = ({
         className="inline-flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-start text-sm leading-none text-foreground transition-colors hover:border-md-outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className={`truncate ${!selectedOption?.id ? "text-muted" : "text-foreground"}`}>
-          {!selectedOption?.id ? placeholder : optionLabel(selectedOption)}
+          {!selectedOption?.id ? resolvedPlaceholder : optionLabel(selectedOption, unnamedOptionLabel)}
         </span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${showMenu ? "rotate-180" : ""}`}
@@ -135,9 +139,9 @@ export const SelectOption = ({
               <input
                 type="text"
                 value={localSearch}
-                aria-label="Search options"
+                aria-label={t("selectSearchOptions", { defaultValue: "Search options" })}
                 data-label={`${baseLabel}-search`}
-                placeholder="Search..."
+                placeholder={t("searchPlaceholder")}
                 onChange={(event) => {
                   const val = event.target.value;
                   setLocalSearch(val);
@@ -152,7 +156,7 @@ export const SelectOption = ({
                 <IconButton
                   tone="neutral"
                   size="sm"
-                  aria-label="Clear search"
+                  aria-label={t("clearSearchAria", { defaultValue: "Clear search" })}
                   className="h-5! w-5! border-0! bg-transparent!"
                   onClick={() => {
                     setLocalSearch("");
@@ -165,7 +169,7 @@ export const SelectOption = ({
             </div>
             {filteredOptions.length === 0 && (
               <div className="px-2 py-3 text-center text-xs text-muted">
-                No results found
+                {t("commonNoResults")}
               </div>
             )}
           </div>
@@ -173,12 +177,13 @@ export const SelectOption = ({
           <div className="flex max-h-48 w-full flex-col gap-1 overflow-y-auto py-1">
             {filteredOptions.map((option, idx) => {
               const active = isSelected(option);
+              const itemLabel = optionLabel(option, unnamedOptionLabel);
               return (
                 <button
                   type="button"
                   role="option"
                   aria-selected={active}
-                  data-label={optionLabel(option)}
+                  data-label={itemLabel}
                   key={option.id ?? idx}
                   onClick={() => onItemClick(option)}
                   className={`inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
@@ -187,7 +192,7 @@ export const SelectOption = ({
                       : "bg-transparent text-foreground hover:bg-md-surface-high"
                   }`}
                 >
-                  <span className="truncate">{optionLabel(option)}</span>
+                  <span className="truncate">{itemLabel}</span>
                   {active ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
                 </button>
               );
@@ -197,13 +202,17 @@ export const SelectOption = ({
           {withPagination && setPage && (
             <div className="flex items-center justify-between gap-3 border-t border-md-outline-variant pt-2 text-xs text-muted">
               <span className="font-mono-num">
-                Page {page} / {lastPage || 1}
+                {t("paginationPageOf", {
+                  defaultValue: "Page {{page}} / {{total}}",
+                  page,
+                  total: lastPage || 1,
+                })}
               </span>
               <div className="flex items-center gap-1.5">
                 <IconButton
                   tone="neutral"
                   size="sm"
-                  aria-label="Previous page"
+                  aria-label={t("paginationPrevPage", { defaultValue: "Previous page" })}
                   disabled={page <= 1}
                   onClick={(event) => {
                     event.preventDefault();
@@ -215,7 +224,7 @@ export const SelectOption = ({
                 <IconButton
                   tone="neutral"
                   size="sm"
-                  aria-label="Next page"
+                  aria-label={t("paginationNextPage", { defaultValue: "Next page" })}
                   disabled={page >= lastPage}
                   onClick={(event) => {
                     event.preventDefault();

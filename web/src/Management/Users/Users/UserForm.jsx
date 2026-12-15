@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Select from "react-select";
 import makeAnimated from "react-select/animated";
 import { z } from "zod";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import { useUserMutation } from "@/hooks/useUsers.js";
+import { translateGender } from "@/utils/i18nDynamic.js";
 import {
 	dateSchema,
 	emailSchema,
@@ -177,6 +179,7 @@ const selectStyles = {
 };
 
 export function UserForm({ action, data, hide }) {
+	const { t } = useTranslation();
 	const [email, setEmail] = useState("");
 	const [permissions, setPermissions] = useState([]);
 	const [gender, setGender] = useState("male");
@@ -233,9 +236,20 @@ export function UserForm({ action, data, hide }) {
 	const bannerMessage =
 		!Object.keys(mergedErrors).length ? localErrorBanner || error : "";
 
+	const permissionOptions = useMemo(
+		() =>
+			PERMISSION_OPTIONS.map((opt) => ({
+				value: opt.value,
+				label: t(`perm_${opt.value.toLowerCase().replace(/-/g, "_")}`, {
+					defaultValue: opt.label,
+				}),
+			})),
+		[t]
+	);
+
 	const selectedPermissionOptions = permissions.map(
 		(perm) =>
-			PERMISSION_OPTIONS.find((opt) => opt.value === perm) ?? {
+			permissionOptions.find((opt) => opt.value === perm) ?? {
 				value: perm,
 				label: perm,
 			}
@@ -253,7 +267,7 @@ export function UserForm({ action, data, hide }) {
 			birthplace: requiredString("Birthplace"),
 			address: requiredString("Address"),
 			gender: z.enum(["male", "female"], {
-				errorMap: () => ({ message: "Gender must be male or female" }),
+				errorMap: () => ({ message: t("genderValidationError") }),
 			}),
 			phone_numbers:
 				action === "add"
@@ -306,7 +320,7 @@ export function UserForm({ action, data, hide }) {
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<div className="md:col-span-2">
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-permissions">
-							Permissions
+							{t("permissionsLabel")}
 						</label>
 						<Select
 							inputId="user-permissions"
@@ -314,10 +328,12 @@ export function UserForm({ action, data, hide }) {
 							styles={selectStyles}
 							closeMenuOnSelect={false}
 							isSearchable
+							placeholder={t("selectPermissionsPlaceholder")}
+							noOptionsMessage={() => t("commonNoResults")}
 							components={animatedComponents}
 							isMulti
 							value={selectedPermissionOptions}
-							options={PERMISSION_OPTIONS}
+							options={permissionOptions}
 							onChange={(selected) =>
 								setPermissions((selected ?? []).map((item) => item.value))
 							}
@@ -327,13 +343,13 @@ export function UserForm({ action, data, hide }) {
 
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-lastname">
-							Last name
+							{t("lastName")}
 						</label>
 						<input
 							id="user-lastname"
 							type="text"
 							className={inputCls}
-							placeholder="Last name"
+							placeholder={t("lastName")}
 							onChange={(event) => {
 								setLastName(event.target.value);
 								if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
@@ -345,13 +361,13 @@ export function UserForm({ action, data, hide }) {
 
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-firstname">
-							First name
+							{t("firstName")}
 						</label>
 						<input
 							id="user-firstname"
 							type="text"
 							className={inputCls}
-							placeholder="First name"
+							placeholder={t("firstName")}
 							onChange={(event) => {
 								setFirstName(event.target.value);
 								if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
@@ -363,7 +379,7 @@ export function UserForm({ action, data, hide }) {
 
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-birthdate">
-							Birthdate
+							{t("birthdate")}
 						</label>
 						<input
 							id="user-birthdate"
@@ -380,13 +396,13 @@ export function UserForm({ action, data, hide }) {
 
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-birthplace">
-							Birthplace
+							{t("birthplace")}
 						</label>
 						<input
 							id="user-birthplace"
 							type="text"
 							className={inputCls}
-							placeholder="Birthplace"
+							placeholder={t("birthplace")}
 							onChange={(event) => {
 								setBirthplace(event.target.value);
 								if (mergedErrors.birthplace) setLocalErrors((prev) => ({ ...prev, birthplace: undefined }));
@@ -398,13 +414,13 @@ export function UserForm({ action, data, hide }) {
 
 					<div className="md:col-span-2">
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-address">
-							Address
+							{t("addressLabel")}
 						</label>
 						<input
 							id="user-address"
 							type="text"
 							className={inputCls}
-							placeholder="Address"
+							placeholder={t("addressLabel")}
 							onChange={(event) => {
 								setAddress(event.target.value);
 								if (mergedErrors.address) setLocalErrors((prev) => ({ ...prev, address: undefined }));
@@ -416,7 +432,7 @@ export function UserForm({ action, data, hide }) {
 
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-gender">
-							Gender
+							{t("colGender")}
 						</label>
 						<select
 							id="user-gender"
@@ -424,21 +440,21 @@ export function UserForm({ action, data, hide }) {
 							value={gender}
 							onChange={(event) => setGender(event.target.value)}
 						>
-							<option value="male">Male</option>
-							<option value="female">Female</option>
+							<option value="male">{translateGender("male")}</option>
+							<option value="female">{translateGender("female")}</option>
 						</select>
 						<FieldError error={mergedErrors.gender} />
 					</div>
 
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-phone">
-							Phone number
+							{t("contactPhoneNumber")}
 						</label>
 						<input
 							id="user-phone"
 							type="tel"
 							className={inputCls}
-							placeholder="Phone number"
+							placeholder={t("contactPhoneNumber")}
 							value={phone_numbers}
 							onChange={(event) => {
 								setPhoneNumbers(event.target.value);
@@ -450,14 +466,14 @@ export function UserForm({ action, data, hide }) {
 
 					<div className="md:col-span-2">
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-email">
-							Email address
+							{t("authEmailLabel")}
 						</label>
 						<div className="my-1.5 flex items-center gap-2">
 							<input
 								id="user-email"
 								type="email"
 								className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-								placeholder="Email address"
+								placeholder={t("authEmailLabel")}
 								disabled={action === "edit"}
 								onChange={(event) => {
 									setEmail(event.target.value);
@@ -469,8 +485,8 @@ export function UserForm({ action, data, hide }) {
 								<IconButton
 									tone="neutral"
 									size="lg"
-									title="Generate email"
-									aria-label="Generate email"
+									title={t("generateEmail")}
+									aria-label={t("generateEmail")}
 									onClick={generateEmail}
 									className="h-[42px] w-[42px]"
 								>
@@ -489,7 +505,7 @@ export function UserForm({ action, data, hide }) {
 						loading={isPending}
 						className="w-full"
 					>
-						Save
+						{t("save")}
 					</ActionButton>
 				</div>
 			</form>

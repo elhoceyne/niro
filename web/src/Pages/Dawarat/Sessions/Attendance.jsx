@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAtom } from "jotai";
 import { PresenceSheet } from "./PresenceSheet";
 import { PresenceForm } from "./PresenceForm";
@@ -13,17 +14,19 @@ import {
 import { EmptyState } from "@/Components/UI/Primitives";
 
 export function Attendance() {
+  const { t } = useTranslation();
   const [ids, setIds] = useAtom(dawaratPresenceSheetsAtom);
   const [form, setForm] = useState(false);
   const { presences, isLoading, error, reload: getPresences } = useDawaratPresenceSheets("");
 
   return (
-    <SafeBoundary variant="section" title="Unable to load attendance" onReset={getPresences}>
+    <SafeBoundary variant="section" title={t("unableToLoadAttendance")} onReset={getPresences}>
       <Dialog
         open={form}
         onClose={() => setForm(false)}
-        title="Presence Sessions"
-        subtitle="Select a session on the calendar to open or create its presence sheet."
+        title={t("presenceSessions")}
+        subtitle={t("presenceSessionsSub")}
+        closeLabel={t("close")}
         size="xl"
         fixedHeight
       >
@@ -32,16 +35,16 @@ export function Attendance() {
 
       <div className="flex w-full flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h4 className="font-display text-lg font-semibold text-foreground">Presence Sheets</h4>
+          <h4 className="font-display text-lg font-semibold text-foreground">{t("presenceSheets")}</h4>
           <ActionButton
             type="button"
             variant="primary"
             size="sm"
-            aria-label="Create presence sheet"
+            aria-label={t("createPresenceSheet")}
             onClick={() => setForm(true)}
           >
             <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-            <span>New presence sheet</span>
+            <span>{t("newPresenceSheet")}</span>
           </ActionButton>
         </div>
 
@@ -49,7 +52,7 @@ export function Attendance() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/25 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={getPresences}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         )}
@@ -59,9 +62,9 @@ export function Attendance() {
             <CardGridSkeleton count={6} columns={3} />
           ) : presences.length === 0 ? (
             <EmptyState
-              title="No active presence sheets"
-              description="Select a Dawarat session to open an attendance presence sheet."
-              actionLabel="New presence sheet"
+              title={t("noActivePresenceSheets")}
+              description={t("noActivePresenceSheetsSub")}
+              actionLabel={t("newPresenceSheet")}
               onAction={() => setForm(true)}
             />
           ) : (

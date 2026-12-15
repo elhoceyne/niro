@@ -1,20 +1,22 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, ExternalLink, Pencil, Tag, Trash2 } from "lucide-react";
 import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
 import { ActionButton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
 import { Dialog } from "@/Components/UI/Dialog";
 import { EmptyState, IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useDeleteProduct, useProduct } from "@/hooks/useProducts.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { Form } from "./Form";
 
 function ProductDetailSkeleton() {
+	const { t } = useTranslation();
 	return (
 		<div
 			className="flex w-full animate-pulse flex-col gap-6 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 sm:p-6 lg:flex-row"
 			role="status"
-			aria-label="Loading product"
+			aria-label={t("loadingProduct")}
 		>
 			<div className="aspect-square w-full shrink-0 rounded-[20px] bg-skeleton lg:w-80 xl:w-96" />
 			<div className="flex flex-1 flex-col justify-between gap-5">
@@ -56,10 +58,24 @@ function ProductDetailSkeleton() {
 
 function formatPrice(value) {
 	if (value === null || value === undefined || value === "") return "—";
-	return `${value}.00 DA`;
+	return formatCurrency(value, "DZD");
+}
+
+function formatDateOnly(value, locale) {
+	if (!value) return "—";
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return "—";
+	return date.toLocaleDateString(locale, {
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+	});
 }
 
 export function Product() {
+	const { t, i18n } = useTranslation();
+	const dateLocale =
+		i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const { id } = useParams();
 	const navigate = useNavigate();
 	const [method, setMethod] = useState("edit");
@@ -97,15 +113,12 @@ export function Product() {
 		quantity === null || Number.isNaN(quantity)
 			? null
 			: quantity <= 0
-				? { tone: "danger", label: "Out of stock" }
+				? { tone: "danger", label: t("outOfStock") }
 				: quantity <= 5
-					? { tone: "warning", label: `Low stock (${quantity})` }
-					: { tone: "success", label: `In stock (${quantity})` };
+					? { tone: "warning", label: t("lowStockCount", { count: quantity }) }
+					: { tone: "success", label: t("inStockCount", { count: quantity }) };
 
-	const formattedPurchaseDate =
-		product?.purchase_date && moment(product.purchase_date).isValid()
-			? moment(product.purchase_date).format("DD MMM YYYY")
-			: "—";
+	const formattedPurchaseDate = formatDateOnly(product?.purchase_date, dateLocale);
 
 	return (
 		<div className="space-y-6">
@@ -113,8 +126,9 @@ export function Product() {
 				open={Boolean(form && hasProduct)}
 				onClose={hide}
 				size="md"
-				title="Edit product"
+				title={t("editProduct")}
 				subtitle={product?.name || undefined}
+				closeLabel={t("close")}
 			>
 				{hasProduct ? (
 					<Form action={method} data={product} hide={hide} onSuccess={reload} />
@@ -129,7 +143,7 @@ export function Product() {
 					onClick={() => navigate("/library/products")}
 				>
 					<ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-					<span>Back to products</span>
+					<span>{t("backToProducts")}</span>
 				</ActionButton>
 
 				{hasProduct ? (
@@ -137,27 +151,27 @@ export function Product() {
 						to={`/library/buy/products/${product.id}`}
 						className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl"
 					>
-						<span>Open checkout page</span>
+						<span>{t("openCheckoutPage")}</span>
 						<ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
 					</Link>
 				) : null}
 			</div>
 
-			<SafeBoundary title="Unable to display product details" onReset={reload}>
+			<SafeBoundary title={t("unableToDisplayProductDetails")} onReset={reload}>
 				{isLoading ? (
 					<ProductDetailSkeleton />
 				) : error ? (
 					<div className="space-y-3 rounded-[24px] border border-danger/30 bg-danger/5 p-5">
 						<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
 						<ActionButton type="button" variant="secondary" size="sm" onClick={reload}>
-							Retry
+							{t("commonRetry")}
 						</ActionButton>
 					</div>
 				) : !hasProduct ? (
 					<EmptyState
-						title="Product not found"
-						description="This product may have been removed or the link is no longer valid."
-						actionLabel="Back to products"
+						title={t("productNotFound")}
+						description={t("productNotFoundDesc")}
+						actionLabel={t("backToProducts")}
 						onAction={() => navigate("/library/products")}
 					/>
 				) : (
@@ -200,8 +214,8 @@ export function Product() {
 											tone="warning"
 											size="md"
 											onClick={() => showForm("edit")}
-											aria-label="Edit product"
-											title="Edit product"
+											aria-label={t("editProduct")}
+											title={t("editProduct")}
 										>
 											<Pencil className="h-4 w-4" aria-hidden="true" />
 										</IconButton>
@@ -211,8 +225,8 @@ export function Product() {
 											loading={destroy.deletingId === product.id}
 											disabled={destroy.deletingId === product.id}
 											onClick={handleDelete}
-											aria-label="Delete product"
-											title="Delete product"
+											aria-label={t("deleteProduct")}
+											title={t("deleteProduct")}
 										>
 											<Trash2 className="h-4 w-4" aria-hidden="true" />
 										</IconButton>
@@ -227,25 +241,25 @@ export function Product() {
 
 								<dl className="grid grid-cols-2 gap-4 border-t border-md-outline-variant pt-4 sm:grid-cols-4">
 									<div className="space-y-1">
-										<dt className="text-xs font-medium text-muted">Purchase price</dt>
+										<dt className="text-xs font-medium text-muted">{t("purchasePrice")}</dt>
 										<dd className="font-mono-num text-sm font-semibold text-foreground">
 											{formatPrice(product.purchase_price)}
 										</dd>
 									</div>
 									<div className="space-y-1">
-										<dt className="text-xs font-medium text-muted">Selling price</dt>
+										<dt className="text-xs font-medium text-muted">{t("sellingPrice")}</dt>
 										<dd className="font-mono-num text-sm font-semibold text-primary">
 											{formatPrice(product.price)}
 										</dd>
 									</div>
 									<div className="space-y-1">
-										<dt className="text-xs font-medium text-muted">Level</dt>
+										<dt className="text-xs font-medium text-muted">{t("level")}</dt>
 										<dd className="text-sm font-medium text-foreground">
 											{product.level || "—"}
 										</dd>
 									</div>
 									<div className="space-y-1">
-										<dt className="text-xs font-medium text-muted">Purchase date</dt>
+										<dt className="text-xs font-medium text-muted">{t("purchaseDate")}</dt>
 										<dd className="font-mono-num text-sm font-medium text-foreground">
 											{formattedPurchaseDate}
 										</dd>
@@ -257,7 +271,7 @@ export function Product() {
 								<div className="flex flex-wrap items-center gap-2 border-t border-md-outline-variant pt-4">
 									<span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
 										<Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										<span>Categories</span>
+										<span>{t("categories")}</span>
 									</span>
 									{parsedTags.map((tag, i) => (
 										<span

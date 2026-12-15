@@ -96,7 +96,11 @@ export function Navbar({
             tone="neutral"
             size="md"
             onClick={handleMobileToggle}
-            aria-label={isMobileOpen ? "Close sidebar" : "Open sidebar"}
+            aria-label={
+              isMobileOpen
+                ? t("navCloseSidebar", { defaultValue: "Close sidebar" })
+                : t("navOpenSidebar", { defaultValue: "Open sidebar" })
+            }
             aria-expanded={isMobileOpen}
             className="lg:hidden"
           >

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import moment from "moment/moment";
+import { useTranslation } from "react-i18next";
 import { Printer } from "lucide-react";
 import { SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
@@ -9,7 +9,15 @@ import { extractApiErrors } from "@/config/axios.js";
 import { useMyOrders } from "@/hooks/useOrders.js";
 import { fetchOrderReceipt } from "@/services/orders.js";
 import { notifyError } from "@/utils/feedback.js";
+import { formatCurrency, translateStatus } from "@/utils/i18nDynamic.js";
 import { OrderReceipt } from "./OrderReceipt";
+
+function formatDateTime(value, locale) {
+	if (!value) return "—";
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return "—";
+	return date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}
 
 function getStatusTone(status) {
 	if (status === "paid") return "success";
@@ -19,6 +27,9 @@ function getStatusTone(status) {
 }
 
 export function MyOrders() {
+	const { t, i18n } = useTranslation();
+	const dateLocale =
+		i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const { orders, isLoading, error, reload } = useMyOrders();
 	const [search, setSearch] = useState("");
 	const [receiptForm, setReceiptForm] = useState(false);
@@ -60,42 +71,45 @@ export function MyOrders() {
 		() => [
 			{
 				key: "client",
-				header: "Client name",
+				header: t("clientName"),
 				cellClassName: "font-semibold",
 				render: (o) => o.client?.user?.firstname || o.client?.name || "—",
 			},
 			{
 				key: "phone",
-				header: "Phone number",
+				header: t("contactPhoneNumber"),
 				mono: true,
 				cellClassName: "text-muted",
 				render: (o) => o.client?.user?.phone_numbers ?? o.client?.user?.phone_num ?? "—",
 			},
 			{
 				key: "total",
-				header: "Total",
+				header: t("total"),
 				mono: true,
 				cellClassName: "font-semibold",
-				render: (o) => o.total ?? "—",
+				render: (o) =>
+					o.total !== null && o.total !== undefined
+						? formatCurrency(o.total, "DZD")
+						: "—",
 			},
 			{
 				key: "status",
-				header: "Status",
+				header: t("status"),
 				render: (o) => (
 					<StatusBadge tone={getStatusTone(o.status)} className="capitalize">
-						{o.status}
+						{translateStatus(o.status)}
 					</StatusBadge>
 				),
 			},
 			{
 				key: "date",
-				header: "Date",
+				header: t("date"),
 				cellClassName: "text-muted",
-				render: (o) => (o.created_at ? moment(o.created_at).format("MMMM Do YYYY, h:mm") : "—"),
+				render: (o) => formatDateTime(o.created_at, dateLocale),
 			},
 			{
 				key: "actions",
-				header: "Actions",
+				header: t("commonActions"),
 				type: "actions",
 				skeletonActions: 1,
 				render: (o) =>
@@ -106,15 +120,15 @@ export function MyOrders() {
 							loading={actioningId === o.id}
 							disabled={actioningId === o.id}
 							onClick={() => handlePrint(o)}
-							aria-label="Print receipt"
-							title="Print receipt"
+							aria-label={t("printReceipt")}
+							title={t("printReceipt")}
 						>
 							<Printer className="h-3.5 w-3.5" aria-hidden="true" />
 						</IconButton>
 					) : null,
 			},
 		],
-		[actioningId]
+		[actioningId, dateLocale, t]
 	);
 
 	return (
@@ -123,18 +137,19 @@ export function MyOrders() {
 				open={receiptForm}
 				onClose={() => setReceiptForm(false)}
 				size="md"
-				title="Order receipt"
+				title={t("orderReceipt")}
+				closeLabel={t("close")}
 			>
-				<SafeBoundary title="Unable to render order receipt">
+				<SafeBoundary title={t("unableToRenderReceipt")}>
 					<OrderReceipt receipt={receipt} order={order} hide={() => setReceiptForm(false)} />
 				</SafeBoundary>
 			</Dialog>
-			<SafeBoundary title="Unable to display your orders" onReset={reload}>
+			<SafeBoundary title={t("unableToDisplayYourOrders")} onReset={reload}>
 				<DataTable
-					title="My orders"
+					title={t("myOrders")}
 					search={search}
 					onSearchChange={setSearch}
-					searchPlaceholder="Search orders..."
+					searchPlaceholder={t("searchOrdersPlaceholder")}
 					searchId="my-orders-search"
 					columns={columns}
 					data={filteredOrders}
@@ -143,7 +158,8 @@ export function MyOrders() {
 					skeletonRows={6}
 					error={error}
 					onRetry={reload}
-					emptyMessage={search.trim() ? "No matching orders found." : "No orders found."}
+					retryLabel={t("commonRetry")}
+					emptyMessage={search.trim() ? t("noMatchingOrders") : t("noOrdersFound")}
 				/>
 			</SafeBoundary>
 		</>

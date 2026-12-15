@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import moment from "moment";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import {
@@ -12,7 +13,28 @@ import { InlineSpinner, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { IconButton, SearchInput } from "@/Components/UI/Primitives";
 
-function PresencePrintHeader({ presence }) {
+function formatSessionWindow(startsAt, endsAt, locale) {
+  const start = moment(startsAt);
+  const end = moment(endsAt);
+  const startText = start.isValid()
+    ? new Intl.DateTimeFormat(locale, {
+        weekday: "long",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(start.toDate())
+    : "";
+  const endText = end.isValid()
+    ? new Intl.DateTimeFormat(locale, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(end.toDate())
+    : "";
+  return `${startText} - ${endText}`;
+}
+
+function PresencePrintHeader({ presence, dateLocale }) {
   return (
     <div className="mb-3 flex items-baseline justify-between border-b border-slate-300 pb-2">
       <div>
@@ -24,14 +46,15 @@ function PresencePrintHeader({ presence }) {
         </p>
       </div>
       <span className="text-xs font-medium text-slate-700">
-        {moment(presence.starts_at).format("dddd HH:mm")} -{" "}
-        {moment(presence.ends_at).format("HH:mm")}
+        {formatSessionWindow(presence.starts_at, presence.ends_at, dateLocale)}
       </span>
     </div>
   );
 }
 
 export function PresenceSheet({ getPresences, presence, setIds, ids }) {
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
   const [searchTerm, setSearchTerm] = useState("");
   const [pendingStudentId, setPendingStudentId] = useState(null);
   const [isCanceling, setIsCanceling] = useState(false);
@@ -59,7 +82,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
       if (res?.message) {
         notifyError(res.message);
       } else {
-        notifySuccess("Action Completed successfully");
+        notifySuccess(t("actionCompletedSuccessfully"));
       }
       await getPresences?.();
     } catch (err) {
@@ -76,7 +99,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
     setPendingStudentId(studentId);
     try {
       await removeDawaratPresence(presenceId, studentId);
-      notifySuccess("Action Completed successfully");
+      notifySuccess(t("actionCompletedSuccessfully"));
       await getPresences?.();
     } catch (err) {
       notifyError(extractApiErrors(err).message);
@@ -89,9 +112,10 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
   const handleCancelSession = async (p) => {
     if (cancelingRef.current || pendingStudentRef.current !== null) return;
     const confirmed = await confirmAction({
-      title: "Cancel session?",
-      text: "Do you really want to cancel this Dawarat session? This action cannot be undone!",
-      confirmText: "Yes, cancel session",
+      title: t("cancelSessionConfirmTitle"),
+      text: t("cancelSessionConfirmText"),
+      confirmText: t("yesCancelSession"),
+      cancelText: t("cancel"),
     });
     if (!confirmed) return;
 
@@ -99,7 +123,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
     setIsCanceling(true);
     try {
       await cancelDawaratSession(p.id);
-      notifySuccess("Action Completed successfully");
+      notifySuccess(t("actionCompletedSuccessfully"));
       handleCancel(p.id);
     } catch (err) {
       notifyError(extractApiErrors(err).message);
@@ -112,13 +136,13 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
   const columns = [
     {
       key: "student",
-      header: "Student",
+      header: t("roleStudent"),
       cellClassName: "font-semibold",
       render: (student) => student.user?.firstname,
     },
     {
       key: "presence",
-      header: "Presence",
+      header: t("presence"),
       type: "actions",
       align: "end",
       render: (student) => {
@@ -131,7 +155,9 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
               type="checkbox"
               checked={isPresent}
               disabled={pendingStudentId !== null || isCanceling}
-              aria-label={`Mark ${student.user?.firstname || "student"} present`}
+              aria-label={t("markStudentPresent", {
+                name: student.user?.firstname || t("studentFallback"),
+              })}
               className="h-4 w-4 cursor-pointer rounded border-md-outline-variant bg-md-surface-lowest text-primary focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
               onChange={(e) => {
                 if (e.target.checked) handleMarkPresence(presence.id, student.id);
@@ -145,7 +171,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
   ];
 
   return (
-    <SafeBoundary variant="section" title="Presence sheet error">
+    <SafeBoundary variant="section" title={t("presenceSheetError")}>
       <div className="flex w-full flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4">
         <div className="flex w-full flex-col justify-between gap-3">
           <div className="flex w-full items-start justify-between gap-2">
@@ -161,8 +187,8 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
               <IconButton
                 tone="danger"
                 size="md"
-                aria-label="Cancel session"
-                title="Cancel session"
+                aria-label={t("cancelSession")}
+                title={t("cancelSession")}
                 loading={isCanceling}
                 disabled={isCanceling || pendingStudentId !== null}
                 onClick={() => handleCancelSession(presence)}
@@ -172,8 +198,8 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
               <IconButton
                 tone="success"
                 size="md"
-                aria-label="Close sheet"
-                title="Done"
+                aria-label={t("closeSheet")}
+                title={t("done")}
                 disabled={isCanceling}
                 onClick={() => handleCancel(presence.id)}
               >
@@ -183,9 +209,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
           </div>
           <div className="flex w-full items-center justify-between gap-2 text-xs font-semibold text-foreground">
             <span className="font-mono-num">
-              {moment(presence.starts_at).format("dddd HH:mm")}
-              {" - "}
-              {moment(presence.ends_at).format("HH:mm")}
+              {formatSessionWindow(presence.starts_at, presence.ends_at, dateLocale)}
             </span>
             <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-foreground">
               {presence.present_count} / {presence.students?.length ?? 0}
@@ -196,8 +220,8 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
         <div className="flex w-full items-center gap-2">
           <SearchInput
             value={searchTerm}
-            placeholder="Search student..."
-            ariaLabel="Search student"
+            placeholder={t("searchStudentPlaceholder")}
+            ariaLabel={t("searchStudentAria")}
             onChange={setSearchTerm}
             className="flex-1"
           />
@@ -206,14 +230,14 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
               <IconButton
                 tone="neutral"
                 size="lg"
-                aria-label="Print presence sheet"
-                title="Print presence sheet"
+                aria-label={t("printPresenceSheet")}
+                title={t("printPresenceSheet")}
               >
                 <i className="fa-solid fa-print" aria-hidden="true" />
               </IconButton>
             )}
             onAfterPrint={() => {
-              notifySuccess("Printing completed successfully");
+              notifySuccess(t("printingCompleted"));
             }}
             content={() => ComponentRef}
           />
@@ -221,15 +245,15 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
 
         <div className="hidden print:block">
           <div ref={ComponentRef} className="print-surface p-4">
-            <PresencePrintHeader presence={presence} />
+            <PresencePrintHeader presence={presence} dateLocale={dateLocale} />
             <table className="w-full border-collapse border border-slate-300 text-start text-sm text-slate-900">
               <thead>
                 <tr className="border-b border-slate-300 bg-slate-100">
                   <th className="px-3 py-2 text-start font-semibold text-slate-900">
-                    Student
+                    {t("roleStudent")}
                   </th>
                   <th className="px-3 py-2 text-end font-semibold text-slate-900">
-                    Presence
+                    {t("presence")}
                   </th>
                 </tr>
               </thead>
@@ -260,7 +284,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
           columns={columns}
           data={students}
           rowKey={(student, idx) => student.id ?? idx}
-          emptyMessage="No students found."
+          emptyMessage={t("noStudentsFound")}
           tableWrapperClassName="max-h-48 overflow-y-auto"
           className="rounded-[20px] shadow-none"
         />

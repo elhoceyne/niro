@@ -23,14 +23,14 @@ export function PublicLibrary() {
               to="/library/cart"
               className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <span>View cart and checkout</span>
+              <span>{t("viewCartAndCheckout")}</span>
               <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
             <Link
               to="/program"
               className="inline-flex h-10 items-center justify-center rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-5 text-sm font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color] hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              Browse programs
+              {t("browsePrograms")}
             </Link>
           </div>
         </div>
@@ -39,7 +39,7 @@ export function PublicLibrary() {
           <div className="overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest">
             <SafeImage
               src={libraryBooks}
-              alt="Niro Academic Library and Bookstore"
+              alt={t("publicLibraryImageAlt")}
               className="h-full max-h-[340px] w-full object-cover"
             />
           </div>

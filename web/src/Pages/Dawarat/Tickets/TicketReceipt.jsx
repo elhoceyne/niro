@@ -1,7 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { NiroReceiptShell } from "@/Components/Receipts/NiroReceiptShell";
 import { notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 
 export function TicketReceipt({ ticket, hide }) {
+	const { t } = useTranslation();
 	const titleLines = ticket?.title ? String(ticket.title).split(/\\n|\n/) : [];
 	const barcodeVal = import.meta.env.VITE_URL || "NIRO";
 	const priceAmount = Number(ticket?.price);
@@ -9,7 +12,7 @@ export function TicketReceipt({ ticket, hide }) {
 	return (
 		<div className="w-full">
 			<NiroReceiptShell
-				title="Ticket Receipt"
+				title={t("ticketReceipt")}
 				subtitle={
 					titleLines.length > 0 ? (
 						<div className="space-y-0.5">
@@ -20,26 +23,27 @@ export function TicketReceipt({ ticket, hide }) {
 					) : null
 				}
 				metadata={[
-					{ label: "Student", value: ticket?.student?.user?.firstname || "—" },
-					{ label: "Row - Seat", value: `${ticket?.row ?? "—"} - ${ticket?.seat ?? "—"}` },
+					{ label: t("roleStudent"), value: ticket?.student?.user?.firstname || "—" },
+					{ label: t("rowSeatHeader"), value: `${ticket?.row ?? "—"} - ${ticket?.seat ?? "—"}` },
 				]}
-				total={Number.isFinite(priceAmount) ? priceAmount : `${ticket?.price ?? 0}.00 DA`}
+				total={formatCurrency(Number.isFinite(priceAmount) ? priceAmount : (ticket?.price ?? 0), "DZD")}
+				totalLabel={t("total")}
 				barcodeValue={barcodeVal}
 				barcodeText={import.meta.env.VITE_URL || undefined}
 				showPrintButton
-				printLabel="Print"
+				printLabel={t("print")}
 				onAfterPrint={() => {
 					hide?.();
-					notifySuccess("Ticket receipt was printed");
+					notifySuccess(t("ticketReceiptPrinted"));
 				}}
 			>
 				<div className="flex items-center justify-between py-1 font-medium text-slate-800">
-					<span>Price</span>
-					<span className="font-mono-num">{ticket?.price ?? 0}.00 DA</span>
+					<span>{t("price")}</span>
+					<span className="font-mono-num">{formatCurrency(ticket?.price ?? 0, "DZD")}</span>
 				</div>
 				<div className="flex items-center justify-between py-1 font-medium text-slate-800">
-					<span>Discount</span>
-					<span className="font-mono-num">{ticket?.discount ?? 0}.00 DA</span>
+					<span>{t("discount")}</span>
+					<span className="font-mono-num">{formatCurrency(ticket?.discount ?? 0, "DZD")}</span>
 				</div>
 			</NiroReceiptShell>
 		</div>

@@ -1,15 +1,16 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import Barcode from "react-barcode";
 import QRCode from "react-qr-code";
-import moment from "moment";
 import { useReactToPrint } from "react-to-print";
 import { Printer } from "lucide-react";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 
 function formatTotal(value) {
   if (typeof value === "number") {
-    return Number.isFinite(value) ? `${value.toFixed(2)} DA` : "0.00 DA";
+    return formatCurrency(Number.isFinite(value) ? value : 0, "DZD");
   }
   return value;
 }
@@ -23,7 +24,7 @@ export function NiroReceiptShell({
   metadata = [],
   children,
   total,
-  totalLabel = "Total",
+  totalLabel,
   barcodeValue,
   barcodeText,
   barcodeDisplayValue = true,
@@ -31,7 +32,7 @@ export function NiroReceiptShell({
   footer,
   printRef,
   showPrintButton = false,
-  printLabel = "Print",
+  printLabel,
   printLoading = false,
   printDisabled = false,
   onPrintClick,
@@ -40,6 +41,7 @@ export function NiroReceiptShell({
   className = "",
   surfaceClassName = "",
 }) {
+  const { t, i18n } = useTranslation();
   const internalRef = useRef(null);
   const activeRef = printRef || internalRef;
 
@@ -48,7 +50,15 @@ export function NiroReceiptShell({
     onAfterPrint,
   });
 
-  const resolvedTimestamp = timestamp || moment().format("MMMM Do YYYY, h:mm");
+  const locale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
+  const resolvedTimestamp =
+    timestamp ||
+    new Date().toLocaleString(locale, {
+      dateStyle: "long",
+      timeStyle: "short",
+    });
+  const resolvedTotalLabel = totalLabel ?? t("total");
+  const resolvedPrintLabel = printLabel ?? t("receiptPrint", { defaultValue: "Print" });
   const hasBarcode =
     barcodeValue !== undefined && barcodeValue !== null && String(barcodeValue).trim() !== "";
   const hasQr = qrValue !== undefined && qrValue !== null && String(qrValue).trim() !== "";
@@ -103,7 +113,7 @@ export function NiroReceiptShell({
 
         {total !== undefined && total !== null ? (
           <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3">
-            <span className="text-xs font-medium text-slate-500">{totalLabel}</span>
+            <span className="text-xs font-medium text-slate-500">{resolvedTotalLabel}</span>
             <span className="font-mono-num text-lg font-bold text-slate-900">
               {formatTotal(total)}
             </span>
@@ -154,7 +164,7 @@ export function NiroReceiptShell({
               onClick={onPrintClick || triggerPrint}
             >
               <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{printLabel}</span>
+              <span>{resolvedPrintLabel}</span>
             </ActionButton>
           ) : null}
           {printActions}

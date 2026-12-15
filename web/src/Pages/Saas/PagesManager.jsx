@@ -3,6 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
+import "moment/locale/fr";
+import "moment/locale/ar";
 import { z } from "zod";
 import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import { useSchools } from "@/hooks/useSchools.js";
@@ -28,22 +30,29 @@ import {
   SearchInput,
   StatusBadge,
 } from "@/Components/UI/Primitives";
-import { requiredString, validateSchema } from "@/utils/validation.js";
+import { translateStatus } from "@/utils/i18nDynamic.js";
+import { validateSchema } from "@/utils/validation.js";
 
-const createPageSchema = z.object({
-  title: requiredString("Page title").max(255, "Page title is too long"),
-  slug: z
-    .string()
-    .trim()
-    .max(120, "Slug must be 120 characters or fewer")
-    .refine(
-      (val) => val === "" || /^[a-zA-Z0-9_-]+$/.test(val),
-      "Slug may only contain letters, numbers, dashes, and underscores"
-    ),
-  department_id: z.string(),
-  is_home: z.boolean(),
-  template_selection: z.string(),
-});
+function buildCreatePageSchema(t) {
+  return z.object({
+    title: z
+      .string({ error: t("saasPageTitleRequired") })
+      .trim()
+      .min(1, t("saasPageTitleRequired"))
+      .max(255, t("saasPageTitleTooLong")),
+    slug: z
+      .string()
+      .trim()
+      .max(120, t("saasSlugMaxLength"))
+      .refine(
+        (val) => val === "" || /^[a-zA-Z0-9_-]+$/.test(val),
+        t("saasSlugInvalidChars")
+      ),
+    department_id: z.string(),
+    is_home: z.boolean(),
+    template_selection: z.string(),
+  });
+}
 
 function buildLivePageUrl(schoolSlug, page) {
   if (!schoolSlug || !page) return null;
@@ -61,6 +70,8 @@ function countTemplateSections(template) {
 }
 
 function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose }) {
+  const { t } = useTranslation();
+  const createPageSchema = useMemo(() => buildCreatePageSchema(t), [t]);
   const [form, setForm] = useState(() => ({
     title: "",
     slug: "",
@@ -160,14 +171,14 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="page-title" className="block text-xs font-medium text-foreground">
-            Page title <span className="text-danger">*</span>
+            {t("builderPageTitle")} <span className="text-danger">*</span>
           </label>
           <input
             id="page-title"
             type="text"
             value={form.title}
             onChange={(e) => updateField("title", e.target.value)}
-            placeholder="e.g. Admissions 2026"
+            placeholder={t("saasPageTitlePlaceholder")}
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.title} />
@@ -175,14 +186,14 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
 
         <div>
           <label htmlFor="page-slug" className="block text-xs font-medium text-foreground">
-            URL slug
+            {t("saasUrlSlug")}
           </label>
           <input
             id="page-slug"
             type="text"
             value={form.slug}
             onChange={(e) => updateField("slug", e.target.value)}
-            placeholder="auto-generated-from-title"
+            placeholder={t("saasAutoSlugFromTitle")}
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.slug} />
@@ -190,7 +201,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
 
         <div>
           <label htmlFor="page-department" className="block text-xs font-medium text-foreground">
-            Department scope
+            {t("saasDepartmentScope")}
           </label>
           <select
             id="page-department"
@@ -198,10 +209,10 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
             onChange={(e) => updateField("department_id", e.target.value)}
             className={inputClass}
           >
-            <option value="">School-wide (Main Portal)</option>
+            <option value="">{t("saasSchoolWideMainPortal")}</option>
             {departments.map((dept) => (
               <option key={dept.id} value={dept.id}>
-                {dept.name} ({dept.type})
+                {dept.name} ({t(`saasDeptType_${dept.type}`, { defaultValue: dept.type })})
               </option>
             ))}
           </select>
@@ -218,10 +229,10 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
         />
         <div>
           <span className="block text-sm font-medium text-foreground">
-            Set as home landing page
+            {t("saasSetAsHomePage")}
           </span>
           <span className="block text-xs text-muted">
-            Makes this page the default landing page for the selected school or department scope.
+            {t("saasSetAsHomePageDesc")}
           </span>
         </div>
       </label>
@@ -229,12 +240,12 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-foreground">
-            Starter template preset
+            {t("saasStarterTemplatePreset")}
           </span>
           {isLoadingTemplates && (
             <span className="inline-flex items-center gap-1.5 text-xs text-muted">
               <InlineSpinner className="h-3 w-3 text-primary" />
-              Loading presets...
+              {t("saasLoadingPresets")}
             </span>
           )}
         </div>
@@ -260,9 +271,9 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
                 <i className="fa-solid fa-circle-check text-sm text-primary" aria-hidden="true" />
               )}
             </div>
-            <p className="mt-2.5 text-sm font-semibold text-foreground">Blank canvas</p>
+            <p className="mt-2.5 text-sm font-semibold text-foreground">{t("saasBlankCanvas")}</p>
             <p className="mt-0.5 text-xs text-muted">
-              Start from scratch with an empty Elementor canvas.
+              {t("saasBlankCanvasDesc")}
             </p>
           </button>
 
@@ -284,19 +295,21 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-xs font-semibold capitalize text-muted">
-                    {tpl.category || "page"}
+                    {t(`builderTplCat_${String(tpl.category || "page").toLowerCase()}`, {
+                      defaultValue: tpl.category || "page",
+                    })}
                   </span>
                   {isSelected ? (
                     <i className="fa-solid fa-circle-check text-sm text-primary" aria-hidden="true" />
                   ) : tpl.is_preset ? (
-                    <span className="text-xs font-medium text-primary">Starter</span>
+                    <span className="text-xs font-medium text-primary">{t("tier1Name")}</span>
                   ) : null}
                 </div>
                 <p className="mt-2 line-clamp-1 text-sm font-semibold text-foreground">
                   {tpl.name}
                 </p>
                 <p className="mt-0.5 line-clamp-2 text-xs text-muted">
-                  {tpl.description || `${sectionCount} pre-built sections ready to customize.`}
+                  {tpl.description || t("saasPrebuiltSectionsCount", { count: sectionCount })}
                 </p>
               </button>
             );
@@ -306,15 +319,15 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
 
       <div className="flex items-center justify-end gap-2 border-t border-md-outline-variant pt-4">
         <ActionButton variant="secondary" onClick={onClose} disabled={isPending}>
-          Cancel
+          {t("builderCancel")}
         </ActionButton>
         <ActionButton
           type="submit"
           loading={isPending}
-          loadingText="Creating page..."
+          loadingText={t("saasCreatingPage")}
         >
           <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-          <span>Create page</span>
+          <span>{t("saasCreatePage")}</span>
         </ActionButton>
       </div>
     </form>
@@ -322,7 +335,12 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
 }
 
 export function PagesManager() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const momentLocale = i18n.language?.startsWith("ar")
+    ? "ar"
+    : i18n.language?.startsWith("fr")
+      ? "fr"
+      : "en";
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
 
@@ -479,19 +497,19 @@ export function PagesManager() {
         return (aTime - bTime) * dir;
       }
       const getVal = (page) => {
-        if (sortBy === "department") return page.department?.name || "School-wide";
+        if (sortBy === "department") return page.department?.name || t("builderSchoolWide");
         if (sortBy === "status") return page.status || "";
         return page.title || "";
       };
       return getVal(a).localeCompare(getVal(b)) * dir;
     });
-  }, [filteredPages, sortBy, sortDirection]);
+  }, [filteredPages, sortBy, sortDirection, t]);
 
   const columns = useMemo(
     () => [
       {
         key: "title",
-        header: "Page",
+        header: t("saasColPage"),
         sortable: true,
         nowrap: false,
         render: (page) => (
@@ -501,7 +519,7 @@ export function PagesManager() {
               {page.is_home && (
                 <StatusBadge tone="primary">
                   <i className="fa-solid fa-house text-xs" aria-hidden="true" />
-                  <span>Home</span>
+                  <span>{t("home")}</span>
                 </StatusBadge>
               )}
             </div>
@@ -511,38 +529,38 @@ export function PagesManager() {
       },
       {
         key: "department",
-        header: "Department",
+        header: t("department"),
         sortable: true,
         render: (page) => (
           <StatusBadge tone="neutral">
-            {page.department?.name || "School-wide"}
+            {page.department?.name || t("builderSchoolWide")}
           </StatusBadge>
         ),
       },
       {
         key: "status",
-        header: "Status",
+        header: t("saasStatus"),
         sortable: true,
         render: (page) => {
           const isPublished = page.status === "published";
           return (
             <StatusBadge tone={isPublished ? "success" : "warning"}>
-              <span>{isPublished ? "Published" : "Draft"}</span>
+              <span>{translateStatus(isPublished ? "published" : "draft")}</span>
             </StatusBadge>
           );
         },
       },
       {
         key: "updated_at",
-        header: "Updated",
+        header: t("saasColUpdated"),
         sortable: true,
         cellClassName: "text-xs text-muted",
         render: (page) =>
-          page.updated_at ? moment(page.updated_at).fromNow() : "—",
+          page.updated_at ? moment(page.updated_at).locale(momentLocale).fromNow() : "—",
       },
       {
         key: "actions",
-        header: "Actions",
+        header: t("commonActions"),
         type: "actions",
         align: "end",
         skeletonActions: 4,
@@ -560,7 +578,7 @@ export function PagesManager() {
                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl"
               >
                 <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
-                <span>Open Elementor Builder</span>
+                <span>{t("saasOpenBuilder")}</span>
               </Link>
 
               {liveUrl && (
@@ -570,7 +588,7 @@ export function PagesManager() {
                   rel="noopener noreferrer"
                   className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl"
                 >
-                  <span>View live</span>
+                  <span>{t("saasViewLive")}</span>
                   <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />
                 </Link>
               )}
@@ -588,7 +606,7 @@ export function PagesManager() {
                   )
                 }
               >
-                <span>{isPublished ? "Unpublish" : "Publish"}</span>
+                <span>{isPublished ? t("saasUnpublish") : t("builderPublish")}</span>
               </ActionButton>
 
               <ActionButton
@@ -597,10 +615,10 @@ export function PagesManager() {
                 disabled={isActioning}
                 loading={busyType === "duplicate"}
                 onClick={() => runPageAction(page.id, "duplicate", duplicate)}
-                title="Duplicate page"
+                title={t("saasDuplicatePage")}
               >
                 <i className="fa-regular fa-copy text-xs" aria-hidden="true" />
-                <span>Duplicate</span>
+                <span>{t("builderDuplicate")}</span>
               </ActionButton>
 
               <ActionButton
@@ -609,27 +627,28 @@ export function PagesManager() {
                 disabled={isActioning}
                 loading={busyType === "delete"}
                 onClick={() => runPageAction(page.id, "delete", remove)}
-                title="Delete page"
+                title={t("saasDeletePage")}
               >
                 <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
-                <span>Delete</span>
+                <span>{t("builderDelete")}</span>
               </ActionButton>
             </>
           );
         },
       },
     ],
-    [actioningId, busyAction, currentSchool?.slug, duplicate, isActioning, publish, remove, runPageAction, unpublish]
+    [actioningId, busyAction, currentSchool?.slug, duplicate, isActioning, momentLocale, publish, remove, runPageAction, t, unpublish]
   );
 
   return (
-    <SafeBoundary variant="section" title="Pages Manager error">
+    <SafeBoundary variant="section" title={t("saasPagesManagerError")}>
       <div className="space-y-6">
         <Dialog
           open={Boolean(createOpen && effectiveSchoolId)}
           size="lg"
-          title="Create new landing page"
-          subtitle={currentSchool?.name ? `Scope: ${currentSchool.name}` : undefined}
+          closeLabel={t("close")}
+          title={t("saasCreateNewLandingPage")}
+          subtitle={currentSchool?.name ? t("saasScopeLabel", { name: currentSchool.name }) : undefined}
           onClose={() => setCreateOpen(false)}
         >
           {createOpen && effectiveSchoolId ? (
@@ -657,7 +676,7 @@ export function PagesManager() {
               {t("navBuilder")}
             </h1>
             <p className="text-sm text-muted">
-              Build, publish, and organize Elementor landing pages across your school and departments.
+              {t("saasPagesHeaderSubtitle")}
             </p>
           </div>
 
@@ -669,7 +688,7 @@ export function PagesManager() {
                 rel="noopener noreferrer"
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-4 text-xs font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl"
               >
-                <span>View live site</span>
+                <span>{t("saasViewLiveSite")}</span>
                 <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />
               </Link>
             )}
@@ -678,7 +697,7 @@ export function PagesManager() {
               disabled={!effectiveSchoolId}
             >
               <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-              <span>Create new page</span>
+              <span>{t("saasCreateNewPage")}</span>
             </ActionButton>
           </div>
         </div>
@@ -686,7 +705,7 @@ export function PagesManager() {
         <div className="grid grid-cols-1 gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-4 md:grid-cols-12">
           <div className="md:col-span-3">
             <label htmlFor="pages-school-filter" className="mb-1 block text-xs font-medium text-muted">
-              School complex
+              {t("aiSchoolComplex")}
             </label>
             <select
               id="pages-school-filter"
@@ -695,7 +714,7 @@ export function PagesManager() {
               className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               {schoolList.length === 0 ? (
-                <option value="">No schools available</option>
+                <option value="">{t("aiNoSchools")}</option>
               ) : (
                 schoolList.map((school) => (
                   <option key={school.id} value={school.id}>
@@ -708,7 +727,7 @@ export function PagesManager() {
 
           <div className="md:col-span-3">
             <label htmlFor="pages-dept-filter" className="mb-1 block text-xs font-medium text-muted">
-              Department
+              {t("department")}
             </label>
             <select
               id="pages-dept-filter"
@@ -716,8 +735,8 @@ export function PagesManager() {
               onChange={(e) => handleDepartmentFilterChange(e.target.value)}
               className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
-              <option value="all">All scopes</option>
-              <option value="none">School-wide only</option>
+              <option value="all">{t("saasAllScopes")}</option>
+              <option value="none">{t("saasSchoolWideOnly")}</option>
               {departmentList.map((dept) => (
                 <option key={dept.id} value={dept.id}>
                   {dept.name}
@@ -728,7 +747,7 @@ export function PagesManager() {
 
           <div className="md:col-span-2">
             <label htmlFor="pages-status-filter" className="mb-1 block text-xs font-medium text-muted">
-              Status
+              {t("saasStatus")}
             </label>
             <select
               id="pages-status-filter"
@@ -736,36 +755,36 @@ export function PagesManager() {
               onChange={(e) => setStatusFilter(e.target.value)}
               className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
-              <option value="all">All statuses</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="all">{t("saasAllStatuses")}</option>
+              <option value="published">{translateStatus("published")}</option>
+              <option value="draft">{translateStatus("draft")}</option>
             </select>
           </div>
 
           <div className="md:col-span-4">
             <label htmlFor="pages-search" className="mb-1 block text-xs font-medium text-muted">
-              Search
+              {t("commonSearch")}
             </label>
             <div className="flex items-center gap-2">
               <SearchInput
                 id="pages-search"
                 value={search}
                 onChange={(val) => setSearch(val)}
-                placeholder="Search title or slug..."
+                placeholder={t("saasSearchTitleOrSlug")}
                 className="flex-1 bg-md-surface-lowest"
               />
 
               <div
                 role="group"
-                aria-label="View mode"
+                aria-label={t("saasViewMode")}
                 className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1"
               >
                 <IconButton
                   size="sm"
                   tone={viewMode === "cards" ? "primary" : "neutral"}
-                  aria-label="Card view"
+                  aria-label={t("saasCardView")}
                   aria-pressed={viewMode === "cards"}
-                  title="Card view"
+                  title={t("saasCardView")}
                   onClick={() => setViewMode("cards")}
                 >
                   <i className="fa-solid fa-grip" aria-hidden="true" />
@@ -773,9 +792,9 @@ export function PagesManager() {
                 <IconButton
                   size="sm"
                   tone={viewMode === "table" ? "primary" : "neutral"}
-                  aria-label="Table view"
+                  aria-label={t("saasTableView")}
                   aria-pressed={viewMode === "table"}
-                  title="Table view"
+                  title={t("saasTableView")}
                   onClick={() => setViewMode("table")}
                 >
                   <i className="fa-solid fa-list" aria-hidden="true" />
@@ -791,16 +810,16 @@ export function PagesManager() {
               <i className="fa-solid fa-building-columns text-lg" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-foreground">
-              No school complex selected
+              {t("saasNoSchoolSelectedTitle")}
             </h2>
             <p className="mt-1 max-w-md text-sm text-muted">
-              Create or activate a school complex first to build and manage landing pages.
+              {t("saasNoSchoolSelectedDesc")}
             </p>
             <Link
               to="/saas/schools"
               className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-full bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:bg-primary-hover active:rounded-xl"
             >
-              <span>Manage school complexes</span>
+              <span>{t("saasManageSchoolComplexes")}</span>
             </Link>
           </div>
         ) : viewMode === "table" ? (
@@ -812,16 +831,17 @@ export function PagesManager() {
             skeletonRows={5}
             error={pageError}
             onRetry={reload}
+            retryLabel={t("retry")}
             sortBy={sortBy}
             sortDirection={sortDirection}
             onSort={handleSort}
-            emptyTitle="No landing pages found"
+            emptyTitle={t("saasNoLandingPagesFound")}
             emptyDescription={
               search || departmentFilter !== "all" || statusFilter !== "all"
-                ? "Try clearing one or more filters to view all landing pages for this school."
-                : "Create your first Elementor landing page from a blank canvas or starter template."
+                ? t("saasNoPagesFilteredDesc")
+                : t("saasNoPagesEmptyDesc")
             }
-            emptyActionLabel="Create new page"
+            emptyActionLabel={t("saasCreateNewPage")}
             onEmptyAction={() => setCreateOpen(true)}
           />
         ) : (
@@ -831,7 +851,7 @@ export function PagesManager() {
                 <FormErrorBanner message={pageError} className="flex-1 border-0 bg-transparent p-0" />
                 <ActionButton variant="secondary" size="sm" onClick={reload} className="shrink-0">
                   <i className="fa-solid fa-rotate-right text-xs" aria-hidden="true" />
-                  <span>Retry</span>
+                  <span>{t("retry")}</span>
                 </ActionButton>
               </div>
             )}
@@ -844,16 +864,16 @@ export function PagesManager() {
                   <i className="fa-solid fa-wand-magic-sparkles text-lg" aria-hidden="true" />
                 </div>
                 <h2 className="mt-4 text-base font-semibold text-foreground">
-                  No landing pages found
+                  {t("saasNoLandingPagesFound")}
                 </h2>
                 <p className="mt-1 max-w-md text-sm text-muted">
                   {search || departmentFilter !== "all" || statusFilter !== "all"
-                    ? "Try clearing one or more filters to view all landing pages for this school."
-                    : "Create your first Elementor landing page from a blank canvas or starter template."}
+                    ? t("saasNoPagesFilteredDesc")
+                    : t("saasNoPagesEmptyDesc")}
                 </p>
                 <ActionButton onClick={() => setCreateOpen(true)} className="mt-5">
                   <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-                  <span>Create new page</span>
+                  <span>{t("saasCreateNewPage")}</span>
                 </ActionButton>
               </div>
             ) : (
@@ -874,19 +894,19 @@ export function PagesManager() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <StatusBadge tone={isPublished ? "success" : "warning"}>
-                              <span>{isPublished ? "Published" : "Draft"}</span>
+                              <span>{translateStatus(isPublished ? "published" : "draft")}</span>
                             </StatusBadge>
 
                             {page.is_home && (
                               <StatusBadge tone="primary">
                                 <i className="fa-solid fa-house text-xs" aria-hidden="true" />
-                                <span>Home</span>
+                                <span>{t("home")}</span>
                               </StatusBadge>
                             )}
                           </div>
 
                           <StatusBadge tone="neutral">
-                            {page.department?.name || "School-wide"}
+                            {page.department?.name || t("builderSchoolWide")}
                           </StatusBadge>
                         </div>
 
@@ -899,7 +919,11 @@ export function PagesManager() {
 
                         <p className="mt-3 text-xs text-muted">
                           <i className="fa-regular fa-clock me-1.5" aria-hidden="true" />
-                          Updated {page.updated_at ? moment(page.updated_at).fromNow() : "recently"}
+                          {page.updated_at
+                            ? t("saasUpdatedTime", {
+                                time: moment(page.updated_at).locale(momentLocale).fromNow(),
+                              })
+                            : t("saasUpdatedRecently")}
                         </p>
                       </div>
 
@@ -910,7 +934,7 @@ export function PagesManager() {
                             className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-xs font-semibold leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl"
                           >
                             <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
-                            <span>Open Elementor Builder</span>
+                            <span>{t("saasOpenBuilder")}</span>
                           </Link>
 
                           {liveUrl && (
@@ -920,7 +944,7 @@ export function PagesManager() {
                               rel="noopener noreferrer"
                               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl"
                             >
-                              <span>View live</span>
+                              <span>{t("saasViewLive")}</span>
                               <i className="fa-solid fa-arrow-up-right-from-square text-xs text-muted" aria-hidden="true" />
                             </Link>
                           )}
@@ -946,7 +970,7 @@ export function PagesManager() {
                               } text-xs`}
                               aria-hidden="true"
                             />
-                            <span>{isPublished ? "Unpublish" : "Publish"}</span>
+                            <span>{isPublished ? t("saasUnpublish") : t("builderPublish")}</span>
                           </ActionButton>
 
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -958,7 +982,7 @@ export function PagesManager() {
                               onClick={() => runPageAction(page.id, "duplicate", duplicate)}
                             >
                               <i className="fa-regular fa-copy text-xs" aria-hidden="true" />
-                              <span>Duplicate</span>
+                              <span>{t("builderDuplicate")}</span>
                             </ActionButton>
 
                             <ActionButton
@@ -969,7 +993,7 @@ export function PagesManager() {
                               onClick={() => runPageAction(page.id, "delete", remove)}
                             >
                               <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
-                              <span>Delete</span>
+                              <span>{t("builderDelete")}</span>
                             </ActionButton>
                           </div>
                         </div>

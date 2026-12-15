@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import * as templatesModule from "../core/templates";
 import { useBuilderTemplates } from "@/hooks/useLandingPages.js";
 import * as landingPagesService from "@/services/landingPages.js";
@@ -41,6 +42,7 @@ export function TemplateLibraryModal({
   onInsertSections,
   onReplacePage,
 }) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState(saveSectionTarget ? "save" : "blocks");
   const [search, setSearch] = useState("");
   const [saveName, setSaveName] = useState("");
@@ -57,9 +59,9 @@ export function TemplateLibraryModal({
     if (isOpen && saveSectionTarget) {
       setActiveTab("save");
       setSaveCategory("section");
-      setSaveName(saveSectionTarget.label || "Saved Section Block");
+      setSaveName(saveSectionTarget.label || t("builderSavedSectionBlock"));
     }
-  }, [isOpen, saveSectionTarget]);
+  }, [isOpen, saveSectionTarget, t]);
 
   const {
     templates,
@@ -127,19 +129,22 @@ export function TemplateLibraryModal({
   const handleInsertBlock = (tpl) => {
     const cloned = extractSchemaSections(tpl);
     if (cloned.length === 0) {
-      notifyError("Template has no sections");
+      notifyError(t("builderTemplateNoSections"));
       return;
     }
     onInsertSections?.(cloned);
-    notifySuccess(`Inserted "${tpl.name || tpl.title || "Block"}"`);
+    notifySuccess(
+      t("builderInsertedTemplate", { name: tpl.name || tpl.title || t("builderBlockFallback") })
+    );
     onClose?.();
   };
 
   const handleReplaceWithPreset = async (tpl) => {
     const confirmed = await confirmAction({
-      title: `Apply "${tpl.name}"?`,
-      text: "This will replace the current canvas layout with the selected page template.",
-      confirmText: "Apply Template",
+      title: t("builderApplyTemplateConfirmTitle", { name: tpl.name }),
+      text: t("builderApplyTemplateConfirmText"),
+      confirmText: t("builderApplyTemplate"),
+      cancelText: t("builderCancel"),
       confirmButtonColor: "#4f46e5",
     });
     if (!confirmed) return;
@@ -149,25 +154,26 @@ export function TemplateLibraryModal({
       sections: cloned,
       globalStyles: tpl.global_styles || null,
     });
-    notifySuccess(`Applied template "${tpl.name}"`);
+    notifySuccess(t("builderAppliedTemplate", { name: tpl.name }));
     onClose?.();
   };
 
   const handleDeleteTemplate = async (tpl) => {
     const confirmed = await confirmAction({
-      title: `Delete "${tpl.name}"?`,
-      text: "This saved template will be permanently removed.",
-      confirmText: "Delete",
+      title: t("builderDeleteTemplateConfirmTitle", { name: tpl.name }),
+      text: t("builderDeleteTemplateConfirmText"),
+      confirmText: t("builderDelete"),
+      cancelText: t("builderCancel"),
     });
     if (!confirmed) return;
 
     setDeletingId(tpl.id);
     try {
       await landingPagesService.deleteTemplate(tpl.id);
-      notifySuccess("Template deleted");
+      notifySuccess(t("builderTemplateDeleted"));
       await reload();
     } catch (err) {
-      notifyError(err?.response?.data?.message || "Failed to delete template");
+      notifyError(err?.response?.data?.message || t("builderFailedDeleteTemplate"));
     } finally {
       setDeletingId(null);
     }
@@ -176,7 +182,7 @@ export function TemplateLibraryModal({
   const handleSaveTemplate = async (e) => {
     e.preventDefault();
     if (!saveName.trim()) {
-      setSaveError("Template name is required.");
+      setSaveError(t("builderTemplateNameRequired"));
       return;
     }
     setSaveError("");
@@ -193,42 +199,47 @@ export function TemplateLibraryModal({
         schema: schemaToSave,
         global_styles: globalStyles,
       });
-      notifySuccess("Saved to My Templates");
+      notifySuccess(t("builderSavedToMyTemplates"));
       setSaveName("");
       setSaveDescription("");
       await reload();
       setActiveTab("my");
     } catch (err) {
-      setSaveError(err?.response?.data?.message || "Failed to save template");
+      setSaveError(err?.response?.data?.message || t("builderFailedSaveTemplate"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const tabs = [
-    { id: "presets", label: "Page Presets", icon: "fa-solid fa-wand-magic-sparkles" },
-    { id: "blocks", label: "Section Blocks", icon: "fa-solid fa-cubes" },
-    { id: "my", label: "My Templates", icon: "fa-regular fa-bookmark" },
-    { id: "save", label: "Save Template", icon: "fa-solid fa-floppy-disk" },
+    { id: "presets", label: t("builderTabPagePresets"), icon: "fa-solid fa-wand-magic-sparkles" },
+    { id: "blocks", label: t("builderTabSectionBlocks"), icon: "fa-solid fa-cubes" },
+    { id: "my", label: t("builderTabMyTemplates"), icon: "fa-regular fa-bookmark" },
+    { id: "save", label: t("builderTabSaveTemplate"), icon: "fa-solid fa-floppy-disk" },
   ];
+
+  const translateCategory = (cat, fallback) =>
+    t(`builderTplCat_${String(cat || fallback).toLowerCase()}`, {
+      defaultValue: cat || fallback,
+    });
 
   return (
     <Dialog
       open={Boolean(isOpen)}
       onClose={onClose}
-      title="Template Library"
-      subtitle="Insert starter pages, modular section blocks, or reusable templates"
+      title={t("builderTemplateLibrary")}
+      subtitle={t("builderTemplateLibrarySub")}
       size="xl"
       fixedHeight
       tone="dark"
-      closeLabel="Close modal"
+      closeLabel={t("builderCloseModal")}
       bodyClassName="flex flex-col overflow-hidden! p-0!"
     >
       {/* Navigation Tabs + Search */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#2d313d] bg-[#262932] px-5 py-2.5">
         <div
           role="tablist"
-          aria-label="Template library tabs"
+          aria-label={t("builderTemplateTabsAria")}
           className="flex flex-wrap items-center gap-1"
         >
           {tabs.map((tab) => {
@@ -264,8 +275,8 @@ export function TemplateLibraryModal({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search templates..."
-              aria-label="Search templates"
+              placeholder={t("builderSearchTemplatesPlaceholder")}
+              aria-label={t("builderSearchTemplatesAria")}
               className="w-full rounded-full border border-[#353945] bg-[#16181e] py-1.5 ps-8 pe-7 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
             />
             {search && (
@@ -273,7 +284,7 @@ export function TemplateLibraryModal({
                 size="sm"
                 tone="neutral"
                 onClick={() => setSearch("")}
-                aria-label="Clear template search"
+                aria-label={t("builderClearTemplateSearch")}
                 className="absolute! end-1.5 top-1/2 -translate-y-1/2 h-5! w-5! border-transparent! bg-transparent! text-slate-400! hover:text-slate-200!"
               >
                 <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
@@ -294,11 +305,11 @@ export function TemplateLibraryModal({
             {isLoading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-xs text-slate-400">
                 <InlineSpinner className="h-5 w-5 text-indigo-400" />
-                <span>Loading page presets...</span>
+                <span>{t("builderLoadingPagePresets")}</span>
               </div>
             ) : pagePresets.length === 0 ? (
               <p className="py-16 text-center text-xs text-slate-500">
-                No page presets found.
+                {t("builderNoPagePresets")}
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -310,10 +321,10 @@ export function TemplateLibraryModal({
                     <div>
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <span className="rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
-                          {tpl.category || "Page"}
+                          {translateCategory(tpl.category, t("builderPageFallback"))}
                         </span>
                         <span className="text-xs text-slate-400">
-                          {getSectionCount(tpl)} sections
+                          {t("builderSectionsCount", { count: getSectionCount(tpl) })}
                         </span>
                       </div>
                       <h3 className="text-sm font-bold text-white">{tpl.name}</h3>
@@ -331,16 +342,16 @@ export function TemplateLibraryModal({
                         onClick={() => handleReplaceWithPreset(tpl)}
                         className="flex-1 border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                       >
-                        Apply Page
+                        {t("builderApplyPage")}
                       </ActionButton>
                       <ActionButton
                         variant="secondary"
                         size="sm"
                         onClick={() => handleInsertBlock(tpl)}
-                        title="Append sections to current page"
+                        title={t("builderAppendSectionsTitle")}
                         className="border-[#3d4251]! bg-[#1e2128]! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
                       >
-                        Append
+                        {t("builderAppend")}
                       </ActionButton>
                     </div>
                   </div>
@@ -354,7 +365,7 @@ export function TemplateLibraryModal({
           <>
             {sectionBlocks.length === 0 ? (
               <p className="py-16 text-center text-xs text-slate-500">
-                No section blocks available.
+                {t("builderNoSectionBlocks")}
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -366,11 +377,11 @@ export function TemplateLibraryModal({
                     <div>
                       <div className="mb-2 flex items-center justify-between">
                         <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                          {block.category || "Block"}
+                          {translateCategory(block.category, t("builderBlockFallback"))}
                         </span>
                       </div>
                       <h3 className="text-sm font-bold text-white">
-                        {block.name || block.title || `Block ${idx + 1}`}
+                        {block.name || block.title || t("builderBlockIndex", { index: idx + 1 })}
                       </h3>
                       {block.description && (
                         <p className="mt-1 line-clamp-2 text-xs text-slate-400">
@@ -386,7 +397,7 @@ export function TemplateLibraryModal({
                       className="mt-4 w-full border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                     >
                       <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-                      <span>Insert Block</span>
+                      <span>{t("builderInsertBlock")}</span>
                     </ActionButton>
                   </div>
                 ))}
@@ -400,12 +411,12 @@ export function TemplateLibraryModal({
             {isLoading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-xs text-slate-400">
                 <InlineSpinner className="h-5 w-5 text-indigo-400" />
-                <span>Loading saved templates...</span>
+                <span>{t("builderLoadingSavedTemplates")}</span>
               </div>
             ) : myTemplates.length === 0 ? (
               <div className="py-16 text-center">
                 <p className="text-xs text-slate-400">
-                  You haven&apos;t saved any templates yet.
+                  {t("builderNoSavedTemplatesYet")}
                 </p>
                 <ActionButton
                   variant="primary"
@@ -413,7 +424,7 @@ export function TemplateLibraryModal({
                   onClick={() => setActiveTab("save")}
                   className="mt-3 border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                 >
-                  Save Current Layout
+                  {t("builderSaveCurrentLayout")}
                 </ActionButton>
               </div>
             ) : (
@@ -426,10 +437,10 @@ export function TemplateLibraryModal({
                     <div>
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <span className="rounded-full bg-slate-700 px-2.5 py-0.5 text-xs font-medium text-slate-300">
-                          {tpl.category || "Custom"}
+                          {translateCategory(tpl.category, t("builderCustom"))}
                         </span>
                         <span className="text-xs text-slate-400">
-                          {getSectionCount(tpl)} sections
+                          {t("builderSectionsCount", { count: getSectionCount(tpl) })}
                         </span>
                       </div>
                       <h3 className="text-sm font-bold text-white">{tpl.name}</h3>
@@ -447,15 +458,15 @@ export function TemplateLibraryModal({
                         onClick={() => handleInsertBlock(tpl)}
                         className="flex-1 border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                       >
-                        Insert
+                        {t("builderInsert")}
                       </ActionButton>
                       <ActionButton
                         variant="danger-subtle"
                         size="icon"
                         loading={deletingId === tpl.id}
                         onClick={() => handleDeleteTemplate(tpl)}
-                        title="Delete template"
-                        aria-label="Delete template"
+                        title={t("builderDeleteTemplateTitle")}
+                        aria-label={t("builderDeleteTemplateTitle")}
                       >
                         <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
                       </ActionButton>
@@ -472,13 +483,13 @@ export function TemplateLibraryModal({
             <div>
               <h3 className="text-sm font-bold text-white">
                 {saveSectionTarget
-                  ? "Save Section as Reusable Block"
-                  : "Save Current Page as Template"}
+                  ? t("builderSaveSectionAsBlock")
+                  : t("builderSavePageAsTemplate")}
               </h3>
               <p className="mt-0.5 text-xs text-slate-400">
                 {saveSectionTarget
-                  ? "This section and all of its columns and widgets will be saved to My Templates."
-                  : `Saves all ${sections.length} section(s) and your current Global Styles to My Templates.`}
+                  ? t("builderSaveSectionAsBlockDesc")
+                  : t("builderSavePageAsTemplateDesc", { count: sections.length })}
               </p>
             </div>
 
@@ -486,7 +497,7 @@ export function TemplateLibraryModal({
 
             <div className="space-y-1">
               <label htmlFor={nameInputId} className="block text-xs font-medium text-slate-300">
-                Template Name *
+                {t("builderTemplateNameRequiredLabel")}
               </label>
               <input
                 id={nameInputId}
@@ -494,14 +505,14 @@ export function TemplateLibraryModal({
                 required
                 value={saveName}
                 onChange={(e) => setSaveName(e.target.value)}
-                placeholder="e.g., Campus Hero & Admissions Section"
+                placeholder={t("builderTemplateNamePlaceholder")}
                 className="w-full rounded-xl border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
             <div className="space-y-1">
               <label htmlFor={categorySelectId} className="block text-xs font-medium text-slate-300">
-                Category
+                {t("builderCategoryLabel")}
               </label>
               <select
                 id={categorySelectId}
@@ -509,26 +520,26 @@ export function TemplateLibraryModal({
                 onChange={(e) => setSaveCategory(e.target.value)}
                 className="w-full rounded-xl border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
               >
-                <option value="page">Full Page</option>
-                <option value="section">Section Block</option>
-                <option value="school">General School</option>
-                <option value="academy">Language Academy</option>
-                <option value="profession">Vocational</option>
-                <option value="dawarat">Dawarat</option>
-                <option value="library">Library</option>
+                <option value="page">{t("builderTplCat_page")}</option>
+                <option value="section">{t("builderTplCat_section")}</option>
+                <option value="school">{t("builderTplCat_school")}</option>
+                <option value="academy">{t("builderTplCat_academy")}</option>
+                <option value="profession">{t("builderTplCat_profession")}</option>
+                <option value="dawarat">{t("dawarat")}</option>
+                <option value="library">{t("library")}</option>
               </select>
             </div>
 
             <div className="space-y-1">
               <label htmlFor={descInputId} className="block text-xs font-medium text-slate-300">
-                Description (Optional)
+                {t("builderDescriptionOptional")}
               </label>
               <textarea
                 id={descInputId}
                 rows={3}
                 value={saveDescription}
                 onChange={(e) => setSaveDescription(e.target.value)}
-                placeholder="Short note about when to reuse this template..."
+                placeholder={t("builderTemplateDescPlaceholder")}
                 className="w-full rounded-xl border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
               />
             </div>
@@ -540,17 +551,17 @@ export function TemplateLibraryModal({
                 onClick={onClose}
                 className="border-[#353945]! bg-[#262932]! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
               >
-                Cancel
+                {t("builderCancel")}
               </ActionButton>
               <ActionButton
                 type="submit"
                 variant="primary"
                 size="md"
                 loading={isSubmitting}
-                loadingText="Saving..."
+                loadingText={t("builderSaving")}
                 className="border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
               >
-                Save Template
+                {t("builderTabSaveTemplate")}
               </ActionButton>
             </div>
           </form>

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import enJson from "@/assets/json/en.json";
+import frJson from "@/assets/json/fr.json";
 import arJson from "@/assets/json/ar.json";
 import { clearAuthStorage, extractApiErrors } from "@/config/axios.js";
 import { applyDocumentLocale } from "@/config/i18n.js";
@@ -94,31 +95,39 @@ describe("axios helpers and i18n configuration", () => {
     expect(window.sessionStorage.getItem("draft")).toBe("keep");
   });
 
-  it("en.json and ar.json have exact key parity and non-empty values", () => {
+  it("en.json, fr.json, and ar.json have exact key parity and non-empty values", () => {
     const enKeys = Object.keys(enJson).sort();
+    const frKeys = Object.keys(frJson).sort();
     const arKeys = Object.keys(arJson).sort();
 
+    expect(enKeys).toEqual(frKeys);
     expect(enKeys).toEqual(arKeys);
     expect(enKeys.length).toBeGreaterThan(0);
 
     for (const key of enKeys) {
       expect(typeof enJson[key]).toBe("string");
       expect(enJson[key].trim().length).toBeGreaterThan(0);
+      expect(typeof frJson[key]).toBe("string");
+      expect(frJson[key].trim().length).toBeGreaterThan(0);
       expect(typeof arJson[key]).toBe("string");
       expect(arJson[key].trim().length).toBeGreaterThan(0);
     }
   });
 
-  it("applyDocumentLocale sets lang and dir attributes for ar (rtl) and en (ltr)", () => {
+  it("applyDocumentLocale sets lang and dir attributes for ar (rtl), fr (ltr), and en (ltr)", () => {
     applyDocumentLocale("ar");
     expect(document.documentElement.getAttribute("lang")).toBe("ar");
     expect(document.documentElement.getAttribute("dir")).toBe("rtl");
+
+    applyDocumentLocale("fr");
+    expect(document.documentElement.getAttribute("lang")).toBe("fr");
+    expect(document.documentElement.getAttribute("dir")).toBe("ltr");
 
     applyDocumentLocale("en");
     expect(document.documentElement.getAttribute("lang")).toBe("en");
     expect(document.documentElement.getAttribute("dir")).toBe("ltr");
 
-    applyDocumentLocale("fr");
+    applyDocumentLocale("es");
     expect(document.documentElement.getAttribute("lang")).toBe("en");
     expect(document.documentElement.getAttribute("dir")).toBe("ltr");
   });

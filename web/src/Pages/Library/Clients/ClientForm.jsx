@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Settings } from "lucide-react";
 import { z } from "zod";
 import {
@@ -8,27 +9,40 @@ import {
 } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import { useClientMutation } from "@/hooks/useClients.js";
+import { translateGender } from "@/utils/i18nDynamic.js";
 import {
 	emailSchema,
 	phoneSchema,
-	requiredString,
 	validateSchema,
 } from "@/utils/validation.js";
 
-const addClientSchema = z.object({
-	lastName: requiredString("Last name"),
-	firstName: requiredString("First name"),
-	phone_numbers: phoneSchema,
-	email: emailSchema,
-	gender: z.string().refine((v) => v === "male" || v === "female", "Please select a gender"),
-});
+function buildAddClientSchema(t) {
+	return z.object({
+		lastName: z
+			.string({ error: t("valFieldRequired", { field: t("lastName") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("lastName") })),
+		firstName: z
+			.string({ error: t("valFieldRequired", { field: t("contactFirstName") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("contactFirstName") })),
+		phone_numbers: phoneSchema,
+		email: emailSchema,
+		gender: z.string().refine((v) => v === "male" || v === "female", t("valSelectGender")),
+	});
+}
 
-const editClientSchema = z.object({
-	name: requiredString("Name"),
-	phone_numbers: phoneSchema,
-	email: emailSchema,
-	gender: z.string().refine((v) => v === "male" || v === "female", "Please select a gender"),
-});
+function buildEditClientSchema(t) {
+	return z.object({
+		name: z
+			.string({ error: t("valFieldRequired", { field: t("colName") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("colName") })),
+		phone_numbers: phoneSchema,
+		email: emailSchema,
+		gender: z.string().refine((v) => v === "male" || v === "female", t("valSelectGender")),
+	});
+}
 
 function formatPhoneValue(raw) {
 	if (Array.isArray(raw)) {
@@ -40,6 +54,9 @@ function formatPhoneValue(raw) {
 }
 
 export function ClientForm({ action, data, hide }) {
+	const { t } = useTranslation();
+	const addClientSchema = useMemo(() => buildAddClientSchema(t), [t]);
+	const editClientSchema = useMemo(() => buildEditClientSchema(t), [t]);
 	const [name, setName] = useState("");
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
@@ -163,13 +180,13 @@ export function ClientForm({ action, data, hide }) {
 				{action === "edit" ? (
 					<div className="sm:col-span-2">
 						<label htmlFor="client-name" className={labelCls}>
-							Name
+							{t("colName")}
 						</label>
 						<input
 							id="client-name"
 							type="text"
 							className={inputCls}
-							placeholder="Full name"
+							placeholder={t("fullName")}
 							onChange={(e) => {
 								setName(e.target.value);
 								clearFieldError("name");
@@ -182,13 +199,13 @@ export function ClientForm({ action, data, hide }) {
 					<>
 						<div>
 							<label htmlFor="client-last-name" className={labelCls}>
-								Last name
+								{t("lastName")}
 							</label>
 							<input
 								id="client-last-name"
 								type="text"
 								className={inputCls}
-								placeholder="Last name"
+								placeholder={t("lastName")}
 								onChange={(e) => {
 									setLastName(e.target.value);
 									clearFieldError("lastName");
@@ -199,13 +216,13 @@ export function ClientForm({ action, data, hide }) {
 						</div>
 						<div>
 							<label htmlFor="client-first-name" className={labelCls}>
-								First name
+								{t("contactFirstName")}
 							</label>
 							<input
 								id="client-first-name"
 								type="text"
 								className={inputCls}
-								placeholder="First name"
+								placeholder={t("contactFirstName")}
 								onChange={(e) => {
 									setFirstName(e.target.value);
 									clearFieldError("firstName");
@@ -218,14 +235,14 @@ export function ClientForm({ action, data, hide }) {
 				)}
 				<div className="sm:col-span-2">
 					<label htmlFor="client-phone" className={labelCls}>
-						Phone number
+						{t("contactPhoneNumber")}
 					</label>
 					<input
 						id="client-phone"
 						type="tel"
 						inputMode="tel"
 						className={inputCls}
-						placeholder="Phone number"
+						placeholder={t("contactPhoneNumber")}
 						value={phone_numbers}
 						onChange={(e) => {
 							setPhones(e.target.value);
@@ -236,14 +253,14 @@ export function ClientForm({ action, data, hide }) {
 				</div>
 				<div className="sm:col-span-2">
 					<label htmlFor="client-email" className={labelCls}>
-						Email address
+						{t("contactEmailAddress")}
 					</label>
 					<div className="flex items-center gap-2">
 						<input
 							id="client-email"
 							type="email"
 							className={inputCls}
-							placeholder="Email"
+							placeholder={t("colEmail")}
 							onChange={(e) => {
 								setEmail(e.target.value);
 								clearFieldError("email");
@@ -254,8 +271,8 @@ export function ClientForm({ action, data, hide }) {
 							tone="neutral"
 							size="lg"
 							onClick={generateEmail}
-							aria-label="Generate email"
-							title="Generate email"
+							aria-label={t("generateEmail")}
+							title={t("generateEmail")}
 						>
 							<Settings className="h-4 w-4" aria-hidden="true" />
 						</IconButton>
@@ -264,7 +281,7 @@ export function ClientForm({ action, data, hide }) {
 				</div>
 				<div className="sm:col-span-2">
 					<label htmlFor="client-gender" className={labelCls}>
-						Gender
+						{t("colGender")}
 					</label>
 					<select
 						id="client-gender"
@@ -275,34 +292,34 @@ export function ClientForm({ action, data, hide }) {
 						}}
 						value={gender}
 					>
-						<option value="">Select gender</option>
-						<option value="male">Male</option>
-						<option value="female">Female</option>
+						<option value="">{t("selectGender")}</option>
+						<option value="male">{translateGender("male")}</option>
+						<option value="female">{translateGender("female")}</option>
 					</select>
 					<FieldError error={fieldErrors.gender} />
 				</div>
 				<div>
 					<label htmlFor="client-wilaya" className={labelCls}>
-						Wilaya
+						{t("wilaya")}
 					</label>
 					<input
 						id="client-wilaya"
 						type="text"
 						className={inputCls}
-						placeholder="Wilaya"
+						placeholder={t("wilaya")}
 						onChange={(e) => setWilaya(e.target.value)}
 						value={wilaya}
 					/>
 				</div>
 				<div>
 					<label htmlFor="client-city" className={labelCls}>
-						City
+						{t("city")}
 					</label>
 					<input
 						id="client-city"
 						type="text"
 						className={inputCls}
-						placeholder="City"
+						placeholder={t("city")}
 						onChange={(e) => setCity(e.target.value)}
 						value={city}
 					/>
@@ -312,10 +329,10 @@ export function ClientForm({ action, data, hide }) {
 						type="submit"
 						size="lg"
 						loading={isPending}
-						loadingText="Saving..."
+						loadingText={t("saving")}
 						className="w-full"
 					>
-						{action === "edit" ? "Save changes" : "Register now"}
+						{action === "edit" ? t("saveChanges") : t("registerNow")}
 					</ActionButton>
 				</div>
 			</div>

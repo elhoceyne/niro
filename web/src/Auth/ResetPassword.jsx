@@ -1,4 +1,4 @@
-import { startTransition, useState } from "react";
+import { startTransition, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
@@ -11,21 +11,8 @@ import { useResetPassword } from "@/hooks/useAuth.js";
 import {
   emailSchema,
   passwordSchema,
-  requiredString,
   validateSchema,
 } from "@/utils/validation.js";
-
-const resetSchema = z
-  .object({
-    code: requiredString("Verification code").min(6, "Enter the 6-digit code"),
-    email: emailSchema,
-    password: passwordSchema,
-    password_confirmation: requiredString("Password confirmation"),
-  })
-  .refine((vals) => vals.password === vals.password_confirmation, {
-    path: ["password_confirmation"],
-    message: "Passwords do not match",
-  });
 
 const LABEL_CLASS = "mb-1.5 block text-start text-sm font-medium text-foreground";
 
@@ -45,6 +32,29 @@ export function ResetPassword() {
   const [showPassword, setShowPassword] = useState(false);
   const [clientErrors, setClientErrors] = useState({});
   const [clientErrorMessage, setClientErrorMessage] = useState("");
+
+  const resetSchema = useMemo(
+    () =>
+      z
+        .object({
+          code: z
+            .string({ error: t("authCodeRequired", { defaultValue: "Verification code is required" }) })
+            .trim()
+            .min(1, t("authCodeRequired", { defaultValue: "Verification code is required" }))
+            .min(6, t("authSixDigitCodeError", { defaultValue: "Enter the 6-digit code" })),
+          email: emailSchema,
+          password: passwordSchema,
+          password_confirmation: z
+            .string({ error: t("authConfirmPasswordRequired", { defaultValue: "Password confirmation is required" }) })
+            .trim()
+            .min(1, t("authConfirmPasswordRequired", { defaultValue: "Password confirmation is required" })),
+        })
+        .refine((vals) => vals.password === vals.password_confirmation, {
+          path: ["password_confirmation"],
+          message: t("authPasswordsMismatch", { defaultValue: "Passwords do not match" }),
+        }),
+    [t]
+  );
 
   const { action, isPending, error: serverError, fieldErrors: serverFieldErrors } = useResetPassword();
 
@@ -95,7 +105,7 @@ export function ResetPassword() {
 
         <div>
           <label className={LABEL_CLASS} htmlFor="reset-code">
-            Verification code
+            {t("authVerificationCodeLabel", { defaultValue: "Verification code" })}
           </label>
           <OtpCodeInput
             id="reset-code"
@@ -125,14 +135,14 @@ export function ResetPassword() {
               clearFieldError("email");
             }}
             className={inputClass(fieldErrors.email)}
-            placeholder="you@example.com"
+            placeholder={t("authEmailPlaceholder", { defaultValue: "you@example.com" })}
           />
           <FieldError error={fieldErrors.email} />
         </div>
 
         <div>
           <label className={LABEL_CLASS} htmlFor="reset-password">
-            New password
+            {t("authNewPasswordLabel", { defaultValue: "New password" })}
           </label>
           <div className="relative">
             <input
@@ -193,10 +203,10 @@ export function ResetPassword() {
           variant="primary"
           size="lg"
           loading={isPending}
-          loadingText="Updating password..."
+          loadingText={t("authUpdatingPassword", { defaultValue: "Updating password..." })}
           className="w-full font-semibold"
         >
-          Update password
+          {t("authUpdatePassword", { defaultValue: "Update password" })}
         </ActionButton>
       </form>
 

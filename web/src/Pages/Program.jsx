@@ -19,28 +19,45 @@ import {
   SearchInput,
   StatusBadge,
 } from "@/Components/UI/Primitives";
+import { translateDay } from "@/utils/i18nDynamic.js";
 
-function formatLevel(level) {
-  if (!level) return "General";
+function formatLevel(level, generalLabel) {
+  if (!level) return generalLabel;
   if (typeof level === "string") return level;
-  return [level.education, level.year, level.specialty].filter(Boolean).join(" ") || "General";
+  return [level.education, level.year, level.specialty].filter(Boolean).join(" ") || generalLabel;
 }
 
-function getTeacherName(teacher) {
+function getTeacherName(teacher, fallbackName) {
   const user = teacher?.user ?? teacher;
   const full = [user?.firstname, user?.lastname].filter(Boolean).join(" ").trim();
-  return full || teacher?.name || "Niro Instructor";
+  return full || teacher?.name || fallbackName;
 }
 
-function formatSessionRow(session) {
+function translateGroupType(type, t) {
+  switch (String(type || "").toLowerCase()) {
+    case "normal":
+      return t("groupTypeNormal");
+    case "special":
+      return t("groupTypeSpecial");
+    case "individual":
+      return t("groupTypeIndividual");
+    case "dawarat":
+      return t("dawarat");
+    default:
+      return type || t("groupTypeStandard");
+  }
+}
+
+function formatSessionRow(session, t) {
   if (!session) return { day: "-", date: "-", startTime: "-", endTime: "-", isoDate: "" };
   if (session.starts_at) {
     const start = moment(session.starts_at);
     const end = session.ends_at ? moment(session.ends_at) : null;
     if (start.isValid()) {
+      const dayLabel = translateDay(start.format("dddd"));
       return {
-        day: start.format("dddd"),
-        date: session.repeating === "weekly" ? `Every ${start.format("dddd")}` : start.format("YYYY-MM-DD"),
+        day: dayLabel,
+        date: session.repeating === "weekly" ? t("everyDay", { day: dayLabel }) : start.format("YYYY-MM-DD"),
         startTime: start.format("HH:mm"),
         endTime: end && end.isValid() ? end.format("HH:mm") : "-",
         isoDate: start.format("YYYY-MM-DD"),
@@ -49,7 +66,7 @@ function formatSessionRow(session) {
     }
   }
   return {
-    day: session.day || "-",
+    day: session.day ? translateDay(session.day) : "-",
     date: session.date || "-",
     startTime: session.startTime || "-",
     endTime: session.endTime || "-",
@@ -59,7 +76,8 @@ function formatSessionRow(session) {
 }
 
 export function Program() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
   const [groups, setGroups] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -81,11 +99,11 @@ export function Program() {
       setGroups(list);
     } catch (err) {
       const { message } = extractApiErrors(err);
-      setError(message || "Unable to load weekly schedules right now.");
+      setError(message || t("programLoadErrorDesc"));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadGroups();
@@ -93,16 +111,17 @@ export function Program() {
 
   const uniqueLevels = useMemo(() => {
     const map = new Map();
+    const fallbackLevel = t("generalLevel");
     for (const group of groups) {
       if (group?.level?.id) {
-        map.set(String(group.level.id), formatLevel(group.level));
+        map.set(String(group.level.id), formatLevel(group.level, fallbackLevel));
       } else if (group?.level) {
-        const label = formatLevel(group.level);
+        const label = formatLevel(group.level, fallbackLevel);
         map.set(label, label);
       }
     }
     return Array.from(map.entries()).map(([id, label]) => ({ id, label }));
-  }, [groups]);
+  }, [groups, t]);
 
   const sessionColumns = useMemo(
     () => [
@@ -142,14 +161,16 @@ export function Program() {
 
   const filteredGroups = useMemo(() => {
     const query = teacherSearch.trim().toLowerCase();
+    const fallbackLevel = t("generalLevel");
+    const fallbackTeacher = t("niroInstructor");
     return groups.filter((group) => {
-      const levelKey = group?.level?.id ? String(group.level.id) : formatLevel(group?.level);
+      const levelKey = group?.level?.id ? String(group.level.id) : formatLevel(group?.level, fallbackLevel);
       if (selectedLevel !== "all" && levelKey !== selectedLevel) {
         return false;
       }
 
       if (query) {
-        const teacherName = getTeacherName(group.teacher).toLowerCase();
+        const teacherName = getTeacherName(group.teacher, fallbackTeacher).toLowerCase();
         const moduleName = String(group.module || "").toLowerCase();
         const groupName = String(group.name || "").toLowerCase();
         if (!teacherName.includes(query) && !moduleName.includes(query) && !groupName.includes(query)) {
@@ -160,7 +181,7 @@ export function Program() {
       if (selectedDate) {
         const sessions = Array.isArray(group.sessions) ? group.sessions : [];
         const matchesDate = sessions.some((session) => {
-          const row = formatSessionRow(session);
+          const row = formatSessionRow(session, t);
           if (session.repeating === "weekly" && row.weekday !== null) {
             return row.weekday === selectedWeekday;
           }
@@ -171,7 +192,7 @@ export function Program() {
 
       return true;
     });
-  }, [groups, selectedLevel, teacherSearch, selectedDate, selectedIso, selectedWeekday]);
+  }, [groups, selectedLevel, teacherSearch, selectedDate, selectedIso, selectedWeekday, t]);
 
   const hasActiveFilters = Boolean(teacherSearch || selectedLevel !== "all" || selectedDate);
 
@@ -179,7 +200,7 @@ export function Program() {
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
-      <SafeBoundary title="Schedule showcase unavailable">
+      <SafeBoundary title={t("scheduleShowcaseUnavailable")}>
         <NiroProgram />
       </SafeBoundary>
 
@@ -197,7 +218,7 @@ export function Program() {
 
             <div className="md:col-span-4">
               <select
-                aria-label="Filter by academic level"
+                aria-label={t("filterByAcademicLevel")}
                 value={selectedLevel}
                 onChange={(e) => setSelectedLevel(e.target.value)}
                 className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -219,7 +240,13 @@ export function Program() {
                 className="min-w-0 flex-1 justify-between font-normal"
               >
                 <span className="truncate">
-                  {selectedDate ? moment(selectedDate).format("ddd, MMM D") : t("programFilterByDate")}
+                  {selectedDate
+                    ? selectedDate.toLocaleDateString(dateLocale, {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                      })
+                    : t("programFilterByDate")}
                 </span>
                 <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               </ActionButton>
@@ -238,9 +265,9 @@ export function Program() {
           </div>
         </div>
 
-        <SafeBoundary title="Unable to render schedule" onReset={loadGroups}>
+        <SafeBoundary title={t("scheduleRenderError")} onReset={loadGroups}>
           {isLoading ? (
-            <div className="grid gap-6 lg:grid-cols-2" aria-busy="true" aria-label="Loading weekly schedules">
+            <div className="grid gap-6 lg:grid-cols-2" aria-busy="true" aria-label={t("loadingWeeklySchedules")}>
               {Array.from({ length: 4 }).map((_, idx) => (
                 <div
                   key={idx}
@@ -302,13 +329,13 @@ export function Program() {
           ) : (
             <div className="grid gap-6 lg:grid-cols-2">
               {filteredGroups.map((group) => {
-                const teacherName = getTeacherName(group.teacher);
+                const teacherName = getTeacherName(group.teacher, t("niroInstructor"));
                 const avatarUrl = group?.teacher?.user?.profile_picture?.url
                   ? getFileUrl(group.teacher.user.profile_picture.url)
                   : "";
                 const sessions = Array.isArray(group.sessions) ? group.sessions : [];
                 const formattedSessions = sessions.slice(0, 5).map((session, idx) => {
-                  const row = formatSessionRow(session);
+                  const row = formatSessionRow(session, t);
                   const highlighted = Boolean(
                     selectedDate &&
                       ((session.repeating === "weekly" && row.weekday === selectedWeekday) ||
@@ -342,7 +369,7 @@ export function Program() {
                           )}
                           <div className="min-w-0">
                             <h2 className="font-display text-base font-semibold text-foreground">
-                              {group.module || group.name || "Study Group"}
+                              {group.module || group.name || t("studyGroupFallback")}
                             </h2>
                             <p className="text-xs text-muted">{teacherName}</p>
                           </div>
@@ -350,11 +377,11 @@ export function Program() {
 
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge tone="neutral">
-                            {formatLevel(group.level)}
+                            {formatLevel(group.level, t("generalLevel"))}
                           </StatusBadge>
                           {group.type ? (
                             <StatusBadge tone="primary" className="capitalize">
-                              {group.type}
+                              {translateGroupType(group.type, t)}
                             </StatusBadge>
                           ) : null}
                         </div>

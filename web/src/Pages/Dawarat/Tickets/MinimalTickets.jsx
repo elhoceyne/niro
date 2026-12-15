@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Dialog } from "@/Components/UI/Dialog";
 import { DataTable } from "@/Components/UI/DataTable";
 import { TicketForm } from "./TicketForm";
@@ -6,10 +7,12 @@ import { TicketReceipt } from "./TicketReceipt";
 import { fetchTickets } from "@/services/tickets.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { useCancelTicket, useDeleteTicket, usePayTicket } from "@/hooks/useTickets.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { SafeBoundary } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 
 export function MinimalTickets({ user, loading: externalLoading = false, onRefresh }) {
+	const { t } = useTranslation();
 	const hasPreloaded = Array.isArray(user?.student?.tickets);
 	const [tickets, setTickets] = useState(() => (hasPreloaded ? user.student.tickets : []));
 	const [isLoading, setIsLoading] = useState(!hasPreloaded && Boolean(user?.student?.id));
@@ -84,103 +87,103 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 		() => [
 			{
 				key: "dawarat",
-				header: "Dawarat",
+				header: t("dawarat"),
 				nowrap: false,
 				cellClassName: "font-medium",
-				render: (t) =>
-					t.dawarat
-						? `${t.dawarat.module ?? ""} ${t.dawarat.teacher?.user?.firstname ?? ""} ${t.dawarat.level?.year ?? ""} ${t.dawarat.level?.specialty ?? ""} ${t.dawarat.level?.education ?? ""}`.trim()
-						: t.title || "—",
+				render: (row) =>
+					row.dawarat
+						? `${row.dawarat.module ?? ""} ${row.dawarat.teacher?.user?.firstname ?? ""} ${row.dawarat.level?.year ?? ""} ${row.dawarat.level?.specialty ?? ""} ${row.dawarat.level?.education ?? ""}`.trim()
+						: row.title || "—",
 			},
 			{
 				key: "location",
-				header: "Location",
-				render: (t) => t.location || "—",
+				header: t("location"),
+				render: (row) => row.location || "—",
 			},
 			{
 				key: "seat",
-				header: "Row - Seat",
+				header: t("rowSeatHeader"),
 				mono: true,
-				render: (t) => `${t.row ?? "—"} - ${t.seat ?? "—"}`,
+				render: (row) => `${row.row ?? "—"} - ${row.seat ?? "—"}`,
 			},
 			{
 				key: "price",
-				header: "Price",
+				header: t("price"),
 				mono: true,
-				render: (t) => `${(t.price ?? 0) - (t.discount ?? 0)}.00 DA`,
+				render: (row) => formatCurrency((row.price ?? 0) - (row.discount ?? 0), "DZD"),
 			},
 			{
 				key: "actions",
-				header: "Actions",
+				header: t("commonActions"),
 				type: "actions",
 				align: "end",
 				skeletonActions: 2,
-				render: (t) => {
-					const isPaying = pay.actioningId === t.id;
-					const isCanceling = cancel.actioningId === t.id;
-					const isDeleting = deletingId === t.id;
+				render: (row) => {
+					const isPaying = pay.actioningId === row.id;
+					const isCanceling = cancel.actioningId === row.id;
+					const isDeleting = deletingId === row.id;
 					return (
 						<>
-							{t.status === "waiting" && (
+							{row.status === "waiting" && (
 								<IconButton
 									tone="success"
 									size="md"
-									aria-label="Pay ticket"
-									title="Pay"
+									aria-label={t("payTicket")}
+									title={t("pay")}
 									loading={isPaying}
 									disabled={isAnyActioning}
-									onClick={() => pay(t)}
+									onClick={() => pay(row)}
 								>
 									<i className="fa-solid fa-check" aria-hidden="true" />
 								</IconButton>
 							)}
-							{(t.status === "waiting" || t.status === "paid") && (
+							{(row.status === "waiting" || row.status === "paid") && (
 								<IconButton
 									tone="danger"
 									size="md"
-									aria-label="Cancel ticket"
-									title="Cancel"
+									aria-label={t("cancelTicket")}
+									title={t("cancel")}
 									loading={isCanceling}
 									disabled={isAnyActioning}
-									onClick={() => cancel(t)}
+									onClick={() => cancel(row)}
 								>
 									<i className="fa-solid fa-xmark" aria-hidden="true" />
 								</IconButton>
 							)}
-							{t.status === "waiting" && (
+							{row.status === "waiting" && (
 								<IconButton
 									tone="warning"
 									size="md"
-									aria-label="Edit ticket"
-									title="Edit"
+									aria-label={t("editTicket")}
+									title={t("edit")}
 									disabled={isAnyActioning}
-									onClick={() => showForm("edit", t)}
+									onClick={() => showForm("edit", row)}
 								>
 									<i className="fa-solid fa-pen-to-square" aria-hidden="true" />
 								</IconButton>
 							)}
-							{t.status === "canceled" && (
+							{row.status === "canceled" && (
 								<IconButton
 									tone="danger"
 									size="md"
-									aria-label="Delete ticket"
-									title="Delete"
+									aria-label={t("deleteTicket")}
+									title={t("delete")}
 									loading={isDeleting}
 									disabled={isAnyActioning}
-									onClick={() => handleDelete(t.id)}
+									onClick={() => handleDelete(row.id)}
 								>
 									<i className="fa-solid fa-trash" aria-hidden="true" />
 								</IconButton>
 							)}
-							{t.status === "paid" && (
+							{row.status === "paid" && (
 								<IconButton
 									tone="neutral"
 									size="md"
-									aria-label="Print ticket"
-									title="Print"
+									aria-label={t("printTicket")}
+									title={t("print")}
 									disabled={isAnyActioning}
 									onClick={() => {
-										setTicket(t);
+										setTicket(row);
 										setPrintTicket(true);
 									}}
 								>
@@ -192,15 +195,16 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 				},
 			},
 		],
-		[pay, cancel, deletingId, isAnyActioning, showForm, handleDelete]
+		[pay, cancel, deletingId, isAnyActioning, showForm, handleDelete, t]
 	);
 
 	return (
-		<SafeBoundary variant="section" title="Student tickets error">
+		<SafeBoundary variant="section" title={t("studentTicketsError")}>
 			<Dialog
 				open={form}
 				size="lg"
-				title={method === "edit" ? "Edit Ticket" : "Ticket Form"}
+				closeLabel={t("close")}
+				title={method === "edit" ? t("editTicket") : t("ticketForm")}
 				onClose={() => setForm(false)}
 			>
 				<TicketForm action={method} data={ticket} hide={hide} />
@@ -208,7 +212,8 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 			<Dialog
 				open={printTicket}
 				size="md"
-				title="Print Ticket"
+				closeLabel={t("close")}
+				title={t("printTicket")}
 				onClose={() => setPrintTicket(false)}
 			>
 				<TicketReceipt ticket={ticket} hide={() => setPrintTicket(false)} />
@@ -216,11 +221,11 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 			<DataTable
 				columns={columns}
 				data={tickets}
-				rowKey={(t, idx) => t.id ?? idx}
-				getRowTone={(t) =>
-					t.status === "paid"
+				rowKey={(row, idx) => row.id ?? idx}
+				getRowTone={(row) =>
+					row.status === "paid"
 						? "default"
-						: t.status === "waiting"
+						: row.status === "waiting"
 							? "warning"
 							: "danger"
 				}
@@ -228,7 +233,8 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 				skeletonRows={5}
 				error={error}
 				onRetry={reload}
-				emptyMessage="No tickets found."
+				retryLabel={t("commonRetry")}
+				emptyMessage={t("noTicketsFound")}
 			/>
 		</SafeBoundary>
 	);

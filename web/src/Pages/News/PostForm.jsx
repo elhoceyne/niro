@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import imageCompression from "browser-image-compression";
 import { Plus, X } from "lucide-react";
 import { z } from "zod";
@@ -11,14 +12,24 @@ import {
 import { IconButton } from "@/Components/UI/Primitives";
 import { usePostMutation } from "@/hooks/usePosts.js";
 import { getFileUrl } from "@/services/files.js";
-import { requiredString, validateSchema } from "@/utils/validation.js";
+import { validateSchema } from "@/utils/validation.js";
 
-const postFormSchema = z.object({
-	title: requiredString("Title"),
-	content: requiredString("Content"),
-});
+function buildPostFormSchema(t) {
+	return z.object({
+		title: z
+			.string({ error: t("valFieldRequired", { field: t("title") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("title") })),
+		content: z
+			.string({ error: t("valFieldRequired", { field: t("content") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("content") })),
+	});
+}
 
 export function PostForm({ action, data, hide, onSuccess }) {
+	const { t } = useTranslation();
+	const postFormSchema = useMemo(() => buildPostFormSchema(t), [t]);
 	const [title, setTitle] = useState("");
 	const [content, setContent] = useState("");
 	const [existingPhotos, setExistingPhotos] = useState([]);
@@ -167,14 +178,14 @@ export function PostForm({ action, data, hide, onSuccess }) {
 				<div className="space-y-4">
 					<div>
 						<label className={labelCls} htmlFor="post-title">
-							Title
+							{t("title")}
 						</label>
 						<input
 							id="post-title"
 							type="text"
 							aria-invalid={fieldErrors.title ? "true" : undefined}
 							className={inputCls}
-							placeholder="Post title"
+							placeholder={t("postTitlePlaceholder")}
 							onChange={(event) => {
 								setTitle(event.target.value);
 								clearFieldError("title");
@@ -185,13 +196,13 @@ export function PostForm({ action, data, hide, onSuccess }) {
 					</div>
 					<div>
 						<label className={labelCls} htmlFor="post-content">
-							Content
+							{t("content")}
 						</label>
 						<textarea
 							id="post-content"
 							aria-invalid={fieldErrors.content ? "true" : undefined}
 							className={`${inputCls} min-h-28 resize-y`}
-							placeholder="Write your announcement or update..."
+							placeholder={t("postContentPlaceholder")}
 							onChange={(event) => {
 								setContent(event.target.value);
 								clearFieldError("content");
@@ -203,7 +214,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 				</div>
 				<div>
 					<label className={labelCls} htmlFor="post-photos">
-						Photos
+						{t("photos")}
 					</label>
 					<div className="flex w-full flex-row gap-3 overflow-x-auto pb-1">
 						<div className="shrink-0">
@@ -214,15 +225,15 @@ export function PostForm({ action, data, hide, onSuccess }) {
 								<div className="flex h-[120px] w-[180px] items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-md-outline-variant bg-md-surface-low px-3 text-xs font-medium text-foreground transition-colors group-hover:border-primary group-hover:bg-md-surface-container group-focus-within:border-primary group-focus-within:outline-2 group-focus-within:outline-offset-2 group-focus-within:outline-primary">
 									{imagesLoading ? (
 										<>
-											<InlineSpinner className="h-4 w-4 shrink-0 text-primary" label="Processing images" />
-											<span>Processing...</span>
+											<InlineSpinner className="h-4 w-4 shrink-0 text-primary" label={t("processingImages")} />
+											<span>{t("processingEllipsis")}</span>
 										</>
 									) : (
 										<>
 											<span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-md-primary-container text-md-on-primary-container leading-none">
 												<Plus className="h-3.5 w-3.5" aria-hidden="true" />
 											</span>
-											<span>Add images</span>
+											<span>{t("addImages")}</span>
 										</>
 									)}
 								</div>
@@ -241,13 +252,13 @@ export function PostForm({ action, data, hide, onSuccess }) {
 								<img
 									src={getFileUrl(photo.url)}
 									className="h-[120px] w-[180px] rounded-[20px] border border-md-outline-variant object-cover"
-									alt={`Existing post photo ${photo.id}`}
+									alt={t("existingPostPhotoAlt", { id: photo.id })}
 								/>
 								<IconButton
 									tone="danger"
 									size="sm"
-									aria-label="Remove image"
-									title="Remove image"
+									aria-label={t("removeImage")}
+									title={t("removeImage")}
 									className="absolute top-1.5 end-1.5 bg-md-surface-lowest/95"
 									onClick={(event) => handleRemoveExisting(event, photo.id)}
 								>
@@ -260,13 +271,13 @@ export function PostForm({ action, data, hide, onSuccess }) {
 								<img
 									src={item.previewUrl}
 									className="h-[120px] w-[180px] rounded-[20px] border border-md-outline-variant object-cover"
-									alt={`Selected upload ${index + 1}`}
+									alt={t("selectedUploadAlt", { index: index + 1 })}
 								/>
 								<IconButton
 									tone="danger"
 									size="sm"
-									aria-label="Remove image"
-									title="Remove image"
+									aria-label={t("removeImage")}
+									title={t("removeImage")}
 									className="absolute top-1.5 end-1.5 bg-md-surface-lowest/95"
 									onClick={(event) => handleRemoveNew(event, index)}
 								>
@@ -286,7 +297,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 							disabled={isPending}
 							onClick={hide}
 						>
-							Cancel
+							{t("cancel")}
 						</ActionButton>
 					) : null}
 					<ActionButton
@@ -295,9 +306,9 @@ export function PostForm({ action, data, hide, onSuccess }) {
 						size="md"
 						loading={isPending}
 						disabled={imagesLoading}
-						loadingText="Saving..."
+						loadingText={t("saving")}
 					>
-						{action === "edit" ? "Save changes" : "Publish post"}
+						{action === "edit" ? t("saveChanges") : t("publishPost")}
 					</ActionButton>
 				</div>
 			</form>

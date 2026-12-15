@@ -1,11 +1,14 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 
-export function InlineSpinner({ className = "h-4 w-4", label = "Loading..." }) {
+export function InlineSpinner({ className = "h-4 w-4", label }) {
+  const { t } = useTranslation();
+  const resolvedLabel = label ?? t("commonLoading", { defaultValue: "Loading..." });
   return (
     <span
       className="inline-flex items-center justify-center gap-2 leading-none"
       role="status"
-      aria-label={label}
+      aria-label={resolvedLabel}
     >
       <svg
         className={`animate-spin ${className}`}
@@ -32,22 +35,26 @@ export function InlineSpinner({ className = "h-4 w-4", label = "Loading..." }) {
   );
 }
 
-export function PageLoader({ label = "Loading Niro..." }) {
+export function PageLoader({ label }) {
+  const { t } = useTranslation();
+  const resolvedLabel = label ?? t("commonLoadingNiro", { defaultValue: "Loading Niro..." });
   return (
     <div className="flex min-h-[65vh] w-full flex-col items-center justify-center gap-4 bg-md-surface px-6 py-16 text-foreground">
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-md-primary-container text-md-on-primary-container">
-        <InlineSpinner className="h-6 w-6" label={label} />
+        <InlineSpinner className="h-6 w-6" label={resolvedLabel} />
       </div>
-      <p className="text-sm font-medium text-muted">{label}</p>
+      <p className="text-sm font-medium text-muted">{resolvedLabel}</p>
     </div>
   );
 }
 
-export function SectionLoader({ label = "Loading..." }) {
+export function SectionLoader({ label }) {
+  const { t } = useTranslation();
+  const resolvedLabel = label ?? t("commonLoading", { defaultValue: "Loading..." });
   return (
     <div className="flex min-h-[180px] w-full flex-col items-center justify-center gap-2.5 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6 text-muted">
-      <InlineSpinner className="h-5 w-5 text-primary" label={label} />
-      <span className="text-xs font-medium">{label}</span>
+      <InlineSpinner className="h-5 w-5 text-primary" label={resolvedLabel} />
+      <span className="text-xs font-medium">{resolvedLabel}</span>
     </div>
   );
 }

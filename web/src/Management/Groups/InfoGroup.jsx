@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { GroupSessions } from "./GroupSessions";
 import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
 import { ProgramEditing } from "@/Management/Sessions/ProgramEditing";
@@ -17,6 +18,11 @@ import {
 } from "@/Components/UI/Primitives";
 import { extractApiErrors } from "@/config/axios.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
+import {
+  formatCurrency,
+  translateApiMessage,
+  translateStatus,
+} from "@/utils/i18nDynamic.js";
 import { useGroupDetail } from "@/hooks/useGroups.js";
 import {
   addGroupStudents,
@@ -24,13 +30,8 @@ import {
   removeGroupStudent,
 } from "@/services/groups.js";
 
-const GROUP_TABS = [
-  { id: "members", label: "Group Members" },
-  { id: "sessions", label: "Group Sessions" },
-  { id: "editing_sessions", label: "Edit Group Sessions" },
-];
-
 export function InfoGroup({ id }) {
+  const { t } = useTranslation();
   const [option, setOption] = useState("members");
   const [step, setStep] = useState("");
   const [student, setStudent] = useState({});
@@ -42,6 +43,15 @@ export function InfoGroup({ id }) {
   const [removingId, setRemovingId] = useState(null);
   const mutationRef = useRef(false);
   const unenrolledReqRef = useRef(0);
+
+  const groupTabs = useMemo(
+    () => [
+      { id: "members", label: t("groupTabMembers") },
+      { id: "sessions", label: t("groupTabSessions") },
+      { id: "editing_sessions", label: t("groupTabEditSessions") },
+    ],
+    [t],
+  );
 
   const { group, isLoading, error, reload } = useGroupDetail(id, {
     include: "workspace",
@@ -89,9 +99,10 @@ export function InfoGroup({ id }) {
     const selectedCount = Object.keys(members || {}).length;
     if (group?.capacity != null && selectedCount >= group.capacity) {
       const confirmed = await confirmAction({
-        title: "Max class members",
-        text: "This group reached max class members",
-        confirmText: "Confirm",
+        title: t("groupMaxMembersTitle"),
+        text: t("groupMaxMembersText"),
+        confirmText: t("confirm"),
+        cancelText: t("cancel"),
         confirmButtonColor: "#3085d6",
       });
       if (!confirmed) return;
@@ -116,9 +127,10 @@ export function InfoGroup({ id }) {
   const removeMember = async (studentId) => {
     if (mutationRef.current || !group?.id) return;
     const confirmed = await confirmAction({
-      title: "Remove member?",
-      text: "Are you sure you want to remove this student from the group?",
-      confirmText: "Yes, remove",
+      title: t("groupRemoveMemberTitle"),
+      text: t("groupRemoveMemberText"),
+      confirmText: t("groupRemoveMemberConfirm"),
+      cancelText: t("cancel"),
     });
     if (!confirmed) return;
 
@@ -172,7 +184,7 @@ export function InfoGroup({ id }) {
   const addMemberColumns = [
     {
       key: "name",
-      header: "Name",
+      header: t("colName"),
       skeletonWidth: "w-40",
       render: (s) => (
         <label className="inline-flex cursor-pointer items-center gap-3 font-semibold text-foreground">
@@ -196,13 +208,13 @@ export function InfoGroup({ id }) {
     },
     {
       key: "email",
-      header: "Email",
+      header: t("colEmail"),
       skeletonWidth: "w-48",
       render: (s) => s.user?.email || "—",
     },
     {
       key: "phone",
-      header: "Phone Number",
+      header: t("colPhone"),
       mono: true,
       skeletonWidth: "w-32",
       render: (s) => formatPhones(s.user?.phone_numbers) || "—",
@@ -212,30 +224,30 @@ export function InfoGroup({ id }) {
   const memberColumns = [
     {
       key: "name",
-      header: "Name",
+      header: t("colName"),
       cellClassName: "font-semibold",
       render: (s) => s.user?.firstname || "—",
     },
     {
       key: "email",
-      header: "Email",
+      header: t("colEmail"),
       render: (s) => s.user?.email || "—",
     },
     {
       key: "phone",
-      header: "Phone Number",
+      header: t("colPhone"),
       mono: true,
       render: (s) => formatPhones(s.user?.phone_numbers) || "—",
     },
     {
       key: "balance",
-      header: "Balance",
+      header: t("groupBalance"),
       mono: true,
-      render: (s) => computeBalance(s),
+      render: (s) => formatCurrency(computeBalance(s), "DZD"),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("groupStatus"),
       render: (s) =>
         s.pivot?.status ? (
           <StatusBadge
@@ -247,7 +259,7 @@ export function InfoGroup({ id }) {
                   : "neutral"
             }
           >
-            {s.pivot.status}
+            {translateStatus(s.pivot.status)}
           </StatusBadge>
         ) : (
           "—"
@@ -255,7 +267,7 @@ export function InfoGroup({ id }) {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("commonActions"),
       type: "actions",
       align: "end",
       skeletonActions: 2,
@@ -271,8 +283,8 @@ export function InfoGroup({ id }) {
                 setStudent(s);
                 setStep("groups");
               }}
-              aria-label="Pay student debt"
-              title="Pay student debt"
+              aria-label={t("groupPayDebt")}
+              title={t("groupPayDebt")}
             >
               <i className="fa-solid fa-check" aria-hidden="true" />
             </IconButton>
@@ -282,8 +294,8 @@ export function InfoGroup({ id }) {
               loading={isRemoving}
               disabled={removingId !== null}
               onClick={() => removeMember(s.id)}
-              aria-label="Remove member"
-              title="Remove member"
+              aria-label={t("groupRemoveMemberLabel")}
+              title={t("groupRemoveMemberLabel")}
             >
               <i className="fa-solid fa-trash" aria-hidden="true" />
             </IconButton>
@@ -294,11 +306,12 @@ export function InfoGroup({ id }) {
   ];
 
   return (
-    <SafeBoundary title="Unable to display group details" onReset={reload}>
+    <SafeBoundary title={t("groupDetailsLoadError")} onReset={reload}>
       <Dialog
         open={step !== ""}
         onClose={hideInfo}
-        title="Student Info"
+        title={t("studentInfoTitle")}
+        closeLabel={t("close")}
         size="xl"
         fixedHeight
       >
@@ -309,10 +322,10 @@ export function InfoGroup({ id }) {
         <DetailSkeleton variant="modal" />
       ) : error && !group ? (
         <div className="flex flex-col gap-3">
-          <FormErrorBanner message={error} />
+          <FormErrorBanner message={translateApiMessage(error)} />
           <div>
             <ActionButton variant="secondary" size="sm" onClick={reload}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         </div>
@@ -320,7 +333,7 @@ export function InfoGroup({ id }) {
         <div className="flex w-full flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SegmentedTabs
-              items={GROUP_TABS}
+              items={groupTabs}
               activeId={option}
               onChange={setOption}
             />
@@ -335,18 +348,18 @@ export function InfoGroup({ id }) {
                     onClick={() => setOption("members")}
                   >
                     <i className="fa-solid fa-xmark" aria-hidden="true" />
-                    <span>Cancel</span>
+                    <span>{t("cancel")}</span>
                   </ActionButton>
                   <ActionButton
                     type="button"
                     variant="primary"
                     size="sm"
                     loading={savingMembers}
-                    loadingText="Saving..."
+                    loadingText={t("savingDots")}
                     onClick={handleAddMember}
                   >
                     <i className="fa-solid fa-check" aria-hidden="true" />
-                    <span>Save</span>
+                    <span>{t("save")}</span>
                   </ActionButton>
                 </>
               ) : (
@@ -357,7 +370,7 @@ export function InfoGroup({ id }) {
                   onClick={() => setOption("add_members")}
                 >
                   <i className="fa-solid fa-plus" aria-hidden="true" />
-                  <span>Add Member</span>
+                  <span>{t("groupAddMember")}</span>
                 </ActionButton>
               )}
             </div>
@@ -370,9 +383,10 @@ export function InfoGroup({ id }) {
               rowKey={(s, idx) => s._rowKey ?? s.id ?? idx}
               loading={loadingUnenrolled}
               skeletonRows={4}
-              error={unenrolledError}
+              error={translateApiMessage(unenrolledError)}
               onRetry={loadUnenrolled}
-              emptyMessage="No students available."
+              retryLabel={t("commonRetry")}
+              emptyMessage={t("noStudentsAvailable")}
             />
           ) : option === "members" ? (
             <DataTable
@@ -383,7 +397,7 @@ export function InfoGroup({ id }) {
                 const balance = computeBalance(s);
                 return balance > 0 ? "default" : balance === 0 ? "group" : "danger";
               }}
-              emptyMessage="No members in this group."
+              emptyMessage={t("groupNoMembers")}
             />
           ) : option === "sessions" ? (
             <GroupSessions group={group} />

@@ -1,14 +1,16 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 export const NavLinks = ({ items = [] }) => {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
 
   if (!items || items.length === 0) return null;
 
   return (
     <nav
-      aria-label="Section navigation"
+      aria-label={t("navSectionAria", { defaultValue: "Section navigation" })}
       className="scrollbar-hide mb-6 flex w-full overflow-x-auto pb-1"
     >
       <div className="inline-flex items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1">

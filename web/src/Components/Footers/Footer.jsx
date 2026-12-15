@@ -9,10 +9,9 @@ import { Translate } from "@/Components/Translate";
 import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
 
 export function Footer() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [brandKitOpen, setBrandKitOpen] = useState(false);
   const year = new Date().getFullYear();
-  const isAr = i18n.language === "ar";
 
   return (
     <>
@@ -28,7 +27,7 @@ export function Footer() {
                 <NiroLogo size="md" />
               </Link>
               <p className="text-sm font-medium text-primary">
-                {isAr ? NIRO_SLOGAN.ar : NIRO_SLOGAN.en}
+                {t("niroSlogan")}
               </p>
               <p className="text-xs leading-relaxed text-muted">
                 {t("educationGroupSubtitle")}
@@ -170,7 +169,7 @@ export function Footer() {
           <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-md-outline-variant pt-6 text-xs text-muted sm:flex-row">
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-start">
               <NiroLogo size="sm" variant="primary" />
-              <span>{isAr ? NIRO_SLOGAN.ar : NIRO_SLOGAN.en}</span>
+              <span>{t("niroSlogan")}</span>
               <span className="font-mono-num">© {year} niro.kodotiq.com</span>
             </div>
 

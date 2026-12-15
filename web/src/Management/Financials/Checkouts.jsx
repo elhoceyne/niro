@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { Printer, SlidersHorizontal, X } from "lucide-react";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { CheckoutsFilter } from "@/Components/Filters/CheckoutsFilter";
@@ -9,10 +10,18 @@ import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useCheckouts } from "@/hooks/useFinancials.js";
 import { notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency, translateStatus } from "@/utils/i18nDynamic.js";
 
-function formatCurrency(value) {
-	const num = Number(value ?? 0);
-	return Number.isFinite(num) ? `${num.toFixed(2)} DA` : `${value ?? 0}.00 DA`;
+function formatDateTime(value, locale, fallback = "—") {
+	if (!value) return fallback;
+	const parsed = moment(value);
+	if (!parsed.isValid()) return fallback;
+	return parsed.toDate().toLocaleString(locale, {
+		day: "2-digit",
+		month: "long",
+		hour: "2-digit",
+		minute: "2-digit",
+	});
 }
 
 function isCheckoutSettled(checkout) {
@@ -20,6 +29,8 @@ function isCheckoutSettled(checkout) {
 }
 
 export function Checkouts() {
+	const { t, i18n } = useTranslation();
+	const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const [group_id, setGroupId] = useState("");
 	const [student_id, setStudentId] = useState("");
 	const [search, setSearch] = useState("");
@@ -70,45 +81,43 @@ export function Checkouts() {
 		() => [
 			{
 				key: "date",
-				header: "Date",
+				header: t("colDate"),
 				sortable: true,
 				cellClassName: "font-semibold",
 				skeletonWidth: "w-28",
-				render: (checkout) =>
-					checkout.created_at ? moment(checkout.created_at).format("DD-MMMM hh:mm") : "—",
+				render: (checkout) => formatDateTime(checkout.created_at, dateLocale),
 			},
 			{
 				key: "price",
-				header: "Price",
+				header: t("colPrice"),
 				mono: true,
 				skeletonWidth: "w-24",
-				render: (checkout) => formatCurrency((checkout.price ?? 0) - (checkout.discount ?? 0)),
+				render: (checkout) => formatCurrency((checkout.price ?? 0) - (checkout.discount ?? 0), "DZD"),
 			},
 			{
 				key: "paid_price",
-				header: "Paid price",
+				header: t("colPaidPrice"),
 				mono: true,
 				cellClassName: "font-medium",
 				skeletonWidth: "w-24",
-				render: (checkout) => formatCurrency(checkout.paid_price ?? 0),
+				render: (checkout) => formatCurrency(checkout.paid_price ?? 0, "DZD"),
 			},
 			{
 				key: "pay_date",
-				header: "Pay date",
+				header: t("colPayDate"),
 				cellClassName: "text-muted",
 				skeletonWidth: "w-28",
-				render: (checkout) =>
-					checkout.pay_date ? moment(checkout.pay_date).format("DD-MMMM hh:mm") : "N/A",
+				render: (checkout) => formatDateTime(checkout.pay_date, dateLocale, t("notAvailable")),
 			},
 			{
 				key: "student",
-				header: "Student",
+				header: t("colStudent"),
 				skeletonWidth: "w-28",
 				render: (checkout) => checkout.student?.user?.firstname || "—",
 			},
 			{
 				key: "group",
-				header: "Group",
+				header: t("colGroup"),
 				cellClassName: "text-muted",
 				skeletonWidth: "w-32",
 				render: (checkout) =>
@@ -116,16 +125,16 @@ export function Checkouts() {
 			},
 			{
 				key: "status",
-				header: "Status",
+				header: t("colStatus"),
 				skeletonWidth: "w-20",
 				render: (checkout) => (
 					<StatusBadge tone={isCheckoutSettled(checkout) ? "success" : "danger"}>
-						{checkout.status || "—"}
+						{checkout.status ? translateStatus(checkout.status) : "—"}
 					</StatusBadge>
 				),
 			},
 		],
-		[]
+		[t, dateLocale]
 	);
 
 	return (
@@ -133,8 +142,9 @@ export function Checkouts() {
 			<Dialog
 				open={filterOpen}
 				onClose={() => setFilterOpen(false)}
-				title="Filter checkouts"
-				subtitle="Narrow checkouts by search, period, group, student, or date range."
+				title={t("filterCheckoutsTitle")}
+				subtitle={t("filterCheckoutsSubtitle")}
+				closeLabel={t("close")}
 				size="sm"
 			>
 				<CheckoutsFilter
@@ -161,33 +171,33 @@ export function Checkouts() {
 
 			<div className="hidden print:block">
 				<div ref={ComponentRef} className="print-surface p-4">
-					<h4 className="mb-3 text-base font-bold text-slate-900">Checkouts</h4>
+					<h4 className="mb-3 text-base font-bold text-slate-900">{t("checkoutsTitle")}</h4>
 					<table className="w-full border-collapse text-sm">
 						<thead>
 							<tr className="border-b border-slate-300">
-								<th className="py-2 text-start font-semibold text-slate-700">Date</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Price</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Paid Price</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Pay Date</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Student</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Group</th>
-								<th className="py-2 text-start font-semibold text-slate-700">Status</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colDate")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colPrice")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colPaidPrice")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colPayDate")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colStudent")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colGroup")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colStatus")}</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-slate-200">
 							{checkouts.map((checkout, idx) => (
 								<tr key={checkout.id ?? idx}>
 									<td className="whitespace-nowrap py-2 font-semibold">
-										{checkout.created_at ? moment(checkout.created_at).format("DD-MMMM hh:mm") : "—"}
+										{formatDateTime(checkout.created_at, dateLocale)}
 									</td>
 									<td className="whitespace-nowrap py-2">
-										{formatCurrency((checkout.price ?? 0) - (checkout.discount ?? 0))}
+										{formatCurrency((checkout.price ?? 0) - (checkout.discount ?? 0), "DZD")}
 									</td>
 									<td className="whitespace-nowrap py-2">
-										{formatCurrency(checkout.paid_price ?? 0)}
+										{formatCurrency(checkout.paid_price ?? 0, "DZD")}
 									</td>
 									<td className="whitespace-nowrap py-2">
-										{checkout.pay_date ? moment(checkout.pay_date).format("DD-MMMM hh:mm") : "N/A"}
+										{formatDateTime(checkout.pay_date, dateLocale, t("notAvailable"))}
 									</td>
 									<td className="whitespace-nowrap py-2">
 										{checkout.student?.user?.firstname || "—"}
@@ -195,7 +205,9 @@ export function Checkouts() {
 									<td className="whitespace-nowrap py-2">
 										{[checkout.group?.module, checkout.group?.name].filter(Boolean).join(" ") || "—"}
 									</td>
-									<td className="whitespace-nowrap py-2">{checkout.status || "—"}</td>
+									<td className="whitespace-nowrap py-2">
+										{checkout.status ? translateStatus(checkout.status) : "—"}
+									</td>
 								</tr>
 							))}
 						</tbody>
@@ -205,12 +217,13 @@ export function Checkouts() {
 
 			<SafeBoundary
 				variant="section"
-				title="Unable to render checkouts table"
+				title={t("checkoutsRenderError")}
 				onReset={reload}
 			>
 				<DataTable
-					title="Checkouts"
-					subtitle="Track student checkout balances, payments, and settlement status."
+					title={t("checkoutsTitle")}
+					subtitle={t("checkoutsSubtitle")}
+					retryLabel={t("retry")}
 					headerActions={
 						<div className="flex flex-wrap items-center gap-2">
 							<ActionButton
@@ -220,20 +233,20 @@ export function Checkouts() {
 								onClick={() => setFilterOpen(true)}
 							>
 								<SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-								<span>{hasActiveFilters ? `Filters (${activeFilterCount})` : "Filters"}</span>
+								<span>{hasActiveFilters ? t("filtersCount", { count: activeFilterCount }) : t("filters")}</span>
 							</ActionButton>
 							<ReactToPrint
 								trigger={() => (
 									<IconButton
 										tone="neutral"
 										size="md"
-										aria-label="Print checkouts"
-										title="Print checkouts"
+										aria-label={t("printCheckouts")}
+										title={t("printCheckouts")}
 									>
 										<Printer className="h-4 w-4" aria-hidden="true" />
 									</IconButton>
 								)}
-								onAfterPrint={() => notifySuccess("Printing completed successfully")}
+								onAfterPrint={() => notifySuccess(t("printingCompleted"))}
 								content={() => ComponentRef}
 							/>
 						</div>
@@ -247,13 +260,13 @@ export function Checkouts() {
 								onClick={clearFilters}
 							>
 								<X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-								<span>Clear filters</span>
+								<span>{t("clearFilters")}</span>
 							</ActionButton>
 						) : undefined
 					}
 					search={search}
 					onSearchChange={setSearch}
-					searchPlaceholder="Search checkouts..."
+					searchPlaceholder={t("searchCheckoutsPlaceholder")}
 					searchId="checkouts-search"
 					columns={columns}
 					data={checkouts}
@@ -266,13 +279,13 @@ export function Checkouts() {
 					skeletonRows={6}
 					error={error}
 					onRetry={reload}
-					emptyTitle="No checkouts found"
+					emptyTitle={t("noCheckoutsFound")}
 					emptyDescription={
 						hasActiveFilters || search.trim()
-							? "No checkouts match your current search or filter criteria."
-							: "Student checkouts will appear here once recorded."
+							? t("noCheckoutsMatch")
+							: t("noCheckoutsEmptyDesc")
 					}
-					emptyActionLabel={hasActiveFilters || search.trim() ? "Reset filters" : undefined}
+					emptyActionLabel={hasActiveFilters || search.trim() ? t("commonResetFilters") : undefined}
 					onEmptyAction={hasActiveFilters || search.trim() ? clearFilters : undefined}
 				/>
 			</SafeBoundary>

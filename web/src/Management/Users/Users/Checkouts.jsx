@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useReactToPrint } from "react-to-print";
 import { CheckoutReceipt } from "@/Components/Receipts/CheckoutReceipt";
@@ -39,6 +40,7 @@ function enrichCheckouts(rawCheckouts, studentGroups, groupId) {
 }
 
 export function Checkouts({ student, getUser, groupId, title, headerActions }) {
+	const { t } = useTranslation();
 	const [receipts, setReceipts] = useState([]);
 	const [step, setStep] = useState("checkouts");
 	const [paid, setPaid] = useState({});
@@ -87,7 +89,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 	const handlePrint = useReactToPrint({
 		contentRef: componentRef,
 		onAfterPrint: () => {
-			notifySuccess("Printing completed successfully.");
+			notifySuccess(t("printingCompletedSuccess"));
 			if (getUser) {
 				getUser();
 			} else {
@@ -116,18 +118,18 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 				.object({
 					discount: nonNegativeNumberSchema("Discount").refine(
 						(d) => d <= maxPrice,
-						`Discount cannot exceed ${maxPrice}`
+						t("discountCannotExceed", { max: maxPrice })
 					),
 					paid_price: nonNegativeNumberSchema("Paid price").refine(
 						(p) => p > 0,
-						"Paid price must be greater than 0"
+						t("paidPriceGtZero")
 					),
 				})
 				.refine(
 					(vals) => vals.paid_price <= Math.max(0, maxPrice - vals.discount - alreadyPaid),
 					{
 						path: ["paid_price"],
-						message: "Paid price cannot exceed remaining balance",
+						message: t("paidPriceExceedsBalance"),
 					}
 				);
 
@@ -189,7 +191,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 	const columns = [
 		{
 			key: "group",
-			header: "Group Name",
+			header: t("groupName"),
 			nowrap: false,
 			render: (checkout) => {
 				const remaining =
@@ -203,7 +205,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 							<input
 								type="checkbox"
 								checked={Boolean(paid[checkout.id])}
-								aria-label={`Select ${groupObj?.module || "checkout"}`}
+								aria-label={t("selectItem", { name: groupObj?.module || t("checkoutLabel") })}
 								className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
 								onChange={(event) => {
 									setPaid((prev) => {
@@ -225,7 +227,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 								type="checkbox"
 								checked={Boolean(groupObj?.id && groups[groupObj.id])}
 								disabled={!groupObj?.id}
-								aria-label={`Select ${groupObj?.module || "session"}`}
+								aria-label={t("selectItem", { name: groupObj?.module || t("sessionLabel") })}
 								className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
 								onChange={(event) => {
 									if (!groupObj?.id) return;
@@ -256,7 +258,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 		},
 		{
 			key: "price",
-			header: "Price",
+			header: t("price"),
 			mono: true,
 			render: (checkout) => {
 				const remaining =
@@ -269,7 +271,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 							<IconButton
 								tone="neutral"
 								size="sm"
-								aria-label="Decrease amount"
+								aria-label={t("decreaseAmount")}
 								onClick={() => {
 									const stepAmt = (checkout.price ?? 0) / (groupObj?.nb_session || 1);
 									setPaid((prev) => {
@@ -287,7 +289,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 							</IconButton>
 							<input
 								type="number"
-								aria-label="Paid price"
+								aria-label={t("paidPrice")}
 								onWheel={(event) => event.target.blur()}
 								max={Math.max(
 									0,
@@ -312,7 +314,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 							<IconButton
 								tone="neutral"
 								size="sm"
-								aria-label="Increase amount"
+								aria-label={t("increaseAmount")}
 								onClick={() => {
 									const stepAmt = (checkout.price ?? 0) / (groupObj?.nb_session || 1);
 									setPaid((prev) => {
@@ -344,7 +346,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 							<IconButton
 								tone="neutral"
 								size="sm"
-								aria-label="Decrease session"
+								aria-label={t("decreaseSession")}
 								onClick={() => {
 									const stepAmt =
 										(groupObj.price_per_month ?? 0) / (groupObj.nb_session || 1);
@@ -366,7 +368,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 							<IconButton
 								tone="neutral"
 								size="sm"
-								aria-label="Increase session"
+								aria-label={t("increaseSession")}
 								onClick={() => {
 									const stepAmt =
 										(groupObj.price_per_month ?? 0) / (groupObj.nb_session || 1);
@@ -393,13 +395,13 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 		},
 		{
 			key: "discount",
-			header: "Discount",
+			header: t("discount"),
 			mono: true,
 			render: (checkout) =>
 				paid[checkout.id] ? (
 					<input
 						type="number"
-						aria-label="Discount"
+						aria-label={t("discount")}
 						onWheel={(event) => event.target.blur()}
 						max={checkout.price}
 						min={0}
@@ -427,7 +429,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 		},
 		{
 			key: "balance",
-			header: "Balance",
+			header: t("balanceLabel"),
 			mono: true,
 			accessor: "balance",
 		},
@@ -457,7 +459,8 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 							skeletonRows={4}
 							error={remoteError}
 							onRetry={!hasPreloadedCheckouts ? reload : undefined}
-							emptyMessage="No checkouts found."
+							retryLabel={t("commonRetry")}
+							emptyMessage={t("noCheckoutsFound")}
 						/>
 
 						{(Object.keys(paid).length > 0 || Object.keys(groups).length > 0) && (
@@ -468,7 +471,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 									onClick={handlePay}
 									className="w-full"
 								>
-									Pay
+									{t("payAction")}
 								</ActionButton>
 							</div>
 						)}
@@ -489,7 +492,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 								className="w-full"
 							>
 								<i className="fa-solid fa-print" aria-hidden="true" />
-								<span>Print</span>
+								<span>{t("printAction")}</span>
 							</ActionButton>
 							<ActionButton
 								type="button"
@@ -500,7 +503,7 @@ export function Checkouts({ student, getUser, groupId, title, headerActions }) {
 									getUser?.();
 								}}
 							>
-								Done
+								{t("doneAction")}
 							</ActionButton>
 						</div>
 					</div>

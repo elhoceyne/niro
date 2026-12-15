@@ -23,7 +23,7 @@ export function NiroTeachers() {
               to="/program"
               className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <span>View weekly schedule</span>
+              <span>{t("viewWeeklySchedule")}</span>
               <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
             <Link
@@ -39,7 +39,7 @@ export function NiroTeachers() {
           <div className="h-full overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest">
             <SafeImage
               src={directorAvatar}
-              alt="Niro academic faculty leadership"
+              alt={t("niroTeachersImageAlt")}
               className="h-full max-h-[340px] w-full object-cover object-top"
             />
           </div>

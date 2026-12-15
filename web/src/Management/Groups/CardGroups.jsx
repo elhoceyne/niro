@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAtom } from "jotai";
 import { GroupForm } from "./GroupForm";
 import { InfoGroup } from "./InfoGroup";
@@ -16,8 +17,36 @@ import {
   useDeleteGroup,
 } from "@/hooks/useGroups.js";
 import { useSchoolOptions } from "@/hooks/useSchoolOptions.js";
+import { formatCurrency, translateApiMessage } from "@/utils/i18nDynamic.js";
+
+const EDUCATION_KEYS = {
+  preschool: "levelEduPreschool",
+  "primary school": "levelEduPrimary",
+  "middle school": "levelEduMiddle",
+  "high school": "levelEduHigh",
+  "higher education": "levelEduHigher",
+};
+
+const SPECIALTY_KEYS = {
+  ccst: "levelSpecCcst",
+  es: "levelSpecEs",
+  ts: "levelSpecTs",
+  mathematics: "levelSpecMath",
+  ccl: "levelSpecCcl",
+  literature: "levelSpecLit",
+  languages: "levelSpecLang",
+  philosophy: "levelSpecPhil",
+};
+
+const GROUP_TYPE_KEYS = {
+  normal: "groupTypeNormal",
+  special: "groupTypeSpecial",
+  individual: "groupTypeIndividual",
+  revision: "groupTypeRevision",
+};
 
 export function CardGroups({ minimal }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const [form, setForm] = useState(false);
@@ -43,13 +72,31 @@ export function CardGroups({ minimal }) {
     { enabled: !minimal },
   );
 
+  const formatLevelText = useCallback(
+    (lvl, yearFirst = false) => {
+      if (!lvl) return "";
+      const eduKey = lvl.education
+        ? EDUCATION_KEYS[String(lvl.education).trim().toLowerCase()]
+        : null;
+      const specKey = lvl.specialty
+        ? SPECIALTY_KEYS[String(lvl.specialty).trim().toLowerCase()]
+        : null;
+      const edu = eduKey ? t(eduKey) : lvl.education;
+      const year = lvl.year ? t("levelYearNum", { number: lvl.year }) : null;
+      const spec = specKey ? t(specKey) : lvl.specialty;
+      const parts = yearFirst ? [year, edu, spec] : [edu, year, spec];
+      return parts.filter(Boolean).join(" ");
+    },
+    [t],
+  );
+
   const levels = useMemo(
     () =>
       (rawLevels ?? []).map((item) => ({
         ...item,
-        label: [item.education, item.year, item.specialty].filter(Boolean).join(" "),
+        label: formatLevelText(item, false),
       })),
-    [rawLevels],
+    [rawLevels, formatLevelText],
   );
 
   const teachers = useMemo(
@@ -121,7 +168,7 @@ export function CardGroups({ minimal }) {
   const columns = [
     {
       key: "module",
-      header: "Group",
+      header: t("groupSingle"),
       sortable: true,
       sortKey: "module",
       cellClassName: "font-semibold",
@@ -129,7 +176,7 @@ export function CardGroups({ minimal }) {
     },
     {
       key: "capacity",
-      header: "Capacity",
+      header: t("groupCapacity"),
       sortable: true,
       sortKey: "capacity",
       hidden: Boolean(minimal),
@@ -139,30 +186,33 @@ export function CardGroups({ minimal }) {
     },
     {
       key: "type",
-      header: "Type",
+      header: t("groupType"),
       sortable: true,
       sortKey: "type",
       hidden: Boolean(minimal),
       cellClassName: "capitalize",
-      accessor: "type",
+      render: (grp) => {
+        const typeKey = grp.type
+          ? GROUP_TYPE_KEYS[String(grp.type).trim().toLowerCase()]
+          : null;
+        return typeKey ? t(typeKey) : grp.type || "—";
+      },
     },
     {
       key: "level",
-      header: "Level",
-      render: (grp) =>
-        [grp.level?.year, grp.level?.education, grp.level?.specialty]
-          .filter(Boolean)
-          .join(" ") || "—",
+      header: t("level"),
+      render: (grp) => formatLevelText(grp.level, true) || "—",
     },
     {
       key: "price_per_month",
-      header: "Price",
+      header: t("groupPrice"),
       mono: true,
-      accessor: "price_per_month",
+      render: (grp) =>
+        grp.price_per_month != null ? formatCurrency(grp.price_per_month, "DZD") : "—",
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("commonActions"),
       type: "actions",
       align: "end",
       skeletonActions: 3,
@@ -181,8 +231,8 @@ export function CardGroups({ minimal }) {
                 setGroup(grp);
                 setInfoCard(true);
               }}
-              aria-label="Group info"
-              title="Group info"
+              aria-label={t("groupInfo")}
+              title={t("groupInfo")}
             >
               <i className="fa-solid fa-info" aria-hidden="true" />
             </IconButton>
@@ -195,8 +245,8 @@ export function CardGroups({ minimal }) {
                 e.stopPropagation();
                 openEditForm(grp.id);
               }}
-              aria-label="Edit group"
-              title="Edit group"
+              aria-label={t("groupEdit")}
+              title={t("groupEdit")}
             >
               <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
             </IconButton>
@@ -209,8 +259,8 @@ export function CardGroups({ minimal }) {
                 e.stopPropagation();
                 deleteGroup(grp.id);
               }}
-              aria-label="Delete group"
-              title="Delete group"
+              aria-label={t("groupDelete")}
+              title={t("groupDelete")}
             >
               <i className="fa-solid fa-trash" aria-hidden="true" />
             </IconButton>
@@ -221,8 +271,8 @@ export function CardGroups({ minimal }) {
   ];
 
   return (
-    <SafeBoundary title="Unable to render groups" onReset={reload}>
-      <Dialog open={form} onClose={hide} title="Group Form" size="md">
+    <SafeBoundary title={t("groupsRenderError")} onReset={reload}>
+      <Dialog open={form} onClose={hide} title={t("groupFormTitle")} closeLabel={t("close")} size="md">
         <GroupForm
           action={method}
           hide={hide}
@@ -233,16 +283,20 @@ export function CardGroups({ minimal }) {
         />
       </Dialog>
 
-      <Dialog open={infoCard} onClose={hide} title="Group Info" size="xl" fixedHeight>
+      <Dialog open={infoCard} onClose={hide} title={t("groupInfoTitle")} closeLabel={t("close")} size="xl" fixedHeight>
         <InfoGroup id={group.id} hide={hide} />
       </Dialog>
 
       <DataTable
         title={
           minimal ? (
-            <h6 className="font-display text-base font-semibold text-foreground">Groups</h6>
+            <h6 className="font-display text-base font-semibold text-foreground">
+              {t("groupsTitle")}
+            </h6>
           ) : (
-            <h4 className="font-display text-lg font-semibold text-foreground">Groups</h4>
+            <h4 className="font-display text-lg font-semibold text-foreground">
+              {t("groupsTitle")}
+            </h4>
           )
         }
         headerActions={
@@ -257,7 +311,7 @@ export function CardGroups({ minimal }) {
               }}
             >
               <i className="fa-solid fa-plus" aria-hidden="true" />
-              <span>Add Group</span>
+              <span>{t("groupAdd")}</span>
             </ActionButton>
           ) : null
         }
@@ -265,8 +319,11 @@ export function CardGroups({ minimal }) {
           !minimal ? (
             <>
               <div className="flex min-w-[170px] flex-col gap-1">
-                <label className="text-xs font-medium text-muted">Level filter</label>
+                <label className="text-xs font-medium text-muted">
+                  {t("groupLevelFilter")}
+                </label>
                 <SelectOption
+                  placeholder={t("selectPlaceholder")}
                   value={level}
                   onChange={(option) => {
                     setLevel(option);
@@ -276,8 +333,11 @@ export function CardGroups({ minimal }) {
                 />
               </div>
               <div className="flex min-w-[170px] flex-col gap-1">
-                <label className="text-xs font-medium text-muted">Teacher filter</label>
+                <label className="text-xs font-medium text-muted">
+                  {t("groupTeacherFilter")}
+                </label>
                 <SelectOption
+                  placeholder={t("selectPlaceholder")}
                   value={teacherId}
                   onChange={(option) => {
                     setTeacherId(option.id ?? "");
@@ -294,10 +354,11 @@ export function CardGroups({ minimal }) {
           setSearch(val);
           setCurrentPage(1);
         }}
-        searchPlaceholder="Search groups..."
+        searchPlaceholder={t("searchGroupsPlaceholder")}
         searchId={minimal ? "groups-search-minimal" : "groups-search"}
-        error={error}
+        error={translateApiMessage(error)}
         onRetry={reload}
+        retryLabel={t("commonRetry")}
         loading={isLoading}
         skeletonRows={5}
         columns={columns}
@@ -306,7 +367,7 @@ export function CardGroups({ minimal }) {
         sortBy={sortBy}
         sortDirection={sortDirection}
         onSort={toggleSort}
-        emptyMessage="No groups found."
+        emptyMessage={t("groupsEmpty")}
         pagination={{
           currentPage,
           totalPages: totalPages || 1,

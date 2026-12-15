@@ -74,7 +74,7 @@ export function IndexNavbar() {
     <>
       <header className="sticky top-0 z-40 w-full border-b border-md-outline-variant bg-md-surface/95 text-foreground backdrop-blur-md">
         <nav
-          aria-label="Primary navigation"
+          aria-label={t("navPrimaryAria", { defaultValue: "Primary navigation" })}
           className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3.5 sm:px-6"
         >
           {/* Zone 1: Brand + Mobile Trigger */}
@@ -83,7 +83,7 @@ export function IndexNavbar() {
               tone="neutral"
               size="md"
               onClick={() => setDrawerOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label={t("navOpenMenuAria", { defaultValue: "Open navigation menu" })}
               aria-expanded={drawerOpen}
               className="lg:hidden"
             >
@@ -159,7 +159,7 @@ export function IndexNavbar() {
         onClose={() => setDrawerOpen(false)}
         variant="drawer"
         size="sm"
-        title="Mobile navigation"
+        title={t("navMobileTitle", { defaultValue: "Mobile navigation" })}
         closeLabel={t("close")}
         bodyClassName="p-4"
         className="lg:hidden"

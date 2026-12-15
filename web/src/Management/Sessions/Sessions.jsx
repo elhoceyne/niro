@@ -1,23 +1,31 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Calendar, SquarePen } from "lucide-react";
 import { ProgramCalendar } from "./ProgramCalendar";
 import { ProgramEditing } from "./ProgramEditing";
 import { CalendarSkeleton, SafeBoundary } from "@/Components/Resilience";
 import { SegmentedTabs } from "@/Components/UI/Primitives";
 
-const SESSION_TABS = [
-  { id: "view", label: "View sessions", icon: Calendar },
-  { id: "edit", label: "Edit sessions", icon: SquarePen },
-];
-
 export function Sessions() {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
+
+  const sessionTabs = useMemo(
+    () => [
+      { id: "view", label: t("sessionsTabView"), icon: Calendar },
+      { id: "edit", label: t("sessionsTabEdit"), icon: SquarePen },
+    ],
+    [t],
+  );
+
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h4 className="font-display text-lg font-semibold text-foreground">Sessions</h4>
+        <h4 className="font-display text-lg font-semibold text-foreground">
+          {t("navSessions")}
+        </h4>
         <SegmentedTabs
-          items={SESSION_TABS}
+          items={sessionTabs}
           activeId={editing ? "edit" : "view"}
           onChange={(id) => setEditing(id === "edit")}
         />
@@ -25,7 +33,7 @@ export function Sessions() {
 
       <SafeBoundary
         variant="section"
-        title="Unable to load sessions"
+        title={t("sessionsLoadError")}
         fallback={<CalendarSkeleton />}
       >
         {editing ? <ProgramEditing /> : <ProgramCalendar />}

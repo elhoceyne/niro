@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
 import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { WalletReceipt } from "@/Components/Receipts/WalletReceipt";
@@ -17,6 +18,7 @@ import { StudentForm } from "@/Management/Users/Students/StudentForm";
 import { Checkouts } from "@/Management/Users/Users/Checkouts";
 import { Fees } from "@/Management/Users/Users/Fees";
 import { getFileUrl } from "@/services/files.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { UserPrint } from "../Users/UserPrint";
 
 function formatPhones(raw) {
@@ -30,6 +32,7 @@ function formatPhones(raw) {
 }
 
 export function CardStudents() {
+	const { t } = useTranslation();
 	const userRef = useRef(null);
 	const activeSchoolId = useAtomValue(activeSchoolIdAtom);
 	const [selectedUserId, setSelectedUserId] = useState(null);
@@ -99,7 +102,8 @@ export function CardStudents() {
 			<Dialog
 				open={info === "fees"}
 				size="md"
-				title="Inscription Fee"
+				title={t("inscriptionFee")}
+				closeLabel={t("close")}
 				onClose={() => {
 					reloadUser();
 					setInfo("none");
@@ -117,8 +121,9 @@ export function CardStudents() {
 			<Dialog
 				open={form}
 				size="md"
-				title="Student Form"
-				subtitle="Register a new student account"
+				title={t("studentForm")}
+				subtitle={t("studentFormAddSub")}
+				closeLabel={t("close")}
 				onClose={() => hide()}
 			>
 				<StudentForm action="add" data={user?.student} hide={hide} />
@@ -127,7 +132,8 @@ export function CardStudents() {
 			<Dialog
 				open={option !== ""}
 				size="md"
-				title={option === "deposit" ? "Wallet Deposit" : "Wallet Withdraw"}
+				title={option === "deposit" ? t("walletDeposit") : t("walletWithdraw")}
+				closeLabel={t("close")}
 				onClose={() => {
 					reloadUser();
 					setOption("");
@@ -147,7 +153,8 @@ export function CardStudents() {
 				open={Boolean(step)}
 				size="xl"
 				fixedHeight
-				title="Student's Info"
+				title={t("studentInfoTitle")}
+				closeLabel={t("close")}
 				onClose={hideInfo}
 			>
 				<InfoStudent
@@ -159,10 +166,10 @@ export function CardStudents() {
 			</Dialog>
 
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-				<h2 className="font-display text-lg font-semibold text-foreground">Students</h2>
+				<h2 className="font-display text-lg font-semibold text-foreground">{t("navStudents")}</h2>
 				<ActionButton type="button" size="sm" dataLabel="student-register" onClick={showForm}>
 					<i className="fa-solid fa-plus" aria-hidden="true" />
-					<span>Register</span>
+					<span>{t("registerAction")}</span>
 				</ActionButton>
 			</div>
 
@@ -181,7 +188,7 @@ export function CardStudents() {
 							if (userError && selectedUserId) reloadUser();
 						}}
 					>
-						Retry
+						{t("commonRetry")}
 					</ActionButton>
 				</div>
 			) : null}
@@ -196,11 +203,11 @@ export function CardStudents() {
 						) : (
 							<SafeBoundary>
 								<Checkouts
-									title="Groups"
+									title={t("groupsTitle")}
 									headerActions={
 										<ActionButton type="button" size="sm" dataLabel="student-register-group" onClick={showInfo}>
 											<i className="fa-solid fa-plus" aria-hidden="true" />
-											<span>Register new group</span>
+											<span>{t("registerNewGroup")}</span>
 										</ActionButton>
 									}
 									getUser={reloadUser}
@@ -210,8 +217,8 @@ export function CardStudents() {
 						)
 					) : (
 						<EmptyState
-							title="No student selected"
-							description="Select a student from the right panel to manage groups and checkouts."
+							title={t("noStudentSelected")}
+							description={t("noStudentSelectedDesc")}
 						/>
 					)}
 				</div>
@@ -220,7 +227,7 @@ export function CardStudents() {
 					<div className="mb-3 flex flex-col">
 						<SelectOption
 							dataLabel="student-selector"
-							placeholder={usersLoading ? "Loading students..." : "Select student..."}
+							placeholder={usersLoading ? t("loadingStudents") : t("selectStudentPlaceholder")}
 							onChange={(opt) => {
 								setAvatarError(false);
 								setSelectedUserId(opt?.id || null);
@@ -246,7 +253,7 @@ export function CardStudents() {
 												<img
 													className="h-full w-full object-cover"
 													src={avatarUrl}
-													alt={user.firstname || "Student avatar"}
+													alt={user.firstname || t("studentAvatarAlt")}
 													onError={() => setAvatarError(true)}
 												/>
 											) : (
@@ -266,8 +273,8 @@ export function CardStudents() {
 													<IconButton
 														tone="danger"
 														size="md"
-														title="Pay the inscription fee"
-														aria-label="Pay the inscription fee"
+														title={t("payInscriptionFee")}
+														aria-label={t("payInscriptionFee")}
 														dataLabel="student-pay-inscription-fee"
 														onClick={() => setInfo("fees")}
 													>
@@ -275,8 +282,8 @@ export function CardStudents() {
 													</IconButton>
 												) : (
 													<span
-														title="Inscription fee is paid"
-														aria-label="Inscription fee is paid"
+														title={t("inscriptionFeePaid")}
+														aria-label={t("inscriptionFeePaid")}
 														className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-success/30 bg-success/10 leading-none text-success"
 													>
 														<i className="fa-solid fa-check" aria-hidden="true" />
@@ -288,8 +295,8 @@ export function CardStudents() {
 													loading={deletingId === user.id}
 													disabled={deletingId === user.id}
 													onClick={handleDeleteSelected}
-													title="Delete student"
-													aria-label="Delete student"
+													title={t("deleteStudent")}
+													aria-label={t("deleteStudent")}
 												>
 													<i className="fa-solid fa-trash" aria-hidden="true" />
 												</IconButton>
@@ -323,7 +330,7 @@ export function CardStudents() {
 
 									<div className="flex w-full flex-row items-center justify-between gap-3 border-t border-md-outline-variant pt-4">
 										<div>
-											<p className="text-xs font-medium text-muted">To be paid price</p>
+											<p className="text-xs font-medium text-muted">{t("toBePaidPrice")}</p>
 											<p
 												className={`font-mono-num mt-0.5 text-base font-bold ${
 													(user.wallet?.balance ?? 0) > 0
@@ -333,7 +340,7 @@ export function CardStudents() {
 															: "text-danger"
 												}`}
 											>
-												{user.wallet?.balance ?? 0}.00 DA
+												{formatCurrency(user.wallet?.balance ?? 0, "DZD")}
 											</p>
 										</div>
 										{(user.wallet?.balance ?? 0) >= 0 ? (
@@ -341,8 +348,8 @@ export function CardStudents() {
 												<IconButton
 													tone="primary"
 													size="md"
-													title="Deposit"
-													aria-label="Deposit"
+													title={t("deposit")}
+													aria-label={t("deposit")}
 													onClick={() => setOption("deposit")}
 												>
 													<i className="fa-solid fa-plus" aria-hidden="true" />
@@ -350,8 +357,8 @@ export function CardStudents() {
 												<IconButton
 													tone="warning"
 													size="md"
-													title="Withdraw"
-													aria-label="Withdraw"
+													title={t("withdraw")}
+													aria-label={t("withdraw")}
 													onClick={() => setOption("withdraw")}
 												>
 													<i className="fa-solid fa-minus" aria-hidden="true" />
@@ -368,7 +375,7 @@ export function CardStudents() {
 								</div>
 							</>
 						) : (
-							<p className="py-6 text-center text-sm text-muted">No user selected</p>
+							<p className="py-6 text-center text-sm text-muted">{t("noUserSelected")}</p>
 						)}
 					</div>
 				</div>

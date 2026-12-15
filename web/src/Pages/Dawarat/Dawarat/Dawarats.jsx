@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useAtom } from "jotai";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
@@ -10,12 +11,14 @@ import { fetchLevels } from "@/services/levels.js";
 import { fetchTeachers } from "@/services/teachers.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { notifyError } from "@/utils/feedback.js";
+import { formatCurrency, translateStatus } from "@/utils/i18nDynamic.js";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 
 export function Dawarats({ minimal = false }) {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 
 	const [form, setForm] = useState(false);
@@ -132,19 +135,19 @@ export function Dawarats({ minimal = false }) {
 					header:
 						[teacher.user?.firstname, teacher.user?.phone_numbers]
 							.filter(Boolean)
-							.join(" / ") || "Teacher",
+							.join(" / ") || t("roleTeacher"),
 					onHeaderClick: teacher.user_id
 						? () => navigate("/users/" + teacher.user_id)
 						: undefined,
 					rows: teacher.groups,
 				})),
-		[dawarats, navigate]
+		[dawarats, navigate, t]
 	);
 
 	const columns = [
 		{
 			key: "module",
-			header: "Dawarat",
+			header: t("dawarat"),
 			sortable: true,
 			sortKey: "module",
 			cellClassName: "font-medium",
@@ -153,7 +156,7 @@ export function Dawarats({ minimal = false }) {
 		},
 		{
 			key: "capacity",
-			header: "Capacity",
+			header: t("capacity"),
 			sortable: true,
 			sortKey: "capacity",
 			hidden: Boolean(minimal),
@@ -163,17 +166,19 @@ export function Dawarats({ minimal = false }) {
 		},
 		{
 			key: "type",
-			header: "Type",
+			header: t("type"),
 			sortable: true,
 			sortKey: "type",
 			hidden: Boolean(minimal),
 			render: (dawarat) => (
-				<StatusBadge tone="neutral">{dawarat.type}</StatusBadge>
+				<StatusBadge tone="neutral">
+					{dawarat.type === "dawarat" ? t("dawarat") : translateStatus(dawarat.type)}
+				</StatusBadge>
 			),
 		},
 		{
 			key: "level",
-			header: "Level",
+			header: t("level"),
 			render: (dawarat) =>
 				[dawarat.level?.year, dawarat.level?.education, dawarat.level?.specialty]
 					.filter(Boolean)
@@ -181,13 +186,14 @@ export function Dawarats({ minimal = false }) {
 		},
 		{
 			key: "price_per_month",
-			header: "Price",
+			header: t("price"),
 			mono: true,
-			accessor: "price_per_month",
+			render: (dawarat) =>
+				dawarat.price_per_month != null ? formatCurrency(dawarat.price_per_month, "DZD") : "—",
 		},
 		{
 			key: "actions",
-			header: "Actions",
+			header: t("commonActions"),
 			type: "actions",
 			align: "end",
 			skeletonActions: 4,
@@ -198,8 +204,8 @@ export function Dawarats({ minimal = false }) {
 					<>
 						<Link
 							to={"/dawarat/" + dawarat.id + "/register"}
-							aria-label="Registration link"
-							title="Registration link"
+							aria-label={t("registrationLink")}
+							title={t("registrationLink")}
 							onClick={(e) => e.stopPropagation()}
 							className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-xs leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 						>
@@ -208,8 +214,8 @@ export function Dawarats({ minimal = false }) {
 						<IconButton
 							tone="info"
 							size="md"
-							aria-label="Dawarat info"
-							title="Info"
+							aria-label={t("dawaratInfo")}
+							title={t("info")}
 							disabled={isRowActionBlocked}
 							onClick={(e) => {
 								e.stopPropagation();
@@ -222,8 +228,8 @@ export function Dawarats({ minimal = false }) {
 						<IconButton
 							tone="warning"
 							size="md"
-							aria-label="Edit dawarat"
-							title="Edit"
+							aria-label={t("editDawarat")}
+							title={t("edit")}
 							loading={isEditLoading}
 							disabled={isRowActionBlocked}
 							onClick={(e) => {
@@ -236,8 +242,8 @@ export function Dawarats({ minimal = false }) {
 						<IconButton
 							tone="danger"
 							size="md"
-							aria-label="Delete dawarat"
-							title="Delete"
+							aria-label={t("deleteDawarat")}
+							title={t("delete")}
 							loading={isDeleting}
 							disabled={isRowActionBlocked}
 							onClick={(e) => {
@@ -254,13 +260,14 @@ export function Dawarats({ minimal = false }) {
 	];
 
 	return (
-		<SafeBoundary variant="section" title="Dawarat list error" onReset={reload}>
+		<SafeBoundary variant="section" title={t("dawaratListError")} onReset={reload}>
 			<Dialog
 				open={form}
 				onClose={hide}
 				size="xl"
 				fixedHeight
-				title={method === "edit" ? "Edit Dawarat" : "Dawarat Form"}
+				closeLabel={t("close")}
+				title={method === "edit" ? t("editDawarat") : t("dawaratForm")}
 			>
 				<DawaratForm action={method} data={selected} hide={hide} />
 			</Dialog>
@@ -270,7 +277,8 @@ export function Dawarats({ minimal = false }) {
 				onClose={hide}
 				size="xl"
 				fixedHeight
-				title="Dawarat Info"
+				closeLabel={t("close")}
+				title={t("dawaratInfo")}
 			>
 				{selected?.id ? <InfoDawarat id={selected.id} hide={hide} /> : null}
 			</Dialog>
@@ -279,7 +287,7 @@ export function Dawarats({ minimal = false }) {
 				title={
 					!minimal ? (
 						<h4 className="font-display text-base font-semibold text-foreground">
-							Dawarat
+							{t("dawarat")}
 						</h4>
 					) : null
 				}
@@ -291,7 +299,7 @@ export function Dawarats({ minimal = false }) {
 							onClick={() => showForm("add")}
 						>
 							<i className="fa-solid fa-plus" aria-hidden="true" />
-							<span>Add Dawarat</span>
+							<span>{t("addDawarat")}</span>
 						</ActionButton>
 					) : null
 				}
@@ -300,9 +308,10 @@ export function Dawarats({ minimal = false }) {
 						<>
 							<div className="flex min-w-[190px] flex-col gap-1">
 								<label className="text-xs font-medium text-muted">
-									Level filter
+									{t("levelFilter")}
 								</label>
 								<SelectOption
+									placeholder={t("selectLevel")}
 									value={level}
 									onChange={(option) => {
 										setLevel(option || {});
@@ -318,9 +327,10 @@ export function Dawarats({ minimal = false }) {
 							</div>
 							<div className="flex min-w-[190px] flex-col gap-1">
 								<label className="text-xs font-medium text-muted">
-									Teacher filter
+									{t("teacherFilter")}
 								</label>
 								<SelectOption
+									placeholder={t("selectTeacher")}
 									value={teacherId}
 									onChange={(option) => {
 										setTeacherId(option?.id || "");
@@ -342,10 +352,11 @@ export function Dawarats({ minimal = false }) {
 					setSearch(val);
 					setCurrentPage(1);
 				}}
-				searchPlaceholder="Search dawarat..."
+				searchPlaceholder={t("searchDawaratPlaceholder")}
 				searchId={minimal ? "dawarat-search-minimal" : "dawarat-search"}
 				error={error}
 				onRetry={reload}
+				retryLabel={t("commonRetry")}
 				loading={isLoading}
 				skeletonRows={6}
 				columns={columns}
@@ -354,7 +365,7 @@ export function Dawarats({ minimal = false }) {
 				sortBy={sortBy}
 				sortDirection={sortDirection}
 				onSort={toggleSort}
-				emptyMessage="No dawarat found."
+				emptyMessage={t("noDawaratFound")}
 				pagination={{
 					currentPage,
 					totalPages: totalPages || 1,

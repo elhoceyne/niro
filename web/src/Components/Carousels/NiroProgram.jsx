@@ -23,14 +23,14 @@ export function NiroProgram() {
               to="/our-teachers"
               className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-5 text-sm font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <span>Browse educators</span>
+              <span>{t("browseEducators")}</span>
               <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
             <Link
               to="/dawarat"
               className="inline-flex h-10 items-center justify-center rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-5 text-sm font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color] hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              Explore Dawarat
+              {t("exploreDawarat")}
             </Link>
           </div>
         </div>
@@ -39,7 +39,7 @@ export function NiroProgram() {
           <div className="overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest">
             <SafeImage
               src={campusHero}
-              alt="Niro Weekly Academic Schedule"
+              alt={t("niroProgramImageAlt")}
               className="h-full max-h-[320px] w-full object-cover"
             />
           </div>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAtom } from "jotai";
 import { LevelForm } from "./LevelForm";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
@@ -7,8 +8,29 @@ import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton } from "@/Components/UI/Primitives";
 import { levelsAtom, levelsTotalPagesAtom, useLevels, useDeleteLevel } from "@/hooks/useLevels.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
+
+const EDUCATION_KEYS = {
+  preschool: "levelEduPreschool",
+  "primary school": "levelEduPrimary",
+  "middle school": "levelEduMiddle",
+  "high school": "levelEduHigh",
+  "higher education": "levelEduHigher",
+};
+
+const SPECIALTY_KEYS = {
+  ccst: "levelSpecCcst",
+  es: "levelSpecEs",
+  ts: "levelSpecTs",
+  mathematics: "levelSpecMath",
+  ccl: "levelSpecCcl",
+  literature: "levelSpecLit",
+  languages: "levelSpecLang",
+  philosophy: "levelSpecPhil",
+};
 
 export function CardLevels() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [form, setForm] = useState(false);
   const [level, setLevel] = useState({});
@@ -49,15 +71,20 @@ export function CardLevels() {
   const columns = [
     {
       key: "education",
-      header: "Education",
+      header: t("levelEducation"),
       sortable: true,
       sortKey: "education",
       cellClassName: "font-semibold capitalize",
-      accessor: "education",
+      render: (lvl) => {
+        const key = lvl.education
+          ? EDUCATION_KEYS[String(lvl.education).trim().toLowerCase()]
+          : null;
+        return key ? t(key) : lvl.education || "—";
+      },
     },
     {
       key: "year",
-      header: "Year",
+      header: t("levelYear"),
       sortable: true,
       sortKey: "year",
       mono: true,
@@ -65,14 +92,19 @@ export function CardLevels() {
     },
     {
       key: "specialty",
-      header: "Specialty",
+      header: t("levelSpecialty"),
       sortable: true,
       sortKey: "specialty",
-      render: (lvl) => lvl.specialty || "—",
+      render: (lvl) => {
+        const key = lvl.specialty
+          ? SPECIALTY_KEYS[String(lvl.specialty).trim().toLowerCase()]
+          : null;
+        return key ? t(key) : lvl.specialty || "—";
+      },
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("commonActions"),
       type: "actions",
       align: "end",
       skeletonActions: 2,
@@ -88,8 +120,8 @@ export function CardLevels() {
                 e.stopPropagation();
                 showForm("edit", lvl);
               }}
-              aria-label="Edit level"
-              title="Edit level"
+              aria-label={t("levelEdit")}
+              title={t("levelEdit")}
             >
               <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
             </IconButton>
@@ -102,8 +134,8 @@ export function CardLevels() {
                 e.stopPropagation();
                 deleteLevel(lvl.id);
               }}
-              aria-label="Delete level"
-              title="Delete level"
+              aria-label={t("levelDelete")}
+              title={t("levelDelete")}
             >
               <i className="fa-solid fa-trash" aria-hidden="true" />
             </IconButton>
@@ -114,13 +146,13 @@ export function CardLevels() {
   ];
 
   return (
-    <SafeBoundary title="Unable to render levels" onReset={reload}>
-      <Dialog open={form} onClose={hide} title="Level Form" size="md">
+    <SafeBoundary title={t("levelsRenderError")} onReset={reload}>
+      <Dialog open={form} onClose={hide} title={t("levelFormTitle")} closeLabel={t("close")} size="md">
         <LevelForm action={method} data={level} hide={hide} getLevels={reload} />
       </Dialog>
 
       <DataTable
-        title={<h4 className="font-display text-lg font-semibold text-foreground">Levels</h4>}
+        title={<h4 className="font-display text-lg font-semibold text-foreground">{t("levelsTitle")}</h4>}
         headerActions={
           <ActionButton
             variant="primary"
@@ -128,13 +160,13 @@ export function CardLevels() {
             onClick={() => showForm("add")}
           >
             <i className="fa-solid fa-plus" aria-hidden="true" />
-            <span>Add Level</span>
+            <span>{t("levelAdd")}</span>
           </ActionButton>
         }
         toolbar={
           <div className="flex flex-col gap-1">
             <label htmlFor="levels-per-page" className="text-xs font-medium text-muted">
-              Levels per page
+              {t("levelsPerPage")}
             </label>
             <select
               id="levels-per-page"
@@ -145,7 +177,7 @@ export function CardLevels() {
                 setCurrentPage(1);
               }}
             >
-              <option value={Math.max(1, (totalPages || 1) * Number(perPage || 5))}>All</option>
+              <option value={Math.max(1, (totalPages || 1) * Number(perPage || 5))}>{t("all")}</option>
               <option value="5">5</option>
               <option value="10">10</option>
               <option value="20">20</option>
@@ -158,10 +190,11 @@ export function CardLevels() {
           setSearch(val);
           setCurrentPage(1);
         }}
-        searchPlaceholder="Search levels..."
+        searchPlaceholder={t("searchLevelsPlaceholder")}
         searchId="levels-search"
-        error={error}
+        error={translateApiMessage(error)}
         onRetry={reload}
+        retryLabel={t("commonRetry")}
         loading={isLoading}
         skeletonRows={5}
         columns={columns}
@@ -171,7 +204,7 @@ export function CardLevels() {
         sortBy={sortBy}
         sortDirection={sortDirection}
         onSort={toggleSort}
-        emptyMessage="No levels found."
+        emptyMessage={t("levelsEmpty")}
         pagination={{
           currentPage,
           totalPages: totalPages || 1,

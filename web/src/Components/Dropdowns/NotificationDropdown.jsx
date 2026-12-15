@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { Bell, Check, CheckCheck, ChevronRight } from "lucide-react";
 import notificationSound from "@/assets/audio/notification-1.wav";
 import useEcho from "@/config/echo";
+import i18n from "@/config/i18n.js";
 import { bootstrapAtom } from "@/config/atoms.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { notificationsAtom } from "@/hooks/useNotifications.js";
@@ -45,7 +46,7 @@ const notifyIncoming = async () => {
     // Ignore audio context errors
   }
 
-  toast.info("You have new notifications", {
+  toast.info(i18n.t("notifNewToast", { defaultValue: "You have new notifications" }), {
     position: "top-right",
     hideProgressBar: true,
     closeOnClick: true,
@@ -53,7 +54,7 @@ const notifyIncoming = async () => {
   });
 
   if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-    new Notification("Niro — New Notification");
+    new Notification(i18n.t("notifDesktopTitle", { defaultValue: "Niro — New Notification" }));
   }
 };
 
@@ -166,7 +167,7 @@ export function NotificationDropdown() {
           ? { ...prev, unread_notifications: [], unread_count: 0 }
           : prev
       );
-      toast.success("All notifications marked as seen.");
+      toast.success(t("notifAllMarkedRead", { defaultValue: "All notifications marked as seen." }));
     } catch (err) {
       toast.error(extractApiErrors(err).message);
     } finally {
@@ -299,8 +300,8 @@ export function NotificationDropdown() {
                       loading={markingId === notification.id}
                       disabled={isItemBusy}
                       onClick={() => handleMarkSeen(notification.id)}
-                      title="Mark as read"
-                      aria-label="Mark notification as read"
+                      title={t("notifMarkAsRead", { defaultValue: "Mark as read" })}
+                      aria-label={t("notifMarkAsReadAria", { defaultValue: "Mark notification as read" })}
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>

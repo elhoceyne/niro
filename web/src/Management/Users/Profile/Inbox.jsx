@@ -17,14 +17,14 @@ const TYPE_TONE = {
   info: "info",
 };
 
-function InboxListSkeleton({ embedded = false }) {
+function InboxListSkeleton({ embedded = false, label }) {
   return (
     <div
       className={`divide-y divide-md-outline-variant ${
         embedded ? "" : "overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest"
       }`}
       aria-busy="true"
-      aria-label="Loading notifications"
+      aria-label={label}
     >
       {Array.from({ length: 4 }).map((_, idx) => (
         <div
@@ -101,6 +101,13 @@ export function Inbox({ embedded = false } = {}) {
     </>
   );
 
+  const typeLabels = {
+    warning: t("alertWarning"),
+    danger: t("alertDanger"),
+    success: t("alertSuccess"),
+    info: t("alertInfo"),
+  };
+
   return (
     <SafeBoundary>
       <div className={embedded ? "space-y-4" : "space-y-6"}>
@@ -120,13 +127,13 @@ export function Inbox({ embedded = false } = {}) {
           <div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         ) : null}
 
         {isLoading ? (
-          <InboxListSkeleton embedded={embedded} />
+          <InboxListSkeleton embedded={embedded} label={t("loadingNotifications")} />
         ) : notifications.length === 0 ? (
           <EmptyState
             title={t("allCaughtUp")}
@@ -162,11 +169,11 @@ export function Inbox({ embedded = false } = {}) {
                         {notification.title}
                       </span>
                       {isUnread ? (
-                        <StatusBadge tone="primary">Unread</StatusBadge>
+                        <StatusBadge tone="primary">{t("unread")}</StatusBadge>
                       ) : null}
                       {notification.type ? (
                         <StatusBadge tone={TYPE_TONE[notification.type] || "neutral"}>
-                          {notification.type}
+                          {typeLabels[notification.type] || notification.type}
                         </StatusBadge>
                       ) : null}
                     </div>
@@ -186,7 +193,7 @@ export function Inbox({ embedded = false } = {}) {
                         onClick={() => runAction(`seen-${notification.id}`, () => markSeen(notification.id))}
                       >
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Mark seen</span>
+                        <span>{t("markSeen")}</span>
                       </ActionButton>
                     ) : null}
                     <IconButton
@@ -194,8 +201,8 @@ export function Inbox({ embedded = false } = {}) {
                       size="md"
                       loading={deletingId === notification.id}
                       disabled={busy}
-                      title="Delete notification"
-                      aria-label="Delete notification"
+                      title={t("deleteNotification")}
+                      aria-label={t("deleteNotification")}
                       onClick={() => deleteNotification(notification.id)}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

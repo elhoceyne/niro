@@ -23,7 +23,7 @@ export function AuthLayout({
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white lg:col-span-5 lg:flex xl:p-12">
           <img
             src={campusHero}
-            alt="Niro School Management SaaS"
+            alt={t("educationGroupTitle")}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
           />
           <div

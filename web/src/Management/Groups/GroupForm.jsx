@@ -1,44 +1,72 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ProgramEditing } from "@/Management/Sessions/ProgramEditing";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { useGroupMutation } from "@/hooks/useGroups.js";
 import { useSchoolOptions } from "@/hooks/useSchoolOptions.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 import { requiredString, validateSchema } from "@/utils/validation.js";
 
-const requiredInt = (label, min, max) =>
-  z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
-    z
-      .number({
-        error: (issue) =>
-          issue.input === undefined ? `${label} is required` : `${label} must be a number`,
-      })
-      .refine((n) => Number.isFinite(n), `${label} must be a number`)
-      .refine((n) => Number.isInteger(n), `${label} must be a whole number`)
-      .refine((n) => n >= min, `${label} must be at least ${min}`)
-      .refine((n) => max === undefined || n <= max, `${label} must be at most ${max}`),
-  );
+const EDUCATION_KEYS = {
+  preschool: "levelEduPreschool",
+  "primary school": "levelEduPrimary",
+  "middle school": "levelEduMiddle",
+  "high school": "levelEduHigh",
+  "higher education": "levelEduHigher",
+};
 
-const groupSchema = z.object({
-  name: requiredString("Name"),
-  annex: z.string().optional().default(""),
-  teacher_id: z.preprocess(
-    (v) => (v == null ? "" : String(v)),
-    requiredString("Teacher"),
-  ),
-  module: requiredString("Module"),
-  level_id: z.preprocess(
-    (v) => (v == null ? "" : String(v)),
-    requiredString("Level"),
-  ),
-  type: requiredString("Type"),
-  percentage: requiredInt("Percentage", 0, 100),
-  nb_session: requiredInt("Number of sessions", 1),
-  capacity: requiredInt("Capacity", 0),
-  price_per_month: requiredInt("Price per month", 0),
-});
+const SPECIALTY_KEYS = {
+  ccst: "levelSpecCcst",
+  es: "levelSpecEs",
+  ts: "levelSpecTs",
+  mathematics: "levelSpecMath",
+  ccl: "levelSpecCcl",
+  literature: "levelSpecLit",
+  languages: "levelSpecLang",
+  philosophy: "levelSpecPhil",
+};
+
+function createGroupSchema(t) {
+  const requiredInt = (label, min, max) =>
+    z.preprocess(
+      (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+      z
+        .number({
+          error: (issue) =>
+            issue.input === undefined
+              ? t("valFieldRequired", { field: label })
+              : t("valFieldMustBeNumber", { field: label }),
+        })
+        .refine((n) => Number.isFinite(n), t("valFieldMustBeNumber", { field: label }))
+        .refine((n) => Number.isInteger(n), t("valFieldMustBeWholeNumber", { field: label }))
+        .refine((n) => n >= min, t("valFieldMin", { field: label, min }))
+        .refine(
+          (n) => max === undefined || n <= max,
+          t("valFieldMax", { field: label, max }),
+        ),
+    );
+
+  return z.object({
+    name: requiredString(t("colName")),
+    annex: z.string().optional().default(""),
+    teacher_id: z.preprocess(
+      (v) => (v == null ? "" : String(v)),
+      requiredString(t("roleTeacher")),
+    ),
+    module: requiredString(t("groupModule")),
+    level_id: z.preprocess(
+      (v) => (v == null ? "" : String(v)),
+      requiredString(t("level")),
+    ),
+    type: requiredString(t("groupType")),
+    percentage: requiredInt(t("groupPercentage"), 0, 100),
+    nb_session: requiredInt(t("groupNbSessions"), 1),
+    capacity: requiredInt(t("groupCapacity"), 0),
+    price_per_month: requiredInt(t("groupPricePerMonth"), 0),
+  });
+}
 
 const INITIAL_FORM = {
   annex: "",
@@ -66,11 +94,14 @@ export function GroupForm({
   levels: levelsProp,
   teachers: teachersProp,
 }) {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [steps, setSteps] = useState("1");
   const [group, setGroup] = useState({});
   const [clientErrors, setClientErrors] = useState({});
   const [formError, setFormError] = useState("");
+
+  const groupSchema = useMemo(() => createGroupSchema(t), [t]);
 
   const needsLevels = !Array.isArray(levelsProp);
   const needsTeachers = !Array.isArray(teachersProp);
@@ -89,13 +120,22 @@ export function GroupForm({
 
   const levels = useMemo(() => {
     const source = needsLevels ? fetchedLevels : levelsProp;
-    return (source ?? []).map((item) => ({
-      ...item,
-      label:
-        item.label ||
-        [item.education, item.year, item.specialty].filter(Boolean).join(" "),
-    }));
-  }, [needsLevels, fetchedLevels, levelsProp]);
+    return (source ?? []).map((item) => {
+      const eduKey = item.education
+        ? EDUCATION_KEYS[String(item.education).trim().toLowerCase()]
+        : null;
+      const specKey = item.specialty
+        ? SPECIALTY_KEYS[String(item.specialty).trim().toLowerCase()]
+        : null;
+      const edu = eduKey ? t(eduKey) : item.education;
+      const year = item.year ? t("levelYearNum", { number: item.year }) : null;
+      const spec = specKey ? t(specKey) : item.specialty;
+      return {
+        ...item,
+        label: item.label || [edu, year, spec].filter(Boolean).join(" "),
+      };
+    });
+  }, [needsLevels, fetchedLevels, levelsProp, t]);
 
   const teachers = useMemo(() => {
     const source = needsTeachers ? fetchedTeachers : teachersProp;
@@ -180,7 +220,7 @@ export function GroupForm({
   useEffect(() => {
     if (action !== "edit" || !data?.teacher_id || teachers.length === 0) return;
     const matchedTeacher = teachers.find(
-      (t) => String(t.id) === String(data.teacher_id),
+      (teacher) => String(teacher.id) === String(data.teacher_id),
     );
     if (!matchedTeacher?.modules) return;
     const parsedModules = matchedTeacher.modules
@@ -228,41 +268,46 @@ export function GroupForm({
     <>
       {steps === "1" ? (
         <form onSubmit={submit} noValidate className="w-full space-y-4">
-          <FormErrorBanner message={bannerError} />
+          <FormErrorBanner message={translateApiMessage(bannerError)} />
           <div className="flex w-full flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div>
-                <label htmlFor="group-name" className={LABEL_CLASS}>Name</label>
+                <label htmlFor="group-name" className={LABEL_CLASS}>
+                  {t("colName")}
+                </label>
                 <input
                   id="group-name"
                   type="text"
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("name", e.target.value)}
                   value={formData.name}
-                  placeholder="Group name"
+                  placeholder={t("groupNamePlaceholder")}
                 />
                 <FieldError error={fieldErrors.name} />
               </div>
               <div>
-                <label htmlFor="group-annex" className={LABEL_CLASS}>Annex</label>
+                <label htmlFor="group-annex" className={LABEL_CLASS}>
+                  {t("groupAnnex")}
+                </label>
                 <input
                   id="group-annex"
                   list="annexOptions"
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("annex", e.target.value)}
                   value={formData.annex}
-                  placeholder="Select or type an annex"
+                  placeholder={t("groupAnnexPlaceholder")}
                 />
                 <datalist id="annexOptions">
-                  <option value="city center">Annex City Center</option>
-                  <option value="street 500">Annex Street 500</option>
+                  <option value="city center">{t("groupAnnexCityCenter")}</option>
+                  <option value="street 500">{t("groupAnnexStreet500")}</option>
                 </datalist>
                 <FieldError error={fieldErrors.annex} />
               </div>
               <div>
-                <label className={LABEL_CLASS}>Teacher</label>
+                <label className={LABEL_CLASS}>{t("roleTeacher")}</label>
                 <SelectOption
                   dataLabel="group-teacher"
+                  placeholder={t("selectPlaceholder")}
                   value={formData.teacher_id}
                   onChange={(option) => {
                     handleInputChange("teacher_id", option.id ?? "");
@@ -288,9 +333,10 @@ export function GroupForm({
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className={LABEL_CLASS}>Module</label>
+                <label className={LABEL_CLASS}>{t("groupModule")}</label>
                 <SelectOption
                   dataLabel="group-module"
+                  placeholder={t("selectPlaceholder")}
                   value={formData.module}
                   onChange={(option) => handleInputChange("module", option.id ?? "")}
                   data={formData.modules}
@@ -298,9 +344,10 @@ export function GroupForm({
                 <FieldError error={fieldErrors.module} />
               </div>
               <div>
-                <label className={LABEL_CLASS}>Level</label>
+                <label className={LABEL_CLASS}>{t("level")}</label>
                 <SelectOption
                   dataLabel="group-level"
+                  placeholder={t("selectPlaceholder")}
                   value={formData.level}
                   onChange={(option) => {
                     handleInputChange("level", option);
@@ -314,23 +361,29 @@ export function GroupForm({
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label htmlFor="group-type" className={LABEL_CLASS}>Type</label>
+                <label htmlFor="group-type" className={LABEL_CLASS}>
+                  {t("groupType")}
+                </label>
                 <select
                   id="group-type"
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("type", e.target.value)}
                   value={formData.type}
                 >
-                  <option value="" disabled>Select a type</option>
-                  <option value="normal">Normal</option>
-                  <option value="special">Special</option>
-                  <option value="individual">Individual</option>
-                  <option value="revision">Revision</option>
+                  <option value="" disabled>
+                    {t("groupSelectType")}
+                  </option>
+                  <option value="normal">{t("groupTypeNormal")}</option>
+                  <option value="special">{t("groupTypeSpecial")}</option>
+                  <option value="individual">{t("groupTypeIndividual")}</option>
+                  <option value="revision">{t("groupTypeRevision")}</option>
                 </select>
                 <FieldError error={fieldErrors.type} />
               </div>
               <div>
-                <label htmlFor="group-percentage" className={LABEL_CLASS}>Percentage</label>
+                <label htmlFor="group-percentage" className={LABEL_CLASS}>
+                  {t("groupPercentage")}
+                </label>
                 <input
                   id="group-percentage"
                   type="number"
@@ -338,7 +391,7 @@ export function GroupForm({
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("percentage", e.target.value)}
                   value={formData.percentage}
-                  placeholder="Percentage"
+                  placeholder={t("groupPercentage")}
                 />
                 <FieldError error={fieldErrors.percentage} />
               </div>
@@ -346,7 +399,9 @@ export function GroupForm({
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div>
-                <label htmlFor="group-nb-session" className={LABEL_CLASS}>Number of sessions</label>
+                <label htmlFor="group-nb-session" className={LABEL_CLASS}>
+                  {t("groupNbSessions")}
+                </label>
                 <input
                   id="group-nb-session"
                   type="number"
@@ -354,12 +409,14 @@ export function GroupForm({
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("nb_session", e.target.value)}
                   value={formData.nb_session}
-                  placeholder="Sessions"
+                  placeholder={t("groupSessionsPlaceholder")}
                 />
                 <FieldError error={fieldErrors.nb_session} />
               </div>
               <div>
-                <label htmlFor="group-capacity" className={LABEL_CLASS}>Capacity</label>
+                <label htmlFor="group-capacity" className={LABEL_CLASS}>
+                  {t("groupCapacity")}
+                </label>
                 <input
                   id="group-capacity"
                   type="number"
@@ -367,12 +424,14 @@ export function GroupForm({
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("capacity", e.target.value)}
                   value={formData.capacity}
-                  placeholder="Capacity"
+                  placeholder={t("groupCapacity")}
                 />
                 <FieldError error={fieldErrors.capacity} />
               </div>
               <div>
-                <label htmlFor="group-price" className={LABEL_CLASS}>Price per month</label>
+                <label htmlFor="group-price" className={LABEL_CLASS}>
+                  {t("groupPricePerMonth")}
+                </label>
                 <input
                   id="group-price"
                   type="number"
@@ -380,7 +439,7 @@ export function GroupForm({
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("price_per_month", e.target.value)}
                   value={formData.price_per_month}
-                  placeholder="Price"
+                  placeholder={t("groupPrice")}
                 />
                 <FieldError error={fieldErrors.price_per_month} />
               </div>
@@ -392,10 +451,10 @@ export function GroupForm({
               type="submit"
               dataLabel="group-next"
               loading={isPending}
-              loadingText="Saving..."
+              loadingText={t("savingDots")}
               className="w-full"
             >
-              Next
+              {t("next")}
             </ActionButton>
           </div>
         </form>
@@ -411,7 +470,7 @@ export function GroupForm({
               }}
               className="w-full"
             >
-              Save
+              {t("save")}
             </ActionButton>
           </div>
           <ProgramEditing defaultGroup={group} />

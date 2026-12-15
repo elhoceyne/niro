@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
 import moment from "moment";
 import { z } from "zod";
@@ -38,6 +39,12 @@ import { useUserDetail } from "@/hooks/useUsers.js";
 import { getFileUrl } from "@/services/files.js";
 import { changePhoto, updateProfile, updateUser } from "@/services/users.js";
 import { notifySuccess } from "@/utils/feedback.js";
+import {
+	formatCurrency,
+	translateGender,
+	translateRole,
+	translateStatus,
+} from "@/utils/i18nDynamic.js";
 import { dateSchema, requiredString } from "@/utils/validation.js";
 import { Fees } from "./Fees";
 import { Parent } from "./Parent";
@@ -117,6 +124,8 @@ const inputCls =
 	"my-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 export function User({ userId }) {
+	const { t, i18n } = useTranslation();
+	const locale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const [option, setOption] = useState("");
 	const [info, setInfo] = useState("none");
 	const [chart, setChart] = useState("bar");
@@ -181,7 +190,7 @@ export function User({ userId }) {
 		},
 		{
 			schema: generalInfoSchema,
-			successMessage: "User information updated.",
+			successMessage: t("userInfoUpdated"),
 			onSuccess: () => reload(),
 			toastOnError: true,
 		}
@@ -190,7 +199,7 @@ export function User({ userId }) {
 	const { execute: uploadPhoto, isPending: photoPending } = useAsyncAction(
 		(file) => changePhoto(file, user_id),
 		{
-			successMessage: "Profile picture updated.",
+			successMessage: t("profilePictureUpdated"),
 			onSuccess: () => reload(),
 			toastOnError: true,
 		}
@@ -222,26 +231,44 @@ export function User({ userId }) {
 	const receiptColumns = [
 		{
 			key: "amount",
-			header: "Amount",
+			header: t("amount"),
 			mono: true,
 			render: (item) => (
-				<span className="font-semibold text-foreground">{item.total}.00 DA</span>
+				<span className="font-semibold text-foreground">{formatCurrency(item.total, "DZD")}</span>
 			),
 		},
 		{
 			key: "date",
-			header: "Date",
-			render: (item) => moment(item.date).format("DD MMMM, YYYY h:mm"),
+			header: t("dateLabel"),
+			render: (item) => {
+				if (!item.date) return "—";
+				const parsed = moment(item.date);
+				return parsed.isValid()
+					? parsed.toDate().toLocaleString(locale, {
+							day: "2-digit",
+							month: "long",
+							year: "numeric",
+							hour: "2-digit",
+							minute: "2-digit",
+							hour12: false,
+						})
+					: String(item.date);
+			},
 		},
 		{
 			key: "type",
-			header: "Type",
+			header: t("typeLabel"),
 			cellClassName: "capitalize text-muted",
-			render: (item) => item.type || "—",
+			render: (item) =>
+				item.type
+					? t(`receiptType_${String(item.type).trim().toLowerCase().replace(/\s+/g, "_")}`, {
+							defaultValue: String(item.type).replace(/_/g, " "),
+						})
+					: "—",
 		},
 		{
 			key: "actions",
-			header: "Actions",
+			header: t("commonActions"),
 			type: "actions",
 			hidden: Boolean(userId),
 			render: (item) => (
@@ -250,8 +277,8 @@ export function User({ userId }) {
 						<IconButton
 							tone="neutral"
 							size="sm"
-							aria-label="Print receipt"
-							title="Print receipt"
+							aria-label={t("printReceipt")}
+							title={t("printReceipt")}
 							onMouseEnter={() => setReceipt(item)}
 							onFocus={() => setReceipt(item)}
 						>
@@ -259,7 +286,7 @@ export function User({ userId }) {
 						</IconButton>
 					)}
 					onAfterPrint={() => {
-						notifySuccess("Printing completed successfully.");
+						notifySuccess(t("printingCompletedSuccess"));
 					}}
 					content={() => componentRef}
 				/>
@@ -280,7 +307,8 @@ export function User({ userId }) {
 					setInfo("none");
 				}}
 				size="md"
-				title="Inscription fee"
+				title={t("inscriptionFee")}
+				closeLabel={t("close")}
 			>
 				<Fees
 					student={user?.student}
@@ -298,7 +326,8 @@ export function User({ userId }) {
 					setOption("");
 				}}
 				size="md"
-				title={option === "deposit" ? "Wallet deposit" : "Wallet withdraw"}
+				title={option === "deposit" ? t("walletDeposit") : t("walletWithdraw")}
+				closeLabel={t("close")}
 			>
 				<WalletReceipt
 					user={user}
@@ -314,16 +343,29 @@ export function User({ userId }) {
 				{receipt ? (
 					<div ref={componentRef} className="w-full p-2">
 						<NiroReceiptShell
-							title={`${receipt.type || "Payment"} Receipt`}
+							title={t("receiptWithType", {
+								type: receipt.type
+									? t(`receiptType_${String(receipt.type).trim().toLowerCase().replace(/\s+/g, "_")}`, {
+											defaultValue: String(receipt.type).replace(/_/g, " "),
+										})
+									: t("paymentLabel"),
+							})}
 							timestamp={
-								receipt.date
-									? moment(receipt.date).format("MMMM Do YYYY, h:mm")
+								receipt.date && moment(receipt.date).isValid()
+									? moment(receipt.date).toDate().toLocaleString(locale, {
+											month: "long",
+											day: "numeric",
+											year: "numeric",
+											hour: "2-digit",
+											minute: "2-digit",
+											hour12: false,
+										})
 									: undefined
 							}
 							metadata={[
-								{ label: "Student", value: user?.firstname || "—" },
+								{ label: t("roleStudent"), value: user?.firstname || "—" },
 								...(user?.role === "student"
-									? [{ label: "Level", value: studentLevel || "—" }]
+									? [{ label: t("level"), value: studentLevel || "—" }]
 									: []),
 							]}
 							total={Number(receipt.total ?? 0)}
@@ -339,7 +381,7 @@ export function User({ userId }) {
 										>
 											<span className="text-slate-800">{checkout.text}</span>
 											<span className="whitespace-nowrap font-semibold text-slate-900">
-												{checkout.price}.00 DA
+												{formatCurrency(checkout.price ?? 0, "DZD")}
 											</span>
 										</div>
 									))}
@@ -355,7 +397,7 @@ export function User({ userId }) {
 					<div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5 sm:flex-row sm:items-center sm:justify-between">
 						<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 						<ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
-							Retry
+							{t("commonRetry")}
 						</ActionButton>
 					</div>
 				) : null}
@@ -369,7 +411,7 @@ export function User({ userId }) {
 										<img
 											className="h-full w-full cursor-pointer object-cover"
 											src={avatarUrl}
-											alt={user?.firstname || "User avatar"}
+											alt={user?.firstname || t("userAvatarAlt")}
 											onError={() => setAvatarError(true)}
 										/>
 									) : (
@@ -392,7 +434,7 @@ export function User({ userId }) {
 									<input
 										type="file"
 										accept="image/*"
-										aria-label="Upload profile picture"
+										aria-label={t("uploadProfilePicture")}
 										onChange={(event) => {
 											const file = event.target.files?.[0];
 											if (file) uploadPhoto(file);
@@ -413,14 +455,14 @@ export function User({ userId }) {
 													<IconButton
 														tone="neutral"
 														size="sm"
-														aria-label="Print user profile"
-														title="Print user profile"
+														aria-label={t("printUserProfile")}
+														title={t("printUserProfile")}
 													>
 														<i className="fa-solid fa-print" aria-hidden="true" />
 													</IconButton>
 												)}
 												onAfterPrint={() => {
-													notifySuccess("Printing completed successfully.");
+													notifySuccess(t("printingCompletedSuccess"));
 												}}
 												content={() => userRef}
 											/>
@@ -429,7 +471,7 @@ export function User({ userId }) {
 									<p className="break-words text-muted">
 										{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
 									</p>
-									<p className="capitalize text-foreground">{user?.role}</p>
+									<p className="capitalize text-foreground">{translateRole(user?.role)}</p>
 									{user?.role === "student" && studentLevel ? (
 										<p className="font-medium text-muted">{studentLevel}</p>
 									) : null}
@@ -448,7 +490,7 @@ export function User({ userId }) {
 						<div className="flex h-auto w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 							<div className="flex flex-wrap items-center justify-between gap-3">
 								<h3 className="font-display text-sm font-semibold text-foreground">
-									User transactions
+									{t("userTransactions")}
 								</h3>
 								<ActionButton
 									type="button"
@@ -456,7 +498,7 @@ export function User({ userId }) {
 									size="sm"
 									onClick={() => setChart((prev) => (prev === "bar" ? "line" : "bar"))}
 								>
-									{chart === "bar" ? "Switch to line chart" : "Switch to bar chart"}
+									{chart === "bar" ? t("switchToLineChart") : t("switchToBarChart")}
 								</ActionButton>
 							</div>
 
@@ -465,23 +507,23 @@ export function User({ userId }) {
 									activeId={period}
 									onChange={setPeriod}
 									items={[
-										{ id: "all", label: "All time" },
-										{ id: "1h", label: "Past hour" },
-										{ id: "day", label: "Past day" },
-										{ id: "week", label: "Last week" },
-										{ id: "10days", label: "Past 10 days" },
-										{ id: "month", label: "Last month" },
+										{ id: "all", label: t("allTime") },
+										{ id: "1h", label: t("pastHour") },
+										{ id: "day", label: t("pastDay") },
+										{ id: "week", label: t("lastWeek") },
+										{ id: "10days", label: t("past10Days") },
+										{ id: "month", label: t("lastMonth") },
 									]}
 								/>
 								<SegmentedTabs
 									activeId={grouping}
 									onChange={setGrouping}
 									items={[
-										{ id: "all", label: "Individual" },
-										{ id: "1h", label: "Hourly" },
-										{ id: "day", label: "Daily" },
-										{ id: "week", label: "Weekly" },
-										{ id: "month", label: "Monthly" },
+										{ id: "all", label: t("individual") },
+										{ id: "1h", label: t("hourly") },
+										{ id: "day", label: t("daily") },
+										{ id: "week", label: t("weekly") },
+										{ id: "month", label: t("monthly") },
 									]}
 								/>
 							</div>
@@ -490,7 +532,7 @@ export function User({ userId }) {
 								<div className="aspect-square h-auto w-full md:aspect-4/3">
 									{transactions.length === 0 ? (
 										<div className="flex h-full min-h-[220px] items-center justify-center rounded-[20px] border border-dashed border-md-outline-variant bg-md-surface-low/60 p-6 text-center text-xs text-muted">
-											No transactions recorded for this period yet.
+											{t("noTransactionsPeriodYet")}
 										</div>
 									) : chart === "bar" ? (
 										<ResponsiveContainer>
@@ -571,9 +613,9 @@ export function User({ userId }) {
 						<div className="flex w-full flex-row justify-between">
 							<div className="flex w-full flex-auto flex-row items-center justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 								<div>
-									<p className="text-xs font-medium text-muted">Wallet balance</p>
+									<p className="text-xs font-medium text-muted">{t("walletBalance")}</p>
 									<p className="font-mono-num mt-1 text-lg font-bold text-foreground">
-										{user?.wallet?.balance ?? 0}.00 DA
+										{formatCurrency(user?.wallet?.balance ?? 0, "DZD")}
 									</p>
 								</div>
 								{!userId && (
@@ -584,7 +626,7 @@ export function User({ userId }) {
 											size="sm"
 											onClick={() => setOption("deposit")}
 										>
-											Deposit
+											{t("deposit")}
 										</ActionButton>
 										<ActionButton
 											type="button"
@@ -592,7 +634,7 @@ export function User({ userId }) {
 											size="sm"
 											onClick={() => setOption("withdraw")}
 										>
-											Withdraw
+											{t("withdraw")}
 										</ActionButton>
 									</div>
 								)}
@@ -605,18 +647,20 @@ export function User({ userId }) {
 									<div className="flex w-full items-center justify-between gap-2">
 										<div className="flex items-center gap-2">
 											<h3 className="font-display text-sm font-semibold text-foreground">
-												Inscription fee
+												{t("inscriptionFee")}
 											</h3>
 											<StatusBadge tone={user?.student?.fee_inscription?.paid ? "success" : "warning"}>
-												{user?.student?.fee_inscription?.paid ? "Paid" : "Unpaid"}
+												{user?.student?.fee_inscription?.paid
+													? translateStatus("paid")
+													: translateStatus("unpaid")}
 											</StatusBadge>
 										</div>
 										{!user?.student?.fee_inscription?.paid ? (
 											<IconButton
 												tone="success"
 												size="md"
-												title="Pay the inscription fee"
-												aria-label="Pay the inscription fee"
+												title={t("payInscriptionFee")}
+												aria-label={t("payInscriptionFee")}
 												onClick={() => setInfo("fees")}
 											>
 												<i className="fa-solid fa-check" aria-hidden="true" />
@@ -624,10 +668,10 @@ export function User({ userId }) {
 										) : null}
 									</div>
 									<p className="font-mono-num text-lg font-bold text-foreground">
-										{user?.student?.fee_inscription
-											? user.student.fee_inscription.total
-											: "00"}
-										.00 DA
+										{formatCurrency(
+											user?.student?.fee_inscription ? user.student.fee_inscription.total : 0,
+											"DZD"
+										)}
 									</p>
 									{user?.student?.fee_inscription?.paid ? (
 										<p className="font-display text-sm font-semibold text-success">
@@ -635,7 +679,7 @@ export function User({ userId }) {
 										</p>
 									) : (
 										<p className="font-display text-sm font-semibold text-muted">
-											{user?.student?.fee_inscription?.date || "Not paid"}
+											{user?.student?.fee_inscription?.date || t("notPaid")}
 										</p>
 									)}
 								</div>
@@ -644,7 +688,7 @@ export function User({ userId }) {
 
 						<div className="flex flex-1 flex-col justify-center rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 							<h3 className="mb-3 font-display text-sm font-semibold text-foreground">
-								General information
+								{t("generalInformation")}
 							</h3>
 							<form
 								onSubmit={(event) => {
@@ -668,13 +712,13 @@ export function User({ userId }) {
 								<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 									<div>
 										<label htmlFor="user-edit-firstname" className="block text-xs font-medium text-foreground">
-											First name
+											{t("firstName")}
 										</label>
 										<input
 											type="text"
 											id="user-edit-firstname"
 											className={inputCls}
-											placeholder="First name"
+											placeholder={t("firstName")}
 											value={firstname}
 											onChange={(event) => {
 												setFirstname(event.target.value);
@@ -686,13 +730,13 @@ export function User({ userId }) {
 
 									<div>
 										<label htmlFor="user-edit-lastname" className="block text-xs font-medium text-foreground">
-											Last name
+											{t("lastName")}
 										</label>
 										<input
 											type="text"
 											id="user-edit-lastname"
 											className={inputCls}
-											placeholder="Last name"
+											placeholder={t("lastName")}
 											value={lastname}
 											onChange={(event) => {
 												setLastname(event.target.value);
@@ -704,7 +748,7 @@ export function User({ userId }) {
 
 									<div>
 										<label htmlFor="user-edit-birthdate" className="block text-xs font-medium text-foreground">
-											Birthdate
+											{t("birthdate")}
 										</label>
 										<input
 											type="date"
@@ -721,13 +765,13 @@ export function User({ userId }) {
 
 									<div>
 										<label htmlFor="user-edit-birthplace" className="block text-xs font-medium text-foreground">
-											Birthplace
+											{t("birthplace")}
 										</label>
 										<input
 											type="text"
 											id="user-edit-birthplace"
 											className={inputCls}
-											placeholder="Birthplace"
+											placeholder={t("birthplace")}
 											value={birthplace}
 											onChange={(event) => {
 												setBirthplace(event.target.value);
@@ -739,13 +783,13 @@ export function User({ userId }) {
 
 									<div className="sm:col-span-2">
 										<label htmlFor="user-edit-address" className="block text-xs font-medium text-foreground">
-											Address
+											{t("addressLabel")}
 										</label>
 										<input
 											type="text"
 											id="user-edit-address"
 											className={inputCls}
-											placeholder="Address"
+											placeholder={t("addressLabel")}
 											value={address}
 											onChange={(event) => {
 												setAddress(event.target.value);
@@ -757,7 +801,7 @@ export function User({ userId }) {
 
 									<div>
 										<label htmlFor="user-edit-gender" className="block text-xs font-medium text-foreground">
-											Gender
+											{t("colGender")}
 										</label>
 										<select
 											id="user-edit-gender"
@@ -765,21 +809,21 @@ export function User({ userId }) {
 											value={gender}
 											onChange={(event) => setGender(event.target.value)}
 										>
-											<option value="male">Male</option>
-											<option value="female">Female</option>
+											<option value="male">{translateGender("male")}</option>
+											<option value="female">{translateGender("female")}</option>
 										</select>
 										<FieldError error={profileFieldErrors.gender} />
 									</div>
 
 									<div>
 										<label htmlFor="user-edit-phone" className="block text-xs font-medium text-foreground">
-											Phone number
+											{t("contactPhoneNumber")}
 										</label>
 										<input
 											type="tel"
 											id="user-edit-phone"
 											className={inputCls}
-											placeholder="Phone number"
+											placeholder={t("contactPhoneNumber")}
 											value={phone_numbers}
 											onChange={(event) => {
 												setPhoneNumbers(event.target.value);
@@ -792,7 +836,7 @@ export function User({ userId }) {
 
 								<div className="mt-4 flex w-full items-center justify-end">
 									<ActionButton type="submit" loading={profilePending} className="w-full sm:w-auto">
-										Save changes
+										{t("saveChanges")}
 									</ActionButton>
 								</div>
 							</form>
@@ -812,11 +856,12 @@ export function User({ userId }) {
 
 				<SafeBoundary>
 					<DataTable
-						title="Receipts"
+						title={t("receiptsTitle")}
+						retryLabel={t("commonRetry")}
 						columns={receiptColumns}
 						data={user?.receipts ?? []}
 						rowKey={(item, idx) => item.id ?? idx}
-						emptyMessage="No receipts found."
+						emptyMessage={t("noReceiptsFound")}
 					/>
 				</SafeBoundary>
 			</div>

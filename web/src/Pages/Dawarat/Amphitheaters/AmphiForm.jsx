@@ -1,29 +1,42 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import chroma from "chroma-js";
 import { Chair } from "./Chair";
 import { useAmphitheaterMutation } from "@/hooks/useAmphitheaters.js";
 import { ActionButton, FieldError, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
-import { positiveNumberSchema, requiredString, validateSchema } from "@/utils/validation.js";
+import { validateSchema } from "@/utils/validation.js";
 
-const amphiSchema = z.object({
-	name: requiredString("Name"),
-	location: requiredString("Location"),
-	capacity: positiveNumberSchema("Capacity"),
-	nb_rows: positiveNumberSchema("Rows"),
-	nb_columns: positiveNumberSchema("Columns"),
-	sections: z
-		.array(
-			z.object({
-				id: z.union([z.string(), z.number()]).optional(),
-				starting_row: z.number().int().min(0),
-				ending_row: z.number().int().min(0),
-				starting_column: z.number().int().min(0),
-				ending_column: z.number().int().min(0),
-			})
-		)
-		.min(1, "Select at least one seating section"),
-});
+function buildAmphiSchema(t) {
+	const req = (field) =>
+		z
+			.string({ error: t("valFieldRequired", { field }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field }));
+	const posNum = (field) =>
+		z.coerce
+			.number({ error: t("valMustBeNumber", { field }) })
+			.refine((n) => Number.isFinite(n) && n > 0, t("valMustBeGreaterThanZero", { field }));
+
+	return z.object({
+		name: req(t("colName")),
+		location: req(t("location")),
+		capacity: posNum(t("capacity")),
+		nb_rows: posNum(t("rows")),
+		nb_columns: posNum(t("columns")),
+		sections: z
+			.array(
+				z.object({
+					id: z.union([z.string(), z.number()]).optional(),
+					starting_row: z.number().int().min(0),
+					ending_row: z.number().int().min(0),
+					starting_column: z.number().int().min(0),
+					ending_column: z.number().int().min(0),
+				})
+			)
+			.min(1, t("amphiSelectSectionMin")),
+	});
+}
 
 function createEmptyGrid(rows, cols) {
 	return Array.from({ length: rows }, () =>
@@ -37,6 +50,8 @@ function clampGridSize(val, fallback) {
 }
 
 export function AmphiForm({ hide, data, action }) {
+	const { t } = useTranslation();
+	const amphiSchema = useMemo(() => buildAmphiSchema(t), [t]);
 	const [name, setName] = useState("");
 	const [location, setLocation] = useState("");
 	const [capacity, setCapacity] = useState("");
@@ -265,7 +280,7 @@ export function AmphiForm({ hide, data, action }) {
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-name">
-						Name
+						{t("colName")}
 					</label>
 					<input
 						id="amphi-name"
@@ -275,7 +290,7 @@ export function AmphiForm({ hide, data, action }) {
 							clearFieldError("name");
 						}}
 						value={name}
-						placeholder="Main lecture hall"
+						placeholder={t("amphiNamePlaceholder")}
 						type="text"
 					/>
 					<FieldError error={fieldErrors.name} />
@@ -283,7 +298,7 @@ export function AmphiForm({ hide, data, action }) {
 
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-location">
-						Location
+						{t("location")}
 					</label>
 					<input
 						id="amphi-location"
@@ -293,7 +308,7 @@ export function AmphiForm({ hide, data, action }) {
 							clearFieldError("location");
 						}}
 						value={location}
-						placeholder="Building A, 2nd floor"
+						placeholder={t("amphiLocationPlaceholder")}
 						type="text"
 					/>
 					<FieldError error={fieldErrors.location} />
@@ -301,7 +316,7 @@ export function AmphiForm({ hide, data, action }) {
 
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-capacity">
-						Capacity
+						{t("capacity")}
 					</label>
 					<input
 						id="amphi-capacity"
@@ -311,7 +326,7 @@ export function AmphiForm({ hide, data, action }) {
 							clearFieldError("capacity");
 						}}
 						value={capacity}
-						placeholder="e.g. 200"
+						placeholder={t("amphiCapacityPlaceholder")}
 						type="number"
 						min="1"
 						onWheel={(event) => event.target.blur()}
@@ -322,7 +337,7 @@ export function AmphiForm({ hide, data, action }) {
 				<div className="grid grid-cols-2 gap-3">
 					<div>
 						<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-rows">
-							Rows
+							{t("rows")}
 						</label>
 						<input
 							id="amphi-rows"
@@ -340,7 +355,7 @@ export function AmphiForm({ hide, data, action }) {
 					</div>
 					<div>
 						<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="amphi-cols">
-							Columns
+							{t("columns")}
 						</label>
 						<input
 							id="amphi-cols"
@@ -359,21 +374,25 @@ export function AmphiForm({ hide, data, action }) {
 				</div>
 			</div>
 
-			<SafeBoundary variant="section" title="Seating preview error">
+			<SafeBoundary variant="section" title={t("seatingPreviewError")}>
 				<div className="w-full overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low">
 					<div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant bg-md-surface-container/70 px-4 py-3">
 						<div className="min-w-0">
 							<p className="text-xs font-medium text-foreground">
-								Seating sections
+								{t("seatingSections")}
 							</p>
 							<p className="text-xs text-muted">
-								Click and drag across seats to add a section.
+								{t("seatingSectionsHint")}
 							</p>
 						</div>
 						<div className="flex flex-wrap items-center gap-2">
 							<span className="font-mono-num inline-flex items-center rounded-full border border-md-outline-variant bg-md-surface-lowest px-2.5 py-1 text-xs font-medium text-muted">
-								{sections.length} {sections.length === 1 ? "section" : "sections"} ({selectedSeatCount}{" "}
-								{selectedSeatCount === 1 ? "seat" : "seats"})
+								{t("seatingSectionsSummary", {
+									sections: sections.length,
+									sectionLabel: sections.length === 1 ? t("sectionSingular") : t("sectionPlural"),
+									seats: selectedSeatCount,
+									seatLabel: selectedSeatCount === 1 ? t("seatSingular") : t("seatPlural"),
+								})}
 							</span>
 							<ActionButton
 								type="button"
@@ -382,7 +401,7 @@ export function AmphiForm({ hide, data, action }) {
 								disabled={sections.length === 0}
 								onClick={undoLastSection}
 							>
-								Undo
+								{t("undo")}
 							</ActionButton>
 							<ActionButton
 								type="button"
@@ -391,7 +410,7 @@ export function AmphiForm({ hide, data, action }) {
 								disabled={sections.length === 0}
 								onClick={clear}
 							>
-								Clear grid
+								{t("clearGrid")}
 							</ActionButton>
 						</div>
 					</div>
@@ -427,16 +446,16 @@ export function AmphiForm({ hide, data, action }) {
 					onClick={hide}
 					disabled={isPending}
 				>
-					Cancel
+					{t("cancel")}
 				</ActionButton>
 				<ActionButton
 					type="submit"
 					variant="primary"
 					size="md"
 					loading={isPending}
-					loadingText="Saving..."
+					loadingText={t("saving")}
 				>
-					{action === "edit" ? "Save changes" : "Save amphitheater"}
+					{action === "edit" ? t("saveChanges") : t("saveAmphitheater")}
 				</ActionButton>
 			</div>
 		</form>

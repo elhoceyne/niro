@@ -104,12 +104,12 @@ export function TenantLandingPage() {
         setNotFound(true);
       } else {
         const { message } = extractApiErrors(err);
-        setErrorMessage(message || "Unable to load this campus page.");
+        setErrorMessage(message || t("tenantLoadError"));
       }
     } finally {
       setLoading(false);
     }
-  }, [schoolSlug, departmentSlug, pageSlug]);
+  }, [schoolSlug, departmentSlug, pageSlug, t]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -165,7 +165,7 @@ export function TenantLandingPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-md-surface text-foreground">
-        <PageLoader label="Loading campus portal..." />
+        <PageLoader label={t("loadingCampusPortal")} />
       </div>
     );
   }
@@ -182,7 +182,7 @@ export function TenantLandingPage() {
             <TriangleAlert className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="font-display text-lg font-bold text-foreground">
-            Unable to load campus page
+            {t("tenantLoadErrorTitle")}
           </h1>
           <p role="alert" className="mt-2 text-xs text-muted">
             {errorMessage}
@@ -251,7 +251,7 @@ export function TenantLandingPage() {
 
           {/* Desktop Department Nav */}
           <nav
-            aria-label="Campus departments"
+            aria-label={t("campusDepartmentsNav")}
             className="hidden items-center gap-5 lg:flex"
           >
             <Link
@@ -308,7 +308,7 @@ export function TenantLandingPage() {
               tone="neutral"
               size="md"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label="Toggle navigation menu"
+              aria-label={t("toggleNavMenu")}
               aria-expanded={mobileMenuOpen}
               className="lg:hidden"
             >
@@ -400,7 +400,7 @@ export function TenantLandingPage() {
 
       {/* Main Builder Content */}
       <main className="flex-1">
-        <SafeBoundary variant="page" title="Unable to display campus page">
+        <SafeBoundary variant="page" title={t("tenantDisplayError")}>
           <PageRenderer
             sections={sections}
             globalStyles={globalStyles}
@@ -447,7 +447,7 @@ export function TenantLandingPage() {
             {departments.length > 0 ? (
               <div>
                 <h3 className="text-xs font-semibold text-foreground">
-                  Departments
+                  {t("departmentsLabel")}
                 </h3>
                 <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2 text-xs">
                   {departments.map((dept) => (
@@ -467,7 +467,7 @@ export function TenantLandingPage() {
 
           <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-md-outline-variant pt-6 text-xs text-muted sm:flex-row">
             <span>
-              &copy; {new Date().getFullYear()} {school.name}. All rights reserved.
+              {t("allRightsReserved", { year: new Date().getFullYear(), name: school.name })}
             </span>
             <Link
               to="/"

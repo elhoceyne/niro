@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -23,6 +24,7 @@ import {
 } from "@/Components/UI/Primitives";
 import { useExamRaw, useSubmitExam } from "@/hooks/useExams.js";
 import { getFileUrl } from "@/services/files.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 const INITIAL_MAX_TAB_SWITCHES = 5;
 
@@ -39,12 +41,12 @@ function formatRemainingTime(totalSeconds) {
   return `${minutes}:${pad(seconds)}`;
 }
 
-function ExamLoadingSkeleton() {
+function ExamLoadingSkeleton({ ariaLabel }) {
   return (
     <div
       role="status"
       aria-busy="true"
-      aria-label="Loading exam"
+      aria-label={ariaLabel}
       className="mx-auto flex w-full max-w-3xl animate-pulse flex-col gap-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-4 py-3">
@@ -85,6 +87,7 @@ function ExamLoadingSkeleton() {
 }
 
 export function TakeExam() {
+  const { t } = useTranslation();
   const [maxTabSwitch, setMaxTabSwitch] = useState(INITIAL_MAX_TAB_SWITCHES);
   const [viewAll, setViewAll] = useState(false);
   const [examLoaded, setExamLoaded] = useState(false);
@@ -202,7 +205,7 @@ export function TakeExam() {
         const nextRemaining = maxTabSwitchRef.current - 1;
         maxTabSwitchRef.current = nextRemaining;
         setMaxTabSwitch(nextRemaining);
-        document.title = "Attention: Exam in Progress";
+        document.title = t("examInProgressTitle");
 
         try {
           const audioElement = new Audio(warningSound);
@@ -217,7 +220,7 @@ export function TakeExam() {
     };
 
     const handleBeforeUnload = (event) => {
-      const message = "Are you sure you want to leave? Changes may not be saved.";
+      const message = t("examLeaveBrowserWarning");
       event.returnValue = message;
       return message;
     };
@@ -239,7 +242,7 @@ export function TakeExam() {
         window.removeEventListener("beforeunload", handleBeforeUnload);
       };
     }
-  }, [examLoaded, submitAnswersNow]);
+  }, [examLoaded, submitAnswersNow, t]);
 
   useEffect(() => {
     if (!examLoaded || !(rawExam.duration > 0)) return;
@@ -279,11 +282,12 @@ export function TakeExam() {
   };
 
   return (
-    <SafeBoundary title="Unable to load exam" onReset={rawExam.reload}>
+    <SafeBoundary title={t("examLoadError")} onReset={rawExam.reload}>
       <Dialog
         open={blocker.state === "blocked" && blocked}
         onClose={() => blocker.reset?.()}
-        title="Leave exam?"
+        title={t("examLeaveTitle")}
+        closeLabel={t("close")}
         subtitle={rawExam.title || undefined}
         size="sm"
         footer={
@@ -294,7 +298,7 @@ export function TakeExam() {
               size="sm"
               onClick={() => blocker.reset?.()}
             >
-              Stay on exam
+              {t("examStay")}
             </ActionButton>
             <ActionButton
               type="button"
@@ -307,7 +311,7 @@ export function TakeExam() {
                 blocker.proceed?.();
               }}
             >
-              Yes, leave
+              {t("examConfirmLeave")}
             </ActionButton>
           </>
         }
@@ -315,7 +319,7 @@ export function TakeExam() {
         <div className="flex w-full items-start gap-3 rounded-[20px] border border-warning/30 bg-warning/10 p-4 text-start text-sm text-foreground">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
           <p className="leading-relaxed">
-            You cannot take this exam again once you leave. Are you sure you want to exit?
+            {t("examLeaveWarning")}
           </p>
         </div>
       </Dialog>
@@ -323,7 +327,8 @@ export function TakeExam() {
       <Dialog
         open={tabSwitchWarningOpen}
         onClose={() => setTabSwitchWarningOpen(false)}
-        title="Tab switching not allowed"
+        title={t("examTabSwitchTitle")}
+        closeLabel={t("close")}
         subtitle={rawExam.title || undefined}
         size="sm"
         footer={
@@ -333,7 +338,7 @@ export function TakeExam() {
             size="sm"
             onClick={() => setTabSwitchWarningOpen(false)}
           >
-            Continue exam
+            {t("examContinue")}
           </ActionButton>
         }
       >
@@ -341,11 +346,11 @@ export function TakeExam() {
           <div className="flex items-start gap-3 rounded-[20px] border border-warning/30 bg-warning/10 p-4">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
             <p className="leading-relaxed">
-              Switching tabs during the exam is not allowed. Please stay focused on this window.
+              {t("examTabSwitchDesc")}
             </p>
           </div>
           <p className="text-xs text-muted">
-            Remaining warnings before automatic submission:{" "}
+            {t("examRemainingWarnings")}{" "}
             <span className="font-mono-num font-semibold text-foreground">{maxTabSwitch}</span>
           </p>
         </div>
@@ -356,7 +361,8 @@ export function TakeExam() {
         onClose={() => {
           if (!isPending) setConfirmFinishOpen(false);
         }}
-        title="Submit exam?"
+        title={t("examSubmitTitle")}
+        closeLabel={t("close")}
         subtitle={rawExam.title || undefined}
         size="sm"
         footer={
@@ -368,14 +374,14 @@ export function TakeExam() {
               disabled={isPending}
               onClick={() => setConfirmFinishOpen(false)}
             >
-              Keep answering
+              {t("examKeepAnswering")}
             </ActionButton>
             <ActionButton
               type="button"
               variant="primary"
               size="sm"
               loading={isPending}
-              loadingText="Submitting..."
+              loadingText={t("examSubmitting")}
               onClick={async () => {
                 const res = await submitAnswersNow();
                 if (res && !res.success) {
@@ -383,7 +389,7 @@ export function TakeExam() {
                 }
               }}
             >
-              Submit exam
+              {t("examSubmitButton")}
             </ActionButton>
           </>
         }
@@ -392,9 +398,9 @@ export function TakeExam() {
           <div className="flex items-start gap-3 rounded-[20px] border border-warning/30 bg-warning/10 p-4">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
             <p className="leading-relaxed">
-              You have{" "}
-              <span className="font-mono-num font-semibold">{unansweredCount}</span>{" "}
-              unanswered question{unansweredCount === 1 ? "" : "s"}. Do you want to submit anyway?
+              {unansweredCount === 1
+                ? t("examUnansweredConfirmOne", { count: unansweredCount })
+                : t("examUnansweredConfirmOther", { count: unansweredCount })}
             </p>
           </div>
         </div>
@@ -411,19 +417,19 @@ export function TakeExam() {
             }}
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-            <span>Return to exams</span>
+            <span>{t("returnToExams")}</span>
           </ActionButton>
 
           <div className="min-w-0 flex-1 text-center sm:flex-initial">
             <h1 className="truncate font-display text-lg font-semibold text-foreground">
-              {rawExam.title || "Exam"}
+              {rawExam.title || t("examSingle")}
             </h1>
           </div>
 
           <div className="flex items-center gap-2.5">
             {remainingTime > 0 && (
               <div
-                aria-label="Remaining time"
+                aria-label={t("examRemainingTime")}
                 className={`font-mono-num inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold ${timerToneClass}`}
               >
                 <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -436,8 +442,8 @@ export function TakeExam() {
                 size="lg"
                 onClick={() => setViewAll((prev) => !prev)}
                 aria-pressed={viewAll}
-                aria-label={viewAll ? "Switch to single question view" : "Switch to all questions view"}
-                title={viewAll ? "View one question at a time" : "View all questions"}
+                aria-label={viewAll ? t("examSwitchSingleView") : t("examSwitchAllView")}
+                title={viewAll ? t("examViewOneAtATime") : t("examViewAllQuestions")}
               >
                 {viewAll ? (
                   <FileText className="h-4 w-4" aria-hidden="true" />
@@ -449,24 +455,27 @@ export function TakeExam() {
           </div>
         </div>
 
-        {submitError && <FormErrorBanner message={submitError} />}
+        {submitError && <FormErrorBanner message={translateApiMessage(submitError)} />}
 
         {rawExam.error && !rawExam.isLoading && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
-            <FormErrorBanner message={rawExam.error} className="flex-1 border-0 bg-transparent p-0" />
+            <FormErrorBanner
+              message={translateApiMessage(rawExam.error)}
+              className="flex-1 border-0 bg-transparent p-0"
+            />
             <ActionButton variant="secondary" size="sm" onClick={rawExam.reload}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         )}
 
         {rawExam.isLoading ? (
-          <ExamLoadingSkeleton />
+          <ExamLoadingSkeleton ariaLabel={t("examLoadingAria")} />
         ) : rawExam.error ? null : questions.length === 0 ? (
           <EmptyState
-            title="No questions available"
-            description="There are no questions configured for this exam yet."
-            actionLabel="Return to exams"
+            title={t("examNoQuestionsAvailableTitle")}
+            description={t("examNoQuestionsAvailableDesc")}
+            actionLabel={t("returnToExams")}
             onAction={() => navigate("/exams")}
           />
         ) : (
@@ -486,7 +495,11 @@ export function TakeExam() {
                         key={question.id ?? idx}
                         type="button"
                         onClick={() => handleSelectQuestion(idx)}
-                        aria-label={`Question ${idx + 1}${isAnswered ? ", answered" : ""}`}
+                        aria-label={
+                          isAnswered
+                            ? t("examQuestionStepperAnsweredAria", { number: idx + 1 })
+                            : t("examQuestionStepperAria", { number: idx + 1 })
+                        }
                         aria-current={isCurrent ? "step" : undefined}
                         className={`font-mono-num inline-flex h-8 min-w-8 items-center justify-center rounded-full border px-2 text-xs font-semibold leading-none transition-[border-radius,background-color,color] active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                           isCurrent
@@ -502,7 +515,10 @@ export function TakeExam() {
                   })}
                 </div>
                 <span className="font-mono-num text-xs font-medium text-muted">
-                  {answeredCount} / {totalQuestions} answered
+                  {t("examAnsweredProgress", {
+                    answered: answeredCount,
+                    total: totalQuestions,
+                  })}
                 </span>
               </div>
             )}
@@ -531,14 +547,13 @@ export function TakeExam() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-display text-sm font-semibold text-muted">
-                          Question{" "}
-                          <span className="font-mono-num text-foreground">
-                            {index + 1}
-                          </span>{" "}
-                          <span className="font-mono-num">of {totalQuestions}</span>
+                          {t("examQuestionOfTotal", {
+                            current: index + 1,
+                            total: totalQuestions,
+                          })}
                         </h2>
                         <StatusBadge tone={hasAnswer ? "success" : "neutral"}>
-                          {hasAnswer ? "Answered" : "Unanswered"}
+                          {hasAnswer ? t("examAnswered") : t("answerUnanswered")}
                         </StatusBadge>
                       </div>
 
@@ -549,14 +564,14 @@ export function TakeExam() {
                       {question.audio?.url && (
                         <div className="w-full border-y border-md-outline-variant py-2.5">
                           <audio controls className="w-full" src={getFileUrl(question.audio.url)}>
-                            Your browser does not support the audio element.
+                            {t("audioNotSupported")}
                           </audio>
                         </div>
                       )}
 
                       <div className="space-y-2.5">
                         <span className="block text-xs font-medium text-muted">
-                          Choices
+                          {t("examChoices")}
                         </span>
                         <div className="space-y-2">
                           {question.choices?.map((choice, id) => {
@@ -614,7 +629,7 @@ export function TakeExam() {
                       onClick={() => setCurrentQuestion((p) => (p > 0 ? p - 1 : p))}
                     >
                       <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
-                      <span>Previous</span>
+                      <span>{t("previous")}</span>
                     </ActionButton>
                   )}
                 </div>
@@ -629,7 +644,7 @@ export function TakeExam() {
                         setCurrentQuestion((p) => (p < totalQuestions - 1 ? p + 1 : p))
                       }
                     >
-                      <span>Next</span>
+                      <span>{t("next")}</span>
                       <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                     </ActionButton>
                   )}
@@ -639,11 +654,11 @@ export function TakeExam() {
                       variant="primary"
                       size="md"
                       loading={isPending}
-                      loadingText="Submitting..."
+                      loadingText={t("examSubmitting")}
                       onClick={handleFinish}
                     >
                       <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Finish</span>
+                      <span>{t("examFinish")}</span>
                     </ActionButton>
                   )}
                 </div>

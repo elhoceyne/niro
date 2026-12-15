@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { ReactToPrint } from "@/Components/ReactToPrint";
 import { NiroReceiptShell } from "@/Components/Receipts/NiroReceiptShell";
 import { SafeBoundary } from "@/Components/Resilience";
@@ -7,72 +8,59 @@ import { DataTable } from "@/Components/UI/DataTable";
 import { IconButton } from "@/Components/UI/Primitives";
 import { getFileUrl } from "@/services/files.js";
 import { notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 
-function formatCurrency(value) {
-	const num = Number(value ?? 0);
-	return Number.isFinite(num) ? `${num.toFixed(2)} DA` : `${value ?? 0}.00 DA`;
+function formatDateTime(value, locale, fallback = "—") {
+	if (!value) return fallback;
+	const parsed = moment(value);
+	if (!parsed.isValid()) return fallback;
+	return parsed.toDate().toLocaleString(locale, {
+		day: "2-digit",
+		month: "long",
+		hour: "2-digit",
+		minute: "2-digit",
+	});
 }
 
-const RECEIPT_COLUMNS = [
-	{
-		key: "date",
-		header: "Date",
-		cellClassName: "font-semibold",
-		render: (item) => (item.created_at ? moment(item.created_at).format("DD-MMMM hh:mm") : "—"),
-	},
-	{
-		key: "student",
-		header: "Student",
-		render: (item) => item.user?.firstname || "—",
-	},
-	{
-		key: "price",
-		header: "Price",
-		mono: true,
-		cellClassName: "font-medium",
-		render: (item) => formatCurrency(item.total),
-	},
-];
-
-const EXPENSE_COLUMNS = [
-	{
-		key: "date",
-		header: "Date",
-		cellClassName: "font-semibold",
-		render: (exp) => (exp.created_at ? moment(exp.created_at).format("DD-MMMM hh:mm") : "—"),
-	},
-	{
-		key: "amount",
-		header: "Amount",
-		mono: true,
-		cellClassName: "font-medium",
-		render: (exp) => formatCurrency(exp.total),
-	},
-	{
-		key: "type",
-		header: "Type",
-		render: (exp) => exp.type || "—",
-	},
-	{
-		key: "description",
-		header: "Description",
-		nowrap: false,
-		cellClassName: "max-w-xs text-muted",
-		render: (exp) => exp.description || "—",
-	},
-];
-
 function ReceiptSectionTable({ title, items, highlightUnpaid = false }) {
+	const { t, i18n } = useTranslation();
+	const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
+
+	const columns = useMemo(
+		() => [
+			{
+				key: "date",
+				header: t("colDate"),
+				cellClassName: "font-semibold",
+				render: (item) => formatDateTime(item.created_at, dateLocale),
+			},
+			{
+				key: "student",
+				header: t("colStudent"),
+				render: (item) => item.user?.firstname || "—",
+			},
+			{
+				key: "price",
+				header: t("colPrice"),
+				mono: true,
+				cellClassName: "font-medium",
+				render: (item) => formatCurrency(item.total, "DZD"),
+			},
+		],
+		[t, dateLocale]
+	);
+
 	if (!items?.length) return null;
 
 	return (
-		<SafeBoundary variant="section" title={`Unable to render ${title}`}>
+		<SafeBoundary variant="section" title={t("unableToRenderSection", { title })}>
 			<DataTable
 				title={title}
-				columns={RECEIPT_COLUMNS}
+				columns={columns}
 				data={items}
 				rowKey={(item, idx) => item.id ?? idx}
 				getRowTone={highlightUnpaid ? (item) => (!item.paid ? "danger" : "default") : undefined}
+				retryLabel={t("retry")}
 				compact
 				bare
 			/>
@@ -112,6 +100,8 @@ function PrintSectionList({ title, rows, columns }) {
 }
 
 export function EmployeeData({ employee }) {
+	const { t, i18n } = useTranslation();
+	const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const ComponentRef = useRef(null);
 	const [imgError, setImgError] = useState(false);
 
@@ -128,91 +118,134 @@ export function EmployeeData({ employee }) {
 		Boolean(receipts.withdraw?.length) ||
 		expenses.length > 0;
 
-	const receiptColumns = [
-		{
-			key: "date",
-			label: "Date",
-			render: (row) => (row.created_at ? moment(row.created_at).format("DD-MMMM hh:mm") : "—"),
-		},
-		{
-			key: "student",
-			label: "Student",
-			render: (row) => row.user?.firstname || "—",
-		},
-		{
-			key: "price",
-			label: "Price",
-			render: (row) => formatCurrency(row.total),
-		},
-	];
+	const receiptColumns = useMemo(
+		() => [
+			{
+				key: "date",
+				label: t("colDate"),
+				render: (row) => formatDateTime(row.created_at, dateLocale),
+			},
+			{
+				key: "student",
+				label: t("colStudent"),
+				render: (row) => row.user?.firstname || "—",
+			},
+			{
+				key: "price",
+				label: t("colPrice"),
+				render: (row) => formatCurrency(row.total, "DZD"),
+			},
+		],
+		[t, dateLocale]
+	);
 
-	const expenseColumns = [
-		{
-			key: "date",
-			label: "Date",
-			render: (row) => (row.created_at ? moment(row.created_at).format("DD-MMMM hh:mm") : "—"),
-		},
-		{
-			key: "amount",
-			label: "Amount",
-			render: (row) => formatCurrency(row.total),
-		},
-		{
-			key: "type",
-			label: "Type",
-			render: (row) => row.type || "—",
-		},
-		{
-			key: "description",
-			label: "Description",
-			render: (row) => row.description || "—",
-		},
-	];
+	const expensePrintColumns = useMemo(
+		() => [
+			{
+				key: "date",
+				label: t("colDate"),
+				render: (row) => formatDateTime(row.created_at, dateLocale),
+			},
+			{
+				key: "amount",
+				label: t("amount"),
+				render: (row) => formatCurrency(row.total, "DZD"),
+			},
+			{
+				key: "type",
+				label: t("colType"),
+				render: (row) => row.type || "—",
+			},
+			{
+				key: "description",
+				label: t("colDescription"),
+				render: (row) => row.description || "—",
+			},
+		],
+		[t, dateLocale]
+	);
+
+	const expenseTableColumns = useMemo(
+		() => [
+			{
+				key: "date",
+				header: t("colDate"),
+				cellClassName: "font-semibold",
+				render: (exp) => formatDateTime(exp.created_at, dateLocale),
+			},
+			{
+				key: "amount",
+				header: t("amount"),
+				mono: true,
+				cellClassName: "font-medium",
+				render: (exp) => formatCurrency(exp.total, "DZD"),
+			},
+			{
+				key: "type",
+				header: t("colType"),
+				render: (exp) => exp.type || "—",
+			},
+			{
+				key: "description",
+				header: t("colDescription"),
+				nowrap: false,
+				cellClassName: "max-w-xs text-muted",
+				render: (exp) => exp.description || "—",
+			},
+		],
+		[t, dateLocale]
+	);
+
+	const receiptTimestamp = new Date().toLocaleString(dateLocale, {
+		dateStyle: "long",
+		timeStyle: "short",
+	});
 
 	return (
 		<div className="w-full overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest">
 			<div className="hidden print:block">
 				<NiroReceiptShell
 					printRef={ComponentRef}
-					title="Employee Financial Summary"
-					subtitle={user.firstname || "Employee"}
+					title={t("employeeFinancialSummary")}
+					subtitle={user.firstname || t("roleEmployee")}
+					timestamp={receiptTimestamp}
 					metadata={[
-						{ label: "Employee", value: user.firstname || "—" },
-						{ label: "Email", value: user.email || "—" },
-						{ label: "Phone", value: user.phone_numbers || "—" },
+						{ label: t("roleEmployee"), value: user.firstname || "—" },
+						{ label: t("colEmail"), value: user.email || "—" },
+						{ label: t("phoneLabel"), value: user.phone_numbers || "—" },
 					]}
-					total={Number(employee?.cumulative_price ?? 0)}
-					totalLabel="Cumulative Total"
+					total={formatCurrency(employee?.cumulative_price ?? 0, "DZD")}
+					totalLabel={t("cumulativeTotal")}
 				>
 					<PrintSectionList
-						title="Inscription Fees"
+						title={t("inscriptionFeesTitle")}
 						rows={receipts.fee_inscription}
 						columns={receiptColumns}
 					/>
 					<PrintSectionList
-						title="Checkouts"
+						title={t("checkoutsTitle")}
 						rows={receipts.debt}
 						columns={receiptColumns}
 					/>
 					<PrintSectionList
-						title="Paid Sessions"
+						title={t("paidSessionsTitle")}
 						rows={receipts.sessions}
 						columns={receiptColumns}
 					/>
 					<PrintSectionList
-						title="Deposits"
+						title={t("depositsTitle")}
 						rows={receipts.deposit}
 						columns={receiptColumns}
 					/>
 					<PrintSectionList
-						title="Withdraws"
+						title={t("withdrawsTitle")}
 						rows={receipts.withdraw}
 						columns={receiptColumns}
 					/>
 					<PrintSectionList
-						title="Expenses"
+						title={t("expensesTitle")}
 						rows={expenses}
-						columns={expenseColumns}
+						columns={expensePrintColumns}
 					/>
 				</NiroReceiptShell>
 			</div>
@@ -222,7 +255,7 @@ export function EmployeeData({ employee }) {
 					<div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-md-outline-variant bg-md-surface-container">
 						{avatarUrl && !imgError ? (
 							<img
-								alt={user.firstname || "Employee"}
+								alt={user.firstname || t("roleEmployee")}
 								className="h-full w-full object-cover"
 								src={avatarUrl}
 								onError={() => setImgError(true)}
@@ -246,20 +279,20 @@ export function EmployeeData({ employee }) {
 
 				<div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
 					<h4 className="font-mono-num text-lg font-bold text-foreground">
-						{formatCurrency(employee?.cumulative_price)}
+						{formatCurrency(employee?.cumulative_price, "DZD")}
 					</h4>
 					<ReactToPrint
 						trigger={() => (
 							<IconButton
 								tone="neutral"
 								size="lg"
-								aria-label="Print employee financial summary"
-								title="Print employee financial summary"
+								aria-label={t("printEmployeeSummary")}
+								title={t("printEmployeeSummary")}
 							>
 								<i className="fa-solid fa-print leading-none" aria-hidden="true" />
 							</IconButton>
 						)}
-						onAfterPrint={() => notifySuccess("Printing completed successfully")}
+						onAfterPrint={() => notifySuccess(t("printingCompleted"))}
 						content={() => ComponentRef}
 					/>
 				</div>
@@ -268,22 +301,23 @@ export function EmployeeData({ employee }) {
 			{hasTransactions ? (
 				<div className="divide-y divide-md-outline-variant border-t border-md-outline-variant">
 					<ReceiptSectionTable
-						title="Inscription Fees"
+						title={t("inscriptionFeesTitle")}
 						items={receipts.fee_inscription}
 						highlightUnpaid={true}
 					/>
-					<ReceiptSectionTable title="Checkouts" items={receipts.debt} />
-					<ReceiptSectionTable title="Paid Sessions" items={receipts.sessions} />
-					<ReceiptSectionTable title="Deposits" items={receipts.deposit} />
-					<ReceiptSectionTable title="Withdraws" items={receipts.withdraw} />
+					<ReceiptSectionTable title={t("checkoutsTitle")} items={receipts.debt} />
+					<ReceiptSectionTable title={t("paidSessionsTitle")} items={receipts.sessions} />
+					<ReceiptSectionTable title={t("depositsTitle")} items={receipts.deposit} />
+					<ReceiptSectionTable title={t("withdrawsTitle")} items={receipts.withdraw} />
 
 					{expenses.length > 0 ? (
-						<SafeBoundary variant="section" title="Unable to render expenses">
+						<SafeBoundary variant="section" title={t("unableToRenderExpenses")}>
 							<DataTable
-								title="Expenses"
-								columns={EXPENSE_COLUMNS}
+								title={t("expensesTitle")}
+								columns={expenseTableColumns}
 								data={expenses}
 								rowKey={(exp, idx) => exp.id ?? idx}
+								retryLabel={t("retry")}
 								compact
 								bare
 							/>
@@ -292,7 +326,7 @@ export function EmployeeData({ employee }) {
 				</div>
 			) : (
 				<div className="border-t border-md-outline-variant px-5 py-6 text-center text-xs text-muted">
-					No financial transactions recorded for this employee yet.
+					{t("noEmployeeTransactionsYet")}
 				</div>
 			)}
 		</div>

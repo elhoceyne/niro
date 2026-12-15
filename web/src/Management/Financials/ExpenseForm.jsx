@@ -1,23 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { useExpenseMutation } from "@/hooks/useFinancials.js";
-import {
-	positiveNumberSchema,
-	requiredString,
-	validateSchema,
-} from "@/utils/validation.js";
-
-const expenseSchema = z.object({
-	total: positiveNumberSchema("Amount"),
-	type: requiredString("Type"),
-	date: z
-		.string({ required_error: "Date is required" })
-		.trim()
-		.refine((val) => moment(val, "YYYY-MM-DD", true).isValid(), "Enter a valid date"),
-	description: requiredString("Description"),
-});
+import { validateSchema } from "@/utils/validation.js";
 
 const inputCls =
 	"mt-1.5 w-full rounded-xl border bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:outline-none focus:ring-2";
@@ -28,12 +15,35 @@ const fieldStateCls = (hasError) =>
 		: "border-md-outline-variant focus:border-primary focus:ring-primary/20";
 
 export function ExpenseForm({ action, data, hide }) {
+	const { t } = useTranslation();
 	const [type, setType] = useState("");
 	const [description, setDescription] = useState("");
 	const [total, setTotal] = useState("");
 	const [date, setDate] = useState(() => moment().format("YYYY-MM-DD"));
 	const [validationErrors, setValidationErrors] = useState({});
 	const [validationMessage, setValidationMessage] = useState("");
+
+	const expenseSchema = useMemo(
+		() =>
+			z.object({
+				total: z.coerce
+					.number({ error: t("expenseAmountNumberError") })
+					.refine((n) => Number.isFinite(n) && n > 0, t("expenseAmountPositiveError")),
+				type: z
+					.string({ error: t("expenseTypeRequired") })
+					.trim()
+					.min(1, t("expenseTypeRequired")),
+				date: z
+					.string({ error: t("expenseDateRequired") })
+					.trim()
+					.refine((val) => moment(val, "YYYY-MM-DD", true).isValid(), t("expenseDateInvalid")),
+				description: z
+					.string({ error: t("expenseDescriptionRequired") })
+					.trim()
+					.min(1, t("expenseDescriptionRequired")),
+			}),
+		[t]
+	);
 
 	const {
 		dispatch,
@@ -97,7 +107,7 @@ export function ExpenseForm({ action, data, hide }) {
 		}
 
 		if (action === "edit" && !data?.id) {
-			setValidationMessage("Missing expense identifier for update.");
+			setValidationMessage(t("missingExpenseId"));
 			return;
 		}
 
@@ -121,7 +131,7 @@ export function ExpenseForm({ action, data, hide }) {
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="expense-total">
-							Amount
+							{t("amount")}
 						</label>
 						<input
 							id="expense-total"
@@ -143,14 +153,14 @@ export function ExpenseForm({ action, data, hide }) {
 
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="expense-type">
-							Type
+							{t("colType")}
 						</label>
 						<input
 							id="expense-type"
 							type="text"
 							aria-invalid={Boolean(mergedFieldErrors.type) || undefined}
 							className={`${inputCls} ${fieldStateCls(mergedFieldErrors.type)}`}
-							placeholder="e.g. Supplies, Utilities"
+							placeholder={t("expenseTypePlaceholder")}
 							onChange={(e) => {
 								setType(e.target.value);
 								clearFieldError("type");
@@ -163,7 +173,7 @@ export function ExpenseForm({ action, data, hide }) {
 
 				<div>
 					<label className="block text-xs font-medium text-foreground" htmlFor="expense-date">
-						Date
+						{t("colDate")}
 					</label>
 					<input
 						id="expense-date"
@@ -181,14 +191,14 @@ export function ExpenseForm({ action, data, hide }) {
 
 				<div>
 					<label className="block text-xs font-medium text-foreground" htmlFor="expense-description">
-						Description
+						{t("colDescription")}
 					</label>
 					<textarea
 						id="expense-description"
 						rows={3}
 						aria-invalid={Boolean(mergedFieldErrors.description) || undefined}
 						className={`${inputCls} ${fieldStateCls(mergedFieldErrors.description)}`}
-						placeholder="Add details about this expense"
+						placeholder={t("expenseDescriptionPlaceholder")}
 						value={description}
 						onChange={(e) => {
 							setDescription(e.target.value);
@@ -207,7 +217,7 @@ export function ExpenseForm({ action, data, hide }) {
 							onClick={hide}
 							disabled={isPending}
 						>
-							Cancel
+							{t("cancel")}
 						</ActionButton>
 					) : null}
 					<ActionButton
@@ -215,9 +225,9 @@ export function ExpenseForm({ action, data, hide }) {
 						variant="primary"
 						size="md"
 						loading={isPending}
-						loadingText="Saving..."
+						loadingText={t("saving")}
 					>
-						{action === "edit" ? "Save changes" : "Add expense"}
+						{action === "edit" ? t("saveChanges") : t("addExpense")}
 					</ActionButton>
 				</div>
 			</form>

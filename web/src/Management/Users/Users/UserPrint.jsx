@@ -3,6 +3,7 @@ import QRCode from "react-qr-code";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
 import { SafeBoundary } from "@/Components/Resilience";
 import { getFileUrl } from "@/services/files.js";
+import { translateRole } from "@/utils/i18nDynamic.js";
 
 function formatPhones(raw) {
 	if (Array.isArray(raw)) {
@@ -36,7 +37,7 @@ export function UserPrint({ user }) {
 				<NiroLogo variant="mono" size="sm" />
 				{user?.role ? (
 					<span className="rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-700">
-						{user.role}
+						{translateRole(user.role)}
 					</span>
 				) : null}
 			</div>
@@ -67,7 +68,7 @@ export function UserPrint({ user }) {
 								{[user?.email, phoneDisplay].filter(Boolean).join(" / ")}
 							</p>
 						) : null}
-						{user?.role ? <p className="capitalize text-slate-700">{user.role}</p> : null}
+						{user?.role ? <p className="capitalize text-slate-700">{translateRole(user.role)}</p> : null}
 						{user?.role === "student" && level ? (
 							<p className="font-medium text-slate-800">{level}</p>
 						) : null}

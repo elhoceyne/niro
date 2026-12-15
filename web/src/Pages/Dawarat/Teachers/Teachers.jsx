@@ -1,13 +1,16 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { TeacherForm } from "./TeacherForm";
 import { useDeleteTeacher, useTeachers } from "@/hooks/useTeachers.js";
+import { translateGender } from "@/utils/i18nDynamic.js";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 
 export function Teachers() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [form, setForm] = useState(false);
 	const [selected, setSelected] = useState({});
@@ -51,7 +54,7 @@ export function Teachers() {
 	const columns = [
 		{
 			key: "name",
-			header: "Name",
+			header: t("colName"),
 			sortable: true,
 			cellClassName: "font-medium",
 			render: (teacher) => {
@@ -63,28 +66,28 @@ export function Teachers() {
 		},
 		{
 			key: "email",
-			header: "Email",
+			header: t("colEmail"),
 			sortable: true,
 			cellClassName: "text-muted",
 			render: (teacher) => teacher.user?.email || "—",
 		},
 		{
 			key: "gender",
-			header: "Gender",
+			header: t("colGender"),
 			sortable: true,
 			render: (teacher) => {
 				const value = teacher.user?.gender;
 				const tone = value === "female" ? "primary" : value === "male" ? "info" : "neutral";
 				return (
 					<StatusBadge tone={tone} className="capitalize">
-						{value || "—"}
+						{value ? translateGender(value) : "—"}
 					</StatusBadge>
 				);
 			},
 		},
 		{
 			key: "actions",
-			header: "Actions",
+			header: t("commonActions"),
 			type: "actions",
 			align: "end",
 			skeletonActions: 3,
@@ -96,8 +99,8 @@ export function Teachers() {
 						<IconButton
 							tone="info"
 							size="md"
-							aria-label="Teacher details"
-							title="Details"
+							aria-label={t("teacherDetails")}
+							title={t("details")}
 							disabled={deletingId !== null}
 							onClick={() => navigate(`/users/${teacher.user_id ?? targetId}`)}
 						>
@@ -106,8 +109,8 @@ export function Teachers() {
 						<IconButton
 							tone="warning"
 							size="md"
-							aria-label="Edit teacher"
-							title="Edit"
+							aria-label={t("editTeacher")}
+							title={t("edit")}
 							disabled={deletingId !== null}
 							onClick={() => showForm("edit", teacher)}
 						>
@@ -116,8 +119,8 @@ export function Teachers() {
 						<IconButton
 							tone="danger"
 							size="md"
-							aria-label="Delete teacher"
-							title="Delete"
+							aria-label={t("deleteTeacher")}
+							title={t("delete")}
 							loading={isDeleting}
 							disabled={deletingId !== null}
 							onClick={() => deleteTeacher(targetId)}
@@ -131,24 +134,25 @@ export function Teachers() {
 	];
 
 	return (
-		<SafeBoundary variant="section" title="Teachers error">
+		<SafeBoundary variant="section" title={t("teachersError")}>
 			<Dialog
 				open={form}
 				onClose={hide}
 				size="lg"
-				title={method === "edit" ? "Edit teacher" : "Add teacher"}
+				closeLabel={t("close")}
+				title={method === "edit" ? t("editTeacher") : t("addTeacher")}
 				subtitle={
 					method === "edit"
-						? selected?.user?.email || "Update teacher profile and assignments"
-						: "Create a new teacher profile"
+						? selected?.user?.email || t("editTeacherSubtitle")
+						: t("addTeacherSubtitle")
 				}
 			>
 				<TeacherForm action={method} data={selected} hide={hide} />
 			</Dialog>
 
 			<DataTable
-				title="Teachers"
-				subtitle="Manage Dawarat teachers, subjects, and account access."
+				title={t("teachers")}
+				subtitle={t("teachersPageSubtitle")}
 				headerActions={
 					<ActionButton
 						type="button"
@@ -157,7 +161,7 @@ export function Teachers() {
 						onClick={() => showForm("add", {})}
 					>
 						<i className="fa-solid fa-plus" aria-hidden="true" />
-						<span>Add teacher</span>
+						<span>{t("addTeacher")}</span>
 					</ActionButton>
 				}
 				search={search}
@@ -165,13 +169,13 @@ export function Teachers() {
 					setCurrentPage(1);
 					setSearch(val);
 				}}
-				searchPlaceholder="Search teachers..."
+				searchPlaceholder={t("searchTeachersPlaceholder")}
 				searchId="dawarat-teachers-search"
 				toolbar={
 					<>
 						<div>
 							<label className="mb-1 block text-xs font-medium text-muted" htmlFor="teachers-per-page">
-								Teachers per page
+								{t("teachersPerPage")}
 							</label>
 							<select
 								id="teachers-per-page"
@@ -182,7 +186,7 @@ export function Teachers() {
 									setPerPage(e.target.value);
 								}}
 							>
-								<option value={allPerPage}>All</option>
+								<option value={allPerPage}>{t("all")}</option>
 								<option value="5">5</option>
 								<option value="10">10</option>
 								<option value="20">20</option>
@@ -191,7 +195,7 @@ export function Teachers() {
 						</div>
 						<div>
 							<label className="mb-1 block text-xs font-medium text-muted" htmlFor="teachers-gender">
-								Gender filter
+								{t("genderFilter")}
 							</label>
 							<select
 								id="teachers-gender"
@@ -202,15 +206,16 @@ export function Teachers() {
 									setGender(e.target.value);
 								}}
 							>
-								<option value="">All</option>
-								<option value="male">Male</option>
-								<option value="female">Female</option>
+								<option value="">{t("all")}</option>
+								<option value="male">{t("genderMale")}</option>
+								<option value="female">{t("genderFemale")}</option>
 							</select>
 						</div>
 					</>
 				}
 				error={error}
 				onRetry={reload}
+				retryLabel={t("commonRetry")}
 				loading={isLoading}
 				skeletonRows={5}
 				sortBy={sortBy}
@@ -219,13 +224,13 @@ export function Teachers() {
 				columns={columns}
 				data={optimisticTeachers}
 				rowKey={(teacher, idx) => teacher.id ?? teacher.user_id ?? idx}
-				emptyTitle="No teachers found"
+				emptyTitle={t("noTeachersFound")}
 				emptyDescription={
 					search || gender
-						? "Try adjusting your search or filter criteria."
-						: "Add a teacher to get started."
+						? t("noTeachersMatch")
+						: t("noTeachersEmptyDesc")
 				}
-				emptyActionLabel={!search && !gender ? "Add teacher" : undefined}
+				emptyActionLabel={!search && !gender ? t("addTeacher") : undefined}
 				onEmptyAction={!search && !gender ? () => showForm("add", {}) : undefined}
 				pagination={{
 					currentPage,

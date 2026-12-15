@@ -21,15 +21,16 @@ import {
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
-import { requiredString, validateSchema } from "@/utils/validation.js";
+import { translateStatus } from "@/utils/i18nDynamic.js";
+import { validateSchema } from "@/utils/validation.js";
 
 const DEPARTMENT_TYPES = [
-  { value: "school", label: "School", icon: "fa-solid fa-school", tone: "primary" },
-  { value: "academy", label: "Academy", icon: "fa-solid fa-graduation-cap", tone: "info" },
-  { value: "profession", label: "Profession", icon: "fa-solid fa-briefcase", tone: "success" },
-  { value: "dawarat", label: "Dawarat", icon: "fa-solid fa-chalkboard-user", tone: "warning" },
-  { value: "library", label: "Library", icon: "fa-solid fa-book", tone: "neutral" },
-  { value: "custom", label: "Custom", icon: "fa-solid fa-layer-group", tone: "neutral" },
+  { value: "school", labelKey: "saasDeptType_school", icon: "fa-solid fa-school", tone: "primary" },
+  { value: "academy", labelKey: "saasDeptType_academy", icon: "fa-solid fa-graduation-cap", tone: "info" },
+  { value: "profession", labelKey: "saasDeptType_profession", icon: "fa-solid fa-briefcase", tone: "success" },
+  { value: "dawarat", labelKey: "saasDeptType_dawarat", icon: "fa-solid fa-chalkboard-user", tone: "warning" },
+  { value: "library", labelKey: "saasDeptType_library", icon: "fa-solid fa-book", tone: "neutral" },
+  { value: "custom", labelKey: "saasDeptType_custom", icon: "fa-solid fa-layer-group", tone: "neutral" },
 ];
 
 const TYPE_META = Object.fromEntries(DEPARTMENT_TYPES.map((item) => [item.value, item]));
@@ -45,29 +46,35 @@ const ICON_PRESETS = [
   "fa-solid fa-layer-group",
 ];
 
-const departmentFormSchema = z.object({
-  name: requiredString("Department name").max(255, "Department name is too long"),
-  slug: z
-    .string()
-    .trim()
-    .max(120, "Slug must be 120 characters or fewer")
-    .refine(
-      (val) => val === "" || /^[a-zA-Z0-9_-]+$/.test(val),
-      "Slug may only contain letters, numbers, dashes, and underscores"
-    ),
-  type: z.enum(["school", "academy", "profession", "dawarat", "library", "custom"]),
-  description: z.string().trim(),
-  icon: z.string().trim().max(100, "Icon class must be 100 characters or fewer"),
-  accent_color: z
-    .string()
-    .trim()
-    .refine(
-      (val) => val === "" || /^#[0-9A-Fa-f]{3,8}$/.test(val),
-      "Enter a valid hex color (e.g. #1d4ed8)"
-    ),
-  is_active: z.boolean(),
-  seed_landing_page: z.boolean().optional(),
-});
+function buildDepartmentFormSchema(t) {
+  return z.object({
+    name: z
+      .string({ error: t("saasDeptNameRequired") })
+      .trim()
+      .min(1, t("saasDeptNameRequired"))
+      .max(255, t("saasDeptNameTooLong")),
+    slug: z
+      .string()
+      .trim()
+      .max(120, t("saasSlugMaxLength"))
+      .refine(
+        (val) => val === "" || /^[a-zA-Z0-9_-]+$/.test(val),
+        t("saasSlugInvalidChars")
+      ),
+    type: z.enum(["school", "academy", "profession", "dawarat", "library", "custom"]),
+    description: z.string().trim(),
+    icon: z.string().trim().max(100, t("saasIconClassMaxLength")),
+    accent_color: z
+      .string()
+      .trim()
+      .refine(
+        (val) => val === "" || /^#[0-9A-Fa-f]{3,8}$/.test(val),
+        t("saasInvalidHexPrimary")
+      ),
+    is_active: z.boolean(),
+    seed_landing_page: z.boolean().optional(),
+  });
+}
 
 function buildInitialValues(department, fallbackColor) {
   return {
@@ -99,7 +106,9 @@ function resolveEditPageTarget(schoolId, dept) {
 }
 
 function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }) {
+  const { t } = useTranslation();
   const isEdit = action === "edit";
+  const departmentFormSchema = useMemo(() => buildDepartmentFormSchema(t), [t]);
   const [form, setForm] = useState(() => buildInitialValues(department, fallbackColor));
   const [clientErrors, setClientErrors] = useState({});
   const [clientBanner, setClientBanner] = useState("");
@@ -172,14 +181,14 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="dept-name" className={labelClass}>
-            Department name <span className="text-danger">*</span>
+            {t("saasDeptNameLabel")} <span className="text-danger">*</span>
           </label>
           <input
             id="dept-name"
             type="text"
             value={form.name}
             onChange={(e) => updateField("name", e.target.value)}
-            placeholder="e.g. Science Academy"
+            placeholder={t("saasDeptNamePlaceholder")}
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.name} />
@@ -187,14 +196,14 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
 
         <div>
           <label htmlFor="dept-slug" className={labelClass}>
-            URL slug
+            {t("saasUrlSlug")}
           </label>
           <input
             id="dept-slug"
             type="text"
             value={form.slug}
             onChange={(e) => updateField("slug", e.target.value)}
-            placeholder="auto-generated"
+            placeholder={t("saasAutoGenerated")}
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.slug} />
@@ -202,7 +211,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
 
         <div>
           <label htmlFor="dept-type" className={labelClass}>
-            Department type
+            {t("saasDeptTypeLabel")}
           </label>
           <select
             id="dept-type"
@@ -212,7 +221,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
           >
             {DEPARTMENT_TYPES.map((item) => (
               <option key={item.value} value={item.value}>
-                {item.label}
+                {t(item.labelKey)}
               </option>
             ))}
           </select>
@@ -221,14 +230,14 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
 
         <div className="sm:col-span-2">
           <label htmlFor="dept-description" className={labelClass}>
-            Description
+            {t("saasDescription")}
           </label>
           <textarea
             id="dept-description"
             rows={2}
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
-            placeholder="Describe what programs or services this department offers..."
+            placeholder={t("saasDeptDescPlaceholder")}
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.description} />
@@ -236,12 +245,12 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
 
         <div>
           <label htmlFor="dept-accent-color" className={labelClass}>
-            Accent color
+            {t("saasAccentColor")}
           </label>
           <div className="mt-1.5 flex items-center gap-2">
             <input
               type="color"
-              aria-label="Accent color picker"
+              aria-label={t("saasAccentColorPicker")}
               value={/^#[0-9A-Fa-f]{6}$/.test(form.accent_color) ? form.accent_color : "#1d4ed8"}
               onChange={(e) => updateField("accent_color", e.target.value)}
               className="h-10 w-12 shrink-0 cursor-pointer rounded-xl border border-md-outline-variant bg-md-surface-lowest p-1 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -260,7 +269,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
 
         <div>
           <label htmlFor="dept-icon" className={labelClass}>
-            Icon class
+            {t("saasIconClass")}
           </label>
           <div className="mt-1.5 flex items-center gap-2">
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-md-outline-variant bg-md-primary-container leading-none text-md-on-primary-container">
@@ -279,7 +288,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         </div>
 
         <div className="sm:col-span-2">
-          <p className="text-xs font-medium text-muted">Quick icon presets</p>
+          <p className="text-xs font-medium text-muted">{t("saasQuickIconPresets")}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {ICON_PRESETS.map((presetIcon) => {
               const selected = form.icon === presetIcon;
@@ -290,7 +299,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
                   size="icon"
                   variant={selected ? "primary" : "secondary"}
                   aria-pressed={selected}
-                  aria-label={`Select icon ${presetIcon}`}
+                  aria-label={t("saasSelectIconAria", { icon: presetIcon })}
                   title={presetIcon}
                   onClick={() => updateField("icon", presetIcon)}
                 >
@@ -311,7 +320,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
             className="h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
           />
           <span className="text-sm font-medium text-foreground">
-            Active department (visible on public school portal)
+            {t("saasActiveDeptVisibleLabel")}
           </span>
         </label>
 
@@ -325,10 +334,10 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
             />
             <div>
               <span className="block text-sm font-medium text-foreground">
-                Seed starter landing page
+                {t("saasSeedStarterPageLabel")}
               </span>
               <span className="block text-xs text-muted">
-                Creates and publishes a starter Elementor landing page tailored to this department type.
+                {t("saasSeedStarterPageDesc")}
               </span>
             </div>
           </label>
@@ -337,14 +346,14 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
 
       <div className="flex items-center justify-end gap-2 border-t border-md-outline-variant pt-4">
         <ActionButton variant="secondary" onClick={onClose} disabled={isPending}>
-          Cancel
+          {t("builderCancel")}
         </ActionButton>
         <ActionButton
           type="submit"
           loading={isPending}
-          loadingText={isEdit ? "Saving..." : "Creating..."}
+          loadingText={isEdit ? t("builderSaving") : t("saasCreating")}
         >
-          {isEdit ? "Save changes" : "Create department"}
+          {isEdit ? t("saasSaveChanges") : t("saasCreateDepartment")}
         </ActionButton>
       </div>
     </form>
@@ -484,7 +493,7 @@ export function DepartmentsManager() {
   const columns = [
     {
       key: "order",
-      header: "Order",
+      header: t("saasColOrder"),
       align: "center",
       skeletonWidth: "w-16",
       render: (dept) => {
@@ -499,8 +508,8 @@ export function DepartmentsManager() {
               size="sm"
               disabled={!canMoveUp}
               onClick={() => handleMove(dept.id, -1)}
-              aria-label={`Move ${dept.name} up`}
-              title={isFiltered ? "Clear filters to reorder" : `Move ${dept.name} up`}
+              aria-label={t("saasMoveDeptUp", { name: dept.name })}
+              title={isFiltered ? t("saasClearFiltersReorder") : t("saasMoveDeptUp", { name: dept.name })}
             >
               <i className="fa-solid fa-chevron-up text-xs" aria-hidden="true" />
             </IconButton>
@@ -512,8 +521,8 @@ export function DepartmentsManager() {
               size="sm"
               disabled={!canMoveDown}
               onClick={() => handleMove(dept.id, 1)}
-              aria-label={`Move ${dept.name} down`}
-              title={isFiltered ? "Clear filters to reorder" : `Move ${dept.name} down`}
+              aria-label={t("saasMoveDeptDown", { name: dept.name })}
+              title={isFiltered ? t("saasClearFiltersReorder") : t("saasMoveDeptDown", { name: dept.name })}
             >
               <i className="fa-solid fa-chevron-down text-xs" aria-hidden="true" />
             </IconButton>
@@ -523,7 +532,7 @@ export function DepartmentsManager() {
     },
     {
       key: "name",
-      header: "Department",
+      header: t("department"),
       nowrap: false,
       skeletonWidth: "w-56",
       render: (dept) => {
@@ -545,8 +554,9 @@ export function DepartmentsManager() {
                 <span dir="ltr" className="truncate">/{dept.slug}</span>
                 {dept.landing_pages_count !== undefined && (
                   <span className="font-mono-num">
-                    {dept.landing_pages_count}{" "}
-                    {dept.landing_pages_count === 1 ? "page" : "pages"}
+                    {dept.landing_pages_count === 1
+                      ? t("saasPageCountOne", { count: dept.landing_pages_count })
+                      : t("saasPageCountMany", { count: dept.landing_pages_count })}
                   </span>
                 )}
               </div>
@@ -562,38 +572,38 @@ export function DepartmentsManager() {
     },
     {
       key: "type",
-      header: "Type",
+      header: t("builderType"),
       skeletonWidth: "w-20",
       render: (dept) => {
         const typeInfo = TYPE_META[dept.type] || TYPE_META.custom;
         return (
           <StatusBadge tone={typeInfo.tone}>
             <i className={`${typeInfo.icon} text-xs`} aria-hidden="true" />
-            <span>{typeInfo.label}</span>
+            <span>{t(typeInfo.labelKey)}</span>
           </StatusBadge>
         );
       },
     },
     {
       key: "status",
-      header: "Status",
+      header: t("saasStatus"),
       skeletonWidth: "w-20",
       render: (dept) => (
         <StatusBadge tone={dept.is_active ? "success" : "neutral"}>
-          {dept.is_active ? "Active" : "Inactive"}
+          {dept.is_active ? translateStatus("active") : t("saasStatusInactive")}
         </StatusBadge>
       ),
     },
     {
       key: "accent",
-      header: "Accent",
+      header: t("saasColAccent"),
       skeletonWidth: "w-24",
       render: (dept) => {
         const accent = dept.accent_color || currentSchool?.primary_color || "#1d4ed8";
         return (
           <span
             className="inline-flex items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 font-mono text-xs text-foreground"
-            title={`Accent color: ${accent}`}
+            title={t("saasAccentColorValue", { color: accent })}
           >
             <span
               className="h-2.5 w-2.5 shrink-0 rounded-full border border-md-outline-variant/60"
@@ -607,7 +617,7 @@ export function DepartmentsManager() {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("commonActions"),
       type: "actions",
       align: "end",
       skeletonActions: 4,
@@ -626,7 +636,7 @@ export function DepartmentsManager() {
               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
-              <span>Edit landing page</span>
+              <span>{t("saasEditLandingPage")}</span>
             </Link>
 
             {liveUrl ? (
@@ -634,8 +644,8 @@ export function DepartmentsManager() {
                 to={liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`View ${dept.name} live`}
-                title="View live"
+                aria-label={t("saasViewDeptLiveAria", { name: dept.name })}
+                title={t("saasViewLive")}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-xs leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true" />
@@ -645,8 +655,8 @@ export function DepartmentsManager() {
             <IconButton
               tone="warning"
               size="md"
-              aria-label={`Edit ${dept.name}`}
-              title="Edit"
+              aria-label={t("saasEditItemAria", { name: dept.name })}
+              title={t("saasEdit")}
               disabled={deletingId !== null}
               onClick={() => openEditModal(dept)}
             >
@@ -656,8 +666,8 @@ export function DepartmentsManager() {
             <IconButton
               tone="danger"
               size="md"
-              aria-label={`Delete ${dept.name}`}
-              title="Delete"
+              aria-label={t("saasDeleteItemAria", { name: dept.name })}
+              title={t("builderDelete")}
               loading={isDeleting}
               disabled={deletingId !== null}
               onClick={() => deleteDepartment(dept.id)}
@@ -674,13 +684,14 @@ export function DepartmentsManager() {
     "h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs font-medium text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
   return (
-    <SafeBoundary variant="section" title="Departments Manager error">
+    <SafeBoundary variant="section" title={t("saasDeptsManagerError")}>
       <div className="space-y-6">
         <Dialog
           open={Boolean(modalState.open && effectiveSchoolId)}
           onClose={closeModal}
           size="md"
-          title={modalState.action === "edit" ? "Edit department" : "New department"}
+          closeLabel={t("close")}
+          title={modalState.action === "edit" ? t("saasEditDepartment") : t("saasNewDepartment")}
           subtitle={currentSchool?.name || undefined}
         >
           <DepartmentForm
@@ -710,14 +721,14 @@ export function DepartmentsManager() {
               {t("navDepartments")}
             </h1>
             <p className="text-sm text-muted">
-              Organize school divisions, reorder navigation sequence, and customize landing pages.
+              {t("saasDeptsHeaderSubtitle")}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             {schoolList.length > 1 && (
               <select
-                aria-label="Select school complex"
+                aria-label={t("saasSelectSchoolComplex")}
                 value={effectiveSchoolId}
                 onChange={(e) => handleSchoolChange(e.target.value)}
                 className={selectClass}
@@ -736,7 +747,7 @@ export function DepartmentsManager() {
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-4 text-xs font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <i className="fa-solid fa-file-lines text-xs text-primary" aria-hidden="true" />
-                <span>All pages</span>
+                <span>{t("saasAllPages")}</span>
               </Link>
             )}
           </div>
@@ -748,32 +759,32 @@ export function DepartmentsManager() {
               <i className="fa-solid fa-building-columns text-lg" aria-hidden="true" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-foreground">
-              Select or create a school complex first
+              {t("saasSelectSchoolFirstTitle")}
             </h2>
             <p className="mt-1 max-w-md text-sm text-muted">
-              Departments belong to a school complex. Head to School Complexes to create or choose one.
+              {t("saasSelectSchoolFirstDesc")}
             </p>
             <Link
               to="/saas/schools"
               className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <span>Go to school complexes</span>
+              <span>{t("saasGoToSchoolComplexes")}</span>
             </Link>
           </div>
         ) : (
           <DataTable
-            title="Departments"
+            title={t("navDepartments")}
             subtitle={
               currentSchool?.name
-                ? `Divisions and navigation order for ${currentSchool.name}`
-                : "School complex divisions and landing page entry points"
+                ? t("saasDeptsTableSubtitleWithSchool", { school: currentSchool.name })
+                : t("saasDeptsTableSubtitleDefault")
             }
             headerActions={
               <div className="flex flex-wrap items-center gap-2">
                 {isReordering && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-md-primary-container px-3 py-1 text-xs font-medium text-md-on-primary-container">
                     <InlineSpinner className="h-3.5 w-3.5" />
-                    <span>Saving order...</span>
+                    <span>{t("saasSavingOrder")}</span>
                   </span>
                 )}
                 <ActionButton
@@ -783,13 +794,13 @@ export function DepartmentsManager() {
                   disabled={!effectiveSchoolId}
                 >
                   <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-                  <span>New department</span>
+                  <span>{t("saasNewDepartment")}</span>
                 </ActionButton>
               </div>
             }
             search={search}
             onSearchChange={setSearch}
-            searchPlaceholder="Search departments..."
+            searchPlaceholder={t("saasSearchDepartments")}
             searchId="departments-search"
             toolbar={
               <>
@@ -798,7 +809,7 @@ export function DepartmentsManager() {
                     htmlFor="departments-type-filter"
                     className="mb-1 block text-xs font-medium text-muted"
                   >
-                    Department type
+                    {t("saasDeptTypeLabel")}
                   </label>
                   <select
                     id="departments-type-filter"
@@ -806,10 +817,10 @@ export function DepartmentsManager() {
                     onChange={(e) => setTypeFilter(e.target.value)}
                     className={selectClass}
                   >
-                    <option value="all">All types</option>
+                    <option value="all">{t("saasAllTypes")}</option>
                     {DEPARTMENT_TYPES.map((item) => (
                       <option key={item.value} value={item.value}>
-                        {item.label}
+                        {t(item.labelKey)}
                       </option>
                     ))}
                   </select>
@@ -820,7 +831,7 @@ export function DepartmentsManager() {
                     htmlFor="departments-status-filter"
                     className="mb-1 block text-xs font-medium text-muted"
                   >
-                    Status
+                    {t("saasStatus")}
                   </label>
                   <select
                     id="departments-status-filter"
@@ -828,29 +839,30 @@ export function DepartmentsManager() {
                     onChange={(e) => setStatusFilter(e.target.value)}
                     className={selectClass}
                   >
-                    <option value="all">All statuses</option>
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
+                    <option value="all">{t("saasAllStatuses")}</option>
+                    <option value="active">{t("active")}</option>
+                    <option value="inactive">{t("saasStatusInactive")}</option>
                   </select>
                 </div>
               </>
             }
             error={pageError}
             onRetry={reload}
+            retryLabel={t("retry")}
             loading={(isLoading || isLoadingSchools) && sortedDepartments.length === 0}
             skeletonRows={5}
             columns={columns}
             data={filteredDepartments}
             rowKey={(dept, idx) => dept.id ?? idx}
-            emptyTitle={isFiltered ? "No matching departments" : "No departments yet"}
+            emptyTitle={isFiltered ? t("saasNoMatchingDepts") : t("saasNoDeptsYet")}
             emptyDescription={
               isFiltered
-                ? "Try adjusting your search or filter criteria."
-                : `Create your first department (School, Academy, Dawarat, Profession, or Library) for ${
-                    currentSchool?.name || "this complex"
-                  }.`
+                ? t("saasTryAdjustingFilters")
+                : t("saasNoDeptsEmptyDesc", {
+                    school: currentSchool?.name || t("saasThisComplexFallback"),
+                  })
             }
-            emptyActionLabel={!isFiltered ? "New department" : undefined}
+            emptyActionLabel={!isFiltered ? t("saasNewDepartment") : undefined}
             onEmptyAction={!isFiltered ? openCreateModal : undefined}
           />
         )}

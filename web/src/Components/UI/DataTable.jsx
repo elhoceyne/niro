@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/Components/Resilience/ActionButton";
 import { FormErrorBanner } from "@/Components/Resilience/FormFieldError";
 import {
@@ -49,11 +50,11 @@ export function DataTable({
   footer,
   search,
   onSearchChange,
-  searchPlaceholder = "Search...",
+  searchPlaceholder,
   searchId,
   error,
   onRetry,
-  retryLabel = "Retry",
+  retryLabel,
   columns = [],
   data = [],
   groups,
@@ -66,7 +67,7 @@ export function DataTable({
   onSort,
   loading = false,
   skeletonRows = 5,
-  emptyMessage = "No records found.",
+  emptyMessage,
   emptyTitle,
   emptyDescription,
   emptyActionLabel,
@@ -81,6 +82,11 @@ export function DataTable({
   dataLabel,
   "data-label": dataLabelAttr,
 }) {
+  const { t } = useTranslation();
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t("searchPlaceholder");
+  const resolvedRetryLabel = retryLabel ?? t("retry");
+  const resolvedEmptyMessage =
+    emptyMessage ?? t("tableEmptyMessage", { defaultValue: "No records found." });
   const resolvedTableLabel =
     dataLabelAttr || dataLabel || (typeof title === "string" && title.trim() ? title : "data-table");
   const visibleColumns = columns.filter((col) => !col.hidden);
@@ -268,7 +274,7 @@ export function DataTable({
                   className="border-0 bg-transparent py-4"
                 />
               ) : (
-                emptyMessage
+                resolvedEmptyMessage
               )}
             </td>
           </tr>
@@ -342,7 +348,7 @@ export function DataTable({
                 id={searchId}
                 value={search || ""}
                 onChange={onSearchChange}
-                placeholder={searchPlaceholder}
+                placeholder={resolvedSearchPlaceholder}
                 dataLabel={
                   dataLabelAttr || dataLabel
                     ? `${dataLabelAttr || dataLabel}-search`
@@ -362,7 +368,7 @@ export function DataTable({
           />
           {onRetry ? (
             <ActionButton variant="secondary" size="sm" onClick={onRetry}>
-              {retryLabel}
+              {resolvedRetryLabel}
             </ActionButton>
           ) : null}
         </div>

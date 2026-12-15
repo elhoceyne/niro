@@ -80,7 +80,7 @@ export function ForgotPassword() {
               clearEmailError();
             }}
             className={inputClass(fieldErrors.email)}
-            placeholder="you@example.com"
+            placeholder={t("authEmailPlaceholder", { defaultValue: "you@example.com" })}
           />
           <FieldError error={fieldErrors.email} />
         </div>
@@ -90,10 +90,10 @@ export function ForgotPassword() {
           variant="primary"
           size="lg"
           loading={isPending}
-          loadingText="Sending code..."
+          loadingText={t("authSendingCode", { defaultValue: "Sending code..." })}
           className="w-full font-semibold"
         >
-          Send reset code
+          {t("authSendResetCode", { defaultValue: "Send reset code" })}
         </ActionButton>
       </form>
 

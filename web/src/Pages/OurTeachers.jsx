@@ -11,73 +11,60 @@ import { NiroTeachers } from "@/Components/Carousels/NiroTeachers";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { SearchInput, StatusBadge } from "@/Components/UI/Primitives";
+import { translateDay } from "@/utils/i18nDynamic.js";
 
-function formatLevel(level) {
-  if (!level) return "General";
+function formatLevel(level, generalLabel) {
+  if (!level) return generalLabel;
   if (typeof level === "string") return level;
-  return [level.education, level.year, level.specialty].filter(Boolean).join(" ") || "General";
+  return [level.education, level.year, level.specialty].filter(Boolean).join(" ") || generalLabel;
 }
 
-function formatGroupType(type) {
-  if (!type) return "Standard";
-  const text = String(type).trim();
-  return text.charAt(0).toUpperCase() + text.slice(1);
+function formatGroupType(type, t) {
+  if (!type) return t("groupTypeStandard");
+  switch (String(type).trim().toLowerCase()) {
+    case "normal":
+      return t("groupTypeNormal");
+    case "special":
+      return t("groupTypeSpecial");
+    case "individual":
+      return t("groupTypeIndividual");
+    case "dawarat":
+      return t("dawarat");
+    default: {
+      const text = String(type).trim();
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+  }
 }
 
-function formatSessionRow(session) {
+function formatSessionRow(session, t) {
   if (session?.starts_at) {
     const start = moment(session.starts_at);
     const end = session.ends_at ? moment(session.ends_at) : null;
     if (start.isValid()) {
+      const dayLabel = translateDay(start.format("dddd"));
       return {
-        day: start.format("dddd"),
-        date: session.repeating === "weekly" ? `Weekly (${start.format("ddd")})` : start.format("YYYY-MM-DD"),
+        day: dayLabel,
+        date: session.repeating === "weekly" ? t("weeklyDay", { day: dayLabel }) : start.format("YYYY-MM-DD"),
         startTime: start.format("HH:mm"),
         endTime: end && end.isValid() ? end.format("HH:mm") : "-",
       };
     }
   }
   return {
-    day: session?.day || "-",
+    day: session?.day ? translateDay(session.day) : "-",
     date: session?.date || "-",
     startTime: session?.startTime || "-",
     endTime: session?.endTime || "-",
   };
 }
 
-const SESSION_COLUMNS = [
-  {
-    key: "day",
-    header: "Day",
-    cellClassName: "font-medium",
-    render: (session) => formatSessionRow(session).day,
-  },
-  {
-    key: "date",
-    header: "Schedule",
-    cellClassName: "text-muted",
-    render: (session) => formatSessionRow(session).date,
-  },
-  {
-    key: "startTime",
-    header: "Start",
-    mono: true,
-    render: (session) => formatSessionRow(session).startTime,
-  },
-  {
-    key: "endTime",
-    header: "End",
-    mono: true,
-    render: (session) => formatSessionRow(session).endTime,
-  },
-];
-
-function TeacherDirectorySkeleton({ count = 3 }) {
+function TeacherDirectorySkeleton({ count = 3, ariaLabel }) {
   return (
     <div
       className="space-y-6"
       role="status"
-      aria-label="Loading faculty directory"
+      aria-label={ariaLabel}
     >
       {Array.from({ length: count }).map((_, idx) => (
         <div
@@ -136,6 +123,36 @@ export function OurTeachers() {
   const [searchInput, setSearchInput] = useState("");
   const [selectedGroupMap, setSelectedGroupMap] = useState({});
 
+  const sessionColumns = useMemo(
+    () => [
+      {
+        key: "day",
+        header: t("programDay"),
+        cellClassName: "font-medium",
+        render: (session) => formatSessionRow(session, t).day,
+      },
+      {
+        key: "date",
+        header: t("programSchedule"),
+        cellClassName: "text-muted",
+        render: (session) => formatSessionRow(session, t).date,
+      },
+      {
+        key: "startTime",
+        header: t("programStart"),
+        mono: true,
+        render: (session) => formatSessionRow(session, t).startTime,
+      },
+      {
+        key: "endTime",
+        header: t("programEnd"),
+        mono: true,
+        render: (session) => formatSessionRow(session, t).endTime,
+      },
+    ],
+    [t]
+  );
+
   const loadTeachers = useCallback(async () => {
     setIsLoading(true);
     setError("");
@@ -149,11 +166,11 @@ export function OurTeachers() {
       setTeachers(list);
     } catch (err) {
       const { message } = extractApiErrors(err);
-      setError(message || "Unable to load Niro educators right now.");
+      setError(message || t("teachersLoadErrorDesc"));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadTeachers();
@@ -177,7 +194,7 @@ export function OurTeachers() {
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
 
-      <SafeBoundary title="Educators showcase unavailable">
+      <SafeBoundary title={t("educatorsShowcaseUnavailable")}>
         <NiroTeachers />
       </SafeBoundary>
 
@@ -185,7 +202,7 @@ export function OurTeachers() {
         <div className="mb-8 flex flex-col justify-between gap-4 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-5 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <h2 className="font-display text-lg font-bold text-foreground">
-              Niro faculty directory
+              {t("facultyDirectoryTitle")}
             </h2>
             <p className="text-xs text-muted">{t("teachersSubtitle")}</p>
           </div>
@@ -193,14 +210,14 @@ export function OurTeachers() {
             id="our-teachers-search"
             value={searchInput}
             onChange={setSearchInput}
-            placeholder="Search educator or subject..."
+            placeholder={t("searchEducatorPlaceholder")}
             className="sm:max-w-xs"
           />
         </div>
 
-        <SafeBoundary title="Unable to render educators list" onReset={loadTeachers}>
+        <SafeBoundary title={t("educatorsListError")} onReset={loadTeachers}>
           {isLoading ? (
-            <TeacherDirectorySkeleton count={3} />
+            <TeacherDirectorySkeleton count={3} ariaLabel={t("loadingFacultyDirectory")} />
           ) : error ? (
             <div
               role="alert"
@@ -208,12 +225,12 @@ export function OurTeachers() {
             >
               <div className="space-y-1">
                 <h3 className="font-display text-base font-semibold text-foreground">
-                  Could not load Niro teachers
+                  {t("couldNotLoadTeachers")}
                 </h3>
                 <p className="text-xs text-muted">{error}</p>
               </div>
               <ActionButton onClick={loadTeachers} variant="secondary" size="sm">
-                Retry
+                {t("retry")}
               </ActionButton>
             </div>
           ) : filteredTeachers.length === 0 ? (
@@ -221,12 +238,12 @@ export function OurTeachers() {
               <GraduationCap className="h-7 w-7 text-muted" aria-hidden="true" />
               <div className="space-y-1">
                 <h3 className="font-display text-sm font-semibold text-foreground">
-                  No educators found
+                  {t("noEducatorsFound")}
                 </h3>
                 <p className="text-xs text-muted">
                   {searchInput
-                    ? "No instructors match your search query."
-                    : "Faculty profiles will appear here once published."}
+                    ? t("noEducatorsMatch")
+                    : t("noEducatorsPublished")}
                 </p>
               </div>
               {searchInput ? (
@@ -235,7 +252,7 @@ export function OurTeachers() {
                   size="sm"
                   onClick={() => setSearchInput("")}
                 >
-                  Clear search
+                  {t("clearSearch")}
                 </ActionButton>
               ) : null}
             </div>
@@ -244,7 +261,7 @@ export function OurTeachers() {
               {filteredTeachers.map((user) => {
                 const fullName =
                   [user.firstname, user.lastname].filter(Boolean).join(" ").trim() ||
-                  "Niro Educator";
+                  t("niroInstructor");
                 const avatarUrl = user.profile_picture?.url
                   ? getFileUrl(user.profile_picture.url)
                   : "";
@@ -274,14 +291,14 @@ export function OurTeachers() {
                             {fullName}
                           </h3>
                           <p className="font-mono-num text-xs font-medium text-primary">
-                            {groups.length} active {groups.length === 1 ? "group" : "groups"}
+                            {t("activeGroupsCount", { count: groups.length })}
                           </p>
                         </div>
                       </div>
 
                       {user.teacher?.modules ? (
                         <p className="text-xs leading-relaxed text-muted">
-                          <span className="font-semibold text-foreground">Subjects: </span>
+                          <span className="font-semibold text-foreground">{t("subjectsLabel")} </span>
                           {Array.isArray(user.teacher.modules)
                             ? user.teacher.modules.join(", ")
                             : String(user.teacher.modules)
@@ -304,8 +321,10 @@ export function OurTeachers() {
                       {activeGroup ? (
                         <DataTable
                           bare
-                          title={`${activeGroup.module || activeGroup.name} — ${formatLevel(activeGroup.level)}`}
-                          subtitle={`${formatGroupType(activeGroup.type)} format`}
+                          title={`${activeGroup.module || activeGroup.name} — ${formatLevel(activeGroup.level, t("generalLevel"))}`}
+                          subtitle={t("groupFormatLabel", {
+                            type: formatGroupType(activeGroup.type, t),
+                          })}
                           headerActions={
                             <>
                               <ActionButton
@@ -319,7 +338,7 @@ export function OurTeachers() {
                                 }
                               >
                                 <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-                                <span>Back to groups</span>
+                                <span>{t("backToGroups")}</span>
                               </ActionButton>
                               <Link
                                 to={`/group/${activeGroup.id}`}
@@ -329,21 +348,21 @@ export function OurTeachers() {
                                 }}
                                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                               >
-                                <span>Open full page</span>
+                                <span>{t("openFullPage")}</span>
                                 <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
                               </Link>
                             </>
                           }
                           compact
-                          columns={SESSION_COLUMNS}
+                          columns={sessionColumns}
                           data={Array.isArray(activeGroup.sessions) ? activeGroup.sessions : []}
                           rowKey={(session, idx) => session.id ?? idx}
-                          emptyMessage="No sessions scheduled yet for this group."
+                          emptyMessage={t("noSessionsScheduledYet")}
                         />
                       ) : (
                         <div className="space-y-3">
                           <h4 className="text-xs font-semibold text-muted">
-                            Assigned groups
+                            {t("assignedGroups")}
                           </h4>
                           {groups.length > 0 ? (
                             <ul className="divide-y divide-md-outline-variant border-t border-md-outline-variant">
@@ -359,12 +378,12 @@ export function OurTeachers() {
                                       </span>
                                       {group.type ? (
                                         <StatusBadge tone="primary" className="capitalize">
-                                          {group.type}
+                                          {formatGroupType(group.type, t)}
                                         </StatusBadge>
                                       ) : null}
                                     </div>
                                     <p className="mt-1 text-xs text-muted">
-                                      {formatLevel(group.level)}
+                                      {formatLevel(group.level, t("generalLevel"))}
                                     </p>
                                   </div>
                                   <div className="flex shrink-0 items-center gap-2 text-xs">
@@ -380,7 +399,7 @@ export function OurTeachers() {
                                       }
                                     >
                                       <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                      <span>Preview schedule</span>
+                                      <span>{t("previewSchedule")}</span>
                                     </ActionButton>
                                     <Link
                                       to={`/group/${group.id}`}
@@ -390,7 +409,7 @@ export function OurTeachers() {
                                       }}
                                       className="inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium leading-none text-primary transition-[border-radius,background-color,color] hover:bg-md-primary-container/60 hover:text-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                                     >
-                                      <span>Details</span>
+                                      <span>{t("detailsBtn")}</span>
                                       <ArrowRight className="h-3 w-3 shrink-0 rtl:rotate-180" aria-hidden="true" />
                                     </Link>
                                   </div>
@@ -399,7 +418,7 @@ export function OurTeachers() {
                             </ul>
                           ) : (
                             <p className="rounded-[20px] border border-dashed border-md-outline-variant bg-md-surface-low/60 p-4 text-center text-xs text-muted">
-                              No public study groups assigned yet.
+                              {t("noPublicGroupsAssigned")}
                             </p>
                           )}
                         </div>

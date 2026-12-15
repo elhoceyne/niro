@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useTeacherStudents } from "@/hooks/useTeachers.js";
+import { translateStatus } from "@/utils/i18nDynamic.js";
 
 function formatPhones(raw) {
 	if (Array.isArray(raw)) {
@@ -32,6 +34,7 @@ function getStudentLevel(student) {
 }
 
 export function MyStudents() {
+	const { t } = useTranslation();
 	const students = useTeacherStudents();
 	const navigate = useNavigate();
 	const [search, setSearch] = useState("");
@@ -85,43 +88,43 @@ export function MyStudents() {
 	const columns = [
 		{
 			key: "name",
-			header: "Name",
+			header: t("colName"),
 			sortable: true,
 			cellClassName: "font-semibold capitalize",
 			render: (student) => getStudentName(student) || "—",
 		},
 		{
 			key: "email",
-			header: "Email",
+			header: t("colEmail"),
 			sortable: true,
 			render: (student) => student.user?.email || "—",
 		},
 		{
 			key: "level",
-			header: "Level",
+			header: t("level"),
 			sortable: true,
 			cellClassName: "text-muted",
 			render: (student) => getStudentLevel(student) || "—",
 		},
 		{
 			key: "phone",
-			header: "Phone number",
+			header: t("contactPhoneNumber"),
 			mono: true,
 			cellClassName: "text-muted",
 			render: (student) => formatPhones(student.user?.phone_numbers) || "—",
 		},
 		{
 			key: "status",
-			header: "Status",
+			header: t("statusLabel"),
 			render: (student) => (
 				<StatusBadge tone={student.active ? "success" : "danger"}>
-					{student.active ? "Active" : "Inactive"}
+					{student.active ? translateStatus("active") : t("inactive")}
 				</StatusBadge>
 			),
 		},
 		{
 			key: "actions",
-			header: "Actions",
+			header: t("commonActions"),
 			type: "actions",
 			align: "end",
 			skeletonActions: 1,
@@ -130,8 +133,8 @@ export function MyStudents() {
 					<IconButton
 						tone="neutral"
 						size="md"
-						title="View student"
-						aria-label="View student"
+						title={t("viewStudent")}
+						aria-label={t("viewStudent")}
 						onClick={(e) => {
 							e.stopPropagation();
 							navigate(`/users/${student.user_id}`);
@@ -146,14 +149,15 @@ export function MyStudents() {
 	return (
 		<SafeBoundary>
 			<DataTable
-				title="My Students"
-				subtitle="Students linked to your parent account"
+				title={t("myStudentsTitle")}
+				subtitle={t("parentStudentsSubtitle")}
 				search={search}
 				onSearchChange={setSearch}
-				searchPlaceholder="Search students..."
+				searchPlaceholder={t("searchStudentsPlaceholder")}
 				searchId="parent-students-search"
 				error={students.error}
 				onRetry={students.reload}
+				retryLabel={t("commonRetry")}
 				loading={students.isLoading}
 				skeletonRows={5}
 				sortBy={sortBy}
@@ -169,7 +173,7 @@ export function MyStudents() {
 					}
 				}}
 				emptyMessage={
-					search.trim() ? "No matching students found." : "No students found."
+					search.trim() ? t("noMatchingStudents") : t("noStudentsFound")
 				}
 			/>
 		</SafeBoundary>

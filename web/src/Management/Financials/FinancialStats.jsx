@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	LineChart,
@@ -27,23 +27,7 @@ import {
 } from "@/Components/Resilience";
 import { SectionHeader, SegmentedTabs } from "@/Components/UI/Primitives";
 import { useFinancialStats } from "@/hooks/useFinancials.js";
-
-const PERIOD_ITEMS = [
-	{ id: "all", label: "All time" },
-	{ id: "1h", label: "Past 1 hour" },
-	{ id: "day", label: "Past day" },
-	{ id: "week", label: "Last week" },
-	{ id: "10days", label: "Past 10 days" },
-	{ id: "month", label: "Last month" },
-];
-
-const GROUPING_ITEMS = [
-	{ id: "all", label: "Individually" },
-	{ id: "1h", label: "By 1 hour" },
-	{ id: "day", label: "By day" },
-	{ id: "week", label: "By week" },
-	{ id: "month", label: "By month" },
-];
+import { translateStatus } from "@/utils/i18nDynamic.js";
 
 const CHART_TOOLTIP_STYLE = {
 	backgroundColor: "var(--md-surface-lowest)",
@@ -56,6 +40,7 @@ const CHART_TOOLTIP_STYLE = {
 const AXIS_TICK = { fill: "var(--muted)", fontSize: 11 };
 
 function ChartPanel({ title, headerAction, isLoading, height = "h-72", resetKeys = [], children }) {
+  const { t } = useTranslation();
   return (
     <div className="flex w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -64,7 +49,7 @@ function ChartPanel({ title, headerAction, isLoading, height = "h-72", resetKeys
       </div>
       <SafeBoundary
         variant="section"
-        title={`Unable to render ${title}`}
+        title={t("unableToRenderSection", { title })}
         fallback={<ChartSkeleton height={height} />}
         resetKeys={resetKeys}
       >
@@ -80,6 +65,29 @@ export function FinancialStats() {
 	const [period, setPeriod] = useState("all");
 	const [grouping, setGrouping] = useState("all");
 
+	const periodItems = useMemo(
+		() => [
+			{ id: "all", label: t("periodAllTime") },
+			{ id: "1h", label: t("periodPastHour") },
+			{ id: "day", label: t("periodPastDay") },
+			{ id: "week", label: t("periodLastWeek") },
+			{ id: "10days", label: t("periodPast10Days") },
+			{ id: "month", label: t("periodLastMonth") },
+		],
+		[t]
+	);
+
+	const groupingItems = useMemo(
+		() => [
+			{ id: "all", label: t("groupIndividually") },
+			{ id: "1h", label: t("groupBy1Hour") },
+			{ id: "day", label: t("groupByDay") },
+			{ id: "week", label: t("groupByWeek") },
+			{ id: "month", label: t("groupByMonth") },
+		],
+		[t]
+	);
+
 	const {
 		transactions,
 		domain,
@@ -94,6 +102,34 @@ export function FinancialStats() {
 		error,
 		reload,
 	} = useFinancialStats(period, grouping);
+
+	const localizedStudentsCheckouts = useMemo(
+		() =>
+			studentsCheckouts.map((item) => ({
+				...item,
+				name:
+					item.name?.toLowerCase() === "paid"
+						? translateStatus("paid")
+						: item.name?.toLowerCase() === "not paid"
+							? t("notPaid")
+							: item.name,
+			})),
+		[studentsCheckouts, t]
+	);
+
+	const localizedStudentsFees = useMemo(
+		() =>
+			studentsFees.map((item) => ({
+				...item,
+				name:
+					item.name?.toLowerCase() === "paid"
+						? translateStatus("paid")
+						: item.name?.toLowerCase() === "not paid"
+							? t("notPaid")
+							: item.name,
+			})),
+		[studentsFees, t]
+	);
 
 	return (
 		<div className="flex w-full flex-col gap-6">
@@ -113,7 +149,7 @@ export function FinancialStats() {
 							className={`fa-solid ${chart === "bar" ? "fa-chart-line" : "fa-chart-column"} text-xs leading-none`}
 							aria-hidden="true"
 						/>
-						<span>Change to {chart === "bar" ? "line" : "bar"} chart</span>
+						<span>{chart === "bar" ? t("switchToLineChart") : t("switchToBarChart")}</span>
 					</ActionButton>
 				}
 			/>
@@ -130,18 +166,18 @@ export function FinancialStats() {
 			<div className="flex w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 				<div className="flex flex-wrap items-end gap-4 border-b border-md-outline-variant/70 pb-3">
 					<div className="flex max-w-full flex-col gap-1.5">
-						<span className="text-xs font-medium text-muted">Time range</span>
+						<span className="text-xs font-medium text-muted">{t("timeRange")}</span>
 						<SegmentedTabs
-							items={PERIOD_ITEMS}
+							items={periodItems}
 							activeId={period}
 							onChange={setPeriod}
 							className="max-w-full"
 						/>
 					</div>
 					<div className="flex max-w-full flex-col gap-1.5">
-						<span className="text-xs font-medium text-muted">Group by</span>
+						<span className="text-xs font-medium text-muted">{t("groupBy")}</span>
 						<SegmentedTabs
-							items={GROUPING_ITEMS}
+							items={groupingItems}
 							activeId={grouping}
 							onChange={setGrouping}
 							className="max-w-full"
@@ -151,7 +187,7 @@ export function FinancialStats() {
 
 				<SafeBoundary
 					variant="section"
-					title="Unable to render transactions chart"
+					title={t("unableToRenderTransactionsChart")}
 					fallback={<ChartSkeleton height="h-80" />}
 					resetKeys={[chart, period, grouping]}
 				>
@@ -172,7 +208,7 @@ export function FinancialStats() {
 										<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 										<ReferenceLine y={0} stroke="var(--border-strong)" />
 										<Brush dataKey="name" height={28} stroke="var(--primary)" fill="var(--md-surface-container)" />
-										<Bar dataKey="total" radius={[4, 4, 0, 0]}>
+										<Bar dataKey="total" name={t("total")} radius={[4, 4, 0, 0]}>
 											{transactions.map((tx, i) => (
 												<Cell key={`cell-${i}`} fill={tx.total > 0 ? "var(--primary)" : "var(--danger)"} />
 											))}
@@ -191,6 +227,7 @@ export function FinancialStats() {
 										<Line
 											type="monotone"
 											dataKey="total"
+											name={t("total")}
 											stroke="var(--success)"
 											strokeWidth={2.5}
 											activeDot={{ r: 6 }}
@@ -205,7 +242,7 @@ export function FinancialStats() {
 
 			<div className="grid w-full grid-cols-1 gap-6 md:grid-cols-3">
 				<ChartPanel
-					title="Student checkouts paid vs. unpaid"
+					title={t("chartStudentCheckoutsPaidVsUnpaid")}
 					isLoading={isLoading}
 					resetKeys={[period, grouping]}
 				>
@@ -214,14 +251,14 @@ export function FinancialStats() {
 							<PieChart>
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<Pie dataKey="value" data={studentsCheckouts} label />
+								<Pie dataKey="value" data={localizedStudentsCheckouts} label />
 							</PieChart>
 						</ResponsiveContainer>
 					</div>
 				</ChartPanel>
 
 				<ChartPanel
-					title="Student fees paid vs. unpaid"
+					title={t("chartStudentFeesPaidVsUnpaid")}
 					isLoading={isLoading}
 					resetKeys={[period, grouping]}
 				>
@@ -230,14 +267,14 @@ export function FinancialStats() {
 							<PieChart>
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<Pie dataKey="value" data={studentsFees} label />
+								<Pie dataKey="value" data={localizedStudentsFees} label />
 							</PieChart>
 						</ResponsiveContainer>
 					</div>
 				</ChartPanel>
 
 				<ChartPanel
-					title="Budget allocation per employee"
+					title={t("chartBudgetAllocationPerEmployee")}
 					isLoading={isLoading}
 					resetKeys={[period, grouping]}
 				>
@@ -255,7 +292,7 @@ export function FinancialStats() {
 
 			<div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2">
 				<ChartPanel
-					title="Employee daily budget expenditure"
+					title={t("chartEmployeeDailyBudgetExpenditure")}
 					isLoading={isLoading}
 					height="h-64"
 					resetKeys={[period, grouping]}
@@ -269,16 +306,16 @@ export function FinancialStats() {
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
 								<ReferenceLine y={0} stroke="var(--border-strong)" />
-								<Bar dataKey="expenses" name="Expenses" fill="var(--danger)" />
-								<Bar dataKey="checkouts_paid" name="Paid checkouts" stackId="a" fill="var(--success)" />
-								<Bar dataKey="fees_paid" stackId="b" name="Paid inscription fees" fill="var(--primary)" />
+								<Bar dataKey="expenses" name={t("expensesTitle")} fill="var(--danger)" />
+								<Bar dataKey="checkouts_paid" name={t("paidCheckouts")} stackId="a" fill="var(--success)" />
+								<Bar dataKey="fees_paid" stackId="b" name={t("paidInscriptionFees")} fill="var(--primary)" />
 							</BarChart>
 						</ResponsiveContainer>
 					</div>
 				</ChartPanel>
 
 				<ChartPanel
-					title="Daily student checkouts"
+					title={t("chartDailyStudentCheckouts")}
 					isLoading={isLoading}
 					height="h-64"
 					resetKeys={[period, grouping]}
@@ -291,16 +328,16 @@ export function FinancialStats() {
 								<CartesianGrid strokeDasharray="3 3" stroke="var(--md-outline-variant)" />
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<Line type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" />
-								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="var(--success)" />
-								<Line type="monotone" dataKey="total_price_not_paid" name="Not paid" stroke="var(--danger)" />
+								<Line type="monotone" dataKey="total_price" name={t("total")} stroke="var(--foreground)" />
+								<Line type="monotone" dataKey="total_price_paid" name={t("statusPaid")} stroke="var(--success)" />
+								<Line type="monotone" dataKey="total_price_not_paid" name={t("notPaid")} stroke="var(--danger)" />
 							</LineChart>
 						</ResponsiveContainer>
 					</div>
 				</ChartPanel>
 
 				<ChartPanel
-					title="Daily student fees"
+					title={t("chartDailyStudentFees")}
 					isLoading={isLoading}
 					height="h-64"
 					resetKeys={[period, grouping]}
@@ -313,16 +350,16 @@ export function FinancialStats() {
 								<CartesianGrid strokeDasharray="3 3" stroke="var(--md-outline-variant)" />
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<Line type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" />
-								<Line type="monotone" dataKey="total_price_paid" name="Paid" stroke="var(--success)" />
-								<Line type="monotone" dataKey="total_price_not_paid" name="Not paid" stroke="var(--danger)" />
+								<Line type="monotone" dataKey="total_price" name={t("total")} stroke="var(--foreground)" />
+								<Line type="monotone" dataKey="total_price_paid" name={t("statusPaid")} stroke="var(--success)" />
+								<Line type="monotone" dataKey="total_price_not_paid" name={t("notPaid")} stroke="var(--danger)" />
 							</LineChart>
 						</ResponsiveContainer>
 					</div>
 				</ChartPanel>
 
 				<ChartPanel
-					title="Daily expenses"
+					title={t("chartDailyExpenses")}
 					isLoading={isLoading}
 					height="h-64"
 					resetKeys={[period, grouping]}
@@ -335,7 +372,7 @@ export function FinancialStats() {
 								<CartesianGrid strokeDasharray="3 3" stroke="var(--md-outline-variant)" />
 								<Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
 								<Legend />
-								<Area type="monotone" dataKey="total_price" name="Total" stroke="var(--foreground)" fill="var(--primary)" fillOpacity={0.12} />
+								<Area type="monotone" dataKey="total_price" name={t("total")} stroke="var(--foreground)" fill="var(--primary)" fillOpacity={0.12} />
 							</AreaChart>
 						</ResponsiveContainer>
 					</div>

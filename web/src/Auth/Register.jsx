@@ -203,7 +203,10 @@ export function Register() {
   };
 
   const branchLabel = annex
-    ? `School Portal — ${annex.charAt(0).toUpperCase()}${annex.slice(1)}`
+    ? t("authSchoolPortalBranch", {
+        defaultValue: "School Portal — {{branch}}",
+        branch: `${annex.charAt(0).toUpperCase()}${annex.slice(1)}`,
+      })
     : "";
 
   return (
@@ -214,12 +217,17 @@ export function Register() {
     >
       {!annex ? (
         <div className="mb-5 rounded-[20px] border border-md-outline-variant bg-md-surface-container p-4 text-xs leading-relaxed text-muted">
-          Student and parent accounts are managed individually by each school subscribed to Niro.{" "}
+          {t("regTenantNotice", {
+            defaultValue:
+              "Student and parent accounts are managed individually by each school subscribed to Niro.",
+          })}{" "}
           <Link
             to="/#niro-contact"
             className="font-semibold text-primary underline-offset-4 hover:underline"
           >
-            Want Niro for your school? Request setup
+            {t("regTenantNoticeCta", {
+              defaultValue: "Want Niro for your school? Request setup",
+            })}
           </Link>
           .
         </div>
@@ -242,7 +250,7 @@ export function Register() {
 
       {/* Step progress indicator */}
       <nav
-        aria-label="Registration steps"
+        aria-label={t("regStepsAria", { defaultValue: "Registration steps" })}
         className="mb-5 flex items-center justify-between gap-2.5 rounded-full border border-md-outline-variant bg-md-surface-container/60 px-3.5 py-2 text-xs"
       >
         <ActionButton
@@ -262,7 +270,7 @@ export function Register() {
           >
             {step === 1 ? "1" : <Check className="h-3 w-3" aria-hidden="true" />}
           </span>
-          <span>Personal details</span>
+          <span>{t("regStepPersonal", { defaultValue: "Personal details" })}</span>
         </ActionButton>
         <span className="h-px flex-1 bg-border" aria-hidden="true" />
         <span
@@ -280,7 +288,7 @@ export function Register() {
           >
             2
           </span>
-          <span>Account credentials</span>
+          <span>{t("regStepCredentials", { defaultValue: "Account credentials" })}</span>
         </span>
       </nav>
 
@@ -289,7 +297,9 @@ export function Register() {
 
         {hasServerStep1Error && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-warning/35 bg-warning/10 px-3.5 py-2.5 text-xs text-foreground">
-            <span className="font-medium">Some details in Step 1 need attention.</span>
+            <span className="font-medium">
+              {t("regStep1Attention", { defaultValue: "Some details in Step 1 need attention." })}
+            </span>
             <ActionButton
               type="button"
               variant="outline"
@@ -297,7 +307,7 @@ export function Register() {
               onClick={() => setStep(1)}
               className="shrink-0"
             >
-              Review Step 1
+              {t("regReviewStep1", { defaultValue: "Review Step 1" })}
             </ActionButton>
           </div>
         )}
@@ -307,7 +317,7 @@ export function Register() {
             <div className={`grid grid-cols-1 gap-3 ${form.role === "student" ? "sm:grid-cols-2" : ""}`}>
               <div>
                 <label className={LABEL_BASE} htmlFor="reg-role">
-                  Sign up as
+                  {t("regSignUpAs", { defaultValue: "Sign up as" })}
                 </label>
                 <select
                   id="reg-role"
@@ -323,8 +333,8 @@ export function Register() {
                   }}
                   className={inputClass(fieldErrors.role)}
                 >
-                  <option value="student">Student</option>
-                  <option value="supervisor">Parent</option>
+                  <option value="student">{t("roleStudent")}</option>
+                  <option value="supervisor">{t("roleParent", { defaultValue: "Parent" })}</option>
                 </select>
                 <FieldError error={fieldErrors.role} />
               </div>
@@ -332,11 +342,11 @@ export function Register() {
               {form.role === "student" && (
                 <div>
                   <label className={LABEL_BASE}>
-                    Academic level
+                    {t("regAcademicLevel", { defaultValue: "Academic level" })}
                   </label>
                   <SelectOption
                     value={form.level_id}
-                    placeholder="Select level..."
+                    placeholder={t("regSelectLevel", { defaultValue: "Select level..." })}
                     onChange={(option) => updateField("level_id", option?.id ? String(option.id) : "")}
                     data={levels}
                     page={page}
@@ -353,7 +363,7 @@ export function Register() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className={LABEL_BASE} htmlFor="reg-firstname">
-                  First name
+                  {t("contactFirstName")}
                 </label>
                 <input
                   id="reg-firstname"
@@ -363,13 +373,13 @@ export function Register() {
                   aria-invalid={Boolean(fieldErrors.firstname) || undefined}
                   onChange={(e) => updateField("firstname", e.target.value)}
                   className={inputClass(fieldErrors.firstname)}
-                  placeholder="First name"
+                  placeholder={t("contactFirstName")}
                 />
                 <FieldError error={fieldErrors.firstname} />
               </div>
               <div>
                 <label className={LABEL_BASE} htmlFor="reg-lastname">
-                  Family name
+                  {t("contactFamilyName")}
                 </label>
                 <input
                   id="reg-lastname"
@@ -379,7 +389,7 @@ export function Register() {
                   aria-invalid={Boolean(fieldErrors.lastname) || undefined}
                   onChange={(e) => updateField("lastname", e.target.value)}
                   className={inputClass(fieldErrors.lastname)}
-                  placeholder="Family name"
+                  placeholder={t("contactFamilyName")}
                 />
                 <FieldError error={fieldErrors.lastname} />
               </div>
@@ -388,7 +398,7 @@ export function Register() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <label className={LABEL_BASE} htmlFor="reg-phone">
-                  Phone number
+                  {t("contactPhoneNumber")}
                 </label>
                 <input
                   id="reg-phone"
@@ -405,7 +415,7 @@ export function Register() {
               </div>
               <div>
                 <label className={LABEL_BASE} htmlFor="reg-gender">
-                  Gender
+                  {t("colGender")}
                 </label>
                 <select
                   id="reg-gender"
@@ -415,8 +425,8 @@ export function Register() {
                   onChange={(e) => updateField("gender", e.target.value)}
                   className={inputClass(fieldErrors.gender)}
                 >
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
+                  <option value="male">{t("genderMale", { defaultValue: "Male" })}</option>
+                  <option value="female">{t("genderFemale", { defaultValue: "Female" })}</option>
                 </select>
                 <FieldError error={fieldErrors.gender} />
               </div>
@@ -425,7 +435,7 @@ export function Register() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className={LABEL_BASE} htmlFor="reg-birthdate">
-                  Date of birth
+                  {t("regDateOfBirth", { defaultValue: "Date of birth" })}
                 </label>
                 <input
                   id="reg-birthdate"
@@ -440,7 +450,7 @@ export function Register() {
               </div>
               <div>
                 <label className={LABEL_BASE} htmlFor="reg-birthplace">
-                  Place of birth
+                  {t("regPlaceOfBirth", { defaultValue: "Place of birth" })}
                 </label>
                 <input
                   id="reg-birthplace"
@@ -450,7 +460,7 @@ export function Register() {
                   aria-invalid={Boolean(fieldErrors.birthplace) || undefined}
                   onChange={(e) => updateField("birthplace", e.target.value)}
                   className={inputClass(fieldErrors.birthplace)}
-                  placeholder="City or wilaya"
+                  placeholder={t("regCityPlaceholder", { defaultValue: "City or wilaya" })}
                 />
                 <FieldError error={fieldErrors.birthplace} />
               </div>
@@ -458,7 +468,10 @@ export function Register() {
 
             <div>
               <label className={LABEL_BASE} htmlFor="reg-address">
-                Address <span className="font-normal text-muted">(optional)</span>
+                {t("regAddressLabel", { defaultValue: "Address" })}{" "}
+                <span className="font-normal text-muted">
+                  ({t("commonOptional", { defaultValue: "optional" })})
+                </span>
               </label>
               <input
                 id="reg-address"
@@ -468,7 +481,7 @@ export function Register() {
                 aria-invalid={Boolean(fieldErrors.address) || undefined}
                 onChange={(e) => updateField("address", e.target.value)}
                 className={inputClass(fieldErrors.address)}
-                placeholder="Neighborhood or street"
+                placeholder={t("regAddressPlaceholder", { defaultValue: "Neighborhood or street" })}
               />
               <FieldError error={fieldErrors.address} />
             </div>
@@ -480,7 +493,7 @@ export function Register() {
               onClick={handleNextStep}
               className="w-full font-semibold"
             >
-              <span>Continue to credentials</span>
+              <span>{t("regContinueCredentials", { defaultValue: "Continue to credentials" })}</span>
               <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
             </ActionButton>
           </div>
@@ -488,11 +501,15 @@ export function Register() {
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3 border-b border-border pb-3 text-xs text-muted">
               <span className="min-w-0 truncate">
-                Registering{" "}
+                {t("regRegisteringPrefix", { defaultValue: "Registering" })}{" "}
                 <strong className="font-semibold text-foreground">
                   {form.firstname} {form.lastname}
                 </strong>{" "}
-                ({form.role === "supervisor" ? "Parent" : "Student"})
+                (
+                {form.role === "supervisor"
+                  ? t("roleParent", { defaultValue: "Parent" })
+                  : t("roleStudent")}
+                )
               </span>
               <ActionButton
                 type="button"
@@ -501,13 +518,13 @@ export function Register() {
                 onClick={() => setStep(1)}
                 className="shrink-0"
               >
-                Edit
+                {t("commonEdit", { defaultValue: "Edit" })}
               </ActionButton>
             </div>
 
             <div>
               <label className={LABEL_BASE} htmlFor="reg-email">
-                Email address
+                {t("authEmailLabel")}
               </label>
               <input
                 id="reg-email"
@@ -518,7 +535,7 @@ export function Register() {
                 aria-invalid={Boolean(fieldErrors.email) || undefined}
                 onChange={(e) => updateField("email", e.target.value)}
                 className={inputClass(fieldErrors.email)}
-                placeholder="you@example.com"
+                placeholder={t("authEmailPlaceholder", { defaultValue: "you@example.com" })}
               />
               <FieldError error={fieldErrors.email} />
             </div>
@@ -602,26 +619,26 @@ export function Register() {
         )}
 
         <GoogleSignInButton
-          label="Sign up with Google"
+          label={t("authSignUpWithGoogle", { defaultValue: "Sign up with Google" })}
           loading={isGooglePending}
           disabled={isPending || isGooglePending}
           onClick={() => signInWithGoogle({ role: form.role })}
         />
 
         <p className="pt-2 text-center text-xs leading-relaxed text-muted">
-          By creating an account, you agree to the Niro{" "}
+          {t("regTermsPrefix", { defaultValue: "By creating an account, you agree to the Niro" })}{" "}
           <Link
             className="rounded-xs font-medium text-foreground underline underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             to="/contact"
           >
-            Terms of Service
+            {t("regTermsOfService", { defaultValue: "Terms of Service" })}
           </Link>{" "}
-          and Niro{" "}
+          {t("regTermsAnd", { defaultValue: "and Niro" })}{" "}
           <Link
             className="rounded-xs font-medium text-foreground underline underline-offset-2 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             to="/contact"
           >
-            Privacy Policy
+            {t("privacyPolicy")}
           </Link>
           .
         </p>

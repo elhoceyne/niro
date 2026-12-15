@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
@@ -18,6 +19,7 @@ function formatPhones(raw) {
 }
 
 export function CardTeachers() {
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [form, setForm] = useState(false);
 	const [teacher, setTeacher] = useState({});
@@ -56,37 +58,44 @@ export function CardTeachers() {
 		}
 	};
 
+	const formatModules = (raw) =>
+		String(raw ?? "")
+			.split("|")
+			.filter(Boolean)
+			.map((id) => t(`subject_${id}`, { defaultValue: id }))
+			.join(", ");
+
 	const columns = [
 		{
 			key: "name",
-			header: "Name",
+			header: t("colName"),
 			sortable: true,
 			cellClassName: "font-semibold",
 			render: (item) => item.user?.firstname,
 		},
 		{
 			key: "email",
-			header: "Email",
+			header: t("colEmail"),
 			sortable: true,
 			render: (item) => item.user?.email,
 		},
 		{
 			key: "phone_numbers",
-			header: "Phone Number",
+			header: t("colPhone"),
 			sortable: true,
 			cellClassName: "text-muted",
 			render: (item) => formatPhones(item.user?.phone_numbers),
 		},
 		{
 			key: "modules",
-			header: "Modules",
+			header: t("modulesLabel"),
 			nowrap: false,
 			cellClassName: "capitalize",
-			render: (item) => String(item.modules ?? "").replaceAll("|", ", "),
+			render: (item) => formatModules(item.modules),
 		},
 		{
 			key: "actions",
-			header: "Actions",
+			header: t("commonActions"),
 			type: "actions",
 			align: "end",
 			skeletonActions: 3,
@@ -98,8 +107,8 @@ export function CardTeachers() {
 						<IconButton
 							tone="neutral"
 							size="md"
-							title="View teacher"
-							aria-label="View teacher"
+							title={t("viewTeacher")}
+							aria-label={t("viewTeacher")}
 							onClick={() => navigate(`/users/${item.user_id}`)}
 						>
 							<i className="fa-solid fa-info" aria-hidden="true" />
@@ -107,8 +116,8 @@ export function CardTeachers() {
 						<IconButton
 							tone="warning"
 							size="md"
-							title="Edit teacher"
-							aria-label="Edit teacher"
+							title={t("editTeacher")}
+							aria-label={t("editTeacher")}
 							onClick={() => showForm("edit", item)}
 						>
 							<i className="fa-solid fa-pen-to-square" aria-hidden="true" />
@@ -116,8 +125,8 @@ export function CardTeachers() {
 						<IconButton
 							tone="danger"
 							size="md"
-							title="Delete teacher"
-							aria-label="Delete teacher"
+							title={t("deleteTeacher")}
+							aria-label={t("deleteTeacher")}
 							loading={isDeleting}
 							disabled={isDeleting}
 							onClick={() => deleteTeacher(targetId)}
@@ -136,13 +145,14 @@ export function CardTeachers() {
 				open={form}
 				onClose={hide}
 				size="md"
-				title={method === "edit" ? "Edit Teacher" : "Add Teacher"}
+				title={method === "edit" ? t("editTeacher") : t("addTeacher")}
+				closeLabel={t("close")}
 			>
 				<TeacherForm action={method} data={teacher} hide={hide} />
 			</Dialog>
 
 			<DataTable
-				title="Teachers"
+				title={t("teachers")}
 				headerActions={
 					<ActionButton
 						type="button"
@@ -151,7 +161,7 @@ export function CardTeachers() {
 						onClick={() => showForm("add", {})}
 					>
 						<i className="fa-solid fa-plus" aria-hidden="true" />
-						<span>Add Teacher</span>
+						<span>{t("addTeacher")}</span>
 					</ActionButton>
 				}
 				search={search}
@@ -159,10 +169,11 @@ export function CardTeachers() {
 					setCurrentPage(1);
 					setSearch(val);
 				}}
-				searchPlaceholder="Search teachers..."
+				searchPlaceholder={t("searchTeachersPlaceholder")}
 				searchId="teachers-search"
 				error={error}
 				onRetry={reload}
+				retryLabel={t("commonRetry")}
 				loading={isLoading}
 				skeletonRows={5}
 				sortBy={sortBy}
@@ -171,7 +182,7 @@ export function CardTeachers() {
 				columns={columns}
 				data={optimisticTeachers}
 				rowKey={(item, idx) => item.id ?? idx}
-				emptyMessage="No teachers found."
+				emptyMessage={t("noTeachersFound")}
 				pagination={{
 					currentPage,
 					totalPages,

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import chroma from "chroma-js";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
@@ -8,22 +9,31 @@ import { TicketChair } from "../Amphitheaters/TicketChair";
 import { useTicketMutation } from "@/hooks/useTickets.js";
 import { fetchStudents } from "@/services/students.js";
 import { fetchAllDawarats } from "@/services/dawarat.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { ActionButton, FieldError, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
-import { nonNegativeNumberSchema, validateSchema } from "@/utils/validation.js";
+import { validateSchema } from "@/utils/validation.js";
 
-const idSchema = (label) =>
-	z
-		.union([z.string(), z.number()], { required_error: `${label} is required` })
-		.transform((val) => String(val ?? "").trim())
-		.refine((val) => val.length > 0, `${label} is required`);
+function buildTicketSchema(t) {
+	const idField = (field) =>
+		z
+			.union([z.string(), z.number()], { required_error: t("valFieldRequired", { field }) })
+			.transform((val) => String(val ?? "").trim())
+			.refine((val) => val.length > 0, t("valFieldRequired", { field }));
+	const nonNegNum = (field) =>
+		z.coerce
+			.number({ error: t("valMustBeNumber", { field }) })
+			.refine((n) => Number.isFinite(n) && n >= 0, t("valCannotBeNegative", { field }));
 
-const ticketSchema = z.object({
-	dawarat_id: idSchema("Dawarat"),
-	student_id: idSchema("Student"),
-	discount: nonNegativeNumberSchema("Discount"),
-});
+	return z.object({
+		dawarat_id: idField(t("dawarat")),
+		student_id: idField(t("roleStudent")),
+		discount: nonNegNum(t("discount")),
+	});
+}
 
 export function TicketForm({ action, data, hide, getDawarat }) {
+	const { t } = useTranslation();
+	const ticketSchema = useMemo(() => buildTicketSchema(t), [t]);
 	const [row, setRow] = useState(null);
 	const [seat, setSeat] = useState(null);
 	const [studentForm, setStudentForm] = useState(false);
@@ -197,7 +207,8 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 			<Dialog
 				open={studentForm}
 				size="lg"
-				title="Student Form"
+				closeLabel={t("close")}
+				title={t("studentForm")}
 				onClose={() => {
 					setStudentForm(false);
 					loadStudents();
@@ -216,10 +227,11 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground">
-						Dawarat
+						{t("dawarat")}
 					</label>
 					<SelectOption
 						dataLabel="ticket-dawarat"
+						placeholder={t("selectDawarat")}
 						value={dawarat}
 						onChange={(option) => {
 							setDawarat(option || {});
@@ -236,12 +248,13 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground">
-						Student
+						{t("roleStudent")}
 					</label>
 					<div className="flex flex-row items-center gap-2">
 						<div className="min-w-0 flex-1">
 							<SelectOption
 								dataLabel="ticket-student"
+								placeholder={t("selectStudent")}
 								value={student_id}
 								onChange={(option) => {
 									setStudentId(option?.id || "");
@@ -261,7 +274,7 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 							onClick={() => setStudentForm(true)}
 						>
 							<i className="fa-solid fa-plus inline-flex items-center justify-center leading-none" aria-hidden="true" />
-							<span>Add</span>
+							<span>{t("add")}</span>
 						</ActionButton>
 					</div>
 					<FieldError error={fieldErrors.student_id} />
@@ -269,16 +282,16 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="ticket-discount">
-						Discount
+						{t("discount")}
 						{dawarat?.price_per_month ? (
 							<span className="ms-1.5 font-normal text-muted">
-								(Price: {dawarat.price_per_month}.00 DA)
+								({t("price")}: {formatCurrency(dawarat.price_per_month, "DZD")})
 							</span>
 						) : null}
 					</label>
 					<input
 						id="ticket-discount"
-						placeholder="Discount"
+						placeholder={t("discount")}
 						className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						value={discount}
 						onChange={(e) => {
@@ -295,9 +308,9 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 				{dawarat?.amphi && (
 					<div>
 						<label className="mb-1.5 block text-xs font-medium text-foreground">
-							Amphi
+							{t("amphitheater")}
 						</label>
-						<SafeBoundary variant="section" title="Seating preview error">
+						<SafeBoundary variant="section" title={t("seatingPreviewError")}>
 							<div className="w-full overflow-auto rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3 text-center">
 								<div className="inline-flex flex-col flex-nowrap">
 									{chairs?.map((rows, rowIndex) => (
@@ -325,10 +338,10 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 						type="submit"
 						dataLabel="ticket-save"
 						loading={isPending}
-						loadingText="Saving..."
+						loadingText={t("saving")}
 						className="w-full"
 					>
-						Save
+						{t("save")}
 					</ActionButton>
 				</div>
 			</form>

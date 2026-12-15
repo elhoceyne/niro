@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import imageCompression from "browser-image-compression";
 import moment from "moment";
 import { Plus, X } from "lucide-react";
@@ -12,23 +13,43 @@ import {
 import { IconButton } from "@/Components/UI/Primitives";
 import { useProductMutation } from "@/hooks/useProducts.js";
 import { getFileUrl } from "@/services/files.js";
-import {
-	nonNegativeNumberSchema,
-	positiveNumberSchema,
-	requiredString,
-	validateSchema,
-} from "@/utils/validation.js";
+import { validateSchema } from "@/utils/validation.js";
 
-const productSchema = z.object({
-	name: requiredString("Name"),
-	price: positiveNumberSchema("Price"),
-	qte: nonNegativeNumberSchema("Quantity"),
-	purchase_price: z
-		.union([z.literal(""), nonNegativeNumberSchema("Purchase price")])
-		.optional(),
-});
+function buildProductSchema(t) {
+	return z.object({
+		name: z
+			.string({ error: t("valFieldRequired", { field: t("colName") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("colName") })),
+		price: z.coerce
+			.number({ error: t("valMustBeNumber", { field: t("price") }) })
+			.refine(
+				(n) => Number.isFinite(n) && n > 0,
+				t("valMustBeGreaterThanZero", { field: t("price") })
+			),
+		qte: z.coerce
+			.number({ error: t("valMustBeNumber", { field: t("quantity") }) })
+			.refine(
+				(n) => Number.isFinite(n) && n >= 0,
+				t("valCannotBeNegative", { field: t("quantity") })
+			),
+		purchase_price: z
+			.union([
+				z.literal(""),
+				z.coerce
+					.number({ error: t("valMustBeNumber", { field: t("purchasePrice") }) })
+					.refine(
+						(n) => Number.isFinite(n) && n >= 0,
+						t("valCannotBeNegative", { field: t("purchasePrice") })
+					),
+			])
+			.optional(),
+	});
+}
 
 export function Form({ action, data, hide, onSuccess }) {
+	const { t } = useTranslation();
+	const productSchema = useMemo(() => buildProductSchema(t), [t]);
 	const [loadingImages, setLoadingImages] = useState(false);
 	const [name, setName] = useState("");
 	const [description, setDescription] = useState("");
@@ -210,7 +231,7 @@ export function Form({ action, data, hide, onSuccess }) {
 				<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
 					<div className="sm:col-span-2">
 						<label htmlFor={`${formId}-name`} className={labelCls}>
-							Name
+							{t("colName")}
 						</label>
 						<input
 							id={`${formId}-name`}
@@ -218,7 +239,7 @@ export function Form({ action, data, hide, onSuccess }) {
 							type="text"
 							aria-invalid={fieldErrors.name ? "true" : undefined}
 							className={getInputCls(fieldErrors.name)}
-							placeholder="Name"
+							placeholder={t("colName")}
 							onChange={(e) => {
 								setName(e.target.value);
 								clearFieldError("name");
@@ -229,7 +250,7 @@ export function Form({ action, data, hide, onSuccess }) {
 					</div>
 					<div>
 						<label htmlFor={`${formId}-purchase-price`} className={labelCls}>
-							Purchase price
+							{t("purchasePrice")}
 						</label>
 						<input
 							id={`${formId}-purchase-price`}
@@ -239,7 +260,7 @@ export function Form({ action, data, hide, onSuccess }) {
 							aria-invalid={fieldErrors.purchase_price ? "true" : undefined}
 							onWheel={(e) => e.target.blur()}
 							className={getInputCls(fieldErrors.purchase_price)}
-							placeholder="Purchase price"
+							placeholder={t("purchasePrice")}
 							onChange={(e) => {
 								setPurchasePrice(e.target.value);
 								clearFieldError("purchase_price");
@@ -250,7 +271,7 @@ export function Form({ action, data, hide, onSuccess }) {
 					</div>
 					<div>
 						<label htmlFor={`${formId}-purchase-date`} className={labelCls}>
-							Purchase date
+							{t("purchaseDate")}
 						</label>
 						<input
 							id={`${formId}-purchase-date`}
@@ -265,7 +286,7 @@ export function Form({ action, data, hide, onSuccess }) {
 					</div>
 					<div>
 						<label htmlFor={`${formId}-price`} className={labelCls}>
-							Price
+							{t("price")}
 						</label>
 						<input
 							id={`${formId}-price`}
@@ -275,7 +296,7 @@ export function Form({ action, data, hide, onSuccess }) {
 							aria-invalid={fieldErrors.price ? "true" : undefined}
 							onWheel={(e) => e.target.blur()}
 							className={getInputCls(fieldErrors.price)}
-							placeholder="Price"
+							placeholder={t("price")}
 							onChange={(e) => {
 								setPrice(e.target.value);
 								clearFieldError("price");
@@ -286,7 +307,7 @@ export function Form({ action, data, hide, onSuccess }) {
 					</div>
 					<div>
 						<label htmlFor={`${formId}-qte`} className={labelCls}>
-							Quantity
+							{t("quantity")}
 						</label>
 						<input
 							id={`${formId}-qte`}
@@ -296,7 +317,7 @@ export function Form({ action, data, hide, onSuccess }) {
 							aria-invalid={fieldErrors.qte ? "true" : undefined}
 							onWheel={(e) => e.target.blur()}
 							className={getInputCls(fieldErrors.qte)}
-							placeholder="Quantity"
+							placeholder={t("quantity")}
 							onChange={(e) => {
 								setQte(e.target.value);
 								clearFieldError("qte");
@@ -307,46 +328,46 @@ export function Form({ action, data, hide, onSuccess }) {
 					</div>
 					<div>
 						<label htmlFor={`${formId}-level`} className={labelCls}>
-							Level
+							{t("level")}
 						</label>
 						<input
 							id={`${formId}-level`}
 							type="text"
 							className={getInputCls(false)}
-							placeholder="Level"
+							placeholder={t("level")}
 							onChange={(e) => setLevel(e.target.value)}
 							value={level}
 						/>
 					</div>
 					<div>
 						<label htmlFor={`${formId}-tags`} className={labelCls}>
-							Categories
+							{t("categories")}
 						</label>
 						<input
 							id={`${formId}-tags`}
 							type="text"
 							className={getInputCls(false)}
-							placeholder="Categories separated by -"
+							placeholder={t("categoriesPlaceholder")}
 							onChange={(e) => setTags(e.target.value)}
 							value={tags}
 						/>
 					</div>
 					<div className="sm:col-span-2">
 						<label htmlFor={`${formId}-description`} className={labelCls}>
-							Description
+							{t("description")}
 						</label>
 						<textarea
 							id={`${formId}-description`}
 							data-label="product-description"
 							className={`${getInputCls(false)} h-24 resize-y`}
-							placeholder="Description"
+							placeholder={t("description")}
 							onChange={(e) => setDescription(e.target.value)}
 							value={description}
 						/>
 					</div>
 				</div>
 				<div>
-					<span className={labelCls}>Upload photos</span>
+					<span className={labelCls}>{t("uploadPhotos")}</span>
 					<div className="flex w-full flex-row gap-3 overflow-x-auto pb-1">
 						<div className="shrink-0">
 							<label
@@ -355,15 +376,15 @@ export function Form({ action, data, hide, onSuccess }) {
 							>
 								{loadingImages ? (
 									<>
-										<InlineSpinner className="h-5 w-5 text-primary" label="Uploading images" />
-										<span>Uploading images...</span>
+										<InlineSpinner className="h-5 w-5 text-primary" label={t("uploadingImages")} />
+										<span>{t("uploadingImagesEllipsis")}</span>
 									</>
 								) : (
 									<>
 										<span className="inline-flex h-8 w-8 items-center justify-center rounded-2xl bg-md-primary-container text-md-on-primary-container leading-none">
 											<Plus className="h-4 w-4" aria-hidden="true" />
 										</span>
-										<span>Add image</span>
+										<span>{t("addImage")}</span>
 									</>
 								)}
 								<input
@@ -382,13 +403,13 @@ export function Form({ action, data, hide, onSuccess }) {
 								<img
 									src={getFileUrl(photo.url)}
 									className="h-[120px] w-[180px] rounded-[20px] border border-md-outline-variant object-cover"
-									alt={`existing-product-${photo.id}`}
+									alt={t("existingProductPhotoAlt", { id: photo.id })}
 								/>
 								<IconButton
 									tone="danger"
 									size="sm"
-									aria-label="Remove image"
-									title="Remove image"
+									aria-label={t("removeImage")}
+									title={t("removeImage")}
 									className="absolute top-1.5 end-1.5 bg-md-surface-lowest/95"
 									onClick={(e) => handleRemoveExisting(e, photo.id)}
 								>
@@ -401,13 +422,13 @@ export function Form({ action, data, hide, onSuccess }) {
 								<img
 									src={item.previewUrl}
 									className="h-[120px] w-[180px] rounded-[20px] border border-md-outline-variant object-cover"
-									alt={`uploaded-image-${index}`}
+									alt={t("uploadedImageAlt", { index: index + 1 })}
 								/>
 								<IconButton
 									tone="danger"
 									size="sm"
-									aria-label="Remove image"
-									title="Remove image"
+									aria-label={t("removeImage")}
+									title={t("removeImage")}
 									className="absolute top-1.5 end-1.5 bg-md-surface-lowest/95"
 									onClick={(e) => handleRemoveNew(e, index)}
 								>
@@ -426,10 +447,10 @@ export function Form({ action, data, hide, onSuccess }) {
 						size="lg"
 						loading={isPending}
 						disabled={loadingImages}
-						loadingText="Saving..."
+						loadingText={t("saving")}
 						className="w-full"
 					>
-						Save
+						{t("save")}
 					</ActionButton>
 				</div>
 			</form>

@@ -1,4 +1,4 @@
-import { startTransition, useState } from "react";
+import { startTransition, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
@@ -7,12 +7,7 @@ import { AuthLayout } from "@/Auth/AuthLayout";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { OtpCodeInput } from "@/Components/UI/OtpCodeInput";
 import { useEmailVerification } from "@/hooks/useAuth.js";
-import { emailSchema, requiredString, validateSchema } from "@/utils/validation.js";
-
-const verifySchema = z.object({
-  email: emailSchema,
-  code: requiredString("Verification code").min(6, "Enter the 6-digit code"),
-});
+import { emailSchema, validateSchema } from "@/utils/validation.js";
 
 const LABEL_CLASS = "mb-1.5 block text-start text-sm font-medium text-foreground";
 
@@ -29,6 +24,19 @@ export function EmailVerification() {
   const [code, setCode] = useState("");
   const [clientErrors, setClientErrors] = useState({});
   const [clientErrorMessage, setClientErrorMessage] = useState("");
+
+  const verifySchema = useMemo(
+    () =>
+      z.object({
+        email: emailSchema,
+        code: z
+          .string({ error: t("authCodeRequired", { defaultValue: "Verification code is required" }) })
+          .trim()
+          .min(1, t("authCodeRequired", { defaultValue: "Verification code is required" }))
+          .min(6, t("authSixDigitCodeError", { defaultValue: "Enter the 6-digit code" })),
+      }),
+    [t]
+  );
 
   const { action, isPending, error: serverError, fieldErrors: serverFieldErrors } =
     useEmailVerification();
@@ -90,14 +98,14 @@ export function EmailVerification() {
               clearFieldError("email");
             }}
             className={inputClass(fieldErrors.email)}
-            placeholder="you@example.com"
+            placeholder={t("authEmailPlaceholder", { defaultValue: "you@example.com" })}
           />
           <FieldError error={fieldErrors.email} />
         </div>
 
         <div>
           <label className={LABEL_CLASS} htmlFor="verify-code">
-            Verification code
+            {t("authVerificationCodeLabel", { defaultValue: "Verification code" })}
           </label>
           <OtpCodeInput
             id="verify-code"
@@ -116,7 +124,7 @@ export function EmailVerification() {
           variant="primary"
           size="lg"
           loading={isPending}
-          loadingText="Verifying email..."
+          loadingText={t("authVerifyingEmail", { defaultValue: "Verifying email..." })}
           className="w-full font-semibold"
         >
           {t("authVerifyTitle")}

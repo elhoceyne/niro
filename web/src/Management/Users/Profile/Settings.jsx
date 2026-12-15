@@ -28,6 +28,7 @@ import { IconButton, SectionHeader, StatusBadge } from "@/Components/UI/Primitiv
 import { useChangePassword, useProfile } from "@/hooks/useProfile.js";
 import { useChangePhoto, useUpdateProfile } from "@/hooks/useUsers.js";
 import { getFileUrl } from "@/services/files.js";
+import { translateGender, translateRole } from "@/utils/i18nDynamic.js";
 import { dateSchema, passwordSchema, requiredString, validateSchema } from "@/utils/validation.js";
 
 function formatPhones(raw) {
@@ -87,12 +88,12 @@ const inputClass = (hasError) =>
 
 const LABEL_CLS = "mb-1.5 block text-xs font-medium text-foreground";
 
-function SettingsSkeleton() {
+function SettingsSkeleton({ label }) {
 	return (
 		<div
 			className="flex w-full animate-pulse flex-col gap-6"
 			aria-busy="true"
-			aria-label="Loading settings"
+			aria-label={label}
 		>
 			<div className="flex flex-col justify-between gap-4 border-b border-md-outline-variant pb-5 sm:flex-row sm:items-end">
 				<div className="space-y-2">
@@ -285,7 +286,7 @@ export function Settings() {
 	}, [user]);
 
 	if (isLoading && !user?.id) {
-		return <SettingsSkeleton />;
+		return <SettingsSkeleton label={t("loadingSettings")} />;
 	}
 
 	const avatarUrl =
@@ -293,7 +294,7 @@ export function Settings() {
 		window.localStorage.getItem("profile_picture_url") ||
 		"";
 	const phoneDisplay = formatPhones(user?.phone_numbers);
-	const fullName = [user?.firstname, user?.lastname].filter(Boolean).join(" ") || "Account";
+	const fullName = [user?.firstname, user?.lastname].filter(Boolean).join(" ") || t("account");
 
 	const activeProfileHookErrors = Object.fromEntries(
 		Object.entries(profileHookErrors ?? {}).filter(([k]) => !clearedProfileHookFields[k])
@@ -367,7 +368,7 @@ export function Settings() {
 		<div className="flex w-full flex-col gap-6">
 			<SectionHeader
 				title={t("settings")}
-				subtitle="Manage your personal information, profile photo, and account password."
+				subtitle={t("settingsSubtitle")}
 				action={
 					<Link
 						to="/profile"
@@ -390,7 +391,7 @@ export function Settings() {
 						className="shrink-0"
 					>
 						<RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-						<span>Retry</span>
+						<span>{t("commonRetry")}</span>
 					</ActionButton>
 				</div>
 			) : null}
@@ -404,7 +405,7 @@ export function Settings() {
 							<img
 								className="h-full w-full object-cover"
 								src={avatarUrl}
-								alt={user?.firstname || "Profile picture"}
+								alt={user?.firstname || t("profilePictureAlt")}
 								onError={() => setAvatarError(true)}
 							/>
 						) : (
@@ -421,11 +422,11 @@ export function Settings() {
 							}`}
 						>
 							{changingPhoto ? (
-								<InlineSpinner className="h-5 w-5 text-white" label="Uploading photo" />
+								<InlineSpinner className="h-5 w-5 text-white" label={t("uploadingPhoto")} />
 							) : (
 								<span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-slate-950/75 px-2.5 py-1 text-xs font-medium">
 									<Camera className="h-3 w-3 shrink-0" aria-hidden="true" />
-									<span>Change</span>
+									<span>{t("changePhoto")}</span>
 								</span>
 							)}
 						</div>
@@ -442,7 +443,7 @@ export function Settings() {
 						<input
 							type="file"
 							accept="image/*"
-							aria-label="Upload profile picture"
+							aria-label={t("uploadProfilePicture")}
 							onChange={(event) => {
 								const file = event.target.files?.[0];
 								if (file) photoDispatch(file);
@@ -460,7 +461,7 @@ export function Settings() {
 							</h2>
 							{user?.role ? (
 								<StatusBadge tone="primary" className="capitalize">
-									{user.role}
+									{translateRole(user.role)}
 								</StatusBadge>
 							) : null}
 						</div>
@@ -481,7 +482,7 @@ export function Settings() {
 						</div>
 
 						<p className="text-xs text-muted">
-							Click your photo to upload a new profile picture.
+							{t("uploadPhotoHint")}
 						</p>
 					</div>
 				</div>
@@ -490,12 +491,12 @@ export function Settings() {
 					<SafeBoundary variant="inline" fallback={null}>
 						<div className="flex shrink-0 flex-col items-center gap-1.5 self-start sm:self-center">
 							<div
-								aria-label={`Account QR code for ID ${user.id}`}
+								aria-label={t("accountQrAriaLabel", { id: user.id })}
 								className="h-24 w-24 rounded-[20px] border border-md-outline-variant bg-white p-2 sm:h-28 sm:w-28"
 							>
 								<QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
 							</div>
-							<span className="font-mono-num text-xs text-muted">ID #{user.id}</span>
+							<span className="font-mono-num text-xs text-muted">{t("idNumber", { id: user.id })}</span>
 						</div>
 					</SafeBoundary>
 				) : null}
@@ -509,10 +510,10 @@ export function Settings() {
 						</span>
 						<div className="min-w-0">
 							<h2 className="font-display text-base font-semibold text-foreground">
-								General information
+								{t("generalInformation")}
 							</h2>
 							<p className="text-xs text-muted">
-								Update your personal profile and contact details.
+								{t("generalInformationSub")}
 							</p>
 						</div>
 					</div>
@@ -523,7 +524,7 @@ export function Settings() {
 						<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 							<div>
 								<label htmlFor="settings-firstname" className={LABEL_CLS}>
-									First name
+									{t("firstName")}
 								</label>
 								<input
 									type="text"
@@ -531,7 +532,7 @@ export function Settings() {
 									autoComplete="given-name"
 									aria-invalid={Boolean(mergedProfileErrors.firstname) || undefined}
 									className={inputClass(mergedProfileErrors.firstname)}
-									placeholder="First name"
+									placeholder={t("firstName")}
 									value={firstname}
 									onChange={(event) => {
 										setFirstname(event.target.value);
@@ -543,7 +544,7 @@ export function Settings() {
 
 							<div>
 								<label htmlFor="settings-lastname" className={LABEL_CLS}>
-									Last name
+									{t("lastName")}
 								</label>
 								<input
 									type="text"
@@ -551,7 +552,7 @@ export function Settings() {
 									autoComplete="family-name"
 									aria-invalid={Boolean(mergedProfileErrors.lastname) || undefined}
 									className={inputClass(mergedProfileErrors.lastname)}
-									placeholder="Last name"
+									placeholder={t("lastName")}
 									value={lastname}
 									onChange={(event) => {
 										setLastname(event.target.value);
@@ -563,7 +564,7 @@ export function Settings() {
 
 							<div>
 								<label htmlFor="settings-birthdate" className={LABEL_CLS}>
-									Birthdate
+									{t("birthdate")}
 								</label>
 								<input
 									type="date"
@@ -582,14 +583,14 @@ export function Settings() {
 
 							<div>
 								<label htmlFor="settings-birthplace" className={LABEL_CLS}>
-									Birthplace
+									{t("birthplace")}
 								</label>
 								<input
 									type="text"
 									id="settings-birthplace"
 									aria-invalid={Boolean(mergedProfileErrors.birthplace) || undefined}
 									className={inputClass(mergedProfileErrors.birthplace)}
-									placeholder="Birthplace"
+									placeholder={t("birthplace")}
 									value={birthplace}
 									onChange={(event) => {
 										setBirthplace(event.target.value);
@@ -601,7 +602,7 @@ export function Settings() {
 
 							<div className="md:col-span-2">
 								<label htmlFor="settings-address" className={LABEL_CLS}>
-									Address
+									{t("addressLabel")}
 								</label>
 								<input
 									type="text"
@@ -609,7 +610,7 @@ export function Settings() {
 									autoComplete="street-address"
 									aria-invalid={Boolean(mergedProfileErrors.address) || undefined}
 									className={inputClass(mergedProfileErrors.address)}
-									placeholder="Address"
+									placeholder={t("addressLabel")}
 									value={address}
 									onChange={(event) => {
 										setAddress(event.target.value);
@@ -621,7 +622,7 @@ export function Settings() {
 
 							<div>
 								<label htmlFor="settings-gender" className={LABEL_CLS}>
-									Gender
+									{t("colGender")}
 								</label>
 								<select
 									id="settings-gender"
@@ -633,15 +634,15 @@ export function Settings() {
 										clearProfileFieldError("gender");
 									}}
 								>
-									<option value="male">Male</option>
-									<option value="female">Female</option>
+									<option value="male">{translateGender("male")}</option>
+									<option value="female">{translateGender("female")}</option>
 								</select>
 								<FieldError error={mergedProfileErrors.gender} />
 							</div>
 
 							<div>
 								<label htmlFor="settings-phone" className={LABEL_CLS}>
-									Phone number
+									{t("contactPhoneNumber")}
 								</label>
 								<input
 									type="tel"
@@ -649,7 +650,7 @@ export function Settings() {
 									autoComplete="tel"
 									aria-invalid={Boolean(mergedProfileErrors.phone_numbers) || undefined}
 									className={inputClass(mergedProfileErrors.phone_numbers)}
-									placeholder="Phone number"
+									placeholder={t("contactPhoneNumber")}
 									value={phone_numbers}
 									onChange={(event) => {
 										setPhoneNumbers(event.target.value);
@@ -665,9 +666,9 @@ export function Settings() {
 								type="submit"
 								variant="primary"
 								loading={updatingProfile}
-								loadingText="Saving..."
+								loadingText={t("saving")}
 							>
-								Save changes
+								{t("saveChanges")}
 							</ActionButton>
 						</div>
 					</form>
@@ -680,10 +681,10 @@ export function Settings() {
 						</span>
 						<div className="min-w-0">
 							<h2 className="font-display text-base font-semibold text-foreground">
-								Password information
+								{t("passwordInformation")}
 							</h2>
 							<p className="text-xs text-muted">
-								Choose a strong password of at least 6 characters.
+								{t("passwordInformationSub")}
 							</p>
 						</div>
 					</div>
@@ -694,7 +695,7 @@ export function Settings() {
 						<PasswordInput
 							id="old_password"
 							name="old_password"
-							label="Current password"
+							label={t("currentPassword")}
 							autoComplete="current-password"
 							value={old_password}
 							onChange={(event) => {
@@ -709,7 +710,7 @@ export function Settings() {
 						<PasswordInput
 							id="password"
 							name="password"
-							label="New password"
+							label={t("newPassword")}
 							autoComplete="new-password"
 							value={password}
 							onChange={(event) => {
@@ -724,7 +725,7 @@ export function Settings() {
 						<PasswordInput
 							id="password_confirmation"
 							name="password_confirmation"
-							label="Confirm password"
+							label={t("authConfirmPassword")}
 							autoComplete="new-password"
 							value={password_confirmation}
 							onChange={(event) => {
@@ -741,9 +742,9 @@ export function Settings() {
 								type="submit"
 								variant="primary"
 								loading={changingPassword}
-								loadingText="Updating..."
+								loadingText={t("updating")}
 							>
-								Update password
+								{t("updatePassword")}
 							</ActionButton>
 						</div>
 					</form>

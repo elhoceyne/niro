@@ -1,10 +1,14 @@
 import { lazy, useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import frLocale from "@fullcalendar/core/locales/fr";
+import arLocale from "@fullcalendar/core/locales/ar";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
 import { fetchAllDawaratSessions, createDawaratPresence } from "@/services/sessions.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 import {
   ActionButton,
   CalendarSkeleton,
@@ -44,6 +48,7 @@ function renderEventContent(eventInfo) {
 }
 
 export function PresenceForm({ presences = [], setIds, ids = [] }) {
+  const { t, i18n } = useTranslation();
   const calendarRef = useRef();
   const [sessions, setSessions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -96,7 +101,7 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
       setSessions(mapped);
     } catch (err) {
       if (requestId === requestIdRef.current) {
-        setError(extractApiErrors(err).message);
+        setError(translateApiMessage(extractApiErrors(err).message));
       }
     } finally {
       if (requestId === requestIdRef.current) {
@@ -116,9 +121,10 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
     if (isCreatingRef.current) return;
     const event = eventInfo.event;
     const confirmed = await confirmAction({
-      title: "Create presence sheet?",
-      text: `Open a presence sheet for ${event.title || "this session"}?`,
-      confirmText: "Yes, create it",
+      title: t("createPresenceSheetConfirmTitle"),
+      text: t("createPresenceSheetConfirmText", { session: event.title || t("thisSession") }),
+      confirmText: t("yesCreateIt"),
+      cancelText: t("cancel"),
       icon: "question",
       confirmButtonColor: "#2563eb",
     });
@@ -136,7 +142,7 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
       if (presence?.id && !presences.some((item) => item.id === presence.id) && !ids.includes(presence.id)) {
         setIds?.([...ids, presence.id]);
       }
-      notifySuccess("Presence Sheet Created");
+      notifySuccess(t("presenceSheetCreated"));
     } catch (err) {
       notifyError(extractApiErrors(err).message);
     } finally {
@@ -148,7 +154,7 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
   return (
     <SafeBoundary
       variant="section"
-      title="Unable to load attendance calendar"
+      title={t("unableToLoadAttendanceCalendar")}
       fallback={<CalendarSkeleton />}
       onReset={loadSessions}
     >
@@ -157,7 +163,7 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/25 bg-danger/10 px-4 py-3">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
             <ActionButton variant="secondary" size="sm" onClick={loadSessions}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         )}
@@ -166,6 +172,8 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
         ) : (
           <div className="w-full max-w-full overflow-x-auto rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-3">
             <FullCalendar
+              locales={[frLocale, arLocale]}
+              locale={i18n.language === "ar" ? "ar" : i18n.language === "fr" ? "fr" : "en"}
               viewClassNames="bg-md-surface-lowest"
               schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
               ref={calendarRef}
@@ -191,7 +199,12 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
               allDaySlot={false}
               height="80vh"
               timeZone="UTC"
-              buttonText={{ today: "Today", week: "Week", timeGrid: "Day", list: "Week list" }}
+              buttonText={{
+                today: t("calendarToday"),
+                week: t("calendarWeek"),
+                timeGrid: t("calendarDay"),
+                list: t("calendarWeekList"),
+              }}
               eventClick={handleEventClick}
             />
           </div>

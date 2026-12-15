@@ -51,6 +51,7 @@ import {
 } from "@/Components/UI/Primitives";
 import { useActivities, useProfile } from "@/hooks/useProfile.js";
 import { getFileUrl } from "@/services/files.js";
+import { formatCurrency, translateRole, translateStatus } from "@/utils/i18nDynamic.js";
 import { Inbox } from "./Inbox";
 
 function formatPhones(raw) {
@@ -116,7 +117,8 @@ export function Profile() {
 }
 
 function ProfileContent() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
   const navigate = useNavigate();
   const token_id = window.localStorage.getItem("access_token_id");
   const [chart, setChart] = useState("bar");
@@ -145,8 +147,8 @@ function ProfileContent() {
       const parser = new UAParser();
       const userAgent = parser.setUA(activity.user_agent || "");
       const deviceType = userAgent.getDevice()?.type || "desktop";
-      const osName = userAgent.getOS()?.name || "Unknown OS";
-      const browserName = userAgent.getBrowser()?.name || "Unknown Browser";
+      const osName = userAgent.getOS()?.name || t("unknownOs");
+      const browserName = userAgent.getBrowser()?.name || t("unknownBrowser");
       const deviceLabel = `${osName} / ${browserName}`;
       const locationText = [activity.location, activity.ip_address].filter(Boolean).join(" / ");
       const isCurrent =
@@ -163,7 +165,7 @@ function ProfileContent() {
         _isCurrent: isCurrent,
       };
     });
-  }, [user?.activities, token_id]);
+  }, [user?.activities, token_id, t]);
 
   const filteredActivities = useMemo(() => {
     const query = activitySearch.trim().toLowerCase();
@@ -223,7 +225,7 @@ function ProfileContent() {
   const activityColumns = [
     {
       key: "device",
-      header: "Device",
+      header: t("deviceLabel"),
       sortable: true,
       sortKey: "_deviceLabel",
       render: (row) => (
@@ -234,7 +236,7 @@ function ProfileContent() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="truncate font-medium text-foreground">{row._deviceLabel}</span>
-              {row._isCurrent ? <StatusBadge tone="primary">Current session</StatusBadge> : null}
+              {row._isCurrent ? <StatusBadge tone="primary">{t("currentSession")}</StatusBadge> : null}
             </div>
           </div>
         </div>
@@ -242,30 +244,37 @@ function ProfileContent() {
     },
     {
       key: "status",
-      header: "Status",
+      header: t("statusLabel"),
       sortable: true,
       render: (row) => {
         const isActive = row.status === "active";
         return (
           <StatusBadge tone={isActive ? "success" : "neutral"} className="capitalize">
-            {row.status || "inactive"}
+            {row.status ? translateStatus(row.status) : t("inactive")}
           </StatusBadge>
         );
       },
     },
     {
       key: "date",
-      header: "Date",
+      header: t("dateLabel"),
       sortable: true,
       mono: true,
       render: (row) =>
         row.date && moment(row.date).isValid()
-          ? moment(row.date).format("MMM D, YYYY, HH:mm")
+          ? moment(row.date).toDate().toLocaleString(locale, {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false,
+            })
           : row.date || "—",
     },
     {
       key: "location",
-      header: "Location & IP",
+      header: t("locationAndIp"),
       sortable: true,
       sortKey: "_locationText",
       nowrap: false,
@@ -275,7 +284,7 @@ function ProfileContent() {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("commonActions"),
       type: "actions",
       align: "end",
       skeletonActions: 1,
@@ -291,13 +300,13 @@ function ProfileContent() {
               disabled={isRevoking || isClearing}
               onClick={() => revokeSession(row.access_token_id)}
             >
-              Revoke
+              {t("revokeAction")}
             </ActionButton>
           );
         }
         return (
           <span className="text-xs text-muted">
-            {row._isCurrent ? "Active device" : "—"}
+            {row._isCurrent ? t("activeDevice") : "—"}
           </span>
         );
       },
@@ -308,7 +317,7 @@ function ProfileContent() {
     <div className="flex w-full flex-col gap-6">
       <SectionHeader
         title={t("navProfile")}
-        subtitle="Account identity, wallet transactions, active sessions, and alerts."
+        subtitle={t("profileSubtitle")}
         action={
           <>
             <ActionButton
@@ -319,7 +328,7 @@ function ProfileContent() {
               onClick={reload}
             >
               <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
+              <span>{t("refresh")}</span>
             </ActionButton>
             <ActionButton
               type="button"
@@ -338,7 +347,7 @@ function ProfileContent() {
         <div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
           <ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
-            Retry
+            {t("commonRetry")}
           </ActionButton>
         </div>
       ) : null}
@@ -350,7 +359,7 @@ function ProfileContent() {
               <img
                 className="h-full w-full object-cover"
                 src={avatarUrl}
-                alt={user?.firstname || "Profile picture"}
+                alt={user?.firstname || t("profilePictureAlt")}
                 onError={() => setAvatarError(true)}
               />
             ) : (
@@ -367,7 +376,7 @@ function ProfileContent() {
               </h2>
               {user?.role ? (
                 <StatusBadge tone="primary" className="capitalize">
-                  {user.role}
+                  {translateRole(user.role)}
                 </StatusBadge>
               ) : null}
             </div>
@@ -395,9 +404,9 @@ function ProfileContent() {
               <Wallet className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-xs font-medium text-muted">Wallet balance</p>
+              <p className="text-xs font-medium text-muted">{t("walletBalance")}</p>
               <p className="font-mono-num text-lg font-bold text-foreground">
-                {user?.wallet?.balance ?? 0}.00 DA
+                {formatCurrency(user?.wallet?.balance ?? 0, "DZD")}
               </p>
             </div>
           </div>
@@ -407,8 +416,8 @@ function ProfileContent() {
               <button
                 type="button"
                 onClick={() => setShowQrModal(true)}
-                aria-label="Enlarge member QR code"
-                title="Enlarge member QR code"
+                aria-label={t("enlargeQrCode")}
+                title={t("enlargeQrCode")}
                 className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-[20px] border border-md-outline-variant bg-white p-2 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
@@ -424,7 +433,7 @@ function ProfileContent() {
       <Dialog
         open={showQrModal}
         onClose={() => setShowQrModal(false)}
-        title="Member QR code"
+        title={t("memberQrCode")}
         subtitle={fullName}
         size="sm"
         closeLabel={t("close")}
@@ -446,7 +455,7 @@ function ProfileContent() {
             ) : null}
           </div>
           {user?.id ? (
-            <p className="font-mono-num text-xs text-muted">ID #{user.id}</p>
+            <p className="font-mono-num text-xs text-muted">{t("idNumber", { id: user.id })}</p>
           ) : null}
         </div>
       </Dialog>
@@ -455,18 +464,20 @@ function ProfileContent() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-sm font-semibold text-foreground">
-              User transactions
+              {t("userTransactions")}
             </h3>
             <p className="text-xs text-muted">
-              {transactions.length} {transactions.length === 1 ? "entry" : "entries"} in selected range
+              {t(transactions.length === 1 ? "entryInRange" : "entriesInRange", {
+                count: transactions.length,
+              })}
             </p>
           </div>
           <SegmentedTabs
             activeId={chart}
             onChange={setChart}
             items={[
-              { id: "bar", label: "Bar chart", icon: BarChart3 },
-              { id: "line", label: "Line chart", icon: LineChartIcon },
+              { id: "bar", label: t("barChart"), icon: BarChart3 },
+              { id: "line", label: t("lineChart"), icon: LineChartIcon },
             ]}
           />
         </div>
@@ -476,23 +487,23 @@ function ProfileContent() {
             activeId={period}
             onChange={setPeriod}
             items={[
-              { id: "all", label: "All time" },
-              { id: "1h", label: "Past hour" },
-              { id: "day", label: "Past day" },
-              { id: "week", label: "Last week" },
-              { id: "10days", label: "Past 10 days" },
-              { id: "month", label: "Last month" },
+              { id: "all", label: t("allTime") },
+              { id: "1h", label: t("pastHour") },
+              { id: "day", label: t("pastDay") },
+              { id: "week", label: t("lastWeek") },
+              { id: "10days", label: t("past10Days") },
+              { id: "month", label: t("lastMonth") },
             ]}
           />
           <SegmentedTabs
             activeId={grouping}
             onChange={setGrouping}
             items={[
-              { id: "all", label: "Individual" },
-              { id: "1h", label: "Hourly" },
-              { id: "day", label: "Daily" },
-              { id: "week", label: "Weekly" },
-              { id: "month", label: "Monthly" },
+              { id: "all", label: t("individual") },
+              { id: "1h", label: t("hourly") },
+              { id: "day", label: t("daily") },
+              { id: "week", label: t("weekly") },
+              { id: "month", label: t("monthly") },
             ]}
           />
         </div>
@@ -501,8 +512,8 @@ function ProfileContent() {
           <div className="h-72 w-full sm:h-80">
             {transactions.length === 0 ? (
               <EmptyState
-                title="No transactions recorded"
-                description="No wallet transactions match the selected time window."
+                title={t("noTransactionsTitle")}
+                description={t("noTransactionsDesc")}
                 className="flex h-full flex-col items-center justify-center py-8"
               />
             ) : chart === "bar" ? (
@@ -600,8 +611,8 @@ function ProfileContent() {
 
       <SafeBoundary>
         <DataTable
-          title="Activities & sessions"
-          subtitle="Manage active sign-in sessions across your devices."
+          title={t("activitiesAndSessions")}
+          subtitle={t("activitiesAndSessionsSub")}
           headerActions={
             <ActionButton
               type="button"
@@ -611,13 +622,14 @@ function ProfileContent() {
               disabled={isClearing || activityRows.length === 0}
               onClick={() => clearActivities()}
             >
-              Clear all sessions
+              {t("clearAllSessions")}
             </ActionButton>
           }
           search={activitySearch}
           onSearchChange={setActivitySearch}
-          searchPlaceholder="Search device, IP, or status..."
+          searchPlaceholder={t("searchActivitiesPlaceholder")}
           searchId="profile-activities-search"
+          retryLabel={t("commonRetry")}
           columns={activityColumns}
           data={filteredActivities}
           rowKey={(row) => row._rowKey}
@@ -627,8 +639,8 @@ function ProfileContent() {
           onSort={handleSortActivities}
           loading={isLoading && activityRows.length === 0}
           skeletonRows={4}
-          emptyTitle="No session activities recorded"
-          emptyDescription="Sign-in activity and connected devices will appear here."
+          emptyTitle={t("noActivitiesTitle")}
+          emptyDescription={t("noActivitiesDesc")}
         />
       </SafeBoundary>
 
@@ -641,7 +653,7 @@ function ProfileContent() {
               </span>
               <div className="min-w-0 text-start">
                 <h3 className="font-display text-sm font-semibold text-foreground">
-                  Notifications
+                  {t("notificationsTitle")}
                 </h3>
                 <p className="text-xs text-muted">{t("liveAlertsSub")}</p>
               </div>
@@ -652,7 +664,7 @@ function ProfileContent() {
               size="sm"
               onClick={() => setShowNotifications((prev) => !prev)}
             >
-              {showNotifications ? "Hide notifications" : "Show notifications"}
+              {showNotifications ? t("hideNotifications") : t("showNotifications")}
             </ActionButton>
           </div>
           {showNotifications ? (

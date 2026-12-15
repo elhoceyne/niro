@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/Components/Resilience";
 
 export function ContextMenu({
@@ -17,6 +18,7 @@ export function ContextMenu({
   onDelete,
   onClose,
 }) {
+  const { t } = useTranslation();
   const menuRef = useRef(null);
   const [coords, setCoords] = useState({ left: position?.x ?? 0, top: position?.y ?? 0 });
 
@@ -59,48 +61,55 @@ export function ContextMenu({
 
   const typeLabel =
     targetType === "section"
-      ? "Section"
+      ? t("builderSection")
       : targetType === "column"
-      ? "Column"
-      : "Widget";
+      ? t("builderColumn")
+      : t("builderWidget");
 
   const items = [
     {
-      label: `Edit ${typeLabel}`,
+      id: "edit",
+      label: t("builderEditElement", { element: typeLabel }),
       icon: "fa-solid fa-pen",
       onClick: onEdit,
     },
     {
-      label: "Duplicate",
+      id: "duplicate",
+      label: t("builderDuplicate"),
       icon: "fa-regular fa-clone",
       shortcut: "Ctrl+D",
       onClick: onDuplicate,
     },
     { divider: true },
     {
-      label: "Copy",
+      id: "copy",
+      label: t("builderCopy"),
       icon: "fa-regular fa-copy",
       onClick: onCopy,
     },
     {
-      label: "Paste",
+      id: "paste",
+      label: t("builderPaste"),
       icon: "fa-regular fa-paste",
       disabled: !canPaste,
       onClick: onPaste,
     },
     {
-      label: "Copy Style",
+      id: "copy-style",
+      label: t("builderCopyStyle"),
       icon: "fa-solid fa-brush",
       onClick: onCopyStyle,
     },
     {
-      label: "Paste Style",
+      id: "paste-style",
+      label: t("builderPasteStyle"),
       icon: "fa-solid fa-fill-drip",
       disabled: !canPasteStyle,
       onClick: onPasteStyle,
     },
     {
-      label: "Reset Style",
+      id: "reset-style",
+      label: t("builderResetStyle"),
       icon: "fa-solid fa-rotate-left",
       onClick: onResetStyle,
     },
@@ -108,7 +117,8 @@ export function ContextMenu({
       ? [
           { divider: true },
           {
-            label: "Save as Template",
+            id: "save-template",
+            label: t("builderSaveAsTemplate"),
             icon: "fa-regular fa-bookmark",
             onClick: onSaveAsTemplate,
           },
@@ -116,7 +126,8 @@ export function ContextMenu({
       : []),
     { divider: true },
     {
-      label: `Delete ${typeLabel}`,
+      id: "delete",
+      label: t("builderDeleteElement", { element: typeLabel }),
       icon: "fa-solid fa-trash",
       danger: true,
       shortcut: "Del",
@@ -128,13 +139,13 @@ export function ContextMenu({
     <div
       ref={menuRef}
       role="menu"
-      aria-label={`${typeLabel} Actions`}
+      aria-label={t("builderElementActions", { element: typeLabel })}
       style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
       onContextMenu={(e) => e.preventDefault()}
       className="fixed z-[90] min-w-[210px] rounded-2xl border border-[#353945] bg-[#1e2128] py-1.5 text-xs text-slate-200"
     >
       <div className="mb-1 border-b border-[#2d313d] px-3 py-1 text-xs font-semibold text-slate-400">
-        {typeLabel} Actions
+        {t("builderElementActions", { element: typeLabel })}
       </div>
       {items.map((item, idx) => {
         if (item.divider) {
@@ -142,7 +153,7 @@ export function ContextMenu({
         }
         return (
           <ActionButton
-            key={item.label}
+            key={item.id || item.label}
             role="menuitem"
             variant="ghost"
             size="xs"

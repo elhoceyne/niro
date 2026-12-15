@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AmphiForm } from "./AmphiForm";
 import { useAmphitheaters, useDeleteAmphitheater } from "@/hooks/useAmphitheaters.js";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
@@ -7,6 +8,7 @@ import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton } from "@/Components/UI/Primitives";
 
 export function Amphitheaters() {
+	const { t } = useTranslation();
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 	const [search, setSearch] = useState("");
@@ -46,28 +48,28 @@ export function Amphitheaters() {
 		() => [
 			{
 				key: "name",
-				header: "Name",
+				header: t("colName"),
 				sortable: true,
 				cellClassName: "font-medium",
 				render: (amphi) => amphi.name || "—",
 			},
 			{
 				key: "capacity",
-				header: "Capacity",
+				header: t("capacity"),
 				sortable: true,
 				mono: true,
 				render: (amphi) => amphi.capacity ?? "—",
 			},
 			{
 				key: "location",
-				header: "Location",
+				header: t("location"),
 				sortable: true,
 				cellClassName: "text-muted",
 				render: (amphi) => amphi.location || "—",
 			},
 			{
 				key: "actions",
-				header: "Actions",
+				header: t("commonActions"),
 				type: "actions",
 				align: "end",
 				skeletonActions: 2,
@@ -78,8 +80,8 @@ export function Amphitheaters() {
 							<IconButton
 								tone="warning"
 								size="md"
-								aria-label="Edit amphitheater"
-								title="Edit"
+								aria-label={t("editAmphitheater")}
+								title={t("edit")}
 								disabled={deletingId !== null}
 								onClick={() => showForm("edit", amphi)}
 							>
@@ -88,8 +90,8 @@ export function Amphitheaters() {
 							<IconButton
 								tone="danger"
 								size="md"
-								aria-label="Delete amphitheater"
-								title="Delete"
+								aria-label={t("deleteAmphitheater")}
+								title={t("delete")}
 								loading={isDeleting}
 								disabled={deletingId !== null}
 								onClick={() => deleteAmphitheater(amphi.id)}
@@ -101,28 +103,29 @@ export function Amphitheaters() {
 				},
 			},
 		],
-		[deletingId, deleteAmphitheater]
+		[deletingId, deleteAmphitheater, t]
 	);
 
 	return (
-		<SafeBoundary variant="section" title="Amphitheaters error">
+		<SafeBoundary variant="section" title={t("amphitheatersError")}>
 			<Dialog
 				open={form}
 				size="lg"
-				title={method === "edit" ? "Edit amphitheater" : "Add amphitheater"}
+				title={method === "edit" ? t("editAmphitheater") : t("addAmphitheater")}
 				subtitle={
 					method === "edit"
 						? selected?.name || undefined
-						: "Set venue details and drag across the grid to map seating sections."
+						: t("amphiDialogSubtitle")
 				}
+				closeLabel={t("close")}
 				onClose={hide}
 			>
 				<AmphiForm action={method} data={selected} hide={hide} />
 			</Dialog>
 
 			<DataTable
-				title="Amphitheaters"
-				subtitle="Manage lecture halls, seating capacities, and floor section layouts."
+				title={t("amphitheaters")}
+				subtitle={t("amphitheatersSubtitle")}
 				headerActions={
 					<ActionButton
 						variant="primary"
@@ -130,12 +133,12 @@ export function Amphitheaters() {
 						onClick={() => showForm("add")}
 					>
 						<i className="fa-solid fa-plus" aria-hidden="true" />
-						<span>Add amphitheater</span>
+						<span>{t("addAmphitheater")}</span>
 					</ActionButton>
 				}
 				search={search}
 				onSearchChange={setSearch}
-				searchPlaceholder="Search by name or location..."
+				searchPlaceholder={t("amphiSearchPlaceholder")}
 				searchId="amphitheaters-search"
 				columns={columns}
 				data={optimisticAmphitheaters ?? []}
@@ -144,16 +147,17 @@ export function Amphitheaters() {
 				skeletonRows={5}
 				error={error}
 				onRetry={reload}
+				retryLabel={t("commonRetry")}
 				sortBy={sortBy}
 				sortDirection={sortDirection}
 				onSort={handleSort}
-				emptyTitle="No amphitheaters found"
+				emptyTitle={t("noAmphitheatersFound")}
 				emptyDescription={
 					search
-						? "No amphitheaters match your current search filter."
-						: "Add your first amphitheater to start assigning seating sections."
+						? t("noAmphitheatersMatch")
+						: t("noAmphitheatersEmptyDesc")
 				}
-				emptyActionLabel={search ? undefined : "Add amphitheater"}
+				emptyActionLabel={search ? undefined : t("addAmphitheater")}
 				onEmptyAction={search ? undefined : () => showForm("add")}
 			/>
 		</SafeBoundary>

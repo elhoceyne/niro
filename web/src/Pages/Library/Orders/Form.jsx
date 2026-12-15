@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
@@ -13,25 +14,37 @@ import { ClientForm } from "../Clients/ClientForm";
 import { fetchClients } from "@/services/clients.js";
 import { fetchProducts } from "@/services/products.js";
 import { useOrderMutation } from "@/hooks/useOrders.js";
-import {
-	positiveNumberSchema,
-	requiredString,
-	validateSchema,
-} from "@/utils/validation.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
+import { validateSchema } from "@/utils/validation.js";
 
-const orderSchema = z.object({
-	clientId: requiredString("Client"),
-	products: z
-		.array(
-			z.object({
-				id: requiredString("Product"),
-				qte: positiveNumberSchema("Quantity"),
-			})
-		)
-		.min(1, "Add at least one product"),
-});
+function buildOrderSchema(t) {
+	return z.object({
+		clientId: z
+			.string({ error: t("valFieldRequired", { field: t("client") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("client") })),
+		products: z
+			.array(
+				z.object({
+					id: z
+						.string({ error: t("valFieldRequired", { field: t("product") }) })
+						.trim()
+						.min(1, t("valFieldRequired", { field: t("product") })),
+					qte: z.coerce
+						.number({ error: t("valMustBeNumber", { field: t("quantity") }) })
+						.refine(
+							(n) => Number.isFinite(n) && n > 0,
+							t("valMustBeGreaterThanZero", { field: t("quantity") })
+						),
+				})
+			)
+			.min(1, t("valAtLeastOneProduct")),
+	});
+}
 
 export function Form({ hide }) {
+	const { t } = useTranslation();
+	const orderSchema = useMemo(() => buildOrderSchema(t), [t]);
 	const [products, setProducts] = useState([{ id: "", price: "", qte: 1 }]);
 	const [availableProducts, setAvailableProducts] = useState([]);
 	const [form, setForm] = useState(false);
@@ -61,13 +74,13 @@ export function Form({ hide }) {
 							[c.firstname, c.lastname].filter(Boolean).join(" ") ||
 							c.name ||
 							c.email ||
-							"Client",
+							t("client"),
 					}))
 				);
 				setLastClientPage(res?.last_page ?? 1);
 			})
 			.catch(() => {});
-	}, [clientPage]);
+	}, [clientPage, t]);
 
 	const loadProducts = useCallback(() => {
 		fetchProducts({ page: productPage })
@@ -163,7 +176,8 @@ export function Form({ hide }) {
 					loadClients();
 				}}
 				size="md"
-				title="Add client"
+				title={t("addClient")}
+				closeLabel={t("close")}
 			>
 				<ClientForm
 					action="add"
@@ -178,14 +192,14 @@ export function Form({ hide }) {
 				<FormErrorBanner message={bannerError} />
 				<div className="space-y-4">
 					<div>
-						<label className={`mb-1.5 ${labelCls}`}>Client</label>
+						<label className={`mb-1.5 ${labelCls}`}>{t("client")}</label>
 						<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
 							<div className="flex-1">
 								<SelectOption
 									dataLabel="order-client"
 									data={clients}
 									value={client}
-									placeholder="Select client..."
+									placeholder={t("selectClientPlaceholder")}
 									onChange={(option) => {
 										setClient(option ?? {});
 										clearFieldError("clientId");
@@ -203,14 +217,14 @@ export function Form({ hide }) {
 								onClick={() => setForm(true)}
 							>
 								<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-								<span>Add client</span>
+								<span>{t("addClient")}</span>
 							</ActionButton>
 						</div>
 						<FieldError error={fieldErrors.clientId} />
 					</div>
 					<div className="space-y-3">
 						<div className="flex items-center justify-between gap-3">
-							<label className={labelCls}>Products</label>
+							<label className={labelCls}>{t("products")}</label>
 							<ActionButton
 								type="button"
 								variant="secondary"
@@ -221,7 +235,7 @@ export function Form({ hide }) {
 								}}
 							>
 								<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-								<span>Add product</span>
+								<span>{t("addProduct")}</span>
 							</ActionButton>
 						</div>
 						<FieldError error={fieldErrors.products} />
@@ -234,7 +248,7 @@ export function Form({ hide }) {
 												dataLabel={`order-product-${index + 1}`}
 												data={availableProducts}
 												value={product.id}
-												placeholder="Select product..."
+												placeholder={t("selectProductPlaceholder")}
 												onChange={(option) => handleSelectProduct(index, option)}
 												page={productPage}
 												setPage={setProductPage}
@@ -247,9 +261,9 @@ export function Form({ hide }) {
 												type="number"
 												onWheel={(e) => e.target.blur()}
 												className={inputCls}
-												aria-label={`Product ${index + 1} price`}
+												aria-label={t("productRowPriceAria", { index: index + 1 })}
 												data-label={`order-product-price-${index + 1}`}
-												placeholder="Price"
+												placeholder={t("price")}
 												value={product.price}
 												onChange={(e) => handleInputChange(index, "price", e.target.value)}
 											/>
@@ -260,9 +274,9 @@ export function Form({ hide }) {
 												min={1}
 												onWheel={(e) => e.target.blur()}
 												className={inputCls}
-												aria-label={`Product ${index + 1} quantity`}
+												aria-label={t("productRowQtyAria", { index: index + 1 })}
 												data-label={`order-product-qty-${index + 1}`}
-												placeholder="Qty"
+												placeholder={t("qtyShort")}
 												value={product.qte}
 												onChange={(e) => handleInputChange(index, "qte", e.target.value)}
 											/>
@@ -271,8 +285,8 @@ export function Form({ hide }) {
 											<IconButton
 												tone="danger"
 												size="lg"
-												aria-label="Remove product row"
-												title="Remove product row"
+												aria-label={t("removeProductRow")}
+												title={t("removeProductRow")}
 												onClick={() => {
 													setProducts((prev) => prev.filter((_, i) => i !== index));
 													clearFieldError("products");
@@ -294,9 +308,9 @@ export function Form({ hide }) {
 					</div>
 				</div>
 				<div className="flex items-center justify-between border-t border-md-outline-variant pt-3">
-					<span className="text-xs font-medium text-muted">Order total</span>
+					<span className="text-xs font-medium text-muted">{t("orderTotal")}</span>
 					<span className="font-mono-num text-base font-bold text-foreground">
-						{orderTotal.toFixed(2)} DA
+						{formatCurrency(orderTotal, "DZD")}
 					</span>
 				</div>
 				<div>
@@ -305,10 +319,10 @@ export function Form({ hide }) {
 						dataLabel="order-save"
 						size="lg"
 						loading={isPending}
-						loadingText="Saving..."
+						loadingText={t("saving")}
 						className="w-full"
 					>
-						Save order
+						{t("saveOrder")}
 					</ActionButton>
 				</div>
 			</form>

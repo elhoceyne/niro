@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import moment from "moment/moment";
+import { useTranslation } from "react-i18next";
 import {
 	ArrowLeft,
 	Calendar,
@@ -20,12 +20,20 @@ import { deletePost } from "@/services/posts.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import { PostForm } from "./PostForm";
 
+function formatDateTime(value, locale) {
+	if (!value) return "—";
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return "—";
+	return date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}
+
 function PostDetailSkeleton() {
+	const { t } = useTranslation();
 	return (
 		<div
 			className="animate-pulse space-y-6 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 sm:p-6"
 			role="status"
-			aria-label="Loading post"
+			aria-label={t("loadingPost")}
 		>
 			<div className="flex items-start justify-between gap-4">
 				<div className="min-w-0 flex-1 space-y-2.5">
@@ -58,6 +66,9 @@ function PostDetailSkeleton() {
 }
 
 export function Post() {
+	const { t, i18n } = useTranslation();
+	const dateLocale =
+		i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const { id } = useParams();
 	const navigate = useNavigate();
 	const [form, setForm] = useState(false);
@@ -72,9 +83,10 @@ export function Post() {
 		if (!post?.id || deletingRef.current) return;
 
 		const confirmed = await confirmAction({
-			title: "Are you sure?",
-			text: "Do you really want to delete this post? This action cannot be undone!",
-			confirmText: "Yes, delete it!",
+			title: t("areYouSure"),
+			text: t("deletePostConfirmText"),
+			confirmText: t("yesDeleteIt"),
+			cancelText: t("cancel"),
 		});
 		if (!confirmed) return;
 
@@ -82,7 +94,7 @@ export function Post() {
 		setIsDeleting(true);
 		try {
 			await deletePost(post.id);
-			notifySuccess("Post deleted successfully.");
+			notifySuccess(t("postDeletedSuccess"));
 			navigate("/news");
 		} catch (err) {
 			notifyError(extractApiErrors(err).message);
@@ -99,7 +111,7 @@ export function Post() {
 		? getFileUrl(post.user.profile_picture.url)
 		: null;
 	const isOwner = Boolean(user_id) && Boolean(post) && String(user_id) === String(post.user_id);
-	const authorName = post?.user?.firstname || "Administration";
+	const authorName = post?.user?.firstname || t("administration");
 
 	return (
 		<div className="space-y-6">
@@ -107,7 +119,8 @@ export function Post() {
 				open={Boolean(form && post)}
 				onClose={() => setForm(false)}
 				size="md"
-				title="Edit campus post"
+				title={t("editCampusPost")}
+				closeLabel={t("close")}
 			>
 				{post ? (
 					<PostForm
@@ -124,10 +137,14 @@ export function Post() {
 				onClose={() => setActivePhotoIndex(null)}
 				size="xl"
 				tone="dark"
-				title={post?.title || "Post photo"}
+				title={post?.title || t("postPhoto")}
+				closeLabel={t("close")}
 				subtitle={
 					activePhotoIndex !== null && photos.length > 1
-						? `Photo ${activePhotoIndex + 1} of ${photos.length}`
+						? t("photoCounter", {
+								current: activePhotoIndex + 1,
+								total: photos.length,
+							})
 						: undefined
 				}
 				footer={
@@ -142,7 +159,7 @@ export function Post() {
 								onClick={() => setActivePhotoIndex((idx) => Math.max(0, (idx ?? 0) - 1))}
 							>
 								<ChevronLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
-								<span>Previous</span>
+								<span>{t("previous")}</span>
 							</ActionButton>
 							<span className="font-mono-num text-xs text-slate-300">
 								{activePhotoIndex + 1} / {photos.length}
@@ -157,7 +174,7 @@ export function Post() {
 									setActivePhotoIndex((idx) => Math.min(photos.length - 1, (idx ?? 0) + 1))
 								}
 							>
-								<span>Next</span>
+								<span>{t("next")}</span>
 								<ChevronRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
 							</ActionButton>
 						</div>
@@ -168,7 +185,10 @@ export function Post() {
 					<div className="flex w-full items-center justify-center">
 						<img
 							src={getFileUrl(activePhoto.url)}
-							alt={post?.title || `Post photo ${(activePhotoIndex ?? 0) + 1}`}
+							alt={
+								post?.title ||
+								t("postPhotoNumber", { index: (activePhotoIndex ?? 0) + 1 })
+							}
 							className="max-h-[70vh] w-auto max-w-full rounded-[24px] object-contain"
 						/>
 					</div>
@@ -183,25 +203,25 @@ export function Post() {
 					onClick={() => navigate("/news")}
 				>
 					<ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-					<span>Back to news</span>
+					<span>{t("backToNews")}</span>
 				</ActionButton>
 			</div>
 
-			<SafeBoundary title="Unable to display post details" onReset={reload}>
+			<SafeBoundary title={t("unableToDisplayPostDetails")} onReset={reload}>
 				{isLoading ? (
 					<PostDetailSkeleton />
 				) : error ? (
 					<div className="space-y-3 rounded-[24px] border border-danger/30 bg-danger/5 p-5">
 						<FormErrorBanner message={error} className="border-0 bg-transparent p-0" />
 						<ActionButton type="button" variant="secondary" size="sm" onClick={reload}>
-							Retry
+							{t("commonRetry")}
 						</ActionButton>
 					</div>
 				) : !post ? (
 					<EmptyState
-						title="Post not found"
-						description="This post may have been removed or the link is no longer valid."
-						actionLabel="Back to news"
+						title={t("postNotFound")}
+						description={t("postNotFoundSub")}
+						actionLabel={t("backToNews")}
 						onAction={() => navigate("/news")}
 					/>
 				) : (
@@ -214,7 +234,7 @@ export function Post() {
 								{post.updated_at ? (
 									<div className="flex items-center gap-1.5 font-mono-num text-xs text-muted">
 										<Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										<span>{moment(post.updated_at).format("YYYY-MM-DD HH:mm")}</span>
+										<span>{formatDateTime(post.updated_at, dateLocale)}</span>
 									</div>
 								) : null}
 							</div>
@@ -224,8 +244,8 @@ export function Post() {
 									<IconButton
 										tone="neutral"
 										size="md"
-										aria-label="Edit post"
-										title="Edit post"
+										aria-label={t("editPost")}
+										title={t("editPost")}
 										onClick={() => setForm(true)}
 									>
 										<Pencil className="h-4 w-4" aria-hidden="true" />
@@ -233,8 +253,8 @@ export function Post() {
 									<IconButton
 										tone="danger"
 										size="md"
-										aria-label="Delete post"
-										title="Delete post"
+										aria-label={t("deletePost")}
+										title={t("deletePost")}
 										loading={isDeleting}
 										disabled={isDeleting}
 										onClick={handleDelete}
@@ -258,13 +278,18 @@ export function Post() {
 										key={photo.id ?? index}
 										type="button"
 										onClick={() => setActivePhotoIndex(index)}
-										aria-label={`View photo ${index + 1} of ${photos.length}`}
+										aria-label={t("viewPhotoCounter", {
+											current: index + 1,
+											total: photos.length,
+										})}
 										className="group overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low text-start transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 									>
 										<img
 											className="h-44 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
 											src={getFileUrl(photo.url)}
-											alt={post.title || `Post photo ${index + 1}`}
+											alt={
+												post.title || t("postPhotoNumber", { index: index + 1 })
+											}
 										/>
 									</button>
 								))}
@@ -288,7 +313,7 @@ export function Post() {
 									<div className="truncate text-sm font-semibold text-foreground">
 										{authorName}
 									</div>
-									<div className="text-xs text-muted">Author</div>
+									<div className="text-xs text-muted">{t("author")}</div>
 								</div>
 							</div>
 						</div>

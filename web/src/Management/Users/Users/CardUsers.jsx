@@ -6,6 +6,7 @@ import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton } from "@/Components/UI/Primitives";
 import { useDeleteUser, useUsersQuery } from "@/hooks/useUsers.js";
+import { translateGender, translateRole } from "@/utils/i18nDynamic.js";
 import { UserForm } from "./UserForm";
 
 function formatPhones(raw) {
@@ -80,14 +81,14 @@ export function CardUsers() {
 			header: t("colRole"),
 			sortable: true,
 			cellClassName: "capitalize",
-			render: (u) => u.role,
+			render: (u) => translateRole(u.role),
 		},
 		{
 			key: "gender",
 			header: t("colGender"),
 			sortable: true,
 			cellClassName: "capitalize",
-			render: (u) => u.gender,
+			render: (u) => translateGender(u.gender),
 		},
 		{
 			key: "phone_numbers",
@@ -108,8 +109,8 @@ export function CardUsers() {
 						<IconButton
 							tone="neutral"
 							size="md"
-							title="View user"
-							aria-label="View user"
+							title={t("viewUser")}
+							aria-label={t("viewUser")}
 							onClick={() => navigate(`/users/${u.id}`)}
 						>
 							<i className="fa-solid fa-info" aria-hidden="true" />
@@ -117,8 +118,8 @@ export function CardUsers() {
 						<IconButton
 							tone="warning"
 							size="md"
-							title="Edit user"
-							aria-label="Edit user"
+							title={t("editUser")}
+							aria-label={t("editUser")}
 							disabled={deletingId !== null}
 							onClick={() => showForm("edit", u)}
 						>
@@ -128,8 +129,8 @@ export function CardUsers() {
 							<IconButton
 								tone="danger"
 								size="md"
-								title="Delete user"
-								aria-label="Delete user"
+								title={t("deleteUser")}
+								aria-label={t("deleteUser")}
 								loading={isDeleting}
 								disabled={deletingId !== null}
 								onClick={() => deleteUser(u.id)}
@@ -145,7 +146,7 @@ export function CardUsers() {
 
 	return (
 		<SafeBoundary>
-			<Dialog open={form} onClose={hide} size="md" title={t("usersFormDialog", "User Form")}>
+			<Dialog open={form} onClose={hide} size="md" title={t("usersFormDialog", "User Form")} closeLabel={t("close")}>
 				<UserForm action={method} data={user} hide={hide} />
 			</Dialog>
 

@@ -1,5 +1,7 @@
 import axios from "axios";
 import Swal from "sweetalert2";
+import i18n from "@/config/i18n.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 const AUTH_STORAGE_KEYS = [
   "token",
@@ -23,7 +25,7 @@ export function clearAuthStorage() {
 
 export function extractApiErrors(error) {
   if (!error) {
-    return { message: "An unexpected error occurred.", fieldErrors: {} };
+    return { message: translateApiMessage("An unexpected error occurred."), fieldErrors: {} };
   }
 
   const responseData = error.response?.data;
@@ -33,19 +35,20 @@ export function extractApiErrors(error) {
   if (rawErrors && typeof rawErrors === "object") {
     for (const [field, messages] of Object.entries(rawErrors)) {
       if (Array.isArray(messages) && messages.length > 0) {
-        fieldErrors[field] = String(messages[0]);
+        fieldErrors[field] = translateApiMessage(String(messages[0]));
       } else if (typeof messages === "string" && messages) {
-        fieldErrors[field] = messages;
+        fieldErrors[field] = translateApiMessage(messages);
       }
     }
   }
 
-  const message =
+  const message = translateApiMessage(
     error.userMessage ||
-    responseData?.message ||
-    Object.values(fieldErrors)[0] ||
-    error.message ||
-    "Request failed. Please try again.";
+      responseData?.message ||
+      Object.values(fieldErrors)[0] ||
+      error.message ||
+      "Request failed. Please try again."
+  );
 
   return { message, fieldErrors };
 }
@@ -105,11 +108,22 @@ api.interceptors.response.use(
             window.location.pathname
           );
           if (!onAuthPage) {
+            const lng = (i18n.language || "en").toLowerCase();
             await Swal.fire({
-              title: "Session expired",
-              text: "Please sign in to continue.",
+              title:
+                lng === "ar"
+                  ? "انتهت الجلسة"
+                  : lng === "fr"
+                    ? "Session expirée"
+                    : "Session expired",
+              text:
+                lng === "ar"
+                  ? "يرجى تسجيل الدخول للمتابعة."
+                  : lng === "fr"
+                    ? "Veuillez vous reconnecter pour continuer."
+                    : "Please sign in to continue.",
               icon: "warning",
-              confirmButtonText: "Sign in",
+              confirmButtonText: i18n.t("login"),
             });
             window.location.href = "/login";
           }
@@ -123,16 +137,16 @@ api.interceptors.response.use(
           /verify|verified/i.test(msg);
         if (isUnverified) {
           await Swal.fire({
-            title: "Email verification required",
-            text: "Please verify your email address to continue.",
+            title: i18n.t("authVerifyTitle"),
+            text: i18n.t("authVerifySub"),
             icon: "info",
-            confirmButtonText: "Verify email",
+            confirmButtonText: i18n.t("authVerifyTitle"),
           });
           window.location.href = "/email.verify";
         } else if (!config.silent) {
           await Swal.fire({
-            title: "Access denied",
-            text: msg || "You do not have permission to perform this action.",
+            title: i18n.t("error403Title"),
+            text: translateApiMessage(msg) || i18n.t("error403Text"),
             icon: "error",
           });
         }
@@ -143,30 +157,41 @@ api.interceptors.response.use(
       } else if (status === 404) {
         if (!config.silent404 && !config.silent) {
           await Swal.fire({
-            title: "Not found",
-            text: msg || "The requested resource was not found.",
+            title: i18n.t("error404Title"),
+            text: translateApiMessage(msg) || i18n.t("error404Text"),
             icon: "error",
           });
         }
       } else if (status >= 500) {
         if (!config.silent) {
           await Swal.fire({
-            title: "Server error",
-            text: "Something went wrong on our side. Please try again shortly.",
+            title: i18n.t("error500Title"),
+            text: i18n.t("error500Text"),
             icon: "error",
           });
         }
       } else if (!config.silent) {
+        const lng = (i18n.language || "en").toLowerCase();
         await Swal.fire({
-          title: error.response.statusText || "Request error",
-          text: msg || "Unable to complete your request.",
+          title:
+            lng === "ar"
+              ? "خطأ في الطلب"
+              : lng === "fr"
+                ? "Erreur de requête"
+                : error.response.statusText || "Request error",
+          text: translateApiMessage(msg) || translateApiMessage("Request failed. Please try again."),
           icon: "error",
         });
       }
     } else if (error.request && !config.silent) {
       await Swal.fire({
-        title: "Network error",
-        text: "Please check your internet connection and try again.",
+        title:
+          (i18n.language || "en").toLowerCase() === "ar"
+            ? "خطأ في الشبكة"
+            : (i18n.language || "en").toLowerCase() === "fr"
+              ? "Erreur réseau"
+              : "Network error",
+        text: translateApiMessage("Network Error"),
         icon: "error",
       });
     }

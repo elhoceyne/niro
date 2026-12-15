@@ -11,30 +11,13 @@ import { sendContact } from "@/services/contacts.js";
 import { fetchPublicSchools } from "@/services/schools.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency, translatePlan } from "@/utils/i18nDynamic.js";
 import {
   amphiWorkshop,
   campusHero,
   languageLab,
   libraryBooks,
 } from "@/assets/images";
-
-const COMPARISON_ROWS_EN = [
-  { metric: "Departments", single: "1 Department", complex: "Up to 3 Departments", enterprise: "Unlimited / Custom" },
-  { metric: "Active Students", single: "Up to 300", complex: "Up to 1,500", enterprise: "Custom Limit" },
-  { metric: "Groups & Weekly Cohorts", single: "Up to 25", complex: "Up to 120", enterprise: "Custom Limit" },
-  { metric: "Library Products", single: "Up to 100 SKUs", complex: "Up to 500 SKUs", enterprise: "Custom Catalog" },
-  { metric: "Dawarat Workshops", single: "Up to 6 / year", complex: "Up to 24 / year", enterprise: "Custom Volume" },
-  { metric: "Full Modules (Groups, Teachers, Finance, Library, Dawarat)", single: "All included", complex: "All + Per-Dept / Global toggle", enterprise: "Multi-Dept Policy & Custom SLA" },
-];
-
-const COMPARISON_ROWS_AR = [
-  { metric: "الأقسام", single: "قسم واحد (1)", complex: "حتى 3 أقسام", enterprise: "غير محدود / مخصص" },
-  { metric: "الطلبة النشطون", single: "حتى 300", complex: "حتى 1,500", enterprise: "سعة مخصصة" },
-  { metric: "الأفواج والمجموعات", single: "حتى 25", complex: "حتى 120", enterprise: "عدد مخصص" },
-  { metric: "منتجات المكتبة", single: "حتى 100 منتج", complex: "حتى 500 منتج", enterprise: "كتالوج مخصص" },
-  { metric: "فعاليات الدورات", single: "حتى 6 / سنة", complex: "حتى 24 / سنة", enterprise: "حجم مخصص" },
-  { metric: "جميع الوحدات (الأفواج، الأساتذة، المالية، المكتبة، الدورات)", single: "كل الوحدات مفعّلة", complex: "كل الوحدات + مشاركة مرنة", enterprise: "تعدد أقسام كامل واتفاقية مخصصة" },
-];
 
 function SegmentedToggle({ options, value, onChange, ariaLabel, mono = false }) {
   return (
@@ -68,9 +51,8 @@ function SegmentedToggle({ options, value, onChange, ariaLabel, mono = false }) 
 }
 
 export function Index() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { hash } = useLocation();
-  const isAr = i18n.language === "ar";
   const isAuthenticated =
     typeof window !== "undefined" &&
     Boolean(
@@ -150,17 +132,11 @@ export function Index() {
           library: t("tier1Library"),
           dawarat: t("tier1Dawarat"),
         },
-        included: isAr
-          ? [
-              "إدارة كاملة للأفواج، الأساتذة، الحضور والامتحانات",
-              "نقطة بيع المكتبة، تذاكر الدورات والمحاسبة",
-              "بوابة عامة وبوابة تسجيل للطلبة خاصة بالمدرسة + مساعد ذكي",
-            ]
-          : [
-              "All modules: groups, teachers, attendance & exams",
-              "Bookstore POS, Dawarat QR ticketing & finances",
-              "Per-school public portal & student registration + AI assistant",
-            ],
+        included: [
+          t("tier1Feature1"),
+          t("tier1Feature2"),
+          t("tier1Feature3"),
+        ],
         cta: t("tier1Cta"),
       },
       {
@@ -180,17 +156,11 @@ export function Index() {
           library: t("tier2Library"),
           dawarat: t("tier2Dawarat"),
         },
-        included: isAr
-          ? [
-              "حتى 3 أقسام مستقلة مع تفعيل كامل الوحدات",
-              "اختيار مشاركة المكتبة أو الدورات عالمياً أو قسمياً",
-              "توزيع حصص الأساتذة، 81 صلاحية RBAC وتقارير",
-            ]
-          : [
-              "Up to 3 departments with all modules unlocked",
-              "Share Library or Dawarat globally or isolate per dept",
-              "Teacher payout splits, 81 RBAC keys & CSV exports",
-            ],
+        included: [
+          t("tier2Feature1"),
+          t("tier2Feature2"),
+          t("tier2Feature3"),
+        ],
         cta: t("tier2Cta"),
       },
       {
@@ -206,21 +176,15 @@ export function Index() {
           library: t("tier3Library"),
           dawarat: t("tier3Dawarat"),
         },
-        included: isAr
-          ? [
-              "أقسام ومدارس متعددة دون قيود مسبقة",
-              "تحديد سعات الطلبة والأفواج والمكتبة والدورات حسب الرغبة",
-              "إعداد مخصص لمشاركة الوحدات ودعم فني مباشر",
-            ]
-          : [
-              "Unlimited multi-department & multi-school scale",
-              "Custom caps for students, groups, library & dawarat",
-              "Tailored global/per-dept policies & onboarding SLA",
-            ],
+        included: [
+          t("tier3Feature1"),
+          t("tier3Feature2"),
+          t("tier3Feature3"),
+        ],
         cta: t("tier3Cta"),
       },
     ],
-    [t, isAr]
+    [t]
   );
 
   const portalCards = useMemo(() => {
@@ -228,7 +192,7 @@ export function Index() {
       return publicSchools.map((school, idx) => ({
         key: school.id || school.slug,
         title: school.name,
-        lead: school.plan ? `${String(school.plan).toUpperCase()} · /s/${school.slug}` : `/s/${school.slug}`,
+        lead: school.plan ? `${translatePlan(school.plan)} · /s/${school.slug}` : `/s/${school.slug}`,
         desc:
           school.tagline ||
           school.description ||
@@ -266,7 +230,17 @@ export function Index() {
     ];
   }, [publicSchools, t]);
 
-  const comparisonRows = isAr ? COMPARISON_ROWS_AR : COMPARISON_ROWS_EN;
+  const comparisonRows = useMemo(
+    () => [
+      { metric: t("departmentsLabel"), single: t("tier1Depts"), complex: t("tier2Depts"), enterprise: t("tier3Depts") },
+      { metric: t("kpiActiveStudents"), single: t("tier1Students"), complex: t("tier2Students"), enterprise: t("matrixCustomLimit") },
+      { metric: t("matrixGroupsCohorts"), single: t("tier1Groups"), complex: t("tier2Groups"), enterprise: t("matrixCustomLimit") },
+      { metric: t("libraryProductsLabel"), single: t("tier1Library"), complex: t("tier2Library"), enterprise: t("matrixCustomCatalog") },
+      { metric: t("dawaratEventsLabel"), single: t("tier1Dawarat"), complex: t("tier2Dawarat"), enterprise: t("matrixCustomVolume") },
+      { metric: t("matrixFullModules"), single: t("matrixAllIncluded"), complex: t("matrixAllPerDept"), enterprise: t("matrixEnterpriseSla") },
+    ],
+    [t]
+  );
 
   const heroStats = useMemo(
     () => [
@@ -322,14 +296,14 @@ export function Index() {
 
   const currencyOptions = useMemo(
     () => [
-      { value: "DZD", label: "DZD" },
+      { value: "DZD", label: t("currencyDzd") },
       { value: "USD", label: "USD" },
     ],
-    []
+    [t]
   );
 
   const formatPrice = (dzd, usd) =>
-    currency === "DZD" ? `${dzd.toLocaleString("en-US")} DZD` : `$${usd}`;
+    currency === "DZD" ? formatCurrency(dzd, "DZD") : formatCurrency(usd, "USD");
 
   const pickPlan = (planId) => {
     setSelectedPlanId(planId);
@@ -343,27 +317,15 @@ export function Index() {
   const handleLeadSubmit = async (e) => {
     e.preventDefault();
     if (!orgName.trim()) {
-      setFormError(
-        isAr
-          ? "يرجى إدخال اسم المدرسة أو المؤسسة التعليمية."
-          : "Please enter your school or institution name."
-      );
+      setFormError(t("enterSchoolNameError"));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setFormError(
-        isAr
-          ? "يرجى إدخال بريد إلكتروني صالح."
-          : "Please enter a valid institutional email address."
-      );
+      setFormError(t("enterValidEmailError"));
       return;
     }
     if (phone.trim().length < 7) {
-      setFormError(
-        isAr
-          ? "يرجى إدخال رقم هاتف صالح."
-          : "Please enter a valid contact phone number."
-      );
+      setFormError(t("enterValidPhoneError"));
       return;
     }
 
@@ -384,11 +346,11 @@ export function Index() {
         { silent: true }
       );
       setSubmitted(true);
-      notifySuccess(t("walkthroughSuccessTitle") + " " + orgName.trim());
+      notifySuccess(`${t("walkthroughSuccessTitle")} ${orgName.trim()}`);
     } catch (err) {
       const { message } = extractApiErrors(err);
-      setFormError(message || "Unable to submit request right now.");
-      notifyError(message || "Unable to submit request right now.");
+      setFormError(message || t("walkthroughSubmitError"));
+      notifyError(message || t("walkthroughSubmitError"));
     } finally {
       setSubmitting(false);
     }
@@ -605,7 +567,7 @@ export function Index() {
                   options={currencyOptions}
                   value={currency}
                   onChange={setCurrency}
-                  ariaLabel="Currency"
+                  ariaLabel={t("currencyLabel")}
                   mono
                 />
               </div>

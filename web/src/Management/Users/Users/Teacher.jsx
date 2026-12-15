@@ -6,6 +6,7 @@ import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useTeacherDetail } from "@/hooks/useUsers.js";
+import { translateMonth, translateStatus } from "@/utils/i18nDynamic.js";
 
 function formatPhones(raw) {
 	if (Array.isArray(raw)) {
@@ -73,7 +74,7 @@ export function Teacher({ user }) {
 				csvContent += `${price},${paidPrice},${discount},`;
 				csvContent += `${((price - discount) * teacherPct) / 100 || 0},`;
 				csvContent += `${((price - discount) * (100 - teacherPct)) / 100 || 0},`;
-				csvContent += `${checkout?.notes || "N/A"},\n`;
+				csvContent += `${checkout?.notes || t("notAvailable")},\n`;
 			});
 
 			csvContent += `${t("total_students_count")},`;
@@ -137,17 +138,17 @@ export function Teacher({ user }) {
 	const groupColumns = [
 		{
 			key: "module",
-			header: "Module",
+			header: t("moduleLabel"),
 			cellClassName: "font-semibold",
 		},
 		{
 			key: "type",
-			header: "Type",
+			header: t("typeLabel"),
 			render: (group) => group.type?.name ?? group.type ?? "—",
 		},
 		{
 			key: "level",
-			header: "Level",
+			header: t("level"),
 			cellClassName: "text-muted",
 			render: (group) =>
 				[group.level?.year, group.level?.education, group.level?.specialty]
@@ -156,7 +157,7 @@ export function Teacher({ user }) {
 		},
 		{
 			key: "capacity",
-			header: "Capacity",
+			header: t("capacity"),
 			mono: true,
 			render: (group) => `${group.students?.length ?? 0} / ${group.capacity ?? 0}`,
 		},
@@ -165,13 +166,13 @@ export function Teacher({ user }) {
 	const studentColumns = [
 		{
 			key: "name",
-			header: "Name",
+			header: t("colName"),
 			cellClassName: "font-semibold",
 			render: (student) => student.user?.firstname || "—",
 		},
 		{
 			key: "phone",
-			header: "Phone number",
+			header: t("contactPhoneNumber"),
 			cellClassName: "text-muted",
 			mono: true,
 			render: (student) => formatPhones(student.user?.phone_numbers) || "—",
@@ -179,14 +180,14 @@ export function Teacher({ user }) {
 		...(selected_group?.id
 			? (selected_group.presences ?? []).map((session, index) => ({
 					key: `presence-${session.id ?? index}`,
-					header: `${moment().month((session.month ?? 1) - 1).format("MMMM")} / ${session.session_number}`,
+					header: `${translateMonth(session.month ?? 1)} / ${session.session_number}`,
 					align: "center",
 					render: (student) => {
 						const presenceStatus =
 							session.students?.find((s) => s.user_id === student.user_id)?.pivot?.status || "";
 						return presenceStatus ? (
 							<StatusBadge tone={getPresenceTone(presenceStatus)} className="capitalize">
-								{presenceStatus}
+								{translateStatus(presenceStatus)}
 							</StatusBadge>
 						) : (
 							<span className="text-muted">—</span>
@@ -208,32 +209,32 @@ export function Teacher({ user }) {
 						className="w-full sm:w-auto"
 					>
 						<i className="fa-solid fa-file-csv" aria-hidden="true" />
-						<span>Generate monthly teacher salary (CSV)</span>
+						<span>{t("generateMonthlySalaryCsv")}</span>
 					</ActionButton>
 				</div>
 
 				<div className="min-w-0">
 					<DataTable
-						title="Groups"
+						title={t("groupsTitle")}
 						headerActions={
 							<div className="flex items-center gap-2">
 								<IconButton
 									tone="neutral"
 									size="sm"
-									aria-label="Previous month"
-									title="Previous month"
+									aria-label={t("previousMonth")}
+									title={t("previousMonth")}
 									onClick={() => setMonth((prev) => (prev - 1 + 12) % 12)}
 								>
 									<i className="fa-solid fa-chevron-left rtl:rotate-180" aria-hidden="true" />
 								</IconButton>
 								<span className="font-display min-w-24 text-center text-xs font-semibold text-foreground">
-									{moment().month(month).format("MMMM")}
+									{translateMonth(month + 1)}
 								</span>
 								<IconButton
 									tone="neutral"
 									size="sm"
-									aria-label="Next month"
-									title="Next month"
+									aria-label={t("nextMonth")}
+									title={t("nextMonth")}
 									onClick={() => setMonth((prev) => (prev + 1) % 12)}
 								>
 									<i className="fa-solid fa-chevron-right rtl:rotate-180" aria-hidden="true" />
@@ -244,6 +245,7 @@ export function Teacher({ user }) {
 						skeletonRows={4}
 						error={error}
 						onRetry={reload}
+						retryLabel={t("commonRetry")}
 						columns={groupColumns}
 						data={teacher?.groups ?? []}
 						rowKey={(group, idx) => group.id ?? idx}
@@ -251,13 +253,13 @@ export function Teacher({ user }) {
 						onRowClick={(group) =>
 							setSelectedGroup((prev) => (prev?.id === group.id ? null : { ...group }))
 						}
-						emptyMessage="No groups found."
+						emptyMessage={t("noGroupsFound")}
 					/>
 				</div>
 
 				<div className="min-w-0">
 					<DataTable
-						title="Students"
+						title={t("navStudents")}
 						columns={studentColumns}
 						data={selected_group?.id ? selected_group.students ?? [] : []}
 						rowKey={(student, idx) => student.id ?? idx}
@@ -266,8 +268,8 @@ export function Teacher({ user }) {
 						}
 						emptyMessage={
 							selected_group?.id
-								? "No students found."
-								: "Select a group to view its students."
+								? t("noStudentsFound")
+								: t("selectGroupToViewStudents")
 						}
 					/>
 				</div>

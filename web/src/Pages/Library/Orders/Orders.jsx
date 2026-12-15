@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import moment from "moment/moment";
+import { useTranslation } from "react-i18next";
 import { Ban, DollarSign, Info, Plus, Receipt, Trash2 } from "lucide-react";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
@@ -10,8 +10,16 @@ import { extractApiErrors } from "@/config/axios.js";
 import { useOrders } from "@/hooks/useOrders.js";
 import { payOrder, fetchOrderReceipt, updateOrder, deleteOrder } from "@/services/orders.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency, translateStatus } from "@/utils/i18nDynamic.js";
 import { Form } from "./Form";
 import { OrderReceipt } from "./OrderReceipt";
+
+function formatDateTime(value, locale) {
+	if (!value) return "—";
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return "—";
+	return date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}
 
 function getStatusTone(status) {
 	if (status === "paid") return "success";
@@ -40,6 +48,9 @@ function formatOrderPhones(o) {
 }
 
 function OrdersTable({ displayOrders = [], isLoading = false, error = null, onReload }) {
+	const { t, i18n } = useTranslation();
+	const dateLocale =
+		i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const [form, setForm] = useState(false);
 	const [receiptForm, setReceiptForm] = useState(false);
 	const [order, setOrder] = useState({});
@@ -54,9 +65,10 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 			if (!o?.id || actioningRef.current !== null) return;
 
 			const confirmed = await confirmAction({
-				title: "Confirm payment",
-				text: `Mark this order (${o.total ?? 0} DA) as paid?`,
-				confirmText: "Yes, pay order",
+				title: t("confirmPaymentTitle"),
+				text: t("confirmPayOrderText", { amount: formatCurrency(o.total ?? 0, "DZD") }),
+				confirmText: t("yesPayOrder"),
+				cancelText: t("cancel"),
 				icon: "question",
 				confirmButtonColor: "#16a34a",
 			});
@@ -69,7 +81,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				setReceipt(res?.receipt ?? res?.order ?? {});
 				setOrder(res?.order ?? {});
 				setReceiptForm(true);
-				notifySuccess("Order paid successfully");
+				notifySuccess(t("orderPaidSuccess"));
 				onReload?.();
 			} catch (err) {
 				notifyError(extractApiErrors(err).message);
@@ -78,7 +90,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				setActioningId(null);
 			}
 		},
-		[onReload]
+		[onReload, t]
 	);
 
 	const print = useCallback(async (o) => {
@@ -104,9 +116,10 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 			if (!id || actioningRef.current !== null) return;
 
 			const confirmed = await confirmAction({
-				title: "Cancel order?",
-				text: "Do you want to mark this order as canceled?",
-				confirmText: "Yes, cancel it",
+				title: t("cancelOrderTitle"),
+				text: t("cancelOrderConfirmText"),
+				confirmText: t("yesCancelOrder"),
+				cancelText: t("cancel"),
 				confirmButtonColor: "#d97706",
 			});
 			if (!confirmed) return;
@@ -115,7 +128,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 			setActioningId(id);
 			try {
 				await updateOrder(id, { action: "canceled" });
-				notifySuccess("Order canceled");
+				notifySuccess(t("orderCanceledSuccess"));
 				onReload?.();
 			} catch (err) {
 				notifyError(extractApiErrors(err).message);
@@ -124,7 +137,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				setActioningId(null);
 			}
 		},
-		[onReload]
+		[onReload, t]
 	);
 
 	const destroy = useCallback(
@@ -132,9 +145,10 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 			if (!id || actioningRef.current !== null) return;
 
 			const confirmed = await confirmAction({
-				title: "Delete order?",
-				text: "Do you really want to delete this order? This action cannot be undone!",
-				confirmText: "Yes, delete it!",
+				title: t("deleteOrderTitle"),
+				text: t("deleteOrderConfirmText"),
+				confirmText: t("yesDeleteIt"),
+				cancelText: t("cancel"),
 			});
 			if (!confirmed) return;
 
@@ -142,7 +156,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 			setActioningId(id);
 			try {
 				await deleteOrder(id);
-				notifySuccess("Order deleted");
+				notifySuccess(t("orderDeletedSuccess"));
 				onReload?.();
 			} catch (err) {
 				notifyError(extractApiErrors(err).message);
@@ -151,7 +165,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				setActioningId(null);
 			}
 		},
-		[onReload]
+		[onReload, t]
 	);
 
 	const filteredOrders = useMemo(() => {
@@ -170,42 +184,45 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 		() => [
 			{
 				key: "client",
-				header: "Client name",
+				header: t("clientName"),
 				cellClassName: "font-semibold",
 				render: (o) => formatOrderClientName(o),
 			},
 			{
 				key: "phone",
-				header: "Phone number",
+				header: t("contactPhoneNumber"),
 				mono: true,
 				cellClassName: "text-muted",
 				render: (o) => formatOrderPhones(o) || "—",
 			},
 			{
 				key: "total",
-				header: "Total",
+				header: t("total"),
 				mono: true,
 				cellClassName: "font-semibold",
-				render: (o) => o.total ?? "—",
+				render: (o) =>
+					o.total !== null && o.total !== undefined
+						? formatCurrency(o.total, "DZD")
+						: "—",
 			},
 			{
 				key: "status",
-				header: "Status",
+				header: t("status"),
 				render: (o) => (
 					<StatusBadge tone={getStatusTone(o.status)} className="capitalize">
-						{o.status}
+						{translateStatus(o.status)}
 					</StatusBadge>
 				),
 			},
 			{
 				key: "date",
-				header: "Date",
+				header: t("date"),
 				cellClassName: "text-muted",
-				render: (o) => (o.created_at ? moment(o.created_at).format("MMMM Do YYYY, h:mm") : "—"),
+				render: (o) => formatDateTime(o.created_at, dateLocale),
 			},
 			{
 				key: "actions",
-				header: "Actions",
+				header: t("commonActions"),
 				type: "actions",
 				skeletonActions: 3,
 				render: (o) => {
@@ -216,8 +233,8 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 								tone="info"
 								size="sm"
 								onClick={() => navigate("/library/orders/" + o.id)}
-								aria-label="Order details"
-								title="Order details"
+								aria-label={t("orderDetails")}
+								title={t("orderDetails")}
 							>
 								<Info className="h-3.5 w-3.5" aria-hidden="true" />
 							</IconButton>
@@ -228,8 +245,8 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 									loading={isRowBusy}
 									disabled={isRowBusy}
 									onClick={() => pay(o)}
-									aria-label="Pay order"
-									title="Pay order"
+									aria-label={t("payOrder")}
+									title={t("payOrder")}
 								>
 									<DollarSign className="h-3.5 w-3.5" aria-hidden="true" />
 								</IconButton>
@@ -241,8 +258,8 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 									loading={isRowBusy}
 									disabled={isRowBusy}
 									onClick={() => print(o)}
-									aria-label="Print receipt"
-									title="Print receipt"
+									aria-label={t("printReceipt")}
+									title={t("printReceipt")}
 								>
 									<Receipt className="h-3.5 w-3.5" aria-hidden="true" />
 								</IconButton>
@@ -254,8 +271,8 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 										size="sm"
 										disabled={isRowBusy}
 										onClick={() => cancelOrder(o.id)}
-										aria-label="Cancel order"
-										title="Cancel order"
+										aria-label={t("cancelOrder")}
+										title={t("cancelOrder")}
 									>
 										<Ban className="h-3.5 w-3.5" aria-hidden="true" />
 									</IconButton>
@@ -264,8 +281,8 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 										size="sm"
 										disabled={isRowBusy}
 										onClick={() => destroy(o.id)}
-										aria-label="Delete order"
-										title="Delete order"
+										aria-label={t("deleteOrder")}
+										title={t("deleteOrder")}
 									>
 										<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
 									</IconButton>
@@ -276,7 +293,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				},
 			},
 		],
-		[actioningId, navigate, pay, print, cancelOrder, destroy]
+		[actioningId, dateLocale, navigate, pay, print, cancelOrder, destroy, t]
 	);
 
 	return (
@@ -285,7 +302,8 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				open={form}
 				onClose={() => setForm(false)}
 				size="lg"
-				title="New order"
+				title={t("newOrder")}
+				closeLabel={t("close")}
 			>
 				<Form hide={() => setForm(false)} />
 			</Dialog>
@@ -293,30 +311,31 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				open={receiptForm}
 				onClose={() => setReceiptForm(false)}
 				size="md"
-				title="Order receipt"
+				title={t("orderReceipt")}
+				closeLabel={t("close")}
 			>
-				<SafeBoundary title="Unable to render order receipt">
+				<SafeBoundary title={t("unableToRenderReceipt")}>
 					<OrderReceipt receipt={receipt} order={order} hide={() => setReceiptForm(false)} />
 				</SafeBoundary>
 			</Dialog>
-			<SafeBoundary title="Unable to display orders table" onReset={onReload}>
+			<SafeBoundary title={t("unableToDisplayOrdersTable")} onReset={onReload}>
 				<DataTable
-					title="Orders"
+					title={t("orders")}
 					headerActions={
 						<ActionButton
 							type="button"
 							variant="primary"
 							size="sm"
-							aria-label="Add order"
+							aria-label={t("addOrder")}
 							onClick={() => setForm(true)}
 						>
 							<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-							<span>Add order</span>
+							<span>{t("addOrder")}</span>
 						</ActionButton>
 					}
 					search={search}
 					onSearchChange={setSearch}
-					searchPlaceholder="Search orders..."
+					searchPlaceholder={t("searchOrdersPlaceholder")}
 					searchId="library-orders-search"
 					columns={columns}
 					data={filteredOrders}
@@ -325,7 +344,8 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 					skeletonRows={6}
 					error={error}
 					onRetry={onReload}
-					emptyMessage={search.trim() ? "No matching orders found." : "No orders found."}
+					retryLabel={t("commonRetry")}
+					emptyMessage={search.trim() ? t("noMatchingOrders") : t("noOrdersFound")}
 				/>
 			</SafeBoundary>
 		</>

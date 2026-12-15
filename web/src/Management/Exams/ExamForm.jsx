@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { useCreateExam } from "@/hooks/useExams.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 import { dateSchema, requiredString, validateSchema } from "@/utils/validation.js";
 
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
@@ -14,64 +16,66 @@ function isValidAudioFile(file) {
   return Boolean(file.type?.startsWith("audio/") || AUDIO_EXT_RE.test(file.name));
 }
 
-const choiceSchema = z.object({
-  content: requiredString("Choice text"),
-});
-
-const questionSchema = z
-  .object({
-    content: requiredString("Question text"),
-    nb_choice: z.coerce
-      .number({ invalid_type_error: "Number of choices must be a number" })
-      .int("Must be a whole number")
-      .min(1, "At least 1 choice is required"),
-    choices: z.array(choiceSchema).min(1, "At least one choice is required"),
-    answer: requiredString("Correct answer"),
-    audio: z
-      .any()
-      .nullable()
-      .optional()
-      .refine((file) => isValidAudioFile(file), "Please upload a valid audio file")
-      .refine(
-        (file) => !file || !(file instanceof File) || file.size <= MAX_AUDIO_BYTES,
-        "Audio file must be 10 MB or smaller",
-      ),
-  })
-  .superRefine((q, ctx) => {
-    const ans = Number(q.answer);
-    if (q.answer && (!Number.isInteger(ans) || ans < 1 || ans > q.choices.length)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["answer"],
-        message: "Select a valid correct answer",
-      });
-    }
+function createExamSchema(t) {
+  const choiceSchema = z.object({
+    content: z.string({ error: t("examChoiceTextRequired") }).trim().min(1, t("examChoiceTextRequired")),
   });
 
-const examSchema = z.object({
-  title: requiredString("Title"),
-  date: dateSchema("Date"),
-  duration: z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : v),
-    z.coerce
-      .number({
-        required_error: "Duration is required",
-        invalid_type_error: "Duration must be a number",
-      })
-      .refine((n) => Number.isFinite(n) && n > 0, "Duration must be greater than 0"),
-  ),
-  nb_question: z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : v),
-    z.coerce
-      .number({
-        required_error: "Number of questions is required",
-        invalid_type_error: "Number of questions must be a number",
-      })
-      .int("Number of questions must be a whole number")
-      .min(1, "At least 1 question is required"),
-  ),
-  questions: z.array(questionSchema).min(1, "At least one question is required"),
-});
+  const questionSchema = z
+    .object({
+      content: z.string({ error: t("examQuestionTextRequired") }).trim().min(1, t("examQuestionTextRequired")),
+      nb_choice: z.coerce
+        .number({ invalid_type_error: t("examNbChoicesNumber") })
+        .int(t("examMustBeWholeNumber"))
+        .min(1, t("examMinChoices")),
+      choices: z.array(choiceSchema).min(1, t("examMinChoices")),
+      answer: z.string({ error: t("examCorrectAnswerRequired") }).trim().min(1, t("examCorrectAnswerRequired")),
+      audio: z
+        .any()
+        .nullable()
+        .optional()
+        .refine((file) => isValidAudioFile(file), t("examInvalidAudio"))
+        .refine(
+          (file) => !file || !(file instanceof File) || file.size <= MAX_AUDIO_BYTES,
+          t("examAudioTooLarge"),
+        ),
+    })
+    .superRefine((q, ctx) => {
+      const ans = Number(q.answer);
+      if (q.answer && (!Number.isInteger(ans) || ans < 1 || ans > q.choices.length)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["answer"],
+          message: t("examInvalidCorrectAnswer"),
+        });
+      }
+    });
+
+  return z.object({
+    title: requiredString(t("examFieldTitle")),
+    date: dateSchema(t("examDate")),
+    duration: z.preprocess(
+      (v) => (v === "" || v === null || v === undefined ? undefined : v),
+      z.coerce
+        .number({
+          required_error: t("examDurationRequired"),
+          invalid_type_error: t("examDurationNumber"),
+        })
+        .refine((n) => Number.isFinite(n) && n > 0, t("examDurationPositive")),
+    ),
+    nb_question: z.preprocess(
+      (v) => (v === "" || v === null || v === undefined ? undefined : v),
+      z.coerce
+        .number({
+          required_error: t("examNbQuestionsRequired"),
+          invalid_type_error: t("examNbQuestionsNumber"),
+        })
+        .int(t("examNbQuestionsInt"))
+        .min(1, t("examMinQuestions")),
+    ),
+    questions: z.array(questionSchema).min(1, t("examMinQuestions")),
+  });
+}
 
 const createBlankQuestion = () => ({
   audio: null,
@@ -83,6 +87,7 @@ const createBlankQuestion = () => ({
 });
 
 export function ExamForm() {
+  const { t } = useTranslation();
   const [nb_question, setNbQuestion] = useState(0);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
@@ -93,6 +98,8 @@ export function ExamForm() {
   const blobUrlsRef = useRef(new Set());
 
   const navigate = useNavigate();
+
+  const examSchema = useMemo(() => createExamSchema(t), [t]);
 
   const {
     dispatch,
@@ -187,18 +194,20 @@ export function ExamForm() {
           }}
         >
           <i className="fa-solid fa-arrow-left leading-none rtl:rotate-180" aria-hidden="true" />
-          <span>Return to exams</span>
+          <span>{t("returnToExams")}</span>
         </ActionButton>
-        <h4 className="font-display text-lg font-semibold text-foreground">Create new exam</h4>
+        <h4 className="font-display text-lg font-semibold text-foreground">
+          {t("examCreateTitle")}
+        </h4>
       </div>
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-5 py-2">
-        <FormErrorBanner message={bannerError} />
+        <FormErrorBanner message={translateApiMessage(bannerError)} />
 
         <div className="grid w-full grid-cols-1 gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label htmlFor="exam-title" className="mb-1.5 block text-xs font-medium text-muted">
-              Title
+              {t("examFieldTitle")}
             </label>
             <input
               id="exam-title"
@@ -208,20 +217,20 @@ export function ExamForm() {
                 clearFieldError("title");
               }}
               value={title}
-              placeholder="Exam title"
+              placeholder={t("examTitlePlaceholder")}
               type="text"
             />
             <FieldError error={fieldErrors.title} />
           </div>
           <div>
             <label htmlFor="exam-date" className="mb-1.5 block text-xs font-medium text-muted">
-              Date
+              {t("examDate")}
             </label>
             <input
               id="exam-date"
               type="datetime-local"
               className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-              placeholder="Date"
+              placeholder={t("examDate")}
               onChange={(e) => {
                 setDate(e.target.value);
                 clearFieldError("date");
@@ -232,7 +241,7 @@ export function ExamForm() {
           </div>
           <div>
             <label htmlFor="exam-nb-question" className="mb-1.5 block text-xs font-medium text-muted">
-              Number of questions
+              {t("examNbQuestions")}
             </label>
             <input
               id="exam-nb-question"
@@ -241,14 +250,14 @@ export function ExamForm() {
               min="1"
               value={nb_question || ""}
               className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-              placeholder="Number of questions"
+              placeholder={t("examNbQuestions")}
               onChange={(e) => handleQuestionCountChange(e.target.value)}
             />
             <FieldError error={fieldErrors.nb_question || fieldErrors.questions} />
           </div>
           <div>
             <label htmlFor="exam-duration" className="mb-1.5 block text-xs font-medium text-muted">
-              Duration in minutes
+              {t("examDurationMinutes")}
             </label>
             <input
               id="exam-duration"
@@ -257,7 +266,7 @@ export function ExamForm() {
               min="1"
               value={duration}
               className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-              placeholder="Duration in minutes"
+              placeholder={t("examDurationMinutes")}
               onChange={(e) => {
                 setDuration(e.target.value);
                 clearFieldError("duration");
@@ -270,11 +279,13 @@ export function ExamForm() {
         <div className="grid w-full grid-cols-1 gap-4">
           {questions.map((question, index) => (
             <div key={index} className="flex w-full flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
-              <h5 className="font-display text-base font-semibold text-foreground">Question {index + 1}</h5>
+              <h5 className="font-display text-base font-semibold text-foreground">
+                {t("questionNumber", { number: index + 1 })}
+              </h5>
               <div className="w-full space-y-3">
                 <div>
                   <label htmlFor={`question-${index}-content`} className="mb-1.5 block text-xs font-medium text-muted">
-                    Question
+                    {t("examQuestionLabel")}
                   </label>
                   <textarea
                     id={`question-${index}-content`}
@@ -285,7 +296,7 @@ export function ExamForm() {
                       clearFieldError(`questions.${index}.content`);
                     }}
                     value={question.content}
-                    placeholder="Question prompt"
+                    placeholder={t("examQuestionPromptPlaceholder")}
                   />
                   <FieldError error={fieldErrors[`questions.${index}.content`]} />
                 </div>
@@ -293,7 +304,7 @@ export function ExamForm() {
                 <div className="flex w-full flex-wrap items-center gap-3">
                   <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-md-outline-variant bg-md-surface-low px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-primary hover:bg-md-surface-container active:rounded-xl focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
                     <i className="fa-solid fa-plus leading-none" aria-hidden="true" />
-                    <span>Upload audio</span>
+                    <span>{t("examUploadAudio")}</span>
                     <input
                       className="hidden"
                       type="file"
@@ -303,7 +314,7 @@ export function ExamForm() {
                         if (!isValidAudioFile(file)) {
                           setClientErrors((prev) => ({
                             ...prev,
-                            [`questions.${index}.audio`]: "Please upload a valid audio file",
+                            [`questions.${index}.audio`]: t("examInvalidAudio"),
                           }));
                           e.target.value = "";
                           return;
@@ -311,7 +322,7 @@ export function ExamForm() {
                         if (file.size > MAX_AUDIO_BYTES) {
                           setClientErrors((prev) => ({
                             ...prev,
-                            [`questions.${index}.audio`]: "Audio file must be 10 MB or smaller",
+                            [`questions.${index}.audio`]: t("examAudioTooLarge"),
                           }));
                           e.target.value = "";
                           return;
@@ -333,7 +344,7 @@ export function ExamForm() {
                     />
                   </label>
                   <audio controls src={question.audio_url || undefined} className="min-w-[220px] flex-1">
-                    Your browser does not support the audio element.
+                    {t("audioNotSupported")}
                   </audio>
                 </div>
                 <FieldError error={fieldErrors[`questions.${index}.audio`]} />
@@ -342,7 +353,7 @@ export function ExamForm() {
               <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <label htmlFor={`question-${index}-nb-choice`} className="mb-1.5 block text-xs font-medium text-muted">
-                    Number of choices
+                    {t("examNbChoices")}
                   </label>
                   <input
                     id={`question-${index}-nb-choice`}
@@ -372,7 +383,7 @@ export function ExamForm() {
                 </div>
                 <div>
                   <label htmlFor={`question-${index}-answer`} className="mb-1.5 block text-xs font-medium text-muted">
-                    Correct answer
+                    {t("examCorrectAnswer")}
                   </label>
                   <select
                     id={`question-${index}-answer`}
@@ -384,10 +395,10 @@ export function ExamForm() {
                       clearFieldError(`questions.${index}.answer`);
                     }}
                   >
-                    <option value="">Select an option</option>
+                    <option value="">{t("examSelectOption")}</option>
                     {Array.from({ length: question.nb_choice }, (_, i) => (
                       <option key={i} value={String(i + 1)}>
-                        Option {i + 1}
+                        {t("optionNumber", { number: i + 1 })}
                       </option>
                     ))}
                   </select>
@@ -396,11 +407,16 @@ export function ExamForm() {
               </div>
 
               <div className="space-y-2.5">
-                <label className="block text-xs font-medium text-muted">Choices</label>
+                <label className="block text-xs font-medium text-muted">
+                  {t("examChoices")}
+                </label>
                 {question.choices.map((choice, id) => (
                   <div key={id}>
                     <input
-                      aria-label={`Question ${index + 1} choice ${id + 1}`}
+                      aria-label={t("examQuestionChoiceAria", {
+                        question: index + 1,
+                        choice: id + 1,
+                      })}
                       className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                       onChange={(e) => {
                         const val = e.target.value;
@@ -413,7 +429,7 @@ export function ExamForm() {
                         clearFieldError(`questions.${index}.choices.${id}.content`);
                       }}
                       value={choice.content}
-                      placeholder={`Choice ${id + 1}`}
+                      placeholder={t("examChoicePlaceholder", { number: id + 1 })}
                       type="text"
                     />
                     <FieldError error={fieldErrors[`questions.${index}.choices.${id}.content`]} />
@@ -430,10 +446,10 @@ export function ExamForm() {
             variant="primary"
             size="lg"
             loading={isPending}
-            loadingText="Saving exam..."
+            loadingText={t("examSaving")}
             className="w-full sm:w-auto sm:min-w-44"
           >
-            Save exam
+            {t("examSave")}
           </ActionButton>
         </div>
       </form>

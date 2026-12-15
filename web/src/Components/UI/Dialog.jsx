@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { SafeBoundary } from "@/Components/Resilience/SafeBoundary";
 import {
@@ -44,7 +45,7 @@ export function Dialog({
   tone = "default",
   loading = false,
   loadingVariant = "form",
-  closeLabel = "Close",
+  closeLabel,
   closeOnBackdrop = true,
   hideHeader = false,
   width,
@@ -54,6 +55,8 @@ export function Dialog({
   dataLabel,
   "data-label": dataLabelAttr,
 }) {
+  const { t } = useTranslation();
+  const resolvedCloseLabel = closeLabel ?? t("close");
   const dialogRef = useRef(null);
   const handleClose = useCallback(() => {
     const fn = onClose ?? hide;
@@ -147,7 +150,9 @@ export function Dialog({
     : "border-md-outline-variant bg-md-surface-container/55";
 
   const accessibleLabel =
-    typeof title === "string" && title.trim() ? title : "Dialog";
+    typeof title === "string" && title.trim()
+      ? title
+      : t("dialogAriaDefault", { defaultValue: "Dialog" });
 
   return (
     <dialog
@@ -181,7 +186,7 @@ export function Dialog({
           >
             <div className="min-w-0 flex-1">
               <h2 className="font-display truncate text-base font-semibold text-inherit">
-                {title || "Details"}
+                {title || t("dialogDefaultTitle", { defaultValue: "Details" })}
               </h2>
               {subtitle ? (
                 <p
@@ -198,7 +203,7 @@ export function Dialog({
               <button
                 type="button"
                 onClick={handleClose}
-                aria-label={closeLabel}
+                aria-label={resolvedCloseLabel}
                 data-label="dialog-close"
                 className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border leading-none transition-[border-radius,background-color,border-color,color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${closeBtnClass}`}
               >
@@ -215,7 +220,7 @@ export function Dialog({
         >
           <SafeBoundary
             variant="section"
-            title="Dialog content error"
+            title={t("dialogContentError", { defaultValue: "Dialog content error" })}
             fallback={<FormSkeleton />}
           >
             {loading ? renderLoadingFallback(loadingVariant) : children}

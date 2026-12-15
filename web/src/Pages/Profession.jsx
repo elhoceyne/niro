@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Award, Briefcase, Laptop } from "lucide-react";
@@ -6,29 +7,28 @@ import { Footer } from "@/Components/Footers/Footer";
 import { NiroProfession } from "@/Components/Carousels/NiroProfession";
 import { SafeBoundary } from "@/Components/Resilience";
 
-const TRACKS = [
-  {
-    icon: Laptop,
-    title: "Digital & Technical Bootcamps",
-    description:
-      "Hands-on workshops covering office productivity, web engineering, graphic design, and applied IT workflows.",
-  },
-  {
-    icon: Briefcase,
-    title: "Career & Management Practice",
-    description:
-      "Accounting foundations, project coordination, and business communication grounded in real case studies.",
-  },
-  {
-    icon: Award,
-    title: "Portfolio & Competency Assessments",
-    description:
-      "Finish every track with tangible project deliverables evaluated by working industry practitioners.",
-  },
-];
-
 export function Profession() {
   const { t } = useTranslation();
+  const tracks = useMemo(
+    () => [
+      {
+        icon: Laptop,
+        title: t("professionTrack1Title"),
+        description: t("professionTrack1Desc"),
+      },
+      {
+        icon: Briefcase,
+        title: t("professionTrack2Title"),
+        description: t("professionTrack2Desc"),
+      },
+      {
+        icon: Award,
+        title: t("professionTrack3Title"),
+        description: t("professionTrack3Desc"),
+      },
+    ],
+    [t]
+  );
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
@@ -36,7 +36,7 @@ export function Profession() {
 
       <section className="border-b border-md-outline-variant bg-md-surface-low py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <SafeBoundary title="Showcase unavailable">
+          <SafeBoundary title={t("showcaseUnavailable")}>
             <NiroProfession t={t} />
           </SafeBoundary>
         </div>
@@ -53,7 +53,7 @@ export function Profession() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-          {TRACKS.map((track) => {
+          {tracks.map((track) => {
             const Icon = track.icon;
             return (
               <div

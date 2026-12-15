@@ -1,4 +1,3 @@
-import moment from "moment";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ReactToPrint } from "@/Components/ReactToPrint";
@@ -21,6 +20,11 @@ import { IconButton, SectionHeader } from "@/Components/UI/Primitives";
 import { useUsersQuery, useUser } from "@/hooks/useUsers.js";
 import { getFileUrl } from "@/services/files.js";
 import { notifySuccess } from "@/utils/feedback.js";
+import {
+  formatCurrency,
+  translateMonth,
+  translateStatus,
+} from "@/utils/i18nDynamic.js";
 
 function formatPhones(raw) {
   if (Array.isArray(raw)) {
@@ -33,7 +37,8 @@ function formatPhones(raw) {
 }
 
 export function EmployeeDashboard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
   const UserRef = useRef(null);
   const [date, setDate] = useState(() => new Date());
   const [selectedUserId, setSelectedUserId] = useState(null);
@@ -89,15 +94,18 @@ export function EmployeeDashboard() {
   };
 
   const avatarUrl = getFileUrl(user?.profile_picture?.url);
-  const receiptTitle = option
-    ? `${option.charAt(0).toUpperCase()}${option.slice(1)} Receipt`
-    : "Receipt";
+  const receiptTitle =
+    option === "deposit"
+      ? t("depositReceipt")
+      : option === "withdraw"
+        ? t("withdrawReceipt")
+        : t("receipt");
 
   const studentColumns = useMemo(
     () => [
       {
         key: "name",
-        header: "Name",
+        header: t("colName"),
         sortable: true,
         sortKey: "name",
         cellClassName: "font-semibold",
@@ -106,59 +114,59 @@ export function EmployeeDashboard() {
       },
       {
         key: "phone_numbers",
-        header: "Phone Number",
+        header: t("colPhone"),
         mono: true,
         cellClassName: "text-muted",
         render: (u) => formatPhones(u.phone_numbers) || "—",
       },
     ],
-    []
+    [t]
   );
 
   const studentGroupColumns = useMemo(
     () => [
       {
         key: "module",
-        header: "Module",
+        header: t("moduleCol"),
         cellClassName: "font-semibold",
         render: (g) => [g.module, g.name].filter(Boolean).join(" ") || "—",
       },
       {
         key: "teacher",
-        header: "Teacher",
+        header: t("roleTeacher"),
         render: (g) => g.teacher?.user?.firstname || "—",
       },
       {
         key: "progress",
-        header: "Month / Session",
+        header: t("monthSessionCol"),
         mono: true,
         cellClassName: "text-muted",
         render: (g) => `${g.current_month ?? 0} / ${g.current_nb_session ?? 0}`,
       },
       {
         key: "debt",
-        header: "Debt",
+        header: t("debtCol"),
         align: "end",
         mono: true,
         cellClassName: "font-medium",
         render: (g) => g.pivot?.debt ?? 0,
       },
     ],
-    []
+    [t]
   );
 
   const presenceColumns = useMemo(
     () => [
       {
         key: "group",
-        header: "Group",
+        header: t("groupCol"),
         cellClassName: "font-semibold",
         render: (g) =>
           [g.module, g.teacher?.user?.firstname].filter(Boolean).join(" ") || "—",
       },
       {
         key: "presences",
-        header: "Presence (Month / Session)",
+        header: t("presenceMonthSessionCol"),
         headerClassName: "w-full",
         nowrap: false,
         render: (g) =>
@@ -178,22 +186,21 @@ export function EmployeeDashboard() {
                     className={`inline-flex flex-col items-center rounded-2xl border px-2.5 py-1 text-xs leading-tight ${toneCls}`}
                   >
                     <span className="font-mono-num font-semibold">
-                      {moment().month((item.month || 1) - 1).format("MMM")} /{" "}
-                      {item.session_number}
+                      {translateMonth(item.month || 1)} / {item.session_number}
                     </span>
                     <span className="capitalize opacity-90">
-                      {item.pivot?.status || "—"}
+                      {item.pivot?.status ? translateStatus(item.pivot.status) : "—"}
                     </span>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <span className="text-xs text-muted">No sessions recorded</span>
+            <span className="text-xs text-muted">{t("noSessionsRecorded")}</span>
           ),
       },
     ],
-    []
+    [t]
   );
 
   return (
@@ -212,7 +219,8 @@ export function EmployeeDashboard() {
       <Dialog
         open={info === "fees"}
         size="md"
-        title="Inscription Fee"
+        title={t("inscriptionFeeTitle")}
+        closeLabel={t("close")}
         onClose={() => {
           reloadUser();
           setInfo("none");
@@ -227,7 +235,7 @@ export function EmployeeDashboard() {
         />
       </Dialog>
 
-      <Dialog open={form} size="lg" title="Student Form" onClose={hide}>
+      <Dialog open={form} size="lg" title={t("studentFormTitle")} closeLabel={t("close")} onClose={hide}>
         <StudentForm action="add" data={user?.student} hide={hide} />
       </Dialog>
 
@@ -235,6 +243,7 @@ export function EmployeeDashboard() {
         open={option !== ""}
         size="md"
         title={receiptTitle}
+        closeLabel={t("close")}
         onClose={() => {
           reloadUser();
           setOption("");
@@ -254,7 +263,8 @@ export function EmployeeDashboard() {
         open={Boolean(step)}
         size="xl"
         fixedHeight
-        title="Student's Info"
+        title={t("studentInfoTitle")}
+        closeLabel={t("close")}
         onClose={hideInfo}
       >
         <InfoStudent
@@ -269,7 +279,7 @@ export function EmployeeDashboard() {
         <div className="min-w-0 space-y-6 lg:col-span-6">
           <SafeBoundary
             variant="section"
-            title="Unable to render students table"
+            title={t("unableToRenderStudentsTable")}
             onReset={reloadUsers}
           >
             <DataTable
@@ -287,7 +297,7 @@ export function EmployeeDashboard() {
                     className="text-xs font-medium text-muted"
                     htmlFor="employee-students-per-page"
                   >
-                    Rows
+                    {t("rowsLabel")}
                   </label>
                   <select
                     id="employee-students-per-page"
@@ -301,7 +311,7 @@ export function EmployeeDashboard() {
                     <option
                       value={Math.max(1, Number(totalPages) || 1) * (Number(perPage) || 5)}
                     >
-                      All
+                      {t("all")}
                     </option>
                     <option value="5">5</option>
                     <option value="10">10</option>
@@ -325,7 +335,7 @@ export function EmployeeDashboard() {
                 setSortBy(colKey);
                 setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
               }}
-              emptyMessage="No students found."
+              emptyMessage={t("noStudentsFound")}
               pagination={{
                 currentPage,
                 totalPages: totalPages || 1,
@@ -340,15 +350,20 @@ export function EmployeeDashboard() {
           <div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="font-display text-sm font-semibold text-foreground">
-                Calendar
+                {t("calendarTitle")}
               </h3>
               <span className="font-mono-num text-xs text-muted">
-                {moment(date).format("ddd, MMM D, YYYY")}
+                {date.toLocaleDateString(dateLocale, {
+                  weekday: "short",
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                })}
               </span>
             </div>
-            <SafeBoundary variant="section" title="Calendar unavailable">
+            <SafeBoundary variant="section" title={t("calendarUnavailable")}>
               <div className="niro-calendar">
-                <Calendar onChange={(newValue) => setDate(newValue)} value={date} />
+                <Calendar locale={dateLocale} onChange={(newValue) => setDate(newValue)} value={date} />
               </div>
             </SafeBoundary>
           </div>
@@ -357,7 +372,7 @@ export function EmployeeDashboard() {
         <div className="min-w-0 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-6">
           <SafeBoundary
             variant="section"
-            title="Student details unavailable"
+            title={t("studentDetailsUnavailable")}
             fallback={<DetailSkeleton variant="sidebar" />}
             resetKeys={[selectedUserId]}
           >
@@ -367,7 +382,7 @@ export function EmployeeDashboard() {
                   <i className="fa-solid fa-user-graduate text-lg" aria-hidden="true" />
                 </div>
                 <p className="max-w-xs text-xs font-medium">
-                  Select a student from the directory to manage wallet, groups, checkouts, and presences.
+                  {t("selectStudentHint")}
                 </p>
               </div>
             ) : userLoading && !user?.id ? (
@@ -376,7 +391,7 @@ export function EmployeeDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <FormErrorBanner message={userError} className="flex-1" />
                 <ActionButton variant="secondary" size="sm" onClick={reloadUser}>
-                  Retry
+                  {t("retry")}
                 </ActionButton>
               </div>
             ) : user?.id ? (
@@ -390,10 +405,10 @@ export function EmployeeDashboard() {
                 >
                   <div>
                     <h6 className="text-xs font-medium text-muted">
-                      Student Wallet Balance
+                      {t("studentWalletBalance")}
                     </h6>
                     <p className="font-mono-num mt-1 text-xl font-bold text-foreground">
-                      {user.wallet?.balance ?? 0}.00 DA
+                      {formatCurrency(user.wallet?.balance ?? 0, "DZD")}
                     </p>
                   </div>
                   <div className="no-print flex flex-wrap gap-2">
@@ -410,7 +425,7 @@ export function EmployeeDashboard() {
                         className="fa-solid fa-arrow-down text-emerald-600 dark:text-emerald-400"
                         aria-hidden="true"
                       />
-                      <span>Deposit</span>
+                      <span>{t("deposit")}</span>
                     </ActionButton>
                     <ActionButton
                       type="button"
@@ -425,7 +440,7 @@ export function EmployeeDashboard() {
                         className="fa-solid fa-arrow-up text-amber-600 dark:text-amber-400"
                         aria-hidden="true"
                       />
-                      <span>Withdraw</span>
+                      <span>{t("withdraw")}</span>
                     </ActionButton>
                   </div>
                 </div>
@@ -437,7 +452,7 @@ export function EmployeeDashboard() {
                         <img
                           className="h-full w-full object-cover"
                           src={avatarUrl}
-                          alt={user.firstname || "Student"}
+                          alt={user.firstname || t("roleStudent")}
                           onError={() => setAvatarFailed(true)}
                         />
                       ) : (
@@ -458,14 +473,14 @@ export function EmployeeDashboard() {
                               <IconButton
                                 tone="neutral"
                                 size="sm"
-                                title="Print student summary"
-                                aria-label="Print student summary"
+                                title={t("printStudentSummary")}
+                                aria-label={t("printStudentSummary")}
                               >
                                 <i className="fa-solid fa-print text-xs" aria-hidden="true" />
                               </IconButton>
                             )}
                             onAfterPrint={() =>
-                              notifySuccess("Printing completed successfully")
+                              notifySuccess(t("printingCompleted"))
                             }
                             content={() => UserRef}
                           />
@@ -473,8 +488,8 @@ export function EmployeeDashboard() {
                             <IconButton
                               tone="danger"
                               size="sm"
-                              title="Pay the inscription fee"
-                              aria-label="Pay the inscription fee"
+                              title={t("payInscriptionFee")}
+                              aria-label={t("payInscriptionFee")}
                               onClick={(event) => {
                                 event.stopPropagation();
                                 setInfo("fees");
@@ -487,8 +502,8 @@ export function EmployeeDashboard() {
                             </IconButton>
                           ) : (
                             <span
-                              title="Inscription fee is paid"
-                              aria-label="Inscription fee is paid"
+                              title={t("inscriptionFeePaid")}
+                              aria-label={t("inscriptionFeePaid")}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                             >
                               <i className="fa-solid fa-check text-xs" aria-hidden="true" />
@@ -519,11 +534,11 @@ export function EmployeeDashboard() {
                   <DataTable
                     bare
                     compact
-                    title="Groups"
+                    title={t("groupsLabel")}
                     subtitle={
                       group
-                        ? `Filtering checkouts by ${group.module}. Click again to show all.`
-                        : "Click a group row to filter checkouts."
+                        ? t("filteringCheckoutsByGroup", { module: group.module })
+                        : t("clickGroupToFilterCheckouts")
                     }
                     headerActions={
                       <ActionButton
@@ -534,7 +549,7 @@ export function EmployeeDashboard() {
                         className="no-print"
                       >
                         <i className="fa-solid fa-plus" aria-hidden="true" />
-                        <span>Register Group</span>
+                        <span>{t("registerGroup")}</span>
                       </ActionButton>
                     }
                     columns={studentGroupColumns}
@@ -547,14 +562,14 @@ export function EmployeeDashboard() {
                     onRowClick={(g) =>
                       setGroup((prev) => (prev?.id === g.id ? null : g))
                     }
-                    emptyMessage="No groups enrolled."
+                    emptyMessage={t("noGroupsEnrolled")}
                   />
                 </div>
 
                 <div className="space-y-2 border-t border-md-outline-variant pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h6 className="font-display text-sm font-semibold text-foreground">
-                      Checkouts
+                      {t("checkoutsTitle")}
                     </h6>
                     {group ? (
                       <ActionButton
@@ -565,13 +580,13 @@ export function EmployeeDashboard() {
                         className="no-print"
                       >
                         <i className="fa-solid fa-xmark" aria-hidden="true" />
-                        <span>Clear group filter ({group.module})</span>
+                        <span>{t("clearGroupFilter", { module: group.module })}</span>
                       </ActionButton>
                     ) : null}
                   </div>
                   <SafeBoundary
                     variant="section"
-                    title="Checkouts unavailable"
+                    title={t("checkoutsUnavailable")}
                     resetKeys={[user?.student?.id, group?.id]}
                   >
                     <Checkouts
@@ -586,11 +601,11 @@ export function EmployeeDashboard() {
                   <DataTable
                     bare
                     compact
-                    title="Presences"
+                    title={t("presencesTitle")}
                     columns={presenceColumns}
                     data={user?.student?.groups ?? []}
                     rowKey={(g, idx) => g.id ?? idx}
-                    emptyMessage="No presence records."
+                    emptyMessage={t("noPresenceRecords")}
                   />
                 </div>
               </div>

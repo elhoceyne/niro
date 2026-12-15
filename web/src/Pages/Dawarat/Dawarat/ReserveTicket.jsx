@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
 import { ArrowLeft, Building2, CheckCircle2, Clock } from "lucide-react";
@@ -12,26 +13,35 @@ import { StatusBadge } from "@/Components/UI/Primitives";
 import { fetchDawaratPublic, reserveGuestTicket } from "@/services/dawarat.js";
 import { fetchLevels } from "@/services/levels.js";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
+import { formatCurrency, translateApiMessage } from "@/utils/i18nDynamic.js";
 import {
   ActionButton,
   FieldError,
   FormErrorBanner,
   SafeBoundary,
 } from "@/Components/Resilience";
-import { emailSchema, phoneSchema, requiredString, validateSchema } from "@/utils/validation.js";
+import { emailSchema, phoneSchema, validateSchema } from "@/utils/validation.js";
 
-const reserveTicketSchema = z.object({
-  firstName: requiredString("First name"),
-  lastName: requiredString("Last name"),
-  name: requiredString("Full name"),
-  email: emailSchema,
-  phone_numbers: phoneSchema,
-  gender: z.enum(["male", "female"], { message: "Select a valid gender" }),
-  level_id: z
-    .union([z.string(), z.number()], { required_error: "Level is required" })
-    .transform((val) => String(val ?? "").trim())
-    .refine((val) => val.length > 0, "Level is required"),
-});
+function buildReserveTicketSchema(t) {
+  const req = (field) =>
+    z
+      .string({ error: t("valFieldRequired", { field }) })
+      .trim()
+      .min(1, t("valFieldRequired", { field }));
+
+  return z.object({
+    firstName: req(t("contactFirstName")),
+    lastName: req(t("lastName")),
+    name: req(t("fullName")),
+    email: emailSchema,
+    phone_numbers: phoneSchema,
+    gender: z.enum(["male", "female"], { message: t("valSelectValidGender") }),
+    level_id: z
+      .union([z.string(), z.number()], { required_error: t("valFieldRequired", { field: t("level") }) })
+      .transform((val) => String(val ?? "").trim())
+      .refine((val) => val.length > 0, t("valFieldRequired", { field: t("level") })),
+  });
+}
 
 const getInputClassName = (hasError) =>
   `h-9 w-full rounded-xl border bg-md-surface-lowest px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2 ${
@@ -42,17 +52,17 @@ const getInputClassName = (hasError) =>
 
 const labelCls = "mb-1.5 block text-xs font-medium text-foreground";
 
-function formatFee(value) {
+function formatFee(value, freeLabel) {
   const numeric = Number(value);
-  if (!Number.isFinite(numeric) || numeric <= 0) return "Free";
-  return `${numeric.toFixed(2)} DA`;
+  if (!Number.isFinite(numeric) || numeric <= 0) return freeLabel;
+  return formatCurrency(numeric, "DZD");
 }
 
-function formatSessionStart(value) {
+function formatSessionStart(value, locale) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -63,11 +73,12 @@ function formatSessionStart(value) {
 }
 
 function WorkshopCardSkeleton() {
+  const { t } = useTranslation();
   return (
     <div
       className="animate-pulse space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5"
       aria-busy="true"
-      aria-label="Loading workshop details"
+      aria-label={t("loadingWorkshopDetails")}
     >
       <div className="aspect-square w-full rounded-[20px] bg-skeleton" />
       <div className="space-y-3 border-t border-md-outline-variant pt-4">
@@ -92,8 +103,11 @@ function WorkshopCardSkeleton() {
 }
 
 export function ReserveTicket() {
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
+  const reserveTicketSchema = useMemo(() => buildReserveTicketSchema(t), [t]);
+  const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 
   const [gender, setGender] = useState("male");
   const [email, setEmail] = useState("");
@@ -150,7 +164,7 @@ export function ReserveTicket() {
 
   const loadDawarat = useCallback(async () => {
     if (!id) {
-      setDawaratError("No workshop identifier was provided.");
+      setDawaratError(t("noWorkshopIdentifier"));
       setLoadingDawarat(false);
       return;
     }
@@ -161,11 +175,11 @@ export function ReserveTicket() {
       setDawarat({ ...data, pictures: data?.photos });
     } catch (err) {
       const { message } = extractApiErrors(err);
-      setDawaratError(message || "Unable to load this workshop right now.");
+      setDawaratError(message ? translateApiMessage(message) : t("workshopLoadError"));
     } finally {
       setLoadingDawarat(false);
     }
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => {
     loadDawarat();
@@ -185,11 +199,11 @@ export function ReserveTicket() {
       setLevelLastPage(res?.last_page ?? 1);
     } catch (err) {
       const { message } = extractApiErrors(err);
-      setLevelsError(message || "Unable to load academic levels.");
+      setLevelsError(message ? translateApiMessage(message) : t("levelsLoadError"));
     } finally {
       setLoadingLevels(false);
     }
-  }, [levelPage, levelSearch]);
+  }, [levelPage, levelSearch, t]);
 
   useEffect(() => {
     loadLevels();
@@ -199,12 +213,12 @@ export function ReserveTicket() {
   const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors ?? {};
   const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
 
-  const workshopTitle = dawarat.module || dawarat.name || "Dawarat workshop";
+  const workshopTitle = dawarat.module || dawarat.name || t("dawaratWorkshopAlt");
   const levelLabel = [dawarat.level?.education, dawarat.level?.year, dawarat.level?.specialty]
     .filter(Boolean)
     .join(" ");
   const venueLabel = dawarat.amphi?.name || dawarat.annex || "";
-  const firstSessionLabel = formatSessionStart(dawarat.sessions?.[0]?.starts_at);
+  const firstSessionLabel = formatSessionStart(dawarat.sessions?.[0]?.starts_at, dateLocale);
   const ticketsCount = Array.isArray(dawarat.tickets) ? dawarat.tickets.length : 0;
   const remainingSeats =
     typeof dawarat.capacity === "number"
@@ -260,7 +274,7 @@ export function ReserveTicket() {
         email: validation.data.email,
         phone: validation.data.phone_numbers,
         workshop: workshopTitle,
-        fee: formatFee(dawarat.price_per_month),
+        fee: formatFee(dawarat.price_per_month, t("free")),
       });
       setConfirmationOpen(true);
     }
@@ -280,11 +294,11 @@ export function ReserveTicket() {
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-            <span>All Dawarat workshops</span>
+            <span>{t("allDawaratWorkshops")}</span>
           </Link>
         </div>
 
-        <SafeBoundary variant="section" title="Reservation error" onReset={loadDawarat}>
+        <SafeBoundary variant="section" title={t("reservationError")} onReset={loadDawarat}>
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
               {loadingDawarat ? (
@@ -296,21 +310,21 @@ export function ReserveTicket() {
                 >
                   <div className="space-y-1">
                     <h1 className="font-display text-base font-semibold text-foreground">
-                      Workshop unavailable
+                      {t("workshopUnavailable")}
                     </h1>
                     <p className="text-xs text-muted">
-                      {dawaratError || "We could not load this workshop's details."}
+                      {dawaratError || t("workshopUnavailableDesc")}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-2.5">
                     <ActionButton variant="secondary" size="md" onClick={loadDawarat}>
-                      Retry
+                      {t("commonRetry")}
                     </ActionButton>
                     <Link
                       to="/dawarat"
                       className="inline-flex h-9 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
-                      Back to Dawarat
+                      {t("backToDawarat")}
                     </Link>
                   </div>
                 </div>
@@ -324,11 +338,11 @@ export function ReserveTicket() {
 
                   <div className="space-y-3 border-t border-md-outline-variant pt-4">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <StatusBadge tone="primary">{levelLabel || "Workshop"}</StatusBadge>
+                      <StatusBadge tone="primary">{levelLabel || t("workshop")}</StatusBadge>
                       {remainingSeats !== null ? (
                         <StatusBadge tone={remainingSeats > 0 ? "success" : "warning"}>
                           <span className="font-mono-num">
-                            {remainingSeats > 0 ? `${remainingSeats} seats left` : "Waitlist"}
+                            {remainingSeats > 0 ? t("seatsLeft", { count: remainingSeats }) : t("waitlist")}
                           </span>
                         </StatusBadge>
                       ) : null}
@@ -341,12 +355,14 @@ export function ReserveTicket() {
                         </h1>
                         {dawarat.teacher?.user?.firstname ? (
                           <p className="mt-0.5 text-xs text-muted">
-                            With {dawarat.teacher.user.firstname} {dawarat.teacher.user.lastname || ""}
+                            {t("dawaratWithTeacher", {
+                              teacher: `${dawarat.teacher.user.firstname} ${dawarat.teacher.user.lastname || ""}`.trim(),
+                            })}
                           </p>
                         ) : null}
                       </div>
                       <div className="font-mono-num shrink-0 text-base font-bold text-primary whitespace-nowrap">
-                        {formatFee(dawarat.price_per_month)}
+                        {formatFee(dawarat.price_per_month, t("free"))}
                       </div>
                     </div>
 
@@ -378,20 +394,20 @@ export function ReserveTicket() {
             >
               <div className="border-b border-md-outline-variant pb-4">
                 <h2 className="font-display text-xl font-bold text-foreground">
-                  Reserve workshop seat
+                  {t("reserveWorkshopSeat")}
                 </h2>
                 <p className="mt-1 text-xs text-muted">
-                  Complete your registration details to receive a confirmed seat reservation.
+                  {t("reserveWorkshopSeatSub")}
                 </p>
               </div>
 
               <FormErrorBanner message={bannerError} />
 
               <div>
-                <label className={labelCls}>Academic level</label>
+                <label className={labelCls}>{t("academicLevel")}</label>
                 <SelectOption
                   value={level_id}
-                  placeholder={loadingLevels ? "Loading academic levels..." : "Select academic level"}
+                  placeholder={loadingLevels ? t("loadingAcademicLevels") : t("selectAcademicLevel")}
                   onChange={(option) => {
                     setLevelId(option?.id || "");
                     clearFieldError("level_id");
@@ -413,7 +429,7 @@ export function ReserveTicket() {
                       size="xs"
                       onClick={loadLevels}
                     >
-                      Retry
+                      {t("commonRetry")}
                     </ActionButton>
                   </p>
                 ) : null}
@@ -422,14 +438,14 @@ export function ReserveTicket() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className={labelCls} htmlFor="reserve-lastname">
-                    Last name
+                    {t("lastName")}
                   </label>
                   <input
                     id="reserve-lastname"
                     type="text"
                     autoComplete="family-name"
                     className={getInputClassName(Boolean(lastNameError))}
-                    placeholder="Last name"
+                    placeholder={t("lastName")}
                     aria-invalid={Boolean(lastNameError) || undefined}
                     onChange={(e) => {
                       setLastName(e.target.value);
@@ -442,14 +458,14 @@ export function ReserveTicket() {
 
                 <div>
                   <label className={labelCls} htmlFor="reserve-firstname">
-                    First name
+                    {t("contactFirstName")}
                   </label>
                   <input
                     id="reserve-firstname"
                     type="text"
                     autoComplete="given-name"
                     className={getInputClassName(Boolean(firstNameError))}
-                    placeholder="First name"
+                    placeholder={t("contactFirstName")}
                     aria-invalid={Boolean(firstNameError) || undefined}
                     onChange={(e) => {
                       setFirstName(e.target.value);
@@ -463,7 +479,7 @@ export function ReserveTicket() {
 
               <div>
                 <label className={labelCls} htmlFor="reserve-phone">
-                  Phone number
+                  {t("contactPhoneNumber")}
                 </label>
                 <input
                   id="reserve-phone"
@@ -471,7 +487,7 @@ export function ReserveTicket() {
                   inputMode="tel"
                   autoComplete="tel"
                   className={getInputClassName(Boolean(fieldErrors.phone_numbers))}
-                  placeholder="0550 00 00 00"
+                  placeholder={t("phonePlaceholder")}
                   aria-invalid={Boolean(fieldErrors.phone_numbers) || undefined}
                   value={phone_numbers}
                   onChange={(e) => {
@@ -485,14 +501,14 @@ export function ReserveTicket() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className={labelCls} htmlFor="reserve-email">
-                    Email address
+                    {t("authEmailLabel")}
                   </label>
                   <input
                     id="reserve-email"
                     type="email"
                     autoComplete="email"
                     className={getInputClassName(Boolean(fieldErrors.email))}
-                    placeholder="you@example.com"
+                    placeholder={t("emailPlaceholder")}
                     aria-invalid={Boolean(fieldErrors.email) || undefined}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -505,7 +521,7 @@ export function ReserveTicket() {
 
                 <div>
                   <label className={labelCls} htmlFor="reserve-gender">
-                    Gender
+                    {t("colGender")}
                   </label>
                   <select
                     id="reserve-gender"
@@ -517,9 +533,9 @@ export function ReserveTicket() {
                     }}
                     value={gender}
                   >
-                    <option value="">Select gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
+                    <option value="">{t("selectGender")}</option>
+                    <option value="male">{t("genderMale")}</option>
+                    <option value="female">{t("genderFemale")}</option>
                   </select>
                   <FieldError error={fieldErrors.gender} />
                 </div>
@@ -530,10 +546,10 @@ export function ReserveTicket() {
                 size="lg"
                 loading={isPending}
                 disabled={loadingDawarat || !dawarat?.id}
-                loadingText="Reserving..."
+                loadingText={t("reserving")}
                 className="w-full"
               >
-                Reserve ticket now
+                {t("reserveTicketNow")}
               </ActionButton>
             </form>
           </div>
@@ -546,15 +562,16 @@ export function ReserveTicket() {
         open={confirmationOpen}
         onClose={handleCloseConfirmation}
         size="sm"
-        title="Reservation confirmed"
-        subtitle="Your workshop seat request has been recorded"
+        closeLabel={t("close")}
+        title={t("reservationConfirmed")}
+        subtitle={t("reservationConfirmedSub")}
         footer={
           <>
             <ActionButton variant="secondary" size="md" onClick={handleBrowseWorkshops}>
-              Browse workshops
+              {t("browseWorkshops")}
             </ActionButton>
             <ActionButton variant="primary" size="md" onClick={handleCloseConfirmation}>
-              Back to home
+              {t("backToHome")}
             </ActionButton>
           </>
         }
@@ -564,10 +581,12 @@ export function ReserveTicket() {
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
             <div className="space-y-1 text-xs">
               <p className="font-semibold text-foreground">
-                Ticket reserved successfully
+                {t("ticketReservedSuccess")}
               </p>
               <p className="text-muted">
-                Your seat reservation for {submittedReservation?.workshop || workshopTitle} has been submitted.
+                {t("ticketReservedSuccessDesc", {
+                  workshop: submittedReservation?.workshop || workshopTitle,
+                })}
               </p>
             </div>
           </div>
@@ -575,19 +594,19 @@ export function ReserveTicket() {
           {submittedReservation ? (
             <dl className="divide-y divide-border rounded-[20px] border border-md-outline-variant bg-md-surface-low text-xs">
               <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
-                <dt className="text-muted">Attendee</dt>
+                <dt className="text-muted">{t("attendee")}</dt>
                 <dd className="font-medium text-foreground text-end">{submittedReservation.name}</dd>
               </div>
               <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
-                <dt className="text-muted">Email</dt>
+                <dt className="text-muted">{t("colEmail")}</dt>
                 <dd className="font-medium text-foreground text-end">{submittedReservation.email}</dd>
               </div>
               <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
-                <dt className="text-muted">Phone</dt>
+                <dt className="text-muted">{t("phone")}</dt>
                 <dd className="font-mono-num font-medium text-foreground text-end">{submittedReservation.phone}</dd>
               </div>
               <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
-                <dt className="text-muted">Workshop fee</dt>
+                <dt className="text-muted">{t("workshopFee")}</dt>
                 <dd className="font-mono-num font-bold text-primary text-end">{submittedReservation.fee}</dd>
               </div>
             </dl>

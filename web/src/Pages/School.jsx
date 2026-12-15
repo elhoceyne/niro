@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, BookOpenCheck, Calculator, Users } from "lucide-react";
@@ -6,29 +7,28 @@ import { Footer } from "@/Components/Footers/Footer";
 import { NiroSchool } from "@/Components/Carousels/NiroSchool";
 import { SafeBoundary } from "@/Components/Resilience";
 
-const TRACKS = [
-  {
-    icon: Calculator,
-    title: "Mathematics & exact sciences",
-    description:
-      "Weekly problem-solving clinics in algebra, geometry, physics, and chemistry aligned with national exam rubrics.",
-  },
-  {
-    icon: BookOpenCheck,
-    title: "BEM & Baccalaureate preparation",
-    description:
-      "Timed mock exams, structured revision sheets, and individualized remediation before milestone national assessments.",
-  },
-  {
-    icon: Users,
-    title: "Normal, special & individual formats",
-    description:
-      "Choose standard cohorts, intensive small groups, or 1-on-1 coaching synced directly with parent progress portals.",
-  },
-];
-
 export function School() {
   const { t } = useTranslation();
+  const tracks = useMemo(
+    () => [
+      {
+        icon: Calculator,
+        title: t("schoolTrack1Title"),
+        description: t("schoolTrack1Desc"),
+      },
+      {
+        icon: BookOpenCheck,
+        title: t("schoolTrack2Title"),
+        description: t("schoolTrack2Desc"),
+      },
+      {
+        icon: Users,
+        title: t("schoolTrack3Title"),
+        description: t("schoolTrack3Desc"),
+      },
+    ],
+    [t]
+  );
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
@@ -36,7 +36,7 @@ export function School() {
 
       <section className="border-b border-md-outline-variant bg-md-surface-low py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <SafeBoundary title="Showcase unavailable">
+          <SafeBoundary title={t("showcaseUnavailable")}>
             <NiroSchool t={t} />
           </SafeBoundary>
         </div>
@@ -53,7 +53,7 @@ export function School() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-          {TRACKS.map((track) => {
+          {tracks.map((track) => {
             const Icon = track.icon;
             return (
               <article

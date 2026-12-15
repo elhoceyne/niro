@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { IconButton } from "@/Components/UI/Primitives";
 
 function getNodeLabel(node, fallback) {
@@ -31,6 +32,7 @@ export function NavigatorPanel({
   onDelete,
   onClose,
 }) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [collapsed, setCollapsed] = useState({});
   const [editingId, setEditingId] = useState(null);
@@ -42,15 +44,16 @@ export function NavigatorPanel({
     if (!query) return sections;
     return sections
       .map((sec, sIdx) => {
-        const secName = getNodeLabel(sec, `Section ${sIdx + 1}`).toLowerCase();
+        const secName = getNodeLabel(sec, t("builderSectionIndex", { index: sIdx + 1 })).toLowerCase();
         const secMatch = secName.includes(query);
 
         const matchingCols = (sec.columns || [])
           .map((col, cIdx) => {
-            const colName = getNodeLabel(col, `Column ${cIdx + 1}`).toLowerCase();
+            const colName = getNodeLabel(col, t("builderColumnIndex", { index: cIdx + 1 })).toLowerCase();
             const colMatch = colName.includes(query);
             const matchingWidgets = (col.widgets || []).filter((w) => {
-              const wName = getNodeLabel(w, w.type).toLowerCase();
+              const widgetFallback = t(`builderWidget_${w.type}`, { defaultValue: w.type });
+              const wName = getNodeLabel(w, widgetFallback).toLowerCase();
               return wName.includes(query) || (w.type || "").toLowerCase().includes(query);
             });
             if (secMatch || colMatch || matchingWidgets.length > 0) {
@@ -72,7 +75,7 @@ export function NavigatorPanel({
         return null;
       })
       .filter(Boolean);
-  }, [sections, query]);
+  }, [sections, query, t]);
 
   const toggleExpandAll = (collapseAll) => {
     const next = {};
@@ -116,15 +119,15 @@ export function NavigatorPanel({
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3 py-2.5">
         <div className="flex items-center gap-2">
           <i className="fa-solid fa-layer-group text-xs text-indigo-400" aria-hidden="true" />
-          <span className="text-xs font-semibold text-slate-100">Navigator</span>
+          <span className="text-xs font-semibold text-slate-100">{t("builderNavigator")}</span>
         </div>
         <div className="flex items-center gap-1">
           <IconButton
             size="sm"
             tone="neutral"
             onClick={() => toggleExpandAll(false)}
-            title="Expand all"
-            aria-label="Expand all"
+            title={t("builderExpandAll")}
+            aria-label={t("builderExpandAll")}
             className="h-6! w-6! border-transparent! bg-transparent! text-xs! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
             <i className="fa-solid fa-angles-down" aria-hidden="true" />
@@ -133,8 +136,8 @@ export function NavigatorPanel({
             size="sm"
             tone="neutral"
             onClick={() => toggleExpandAll(true)}
-            title="Collapse all"
-            aria-label="Collapse all"
+            title={t("builderCollapseAll")}
+            aria-label={t("builderCollapseAll")}
             className="h-6! w-6! border-transparent! bg-transparent! text-xs! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
             <i className="fa-solid fa-angles-up" aria-hidden="true" />
@@ -144,8 +147,8 @@ export function NavigatorPanel({
               size="sm"
               tone="neutral"
               onClick={onClose}
-              title="Close Navigator"
-              aria-label="Close Navigator"
+              title={t("builderCloseNavigator")}
+              aria-label={t("builderCloseNavigator")}
               className="h-6! w-6! border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
             >
               <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
@@ -164,8 +167,8 @@ export function NavigatorPanel({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter tree..."
-            aria-label="Filter navigator tree"
+            placeholder={t("builderFilterTreePlaceholder")}
+            aria-label={t("builderFilterNavigatorTree")}
             className="w-full rounded-full border border-[#353945] bg-[#16181e] py-1 ps-7 pe-6 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
           />
           {search && (
@@ -173,7 +176,7 @@ export function NavigatorPanel({
               size="sm"
               tone="neutral"
               onClick={() => setSearch("")}
-              aria-label="Clear filter"
+              aria-label={t("builderClearFilter")}
               className="absolute! end-1 top-1/2 -translate-y-1/2 h-5! w-5! border-transparent! bg-transparent! text-slate-400! hover:text-slate-200!"
             >
               <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
@@ -185,12 +188,12 @@ export function NavigatorPanel({
       <div className="flex-1 overflow-y-auto p-2 text-xs">
         {filteredSections.length === 0 ? (
           <p className="py-8 text-center text-xs text-slate-400">
-            No matching elements.
+            {t("builderNoMatchingElements")}
           </p>
         ) : (
           <div className="space-y-1">
             {filteredSections.map((section, sIdx) => {
-              const secName = getNodeLabel(section, `Section ${sIdx + 1}`);
+              const secName = getNodeLabel(section, t("builderSectionIndex", { index: sIdx + 1 }));
               const secHidden = isNodeHidden(section);
               const secCollapsed = Boolean(collapsed[section.id]);
 
@@ -214,7 +217,7 @@ export function NavigatorPanel({
                           e.stopPropagation();
                           setCollapsed((p) => ({ ...p, [section.id]: !p[section.id] }));
                         }}
-                        aria-label={secCollapsed ? "Expand section" : "Collapse section"}
+                        aria-label={secCollapsed ? t("builderExpandSection") : t("builderCollapseSection")}
                         aria-expanded={!secCollapsed}
                         className="h-4! w-4! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                       >
@@ -251,8 +254,8 @@ export function NavigatorPanel({
                         size="sm"
                         tone="neutral"
                         onClick={() => onToggleVisibility?.(section.id, "section")}
-                        title={secHidden ? "Show" : "Hide"}
-                        aria-label={secHidden ? "Show section" : "Hide section"}
+                        title={secHidden ? t("builderShow") : t("builderHide")}
+                        aria-label={secHidden ? t("builderShowSection") : t("builderHideSection")}
                         className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                       >
                         <i
@@ -264,8 +267,8 @@ export function NavigatorPanel({
                         size="sm"
                         tone="neutral"
                         onClick={() => onDuplicate?.(section.id, "section")}
-                        title="Duplicate"
-                        aria-label="Duplicate section"
+                        title={t("builderDuplicate")}
+                        aria-label={t("builderDuplicateSection")}
                         className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                       >
                         <i className="fa-regular fa-copy" aria-hidden="true" />
@@ -274,8 +277,8 @@ export function NavigatorPanel({
                         size="sm"
                         tone="danger"
                         onClick={() => onDelete?.(section.id, "section")}
-                        title="Delete"
-                        aria-label="Delete section"
+                        title={t("builderDelete")}
+                        aria-label={t("builderDeleteSection")}
                         className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-rose-400! hover:bg-rose-500/15! hover:text-rose-300!"
                       >
                         <i className="fa-solid fa-trash" aria-hidden="true" />
@@ -289,7 +292,10 @@ export function NavigatorPanel({
                       {(section.columns || []).map((col, cIdx) => {
                         const colName = getNodeLabel(
                           col,
-                          `Column ${cIdx + 1} (${Math.round(col.width || 100)}%)`
+                          t("builderColumnWidthIndex", {
+                            index: cIdx + 1,
+                            width: Math.round(col.width || 100),
+                          })
                         );
                         const colHidden = isNodeHidden(col);
                         const colCollapsed = Boolean(collapsed[col.id]);
@@ -313,7 +319,7 @@ export function NavigatorPanel({
                                     e.stopPropagation();
                                     setCollapsed((p) => ({ ...p, [col.id]: !p[col.id] }));
                                   }}
-                                  aria-label={colCollapsed ? "Expand column" : "Collapse column"}
+                                  aria-label={colCollapsed ? t("builderExpandColumn") : t("builderCollapseColumn")}
                                   aria-expanded={!colCollapsed}
                                   className="h-4! w-4! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                 >
@@ -350,8 +356,8 @@ export function NavigatorPanel({
                                   size="sm"
                                   tone="neutral"
                                   onClick={() => onToggleVisibility?.(col.id, "column")}
-                                  title={colHidden ? "Show" : "Hide"}
-                                  aria-label={colHidden ? "Show column" : "Hide column"}
+                                  title={colHidden ? t("builderShow") : t("builderHide")}
+                                  aria-label={colHidden ? t("builderShowColumn") : t("builderHideColumn")}
                                   className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                 >
                                   <i
@@ -365,8 +371,8 @@ export function NavigatorPanel({
                                   size="sm"
                                   tone="danger"
                                   onClick={() => onDelete?.(col.id, "column")}
-                                  title="Delete"
-                                  aria-label="Delete column"
+                                  title={t("builderDelete")}
+                                  aria-label={t("builderDeleteColumn")}
                                   className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-rose-400! hover:bg-rose-500/15! hover:text-rose-300!"
                                 >
                                   <i className="fa-solid fa-trash" aria-hidden="true" />
@@ -378,7 +384,10 @@ export function NavigatorPanel({
                             {!colCollapsed && (
                               <div className="ms-4 space-y-0.5 border-s border-[#353945] ps-1.5">
                                 {(col.widgets || []).map((w) => {
-                                  const wName = getNodeLabel(w, w.type);
+                                  const widgetFallback = t(`builderWidget_${w.type}`, {
+                                    defaultValue: w.type,
+                                  });
+                                  const wName = getNodeLabel(w, widgetFallback);
                                   const wHidden = isNodeHidden(w);
                                   return (
                                     <div
@@ -419,8 +428,8 @@ export function NavigatorPanel({
                                           size="sm"
                                           tone="neutral"
                                           onClick={() => onToggleVisibility?.(w.id, "widget")}
-                                          title={wHidden ? "Show" : "Hide"}
-                                          aria-label={wHidden ? "Show widget" : "Hide widget"}
+                                          title={wHidden ? t("builderShow") : t("builderHide")}
+                                          aria-label={wHidden ? t("builderShowWidget") : t("builderHideWidget")}
                                           className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                         >
                                           <i
@@ -434,8 +443,8 @@ export function NavigatorPanel({
                                           size="sm"
                                           tone="neutral"
                                           onClick={() => onDuplicate?.(w.id, "widget")}
-                                          title="Duplicate"
-                                          aria-label="Duplicate widget"
+                                          title={t("builderDuplicate")}
+                                          aria-label={t("builderDuplicateWidget")}
                                           className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                         >
                                           <i className="fa-regular fa-copy" aria-hidden="true" />
@@ -444,8 +453,8 @@ export function NavigatorPanel({
                                           size="sm"
                                           tone="danger"
                                           onClick={() => onDelete?.(w.id, "widget")}
-                                          title="Delete"
-                                          aria-label="Delete widget"
+                                          title={t("builderDelete")}
+                                          aria-label={t("builderDeleteWidget")}
                                           className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-rose-400! hover:bg-rose-500/15! hover:text-rose-300!"
                                         >
                                           <i className="fa-solid fa-trash" aria-hidden="true" />
@@ -469,7 +478,7 @@ export function NavigatorPanel({
       </div>
 
       <div className="border-t border-[#2d313d] px-3 py-2 text-xs text-slate-400">
-        Double-click any item to rename.
+        {t("builderNavigatorRenameHint")}
       </div>
     </aside>
   );

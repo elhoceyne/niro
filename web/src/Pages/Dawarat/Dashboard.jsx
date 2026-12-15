@@ -13,6 +13,7 @@ import { TicketForm } from "./Tickets/TicketForm";
 import { useUsersQuery, useUser } from "@/hooks/useUsers.js";
 import { getFileUrl } from "@/services/files.js";
 import { notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { ActionButton, DetailSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 
@@ -66,16 +67,20 @@ export function Dashboard() {
 
 	const avatarUrl = getFileUrl(user?.profile_picture?.url);
 
-	const receiptTitle = option
-		? `${option.charAt(0).toUpperCase()}${option.slice(1)} Receipt`
-		: "Receipt";
+	const receiptTitle =
+		option === "deposit"
+			? t("depositReceipt")
+			: option === "withdraw"
+				? t("withdrawReceipt")
+				: t("receipt");
 
 	return (
 		<>
 			<Dialog
 				open={info === "fees"}
 				size="md"
-				title="Inscription Fees"
+				closeLabel={t("close")}
+				title={t("inscriptionFees")}
 				onClose={() => {
 					reloadUser();
 					setInfo("none");
@@ -93,7 +98,8 @@ export function Dashboard() {
 			<Dialog
 				open={showTicketForm}
 				size="lg"
-				title="Create Ticket"
+				closeLabel={t("close")}
+				title={t("createTicket")}
 				onClose={() => setShowTicketForm(false)}
 			>
 				<TicketForm
@@ -108,7 +114,8 @@ export function Dashboard() {
 			<Dialog
 				open={showStudentForm}
 				size="lg"
-				title="Student Form"
+				closeLabel={t("close")}
+				title={t("studentForm")}
 				onClose={() => setShowStudentForm(false)}
 			>
 				<StudentForm action="add" data={user?.student} hide={hide} />
@@ -117,6 +124,7 @@ export function Dashboard() {
 			<Dialog
 				open={option !== ""}
 				size="md"
+				closeLabel={t("close")}
 				title={receiptTitle}
 				onClose={() => {
 					reloadUser();
@@ -137,7 +145,8 @@ export function Dashboard() {
 				open={Boolean(step)}
 				size="xl"
 				fixedHeight
-				title="Student's Info"
+				closeLabel={t("close")}
+				title={t("studentInfo")}
 				onClose={hideInfo}
 			>
 				<InfoStudent student={user?.student} hide={hideInfo} step={step} setStep={setStep} />
@@ -147,8 +156,8 @@ export function Dashboard() {
 				<div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-8">
 					<div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant pb-3">
 						<div>
-							<h4 className="font-display text-base font-semibold text-foreground">Dawarat Tickets</h4>
-							<p className="text-xs text-muted">Issue seats and manage student workshop passes</p>
+							<h4 className="font-display text-base font-semibold text-foreground">{t("dawaratTickets")}</h4>
+							<p className="text-xs text-muted">{t("dawaratTicketsSub")}</p>
 						</div>
 						<ActionButton
 							type="button"
@@ -157,10 +166,10 @@ export function Dashboard() {
 							onClick={() => setShowTicketForm(true)}
 						>
 							<i className="fa-solid fa-plus inline-flex items-center justify-center text-xs leading-none" aria-hidden="true" />
-							<span>New Ticket</span>
+							<span>{t("newTicket")}</span>
 						</ActionButton>
 					</div>
-					<SafeBoundary variant="section" title="Tickets error">
+					<SafeBoundary variant="section" title={t("ticketsError")}>
 						{selectedUserId && (isLoadingUser || user?.id) ? (
 							<MinimalTickets
 								user={user}
@@ -169,7 +178,7 @@ export function Dashboard() {
 							/>
 						) : (
 							<p className="py-12 text-center text-sm text-muted">
-								Select a student on the right to view their Dawarat tickets.
+								{t("selectStudentForTicketsHint")}
 							</p>
 						)}
 					</SafeBoundary>
@@ -179,6 +188,7 @@ export function Dashboard() {
 					<div className="mb-4 flex flex-row items-center justify-between gap-2">
 						<div className="min-w-0 flex-1">
 							<SelectOption
+								placeholder={t("selectStudent")}
 								onChange={(opt) => {
 									setAvatarFailed(false);
 									setSelectedUserId(opt?.id || null);
@@ -194,8 +204,8 @@ export function Dashboard() {
 						<IconButton
 							tone="primary"
 							size="lg"
-							aria-label="Add student"
-							title="Add student"
+							aria-label={t("addStudent")}
+							title={t("addStudent")}
 							onClick={() => setShowStudentForm(true)}
 						>
 							<i className="fa-solid fa-plus" aria-hidden="true" />
@@ -206,7 +216,7 @@ export function Dashboard() {
 						<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
 							<FormErrorBanner message={usersError} className="flex-1" />
 							<ActionButton type="button" variant="secondary" onClick={reloadUsers}>
-								Retry
+								{t("commonRetry")}
 							</ActionButton>
 						</div>
 					) : null}
@@ -218,7 +228,7 @@ export function Dashboard() {
 							<div className="flex flex-wrap items-center justify-between gap-2">
 								<FormErrorBanner message={userError} className="flex-1" />
 								<ActionButton type="button" variant="secondary" onClick={reloadUser}>
-									Retry
+									{t("commonRetry")}
 								</ActionButton>
 							</div>
 						) : user?.id ? (
@@ -231,7 +241,7 @@ export function Dashboard() {
 													<img
 														className="w-full aspect-square rounded-[20px] border border-md-outline-variant object-cover cursor-pointer"
 														src={avatarUrl}
-														alt={user.firstname || "User avatar"}
+														alt={user.firstname || t("userAvatarAlt")}
 														onError={() => setAvatarFailed(true)}
 													/>
 												) : (
@@ -249,14 +259,14 @@ export function Dashboard() {
 															<IconButton
 																tone="neutral"
 																size="md"
-																aria-label="Print student summary"
-																title="Print student summary"
+																aria-label={t("printStudentSummary")}
+																title={t("printStudentSummary")}
 															>
 																<i className="fa-solid fa-print" aria-hidden="true" />
 															</IconButton>
 														)}
 														onAfterPrint={() => {
-															notifySuccess("Printing completed successfully");
+															notifySuccess(t("printingCompleted"));
 														}}
 														content={() => UserRef}
 													/>
@@ -265,9 +275,9 @@ export function Dashboard() {
 															tone="danger"
 															size="md"
 															className="rounded-full"
-															aria-label="Pay the inscription fee"
-															title="Pay the inscription fee"
-															data-title="Pay the inscription fee"
+															aria-label={t("payInscriptionFee")}
+															title={t("payInscriptionFee")}
+															data-title={t("payInscriptionFee")}
 															onClick={(event) => {
 																event.stopPropagation();
 																setInfo("fees");
@@ -277,8 +287,8 @@ export function Dashboard() {
 														</IconButton>
 													) : (
 														<span
-															data-title="Inscription fee is paid"
-															title="Inscription fee is paid"
+															data-title={t("inscriptionFeePaid")}
+															title={t("inscriptionFeePaid")}
 															className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-success/30 bg-success/10 text-xs text-success leading-none"
 														>
 															<i className="fa-solid fa-check" aria-hidden="true" />
@@ -325,7 +335,7 @@ export function Dashboard() {
 															: "text-red-600 dark:text-red-400"
 												}`}
 											>
-												{user.wallet?.balance ?? 0}.00 DA
+												{formatCurrency(user.wallet?.balance ?? 0, "DZD")}
 											</h6>
 										</div>
 										{(user.wallet?.balance ?? 0) >= 0 && (
@@ -333,8 +343,8 @@ export function Dashboard() {
 												<IconButton
 													tone="neutral"
 													size="md"
-													aria-label="Deposit"
-													title="Deposit"
+													aria-label={t("deposit")}
+													title={t("deposit")}
 													onClick={(event) => {
 														event.preventDefault();
 														setOption("deposit");
@@ -345,8 +355,8 @@ export function Dashboard() {
 												<IconButton
 													tone="neutral"
 													size="md"
-													aria-label="Withdraw"
-													title="Withdraw"
+													aria-label={t("withdraw")}
+													title={t("withdraw")}
 													onClick={(event) => {
 														event.preventDefault();
 														setOption("withdraw");
@@ -365,7 +375,7 @@ export function Dashboard() {
 								</div>
 							</>
 						) : (
-							<p className="py-6 text-center text-xs text-muted">No user selected</p>
+							<p className="py-6 text-center text-xs text-muted">{t("noUserSelected")}</p>
 						)}
 					</div>
 				</div>

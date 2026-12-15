@@ -1,27 +1,32 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { SectionHeader, StatusBadge } from "@/Components/UI/Primitives";
 import { useUserReceiptsQuery } from "@/hooks/useUsers.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 
-function formatCurrency(value) {
+function formatReceiptAmount(value) {
 	if (value === null || value === undefined || value === "") return "—";
-	const num = Number(value);
-	return Number.isFinite(num) ? `${num.toFixed(2)} DA` : `${value}.00 DA`;
+	return formatCurrency(value, "DZD");
 }
 
-function formatReceiptDate(receipt) {
+function formatReceiptDate(receipt, locale) {
 	const raw = receipt?.created_at ?? receipt?.date;
 	if (!raw) return "—";
 	const parsed = moment(raw);
-	return parsed.isValid() ? parsed.format("DD MMMM, YYYY HH:mm") : String(raw);
-}
-
-function formatReceiptType(type) {
-	if (!type) return "—";
-	return String(type).replace(/_/g, " ");
+	return parsed.isValid()
+		? parsed.toDate().toLocaleString(locale, {
+				day: "2-digit",
+				month: "long",
+				year: "numeric",
+				hour: "2-digit",
+				minute: "2-digit",
+				hour12: false,
+			})
+		: String(raw);
 }
 
 function getReceiptTypeTone(type) {
@@ -54,10 +59,23 @@ function getDateTimestamp(receipt) {
 }
 
 export function MyReceipts() {
+	const { t, i18n } = useTranslation();
+	const locale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const { receipts, isLoading, error, reload } = useUserReceiptsQuery();
 	const [search, setSearch] = useState("");
 	const [sortBy, setSortBy] = useState(null);
 	const [sortDirection, setSortDirection] = useState("desc");
+
+	const formatReceiptType = useCallback(
+		(type) => {
+			if (!type) return "—";
+			const normalized = String(type).trim().toLowerCase().replace(/\s+/g, "_");
+			return t(`receiptType_${normalized}`, {
+				defaultValue: String(type).replace(/_/g, " "),
+			});
+		},
+		[t]
+	);
 
 	const handleSort = (colKey) => {
 		if (sortBy === colKey) {
@@ -74,9 +92,9 @@ export function MyReceipts() {
 		if (!term) return list;
 
 		return list.filter((receipt) => {
-			const amountText = formatCurrency(receipt.total).toLowerCase();
+			const amountText = formatReceiptAmount(receipt.total).toLowerCase();
 			const rawTotal = String(receipt.total ?? "").toLowerCase();
-			const dateText = formatReceiptDate(receipt).toLowerCase();
+			const dateText = formatReceiptDate(receipt, locale).toLowerCase();
 			const typeText = formatReceiptType(receipt.type).toLowerCase();
 			return (
 				amountText.includes(term) ||
@@ -85,7 +103,7 @@ export function MyReceipts() {
 				typeText.includes(term)
 			);
 		});
-	}, [receipts, search]);
+	}, [receipts, search, locale, formatReceiptType]);
 
 	const sortedReceipts = useMemo(() => {
 		if (!sortBy) return filteredReceipts;
@@ -110,33 +128,33 @@ export function MyReceipts() {
 			}
 			return 0;
 		});
-	}, [filteredReceipts, sortBy, sortDirection]);
+	}, [filteredReceipts, sortBy, sortDirection, formatReceiptType]);
 
 	const columns = useMemo(
 		() => [
 			{
 				key: "total",
-				header: "Amount",
+				header: t("amount"),
 				sortable: true,
 				mono: true,
 				skeletonWidth: "w-24",
 				render: (receipt) => (
 					<span className="font-semibold text-foreground">
-						{formatCurrency(receipt.total)}
+						{formatReceiptAmount(receipt.total)}
 					</span>
 				),
 			},
 			{
 				key: "created_at",
-				header: "Date",
+				header: t("dateLabel"),
 				sortable: true,
 				skeletonWidth: "w-44",
 				cellClassName: "text-muted",
-				render: (receipt) => formatReceiptDate(receipt),
+				render: (receipt) => formatReceiptDate(receipt, locale),
 			},
 			{
 				key: "type",
-				header: "Type",
+				header: t("typeLabel"),
 				sortable: true,
 				skeletonWidth: "w-24",
 				render: (receipt) =>
@@ -149,41 +167,43 @@ export function MyReceipts() {
 					),
 			},
 		],
-		[]
+		[t, locale, formatReceiptType]
 	);
 
 	const hasSearch = Boolean(search.trim());
 	const countLabel = isLoading
-		? "Loading your payment records..."
-		: `${sortedReceipts.length} ${sortedReceipts.length === 1 ? "receipt" : "receipts"}`;
+		? t("loadingPaymentRecords")
+		: t(sortedReceipts.length === 1 ? "receiptCountSingular" : "receiptCountPlural", {
+				count: sortedReceipts.length,
+			});
 
 	return (
-		<SafeBoundary title="Unable to load receipts" onReset={reload}>
+		<SafeBoundary title={t("unableToLoadReceipts")} onReset={reload}>
 			<div className="w-full space-y-6">
 				<SectionHeader
-					title="Receipts"
-					subtitle="Review your payment receipts, amounts, and transaction dates."
+					title={t("receiptsTitle")}
+					subtitle={t("receiptsSubtitle")}
 					action={
 						<ActionButton
 							type="button"
 							variant="secondary"
 							size="sm"
 							loading={isLoading}
-							loadingText="Refreshing..."
+							loadingText={t("refreshing")}
 							onClick={reload}
 						>
 							<RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-							<span>Refresh</span>
+							<span>{t("refresh")}</span>
 						</ActionButton>
 					}
 				/>
 
 				<DataTable
-					title="Receipt history"
+					title={t("receiptHistory")}
 					subtitle={countLabel}
 					search={search}
 					onSearchChange={setSearch}
-					searchPlaceholder="Search receipts..."
+					searchPlaceholder={t("searchReceiptsPlaceholder")}
 					searchId="my-receipts-search"
 					columns={columns}
 					data={sortedReceipts}
@@ -195,13 +215,14 @@ export function MyReceipts() {
 					skeletonRows={5}
 					error={error}
 					onRetry={reload}
-					emptyTitle={hasSearch ? "No matching receipts" : "No receipts found."}
+					retryLabel={t("commonRetry")}
+					emptyTitle={hasSearch ? t("noMatchingReceipts") : t("noReceiptsFound")}
 					emptyDescription={
 						hasSearch
-							? "Try adjusting your search query."
-							: "Your payment receipts will appear here once recorded."
+							? t("adjustSearchQuery")
+							: t("receiptsEmptyDesc")
 					}
-					emptyActionLabel={hasSearch ? "Clear search" : undefined}
+					emptyActionLabel={hasSearch ? t("clearSearch") : undefined}
 					onEmptyAction={hasSearch ? () => setSearch("") : undefined}
 				/>
 			</div>

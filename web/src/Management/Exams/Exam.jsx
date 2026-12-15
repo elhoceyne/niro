@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ActionButton,
   CardGridSkeleton,
@@ -11,6 +12,26 @@ import { Dialog } from "@/Components/UI/Dialog";
 import { EmptyState, IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { StudentAnswers } from "./StudentAnswers";
 import { useExam } from "@/hooks/useExams.js";
+import { translateApiMessage, translateStatus } from "@/utils/i18nDynamic.js";
+
+const EDUCATION_KEYS = {
+  preschool: "levelEduPreschool",
+  "primary school": "levelEduPrimary",
+  "middle school": "levelEduMiddle",
+  "high school": "levelEduHigh",
+  "higher education": "levelEduHigher",
+};
+
+const SPECIALTY_KEYS = {
+  ccst: "levelSpecCcst",
+  es: "levelSpecEs",
+  ts: "levelSpecTs",
+  mathematics: "levelSpecMath",
+  ccl: "levelSpecCcl",
+  literature: "levelSpecLit",
+  languages: "levelSpecLang",
+  philosophy: "levelSpecPhil",
+};
 
 function getStudentScorePct(student, nbQuestions) {
   const totalScore = (student?.answers ?? []).reduce(
@@ -21,18 +42,21 @@ function getStudentScorePct(student, nbQuestions) {
   return Math.min(100, Math.round(((totalScore / nbQuestions) * 100) * 10) / 10);
 }
 
-function formatLevel(level) {
-  const parts = [level?.year, level?.education, level?.specialty].filter(Boolean);
-  return parts.length > 0 ? parts.join(" ") : "—";
-}
-
 function getExamStatusTone(status) {
   if (status === "closed") return "danger";
   if (status === "pending") return "warning";
   return "success";
 }
 
+function getExamStatusLabel(status, t) {
+  const normalized = String(status || "").trim().toLowerCase();
+  if (normalized === "opened") return t("examStatusOpened");
+  if (normalized === "closed") return t("examStatusClosed");
+  return translateStatus(normalized);
+}
+
 export function Exam() {
+  const { t } = useTranslation();
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState(null);
@@ -44,6 +68,24 @@ export function Exam() {
   const exam = useExam(exam_id);
   const questions = exam.questions ?? [];
   const students = useMemo(() => exam.students ?? [], [exam.students]);
+
+  const formatLevel = useCallback(
+    (level) => {
+      if (!level) return "—";
+      const eduKey = level.education
+        ? EDUCATION_KEYS[String(level.education).trim().toLowerCase()]
+        : null;
+      const specKey = level.specialty
+        ? SPECIALTY_KEYS[String(level.specialty).trim().toLowerCase()]
+        : null;
+      const edu = eduKey ? t(eduKey) : level.education;
+      const year = level.year ? t("levelYearNum", { number: level.year }) : null;
+      const spec = specKey ? t(specKey) : level.specialty;
+      const parts = [year, edu, spec].filter(Boolean);
+      return parts.length > 0 ? parts.join(" ") : "—";
+    },
+    [t],
+  );
 
   const handleSort = (columnKey) => {
     if (sortBy === columnKey) {
@@ -96,32 +138,32 @@ export function Exam() {
         }) * dir
       );
     });
-  }, [students, search, sortBy, sortDirection, exam.nb_question]);
+  }, [students, search, sortBy, sortDirection, exam.nb_question, formatLevel]);
 
   const columns = [
     {
       key: "name",
-      header: "Name",
+      header: t("colName"),
       sortable: true,
       cellClassName: "font-semibold text-foreground",
       render: (s) => s.user?.firstname || "—",
     },
     {
       key: "email",
-      header: "Email",
+      header: t("colEmail"),
       sortable: true,
       cellClassName: "text-muted",
       render: (s) => s.user?.email || "—",
     },
     {
       key: "level",
-      header: "Level",
+      header: t("level"),
       sortable: true,
       render: (s) => formatLevel(s.level),
     },
     {
       key: "score",
-      header: "Score",
+      header: t("examScore"),
       sortable: true,
       align: "end",
       mono: true,
@@ -130,7 +172,7 @@ export function Exam() {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("commonActions"),
       type: "actions",
       align: "end",
       skeletonActions: 1,
@@ -142,8 +184,8 @@ export function Exam() {
             e.stopPropagation();
             setSelectedStudent(s);
           }}
-          aria-label="View student answers"
-          title="View student answers"
+          aria-label={t("viewStudentAnswers")}
+          title={t("viewStudentAnswers")}
         >
           <i className="fa-solid fa-info leading-none" aria-hidden="true" />
         </IconButton>
@@ -152,11 +194,12 @@ export function Exam() {
   ];
 
   return (
-    <SafeBoundary title="Unable to load exam details" onReset={exam.reload}>
+    <SafeBoundary title={t("examDetailsLoadError")} onReset={exam.reload}>
       <Dialog
         open={Boolean(selectedStudent)}
         onClose={() => setSelectedStudent(null)}
-        title="Student answers"
+        title={t("studentAnswersTitle")}
+        closeLabel={t("close")}
         subtitle={
           selectedStudent?.user?.firstname ||
           selectedStudent?.user?.email ||
@@ -183,10 +226,10 @@ export function Exam() {
                 className="fa-solid fa-arrow-left leading-none rtl:rotate-180"
                 aria-hidden="true"
               />
-              <span>Return to exams</span>
+              <span>{t("returnToExams")}</span>
             </ActionButton>
             <h4 className="font-display text-lg font-semibold text-foreground">
-              {exam.title || (exam.isLoading ? "Loading exam..." : "Exam details")}
+              {exam.title || (exam.isLoading ? t("examLoadingDots") : t("examDetails"))}
             </h4>
           </div>
 
@@ -197,14 +240,18 @@ export function Exam() {
                   tone={getExamStatusTone(exam.status)}
                   className="capitalize"
                 >
-                  {exam.status}
+                  {getExamStatusLabel(exam.status, t)}
                 </StatusBadge>
               ) : null}
               <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-container px-3 py-1 text-xs font-medium text-muted">
-                {questions.length} {questions.length === 1 ? "question" : "questions"}
+                {questions.length === 1
+                  ? t("examQuestionCountOne", { count: questions.length })
+                  : t("examQuestionCountOther", { count: questions.length })}
               </span>
               <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-container px-3 py-1 text-xs font-medium text-muted">
-                {students.length} {students.length === 1 ? "submission" : "submissions"}
+                {students.length === 1
+                  ? t("examSubmissionCountOne", { count: students.length })
+                  : t("examSubmissionCountOther", { count: students.length })}
               </span>
             </div>
           )}
@@ -213,11 +260,11 @@ export function Exam() {
         {exam.error && !exam.isLoading && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
             <FormErrorBanner
-              message={exam.error}
+              message={translateApiMessage(exam.error)}
               className="flex-1 border-0 bg-transparent p-0"
             />
             <ActionButton variant="secondary" size="sm" onClick={exam.reload}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         )}
@@ -233,7 +280,7 @@ export function Exam() {
                 String(question.answer).trim() !== "";
               const answerDisplay = hasAnswer
                 ? Number.isInteger(Number(question.answer))
-                  ? `Option ${question.answer}`
+                  ? t("optionNumber", { number: question.answer })
                   : String(question.answer)
                 : "—";
 
@@ -243,7 +290,7 @@ export function Exam() {
                   className="flex w-full flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-start"
                 >
                   <h5 className="font-display text-sm font-semibold text-foreground">
-                    Question {index + 1}
+                    {t("questionNumber", { number: index + 1 })}
                   </h5>
                   <p className="text-sm leading-relaxed text-foreground">
                     {question.content || "—"}
@@ -251,14 +298,14 @@ export function Exam() {
                   {question.audio && (
                     <div className="w-full">
                       <audio controls className="w-full" src={question.audio_url}>
-                        Your browser does not support the audio element.
+                        {t("audioNotSupported")}
                       </audio>
                     </div>
                   )}
                   {question.choices?.length > 0 && (
                     <div className="space-y-1.5">
                       <span className="block text-xs font-medium text-muted">
-                        Choices
+                        {t("examChoices")}
                       </span>
                       <div className="divide-y divide-md-outline-variant/60 border-y border-md-outline-variant/60">
                         {question.choices.map((choice, id) => {
@@ -274,7 +321,7 @@ export function Exam() {
                                   : "text-foreground"
                               }`}
                             >
-                              Option {optionNumber}: {choice.content}
+                              {t("optionNumber", { number: optionNumber })}: {choice.content}
                             </div>
                           );
                         })}
@@ -282,7 +329,7 @@ export function Exam() {
                     </div>
                   )}
                   <div className="mt-auto border-t border-md-outline-variant pt-2.5 text-xs font-semibold text-foreground">
-                    Answer: {answerDisplay}
+                    {t("examAnswerLabel")}: {answerDisplay}
                   </div>
                 </div>
               );
@@ -290,18 +337,19 @@ export function Exam() {
           </div>
         ) : !exam.error ? (
           <EmptyState
-            title="No questions in this exam"
-            description="Questions added to this exam will appear here."
+            title={t("examNoQuestionsTitle")}
+            description={t("examNoQuestionsDesc")}
           />
         ) : null}
 
         <DataTable
-          title="Student submissions"
-          subtitle="Click a row to open all student exams, or inspect answers for this exam."
+          title={t("examSubmissionsTitle")}
+          subtitle={t("examSubmissionsSub")}
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search students..."
+          searchPlaceholder={t("searchStudentsPlaceholder")}
           searchId="exam-students-search"
+          retryLabel={t("commonRetry")}
           loading={exam.isLoading}
           skeletonRows={5}
           sortBy={sortBy}
@@ -311,11 +359,11 @@ export function Exam() {
           data={visibleStudents}
           rowKey={(s, idx) => s.id ?? idx}
           onRowClick={(s) => navigate(`/students/${s.id}/exams`)}
-          emptyTitle={search.trim() ? "No matching students" : "No student submissions yet"}
+          emptyTitle={search.trim() ? t("examNoMatchingStudents") : t("examNoSubmissionsTitle")}
           emptyDescription={
             search.trim()
-              ? "Try adjusting your search query."
-              : "Students who complete this exam will appear here."
+              ? t("tryAdjustingSearch")
+              : t("examNoSubmissionsDesc")
           }
         />
       </div>

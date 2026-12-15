@@ -9,14 +9,16 @@ import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { EmptyState, SafeImage, SearchInput } from "@/Components/UI/Primitives";
+import { formatCurrency, translateApiMessage } from "@/utils/i18nDynamic.js";
 import { amphiWorkshop } from "@/assets/images";
 
 function DawaratGridSkeleton({ count = 6 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
       aria-busy="true"
-      aria-label="Loading Dawarat workshops"
+      aria-label={t("loadingDawaratWorkshops")}
     >
       {Array.from({ length: count }).map((_, idx) => (
         <div
@@ -65,23 +67,27 @@ function DawaratGridSkeleton({ count = 6 }) {
   );
 }
 
-function formatLevel(level) {
-  if (!level) return "All levels";
-  return [level.education, level.year, level.specialty].filter(Boolean).join(" ") || "All levels";
+function formatLevel(level, allLevelsLabel) {
+  if (!level) return allLevelsLabel;
+  return [level.education, level.year, level.specialty].filter(Boolean).join(" ") || allLevelsLabel;
 }
 
-function getTeacherName(teacher) {
+function getTeacherName(teacher, fallback) {
   const user = teacher?.user;
-  return [user?.firstname, user?.lastname].filter(Boolean).join(" ").trim() || "Niro Guest Lecturer";
+  return [user?.firstname, user?.lastname].filter(Boolean).join(" ").trim() || fallback;
 }
 
 export function Dawarat() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [dawarats, setDawarats] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("all");
+
+  const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
+  const allLevelsLabel = t("commonAllLevels");
+  const guestLecturerLabel = t("niroGuestLecturer");
 
   const loadDawarats = useCallback(async () => {
     setIsLoading(true);
@@ -96,11 +102,11 @@ export function Dawarat() {
       setDawarats(list);
     } catch (err) {
       const { message } = extractApiErrors(err);
-      setError(message || "Unable to load Dawarat workshops right now.");
+      setError(message ? translateApiMessage(message) : t("dawaratLoadErrorFallback"));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadDawarats();
@@ -110,11 +116,11 @@ export function Dawarat() {
     const map = new Map();
     for (const item of dawarats) {
       if (item?.level?.id) {
-        map.set(String(item.level.id), formatLevel(item.level));
+        map.set(String(item.level.id), formatLevel(item.level, allLevelsLabel));
       }
     }
     return Array.from(map.entries()).map(([id, label]) => ({ id, label }));
-  }, [dawarats]);
+  }, [dawarats, allLevelsLabel]);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -126,16 +132,16 @@ export function Dawarat() {
       const haystack = [
         item.name,
         item.module,
-        getTeacherName(item.teacher),
+        getTeacherName(item.teacher, guestLecturerLabel),
         item.amphi?.name,
-        formatLevel(item.level),
+        formatLevel(item.level, allLevelsLabel),
       ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
       return haystack.includes(query);
     });
-  }, [dawarats, search, selectedLevel]);
+  }, [dawarats, search, selectedLevel, allLevelsLabel, guestLecturerLabel]);
 
   const hasActiveFilters = Boolean(search || selectedLevel !== "all");
 
@@ -173,7 +179,7 @@ export function Dawarat() {
             <div className="overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest">
               <SafeImage
                 src={amphiWorkshop}
-                alt="Niro Dawarat Amphitheater Workshop"
+                alt={t("dawaratHeroImageAlt")}
                 className="h-full max-h-[340px] w-full object-cover"
               />
             </div>
@@ -194,7 +200,7 @@ export function Dawarat() {
           </div>
           <div className="md:col-span-4">
             <select
-              aria-label="Filter workshops by level"
+              aria-label={t("filterWorkshopsByLevel")}
               value={selectedLevel}
               onChange={(e) => setSelectedLevel(e.target.value)}
               className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -209,7 +215,7 @@ export function Dawarat() {
           </div>
         </div>
 
-        <SafeBoundary title="Unable to display Dawarat catalog" onReset={loadDawarats}>
+        <SafeBoundary title={t("unableToDisplayDawaratCatalog")} onReset={loadDawarats}>
           {isLoading ? (
             <DawaratGridSkeleton count={6} />
           ) : error ? (
@@ -250,11 +256,20 @@ export function Dawarat() {
               {filtered.map((item) => {
                 const coverPath = item.photos?.[0]?.url;
                 const coverUrl = coverPath ? getFileUrl(coverPath) : amphiWorkshop;
-                const teacherName = getTeacherName(item.teacher);
+                const teacherName = getTeacherName(item.teacher, guestLecturerLabel);
                 const firstSession = item.sessions?.[0];
-                const sessionDate = firstSession?.starts_at
-                  ? moment(firstSession.starts_at).format("MMM D, YYYY, HH:mm")
-                  : t("commonDateSoon");
+                const parsedStart = firstSession?.starts_at ? moment(firstSession.starts_at) : null;
+                const sessionDate =
+                  parsedStart && parsedStart.isValid()
+                    ? new Intl.DateTimeFormat(dateLocale, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false,
+                      }).format(parsedStart.toDate())
+                    : t("commonDateSoon");
                 const ticketsCount = Array.isArray(item.tickets) ? item.tickets.length : 0;
                 const remaining =
                   typeof item.capacity === "number"
@@ -270,18 +285,18 @@ export function Dawarat() {
                       <div className="relative overflow-hidden border-b border-md-outline-variant bg-md-surface-container">
                         <SafeImage
                           src={coverUrl}
-                          alt={item.module || item.name || "Dawarat workshop"}
+                          alt={item.module || item.name || t("dawaratWorkshopAlt")}
                           className="aspect-16/10 w-full object-cover"
                         />
                         <span className="absolute start-3 top-3 rounded-full border border-white/15 bg-slate-950/85 px-3 py-1 text-xs font-medium leading-none text-white">
-                          {item.level ? formatLevel(item.level) : t("commonAllLevels")}
+                          {item.level ? formatLevel(item.level, allLevelsLabel) : t("commonAllLevels")}
                         </span>
                       </div>
 
                       <div className="space-y-3 p-5">
                         <div>
                           <h2 className="font-display text-base font-semibold text-foreground">
-                            {item.module || item.name || "Intensive Workshop"}
+                            {item.module || item.name || t("intensiveWorkshop")}
                           </h2>
                           <p className="mt-0.5 text-xs text-muted">{t("dawaratWithTeacher", { teacher: teacherName })}</p>
                         </div>
@@ -311,7 +326,7 @@ export function Dawarat() {
                       <div>
                         <span className="block text-xs text-muted">{t("ticketFee")}</span>
                         <span className="font-mono-num text-sm font-bold text-foreground">
-                          {item.price_per_month ? `${item.price_per_month} DZD` : t("dawaratFreeInquiry")}
+                          {item.price_per_month ? formatCurrency(item.price_per_month, "DZD") : t("dawaratFreeInquiry")}
                         </span>
                       </div>
                       <Link

@@ -6,6 +6,7 @@ import { LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-reac
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { IconButton } from "@/Components/UI/Primitives";
 import { getFileUrl } from "@/services/files.js";
+import { translateRole } from "@/utils/i18nDynamic.js";
 
 function getInitials(user) {
   const first = (user?.firstname || "").trim();
@@ -99,7 +100,9 @@ export const UserDropdown = () => {
           <div className="border-b border-md-outline-variant bg-md-surface-low/60 px-4 py-3">
             <p className="truncate text-sm font-semibold text-foreground">{displayName}</p>
             {roleLabel ? (
-              <p className="mt-0.5 truncate text-xs capitalize text-muted">{roleLabel}</p>
+              <p className="mt-0.5 truncate text-xs capitalize text-muted">
+                {translateRole(roleLabel)}
+              </p>
             ) : null}
           </div>
 

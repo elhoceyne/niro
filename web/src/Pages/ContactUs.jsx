@@ -1,4 +1,4 @@
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { Check, Send } from "lucide-react";
@@ -12,17 +12,8 @@ import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import {
   emailSchema,
   phoneSchema,
-  requiredString,
   validateSchema,
 } from "@/utils/validation.js";
-
-const contactSchema = z.object({
-  firstname: requiredString("First name"),
-  lastname: requiredString("Family name"),
-  phone_number: phoneSchema,
-  email: emailSchema,
-  message: requiredString("Message").min(10, "Message must be at least 10 characters"),
-});
 
 const INITIAL_FORM = {
   firstname: "",
@@ -46,6 +37,22 @@ export function ContactUs() {
   const [clientBanner, setClientBanner] = useState("");
   const [sentNotice, setSentNotice] = useState(false);
 
+  const contactSchema = useMemo(
+    () =>
+      z.object({
+        firstname: z.string().trim().min(1, t("firstNameRequired")),
+        lastname: z.string().trim().min(1, t("familyNameRequired")),
+        phone_number: phoneSchema,
+        email: emailSchema,
+        message: z
+          .string()
+          .trim()
+          .min(1, t("messageRequired"))
+          .min(10, t("messageMinLength")),
+      }),
+    [t]
+  );
+
   const [state, dispatch, isPending] = useActionState(
     async (_, payload) => {
       try {
@@ -55,7 +62,7 @@ export function ContactUs() {
           message: payload.message,
           phone_number: payload.phone_number,
         });
-        notifySuccess("Message sent. Our team will follow up shortly.");
+        notifySuccess(t("contactSuccessToast"));
         setForm(INITIAL_FORM);
         setSentNotice(true);
         return { success: true, error: null, fieldErrors: {} };
@@ -230,7 +237,7 @@ export function ContactUs() {
                       value={form.email}
                       onChange={(e) => updateField("email", e.target.value)}
                       className={inputClass(fieldErrors.email)}
-                      placeholder="you@example.com"
+                      placeholder={t("contactEmailPlaceholder")}
                     />
                     <FieldError error={fieldErrors.email} />
                   </div>

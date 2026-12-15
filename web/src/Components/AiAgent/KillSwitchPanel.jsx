@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import {
@@ -11,26 +12,11 @@ import {
 } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { StatusBadge } from "@/Components/UI/Primitives";
-import { requiredString, validateSchema } from "@/utils/validation.js";
+import { validateSchema } from "@/utils/validation.js";
 
-const DURATION_OPTIONS = [
-  { value: "", label: "Until manually lifted" },
-  { value: "60", label: "1 hour" },
-  { value: "360", label: "6 hours" },
-  { value: "1440", label: "24 hours" },
-  { value: "10080", label: "7 days" },
-];
-
-const userKillSchema = z.object({
-  target_id: requiredString("User ID or Visitor Key").max(120, "Target ID is too long"),
-  reason: z.string().trim().max(500, "Reason must be 500 characters or fewer"),
-  duration_minutes: z.string(),
-  global: z.boolean(),
-});
-
-function formatNum(value) {
+function formatNum(value, locale = "en-US") {
   const n = Number(value ?? 0);
-  return Number.isFinite(n) ? n.toLocaleString() : "0";
+  return Number.isFinite(n) ? n.toLocaleString(locale) : "0";
 }
 
 export function KillSwitchPanel({
@@ -39,9 +25,52 @@ export function KillSwitchPanel({
   killSwitches,
   onStatusChanged,
 }) {
+  const { t, i18n } = useTranslation();
+  const numLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
   const currentUser = useAtomValue(userAtom);
   const role = currentUser?.role || window.localStorage.getItem("role") || "";
   const isPlatformAdmin = role === "admin";
+
+  const durationOptions = useMemo(
+    () => [
+      { value: "", label: t("ksDurationManual", { defaultValue: "Until manually lifted" }) },
+      { value: "60", label: t("ksDuration1h", { defaultValue: "1 hour" }) },
+      { value: "360", label: t("ksDuration6h", { defaultValue: "6 hours" }) },
+      { value: "1440", label: t("ksDuration24h", { defaultValue: "24 hours" }) },
+      { value: "10080", label: t("ksDuration7d", { defaultValue: "7 days" }) },
+    ],
+    [t]
+  );
+
+  const userKillSchema = useMemo(
+    () =>
+      z.object({
+        target_id: z
+          .string({
+            error: t("ksTargetRequired", {
+              defaultValue: "User ID or Visitor Key is required",
+            }),
+          })
+          .trim()
+          .min(
+            1,
+            t("ksTargetRequired", { defaultValue: "User ID or Visitor Key is required" })
+          )
+          .max(120, t("ksTargetTooLong", { defaultValue: "Target ID is too long" })),
+        reason: z
+          .string()
+          .trim()
+          .max(
+            500,
+            t("ksReasonTooLong", {
+              defaultValue: "Reason must be 500 characters or fewer",
+            })
+          ),
+        duration_minutes: z.string(),
+        global: z.boolean(),
+      }),
+    [t]
+  );
 
   const {
     status,
@@ -85,7 +114,7 @@ export function KillSwitchPanel({
     () => [
       {
         key: "consumer_id",
-        header: "User / Visitor",
+        header: t("ksColUserVisitor", { defaultValue: "User / Visitor" }),
         mono: true,
         cellClassName: "max-w-[170px] truncate text-xs",
         render: (row) => (
@@ -96,23 +125,23 @@ export function KillSwitchPanel({
       },
       {
         key: "requests_today",
-        header: "Requests",
+        header: t("ksColRequests", { defaultValue: "Requests" }),
         align: "end",
         mono: true,
         cellClassName: "text-xs text-muted",
-        render: (row) => formatNum(row.requests_today),
+        render: (row) => formatNum(row.requests_today, numLocale),
       },
       {
         key: "tokens_today",
-        header: "Tokens",
+        header: t("ksColTokens", { defaultValue: "Tokens" }),
         align: "end",
         mono: true,
         cellClassName: "text-xs font-semibold text-foreground",
-        render: (row) => formatNum(row.tokens_today),
+        render: (row) => formatNum(row.tokens_today, numLocale),
       },
       {
         key: "actions",
-        header: "Action",
+        header: t("commonAction", { defaultValue: "Action" }),
         type: "actions",
         skeletonActions: 1,
         render: (row) => (
@@ -130,19 +159,19 @@ export function KillSwitchPanel({
               })
             }
           >
-            Kill AI
+            {t("ksKillAi", { defaultValue: "Kill AI" })}
           </ActionButton>
         ),
       },
     ],
-    [actioningId, isPending, toggleUser]
+    [actioningId, isPending, numLocale, t, toggleUser]
   );
 
   const blockedUserColumns = useMemo(
     () => [
       {
         key: "target_id",
-        header: "Target",
+        header: t("ksColTarget", { defaultValue: "Target" }),
         mono: true,
         cellClassName: "max-w-[150px] truncate text-xs",
         render: (sw) => (
@@ -153,16 +182,18 @@ export function KillSwitchPanel({
       },
       {
         key: "scope",
-        header: "Scope",
+        header: t("schoolsLabel"),
         render: (sw) => (
           <StatusBadge tone={sw.school_id ? "neutral" : "danger"}>
-            {sw.school_id ? "School" : "Global"}
+            {sw.school_id
+              ? t("ksScopeSchool", { defaultValue: "School" })
+              : t("ksScopeGlobal", { defaultValue: "Global" })}
           </StatusBadge>
         ),
       },
       {
         key: "reason",
-        header: "Reason",
+        header: t("ksColReason", { defaultValue: "Reason" }),
         nowrap: false,
         cellClassName: "max-w-[200px] truncate text-xs text-muted",
         render: (sw) => (
@@ -173,7 +204,7 @@ export function KillSwitchPanel({
       },
       {
         key: "actions",
-        header: "Restore",
+        header: t("ksRestore", { defaultValue: "Restore" }),
         type: "actions",
         skeletonActions: 1,
         render: (sw) => (
@@ -187,12 +218,12 @@ export function KillSwitchPanel({
               if (res?.success) onStatusChanged?.();
             }}
           >
-            Restore
+            {t("ksRestore", { defaultValue: "Restore" })}
           </ActionButton>
         ),
       },
     ],
-    [actioningId, isPending, onStatusChanged, removeUserSwitch]
+    [actioningId, isPending, onStatusChanged, removeUserSwitch, t]
   );
 
   const tokensToday = Number(schoolState.tokens_used_today ?? 0);
@@ -261,7 +292,7 @@ export function KillSwitchPanel({
         <div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
           <ActionButton variant="secondary" size="sm" onClick={reload}>
-            Retry
+            {t("retry")}
           </ActionButton>
         </div>
       )}
@@ -283,10 +314,12 @@ export function KillSwitchPanel({
               </span>
               <div>
                 <h2 className="text-base font-bold text-foreground">
-                  Tier 1: Global Platform Kill Switch
+                  {t("ksTier1Title", { defaultValue: "Tier 1: Global Platform Kill Switch" })}
                 </h2>
                 <p className="text-xs text-muted">
-                  Halts ALL Gemini API traffic across every school immediately.
+                  {t("ksTier1Desc", {
+                    defaultValue: "Halts ALL Gemini API traffic across every school immediately.",
+                  })}
                 </p>
               </div>
             </div>
@@ -296,20 +329,27 @@ export function KillSwitchPanel({
                   globalState.killed ? "bg-danger" : "bg-success"
                 }`}
               />
-              {globalState.killed ? "Killed" : "Operational"}
+              {globalState.killed
+                ? t("ksKilled", { defaultValue: "Killed" })
+                : t("ksOperational", { defaultValue: "Operational" })}
             </StatusBadge>
           </div>
 
           <div className="mt-4 space-y-3">
             {globalState.env_forced && (
               <div className="rounded-[20px] border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs font-semibold text-danger">
-                Forced ON via <code>GOOGLE_GEMINI_KILL_SWITCH=true</code> in backend environment.
+                {t("ksEnvForcedPrefix", { defaultValue: "Forced ON via" })}{" "}
+                <code>GOOGLE_GEMINI_KILL_SWITCH=true</code>{" "}
+                {t("ksEnvForcedSuffix", { defaultValue: "in backend environment." })}
               </div>
             )}
 
             {globalState.killed && globalState.reason && (
               <div className="rounded-[20px] border border-danger/20 bg-md-surface-low px-3.5 py-2.5 text-xs text-foreground">
-                <span className="font-semibold text-danger">Reason:</span> {globalState.reason}
+                <span className="font-semibold text-danger">
+                  {t("ksReasonLabel", { defaultValue: "Reason:" })}
+                </span>{" "}
+                {globalState.reason}
               </div>
             )}
 
@@ -321,14 +361,16 @@ export function KillSwitchPanel({
                       htmlFor="ks-global-reason"
                       className="mb-1 block text-xs font-medium text-muted"
                     >
-                      Emergency reason
+                      {t("ksEmergencyReasonLabel", { defaultValue: "Emergency reason" })}
                     </label>
                     <input
                       id="ks-global-reason"
                       type="text"
                       value={globalReason}
                       onChange={(e) => setGlobalReason(e.target.value)}
-                      placeholder="e.g. Invoice spike protection"
+                      placeholder={t("ksGlobalReasonPlaceholder", {
+                        defaultValue: "e.g. Invoice spike protection",
+                      })}
                       className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                     />
                   </div>
@@ -337,7 +379,7 @@ export function KillSwitchPanel({
                       htmlFor="ks-global-duration"
                       className="mb-1 block text-xs font-medium text-muted"
                     >
-                      Auto-expire
+                      {t("ksAutoExpire", { defaultValue: "Auto-expire" })}
                     </label>
                     <select
                       id="ks-global-duration"
@@ -345,7 +387,7 @@ export function KillSwitchPanel({
                       onChange={(e) => setGlobalDuration(e.target.value)}
                       className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                     >
-                      {DURATION_OPTIONS.map((opt) => (
+                      {durationOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>
@@ -363,7 +405,9 @@ export function KillSwitchPanel({
                       onClick={() => handleGlobalAction(true)}
                     >
                       <i className="fa-solid fa-skull-crossbones text-xs" aria-hidden="true" />
-                      <span>Emergency Stop Global AI</span>
+                      <span>
+                        {t("ksEmergencyStopGlobal", { defaultValue: "Emergency Stop Global AI" })}
+                      </span>
                     </ActionButton>
                   ) : (
                     <ActionButton
@@ -373,14 +417,17 @@ export function KillSwitchPanel({
                       onClick={() => handleGlobalAction(false)}
                     >
                       <i className="fa-solid fa-play text-xs" aria-hidden="true" />
-                      <span>Resume Global AI</span>
+                      <span>{t("ksResumeGlobal", { defaultValue: "Resume Global AI" })}</span>
                     </ActionButton>
                   )}
                 </div>
               </>
             ) : (
               <p className="text-xs text-muted">
-                Platform-wide kill switch controls are restricted to platform administrators.
+                {t("ksGlobalAdminOnly", {
+                  defaultValue:
+                    "Platform-wide kill switch controls are restricted to platform administrators.",
+                })}
               </p>
             )}
           </div>
@@ -401,10 +448,15 @@ export function KillSwitchPanel({
               </span>
               <div>
                 <h2 className="text-base font-bold text-foreground">
-                  Tier 2: School Kill Switch ({schoolName || "Selected School"})
+                  {t("ksTier2Title", {
+                    defaultValue: "Tier 2: School Kill Switch ({{school}})",
+                    school: schoolName || t("ksSelectedSchool", { defaultValue: "Selected School" }),
+                  })}
                 </h2>
                 <p className="text-xs text-muted">
-                  Stops AI calls for this school only + auto-trips at daily cap.
+                  {t("ksTier2Desc", {
+                    defaultValue: "Stops AI calls for this school only + auto-trips at daily cap.",
+                  })}
                 </p>
               </div>
             </div>
@@ -414,7 +466,7 @@ export function KillSwitchPanel({
                   schoolState.killed ? "bg-danger" : "bg-success"
                 }`}
               />
-              {schoolState.killed ? "Killed" : "Active"}
+              {schoolState.killed ? t("ksKilled", { defaultValue: "Killed" }) : t("active")}
             </StatusBadge>
           </div>
 
@@ -422,9 +474,11 @@ export function KillSwitchPanel({
             {/* Daily circuit breaker meter */}
             <div className="border-b border-md-outline-variant pb-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-foreground">Daily Token Circuit Breaker</span>
+                <span className="font-semibold text-foreground">
+                  {t("ksDailyCircuitBreaker", { defaultValue: "Daily Token Circuit Breaker" })}
+                </span>
                 <span className="font-mono-num text-muted">
-                  {formatNum(tokensToday)} / {formatNum(dailyBudget)} ({dailyPct}%)
+                  {formatNum(tokensToday, numLocale)} / {formatNum(dailyBudget, numLocale)} ({dailyPct}%)
                 </span>
               </div>
               <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-md-surface-container">
@@ -436,14 +490,20 @@ export function KillSwitchPanel({
                 />
               </div>
               <p className="mt-1.5 text-xs text-muted">
-                Per-user daily cap: {formatNum(schoolState.per_user_daily_request_limit ?? 30)} requests /{" "}
-                {formatNum(schoolState.per_user_daily_token_limit ?? 5000)} tokens
+                {t("ksPerUserDailyCap", {
+                  defaultValue: "Per-user daily cap: {{requests}} requests / {{tokens}} tokens",
+                  requests: formatNum(schoolState.per_user_daily_request_limit ?? 30, numLocale),
+                  tokens: formatNum(schoolState.per_user_daily_token_limit ?? 5000, numLocale),
+                })}
               </p>
             </div>
 
             {schoolState.killed && schoolState.reason && (
               <div className="rounded-[20px] border border-danger/20 bg-md-surface-low px-3.5 py-2.5 text-xs text-foreground">
-                <span className="font-semibold text-danger">Status:</span> {schoolState.reason}
+                <span className="font-semibold text-danger">
+                  {t("ksStatusLabel", { defaultValue: "Status:" })}
+                </span>{" "}
+                {schoolState.reason}
               </div>
             )}
 
@@ -453,14 +513,16 @@ export function KillSwitchPanel({
                   htmlFor="ks-school-reason"
                   className="mb-1 block text-xs font-medium text-muted"
                 >
-                  School pause reason
+                  {t("ksSchoolPauseReason", { defaultValue: "School pause reason" })}
                 </label>
                 <input
                   id="ks-school-reason"
                   type="text"
                   value={schoolReason}
                   onChange={(e) => setSchoolReason(e.target.value)}
-                  placeholder="e.g. Updating curriculum catalog"
+                  placeholder={t("ksSchoolReasonPlaceholder", {
+                    defaultValue: "e.g. Updating curriculum catalog",
+                  })}
                   className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
               </div>
@@ -469,7 +531,7 @@ export function KillSwitchPanel({
                   htmlFor="ks-school-duration"
                   className="mb-1 block text-xs font-medium text-muted"
                 >
-                  Auto-expire
+                  {t("ksAutoExpire", { defaultValue: "Auto-expire" })}
                 </label>
                 <select
                   id="ks-school-duration"
@@ -477,7 +539,7 @@ export function KillSwitchPanel({
                   onChange={(e) => setSchoolDuration(e.target.value)}
                   className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 >
-                  {DURATION_OPTIONS.map((opt) => (
+                  {durationOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -495,7 +557,7 @@ export function KillSwitchPanel({
                   onClick={() => handleSchoolAction(true)}
                 >
                   <i className="fa-solid fa-hand text-xs" aria-hidden="true" />
-                  <span>Kill School AI</span>
+                  <span>{t("ksKillSchoolAi", { defaultValue: "Kill School AI" })}</span>
                 </ActionButton>
               ) : (
                 <ActionButton
@@ -505,7 +567,7 @@ export function KillSwitchPanel({
                   onClick={() => handleSchoolAction(false)}
                 >
                   <i className="fa-solid fa-play text-xs" aria-hidden="true" />
-                  <span>Resume School AI</span>
+                  <span>{t("ksResumeSchoolAi", { defaultValue: "Resume School AI" })}</span>
                 </ActionButton>
               )}
             </div>
@@ -519,10 +581,13 @@ export function KillSwitchPanel({
         <section className="space-y-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 xl:col-span-6">
           <div className="border-b border-md-outline-variant pb-3">
             <h2 className="text-base font-bold text-foreground">
-              Tier 3: Block User / Visitor
+              {t("ksTier3Title", { defaultValue: "Tier 3: Block User / Visitor" })}
             </h2>
             <p className="text-xs text-muted">
-              Suspend abusive authenticated users or public visitor keys with 1 click.
+              {t("ksTier3Desc", {
+                defaultValue:
+                  "Suspend abusive authenticated users or public visitor keys with 1 click.",
+              })}
             </p>
           </div>
 
@@ -535,7 +600,7 @@ export function KillSwitchPanel({
                   htmlFor="ks-user-target"
                   className="mb-1 block text-xs font-medium text-foreground"
                 >
-                  User ID or visitor key
+                  {t("ksUserTargetLabel", { defaultValue: "User ID or visitor key" })}
                 </label>
                 <input
                   id="ks-user-target"
@@ -545,7 +610,9 @@ export function KillSwitchPanel({
                     setUserForm((p) => ({ ...p, target_id: e.target.value }));
                     setUserErrors((p) => ({ ...p, target_id: undefined }));
                   }}
-                  placeholder="UUID or visitor key"
+                  placeholder={t("ksUserTargetPlaceholder", {
+                    defaultValue: "UUID or visitor key",
+                  })}
                   className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
                 <FieldError error={userErrors.target_id} />
@@ -556,7 +623,7 @@ export function KillSwitchPanel({
                   htmlFor="ks-user-duration"
                   className="mb-1 block text-xs font-medium text-foreground"
                 >
-                  Duration
+                  {t("ksDurationLabel", { defaultValue: "Duration" })}
                 </label>
                 <select
                   id="ks-user-duration"
@@ -564,7 +631,7 @@ export function KillSwitchPanel({
                   onChange={(e) => setUserForm((p) => ({ ...p, duration_minutes: e.target.value }))}
                   className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 >
-                  {DURATION_OPTIONS.map((opt) => (
+                  {durationOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -578,14 +645,16 @@ export function KillSwitchPanel({
                 htmlFor="ks-user-reason"
                 className="mb-1 block text-xs font-medium text-foreground"
               >
-                Reason
+                {t("ksColReason", { defaultValue: "Reason" })}
               </label>
               <input
                 id="ks-user-reason"
                 type="text"
                 value={userForm.reason}
                 onChange={(e) => setUserForm((p) => ({ ...p, reason: e.target.value }))}
-                placeholder="Excessive token usage / automated scraping"
+                placeholder={t("ksUserReasonPlaceholder", {
+                  defaultValue: "Excessive token usage / automated scraping",
+                })}
                 className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
               />
               <FieldError error={userErrors.reason} />
@@ -599,7 +668,11 @@ export function KillSwitchPanel({
                   onChange={(e) => setUserForm((p) => ({ ...p, global: e.target.checked }))}
                   className="h-4 w-4 rounded-md border-md-outline-variant text-danger accent-danger"
                 />
-                <span>Block across ALL schools (global user kill switch)</span>
+                <span>
+                  {t("ksBlockAllSchools", {
+                    defaultValue: "Block across ALL schools (global user kill switch)",
+                  })}
+                </span>
               </label>
             )}
 
@@ -610,15 +683,18 @@ export function KillSwitchPanel({
               disabled={isPending}
             >
               <i className="fa-solid fa-user-slash text-xs" aria-hidden="true" />
-              <span>Block User AI Access</span>
+              <span>{t("ksBlockUserAccess", { defaultValue: "Block User AI Access" })}</span>
             </ActionButton>
           </form>
 
           {/* Top Consumers Today */}
           <div className="border-t border-md-outline-variant pt-2">
-            <SafeBoundary variant="section" title="Top consumers table error">
+            <SafeBoundary
+              variant="section"
+              title={t("ksTopConsumersError", { defaultValue: "Top consumers table error" })}
+            >
               <DataTable
-                title="Top Token Consumers Today"
+                title={t("ksTopConsumersTitle", { defaultValue: "Top Token Consumers Today" })}
                 compact
                 bare
                 loading={isLoading}
@@ -626,7 +702,9 @@ export function KillSwitchPanel({
                 columns={topConsumerColumns}
                 data={topConsumers}
                 rowKey={(row) => row.consumer_id}
-                emptyMessage="No user-attributed AI consumption recorded today."
+                emptyMessage={t("ksTopConsumersEmpty", {
+                  defaultValue: "No user-attributed AI consumption recorded today.",
+                })}
               />
             </SafeBoundary>
           </div>
@@ -634,13 +712,22 @@ export function KillSwitchPanel({
 
         {/* Active Blocked Users & Visitors */}
         <section className="xl:col-span-6">
-          <SafeBoundary variant="section" title="Blocked users table error">
+          <SafeBoundary
+            variant="section"
+            title={t("ksBlockedUsersError", { defaultValue: "Blocked users table error" })}
+          >
             <DataTable
-              title="Active User Kill Switches"
-              subtitle="Blocked users and visitor keys currently denied AI execution at Stage 0."
+              title={t("ksBlockedUsersTitle", { defaultValue: "Active User Kill Switches" })}
+              subtitle={t("ksBlockedUsersSub", {
+                defaultValue:
+                  "Blocked users and visitor keys currently denied AI execution at Stage 0.",
+              })}
               headerActions={
                 <StatusBadge tone="danger">
-                  {blockedUsers.length} active
+                  {t("ksActiveCount", {
+                    defaultValue: "{{count}} active",
+                    count: blockedUsers.length,
+                  })}
                 </StatusBadge>
               }
               compact
@@ -649,7 +736,9 @@ export function KillSwitchPanel({
               columns={blockedUserColumns}
               data={blockedUsers}
               rowKey={(sw) => sw.id}
-              emptyMessage="No users or visitors are currently blocked."
+              emptyMessage={t("ksBlockedUsersEmpty", {
+                defaultValue: "No users or visitors are currently blocked.",
+              })}
             />
           </SafeBoundary>
         </section>

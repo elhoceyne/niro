@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import FullCalendar from "@fullcalendar/react";
+import frLocale from "@fullcalendar/core/locales/fr";
+import arLocale from "@fullcalendar/core/locales/ar";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
@@ -9,6 +12,7 @@ import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import interactionPlugin from "@fullcalendar/interaction";
 import { fetchDawaratSessions } from "@/services/dawarat.js";
 import { extractApiErrors } from "@/config/axios.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 import { ActionButton, CalendarSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
 
 function calculateDuration(start, end) {
@@ -34,6 +38,7 @@ const RESOURCES = Object.entries(CLASSROOM_COLORS).map(([id, eventColor]) => ({
 }));
 
 export function DawaratSessions({ dawarat }) {
+	const { t, i18n } = useTranslation();
 	const calendarRef = useRef();
 	const requestIdRef = useRef(0);
 	const [sessions, setSessions] = useState([]);
@@ -84,7 +89,7 @@ export function DawaratSessions({ dawarat }) {
 			);
 		} catch (err) {
 			if (requestId === requestIdRef.current) {
-				setError(extractApiErrors(err).message);
+				setError(translateApiMessage(extractApiErrors(err).message));
 			}
 		} finally {
 			if (requestId === requestIdRef.current) {
@@ -110,7 +115,7 @@ export function DawaratSessions({ dawarat }) {
 	return (
 		<SafeBoundary
 			variant="section"
-			title="Unable to display dawarat sessions"
+			title={t("unableToDisplayDawaratSessions")}
 			fallback={<CalendarSkeleton />}
 			onReset={loadSessions}
 		>
@@ -122,7 +127,7 @@ export function DawaratSessions({ dawarat }) {
 							className="flex-1 border-0 bg-transparent p-0"
 						/>
 						<ActionButton variant="secondary" size="sm" onClick={loadSessions}>
-							Retry
+							{t("commonRetry")}
 						</ActionButton>
 					</div>
 				) : null}
@@ -131,13 +136,15 @@ export function DawaratSessions({ dawarat }) {
 				) : (
 					<div className="w-full max-w-full overflow-x-auto rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-3">
 						<FullCalendar
+							locales={[frLocale, arLocale]}
+							locale={i18n.language === "ar" ? "ar" : i18n.language === "fr" ? "fr" : "en"}
 							viewClassNames="bg-md-surface-lowest"
 							navLinks={true}
 							navLinkDayClick="resourceTimeline"
 							titleFormat={{ weekday: "long" }}
 							dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
 							schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
-							resourceAreaHeaderContent="Classrooms"
+							resourceAreaHeaderContent={t("classrooms")}
 							aspectRatio={1}
 							ref={calendarRef}
 							plugins={[
@@ -174,12 +181,12 @@ export function DawaratSessions({ dawarat }) {
 							height="80vh"
 							timeZone="UTC"
 							buttonText={{
-								today: "Today",
-								week: "Week",
-								resourceTimeline: "Day",
-								list: "List",
-								resourceTimeGrid: "Timeline",
-								timeLineWeek: "Week timeline",
+								today: t("calendarToday"),
+								week: t("calendarWeek"),
+								resourceTimeline: t("calendarDay"),
+								list: t("calendarList"),
+								resourceTimeGrid: t("calendarTimeline"),
+								timeLineWeek: t("calendarWeekTimeline"),
 							}}
 						/>
 					</div>

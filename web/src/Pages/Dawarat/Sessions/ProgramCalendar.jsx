@@ -1,9 +1,13 @@
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import frLocale from "@fullcalendar/core/locales/fr";
+import arLocale from "@fullcalendar/core/locales/ar";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
 import { fetchAllDawaratSessions } from "@/services/sessions.js";
 import { extractApiErrors } from "@/config/axios.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 import {
 	ActionButton,
 	CalendarSkeleton,
@@ -34,6 +38,7 @@ function renderEventContent(eventInfo) {
 }
 
 export function ProgramCalendar() {
+	const { t, i18n } = useTranslation();
 	const calendarRef = useRef();
 	const requestIdRef = useRef(0);
 	const [rawSessions, setRawSessions] = useState([]);
@@ -50,7 +55,7 @@ export function ProgramCalendar() {
 			setRawSessions(Array.isArray(data) ? data : []);
 		} catch (err) {
 			if (requestId === requestIdRef.current) {
-				setError(extractApiErrors(err).message);
+				setError(translateApiMessage(extractApiErrors(err).message));
 			}
 		} finally {
 			if (requestId === requestIdRef.current) {
@@ -108,7 +113,7 @@ export function ProgramCalendar() {
 	return (
 		<SafeBoundary
 			variant="section"
-			title="Unable to load schedule"
+			title={t("unableToLoadSchedule")}
 			fallback={<CalendarSkeleton />}
 			onReset={loadSessions}
 		>
@@ -120,7 +125,7 @@ export function ProgramCalendar() {
 							className="flex-1 border-0 bg-transparent p-0"
 						/>
 						<ActionButton type="button" variant="secondary" size="sm" onClick={loadSessions}>
-							Retry
+							{t("commonRetry")}
 						</ActionButton>
 					</div>
 				) : null}
@@ -129,6 +134,8 @@ export function ProgramCalendar() {
 				) : (
 					<div className="w-full max-w-full overflow-x-auto rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-3">
 						<FullCalendar
+							locales={[frLocale, arLocale]}
+							locale={i18n.language === "ar" ? "ar" : i18n.language === "fr" ? "fr" : "en"}
 							eventMaxStack={1}
 							viewClassNames="bg-md-surface-lowest"
 							schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
@@ -155,7 +162,12 @@ export function ProgramCalendar() {
 							allDaySlot={false}
 							height="80vh"
 							timeZone="UTC"
-							buttonText={{ today: "Today", week: "Week", timeGrid: "Day", list: "Week list" }}
+							buttonText={{
+								today: t("calendarToday"),
+								week: t("calendarWeek"),
+								timeGrid: t("calendarDay"),
+								list: t("calendarWeekList"),
+							}}
 						/>
 					</div>
 				)}

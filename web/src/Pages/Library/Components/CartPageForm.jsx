@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAtom } from "jotai";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import { z } from "zod";
 import {
@@ -23,36 +24,49 @@ import { extractApiErrors } from "@/config/axios.js";
 import { createGuestOrder } from "@/services/orders.js";
 import { fetchProduct } from "@/services/products.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency, translateGender } from "@/utils/i18nDynamic.js";
 import {
 	emailSchema,
 	phoneSchema,
-	positiveNumberSchema,
-	requiredString,
 	validateSchema,
 } from "@/utils/validation.js";
 
-const cartPageSchema = z.object({
-	firstName: requiredString("First name"),
-	lastName: requiredString("Last name"),
-	phone_numbers: phoneSchema,
-	email: emailSchema,
-	gender: z.string().refine((v) => v === "male" || v === "female", "Please select a gender"),
-	products: z
-		.array(
-			z.object({
-				id: z.union([z.string(), z.number()]),
-				qte: positiveNumberSchema("Quantity"),
-			})
-		)
-		.min(1, "Your cart is empty"),
-});
+function buildCartPageSchema(t) {
+	return z.object({
+		firstName: z
+			.string({ error: t("valFieldRequired", { field: t("contactFirstName") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("contactFirstName") })),
+		lastName: z
+			.string({ error: t("valFieldRequired", { field: t("lastName") }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field: t("lastName") })),
+		phone_numbers: phoneSchema,
+		email: emailSchema,
+		gender: z.string().refine((v) => v === "male" || v === "female", t("valSelectGender")),
+		products: z
+			.array(
+				z.object({
+					id: z.union([z.string(), z.number()]),
+					qte: z.coerce
+						.number({ error: t("valMustBeNumber", { field: t("quantity") }) })
+						.refine(
+							(n) => Number.isFinite(n) && n > 0,
+							t("valMustBeGreaterThanZero", { field: t("quantity") })
+						),
+				})
+			)
+			.min(1, t("cartEmptyTitle")),
+	});
+}
 
 function CartItemSkeleton() {
+	const { t } = useTranslation();
 	return (
 		<div
 			className="flex w-full animate-pulse flex-col gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4 sm:flex-row"
 			aria-busy="true"
-			aria-label="Loading cart item"
+			aria-label={t("loadingCartItem")}
 		>
 			<div className="aspect-square w-full shrink-0 rounded-[20px] bg-skeleton sm:w-32" />
 			<div className="flex flex-1 flex-col justify-between gap-3">
@@ -71,6 +85,8 @@ function CartItemSkeleton() {
 }
 
 export function CartPageForm() {
+	const { t } = useTranslation();
+	const cartPageSchema = useMemo(() => buildCartPageSchema(t), [t]);
 	const [, setForm] = useAtom(formVisibilityAtom);
 	const [, setCartCount] = useAtom(cartCountAtom);
 	const [gender, setGender] = useAtom(genderAtom);
@@ -175,7 +191,7 @@ export function CartPageForm() {
 				products: cartProducts.map((item) => ({ ...item, qte: Number(item.qte) })),
 			});
 			setForm(false);
-			notifySuccess("Ordered successfully");
+			notifySuccess(t("orderPlacedSuccess"));
 			setCartCount(0);
 			setCartProducts([]);
 			navigate("/library");
@@ -205,8 +221,8 @@ export function CartPageForm() {
 					<CartItemSkeleton />
 				) : cartProducts.length === 0 ? (
 					<EmptyState
-						title="Your cart is empty"
-						description="Add products from the library catalog below to place an order."
+						title={t("cartEmptyTitle")}
+						description={t("cartEmptyPageDescription")}
 					/>
 				) : (
 					<div className="divide-y divide-md-outline-variant overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest">
@@ -229,9 +245,7 @@ export function CartPageForm() {
 											{product.name}
 										</p>
 										<p className="font-mono-num shrink-0 text-sm font-bold text-primary">
-											{Number.isFinite(Number(product.price))
-												? `${Number(product.price).toFixed(2)} DA`
-												: `${product.price}.00 DA`}
+											{formatCurrency(product.price ?? 0, "DZD")}
 										</p>
 									</Link>
 									<div className="w-full">
@@ -240,7 +254,7 @@ export function CartPageForm() {
 												htmlFor={`cart-page-qty-${product.id ?? index}`}
 												className="text-xs font-medium text-muted whitespace-nowrap"
 											>
-												Quantity
+												{t("quantity")}
 											</label>
 											<input
 												id={`cart-page-qty-${product.id ?? index}`}
@@ -254,8 +268,8 @@ export function CartPageForm() {
 											<IconButton
 												tone="danger"
 												size="lg"
-												aria-label="Remove product"
-												title="Remove product"
+												aria-label={t("removeProduct")}
+												title={t("removeProduct")}
 												onClick={() => handleRemoveProduct(product.id)}
 											>
 												<Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -280,13 +294,13 @@ export function CartPageForm() {
 					</div>
 					<div>
 						<label htmlFor="cart-page-last-name" className={labelCls}>
-							Last name
+							{t("lastName")}
 						</label>
 						<input
 							id="cart-page-last-name"
 							type="text"
 							className={inputCls}
-							placeholder="Last Name"
+							placeholder={t("lastName")}
 							onChange={(e) => {
 								setLastName(e.target.value);
 								clearFieldError("lastName");
@@ -297,13 +311,13 @@ export function CartPageForm() {
 					</div>
 					<div>
 						<label htmlFor="cart-page-first-name" className={labelCls}>
-							First name
+							{t("contactFirstName")}
 						</label>
 						<input
 							id="cart-page-first-name"
 							type="text"
 							className={inputCls}
-							placeholder="First Name"
+							placeholder={t("contactFirstName")}
 							onChange={(e) => {
 								setFirstName(e.target.value);
 								clearFieldError("firstName");
@@ -314,14 +328,14 @@ export function CartPageForm() {
 					</div>
 					<div className="sm:col-span-2">
 						<label htmlFor="cart-page-phone" className={labelCls}>
-							Phone number
+							{t("contactPhoneNumber")}
 						</label>
 						<input
 							id="cart-page-phone"
 							type="tel"
 							inputMode="tel"
 							className={inputCls}
-							placeholder="Phone number"
+							placeholder={t("contactPhoneNumber")}
 							value={phone_numbers}
 							onChange={(e) => {
 								setPhones(e.target.value);
@@ -332,13 +346,13 @@ export function CartPageForm() {
 					</div>
 					<div className="sm:col-span-2">
 						<label htmlFor="cart-page-email" className={labelCls}>
-							Email
+							{t("colEmail")}
 						</label>
 						<input
 							id="cart-page-email"
 							type="email"
 							className={inputCls}
-							placeholder="Email"
+							placeholder={t("colEmail")}
 							onChange={(e) => {
 								setEmail(e.target.value);
 								clearFieldError("email");
@@ -349,7 +363,7 @@ export function CartPageForm() {
 					</div>
 					<div className="sm:col-span-2">
 						<label htmlFor="cart-page-gender" className={labelCls}>
-							Gender
+							{t("colGender")}
 						</label>
 						<select
 							id="cart-page-gender"
@@ -360,17 +374,17 @@ export function CartPageForm() {
 							}}
 							value={gender}
 						>
-							<option value="">Select gender</option>
-							<option value="male">Male</option>
-							<option value="female">Female</option>
+							<option value="">{t("selectGender")}</option>
+							<option value="male">{translateGender("male")}</option>
+							<option value="female">{translateGender("female")}</option>
 						</select>
 						<FieldError error={fieldErrors.gender} />
 					</div>
 					{cartProducts.length > 0 ? (
 						<div className="flex items-center justify-between border-t border-md-outline-variant pt-3 sm:col-span-2">
-							<span className="text-xs font-medium text-muted">Order total</span>
+							<span className="text-xs font-medium text-muted">{t("orderTotal")}</span>
 							<span className="font-mono-num text-base font-bold text-foreground">
-								{orderTotal.toFixed(2)} DA
+								{formatCurrency(orderTotal, "DZD")}
 							</span>
 						</div>
 					) : null}
@@ -379,10 +393,10 @@ export function CartPageForm() {
 							type="submit"
 							size="lg"
 							loading={loading}
-							loadingText="Ordering..."
+							loadingText={t("ordering")}
 							className="w-full"
 						>
-							Order now
+							{t("orderNow")}
 						</ActionButton>
 					</div>
 				</div>

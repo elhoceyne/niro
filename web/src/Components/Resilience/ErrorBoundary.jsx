@@ -1,8 +1,10 @@
 import React from "react";
+import { withTranslation } from "react-i18next";
 import { AlertCircle, AlertTriangle, Home, RotateCw } from "lucide-react";
+import i18n from "@/config/i18n.js";
 import { ActionButton } from "./ActionButton";
 
-export class ErrorBoundary extends React.Component {
+class ErrorBoundaryBase extends React.Component {
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -47,12 +49,17 @@ export class ErrorBoundary extends React.Component {
       return this.props.fallback;
     }
 
+    const t = this.props.t || ((key, opts) => i18n.t(key, opts));
     const variant = this.props.variant || "section";
-    const title = this.props.title || "Something didn't load";
+    const title =
+      this.props.title ||
+      t("errorBoundaryTitle", { defaultValue: "Something didn't load" });
     const description =
       this.props.description ||
       this.state.error?.message ||
-      "This section ran into an unexpected problem.";
+      t("errorBoundaryDesc", {
+        defaultValue: "This section ran into an unexpected problem.",
+      });
 
     if (variant === "inline") {
       return (
@@ -70,7 +77,7 @@ export class ErrorBoundary extends React.Component {
             size="xs"
             onClick={this.reset}
           >
-            Try again
+            {t("tryAgain")}
           </ActionButton>
         </div>
       );
@@ -95,7 +102,7 @@ export class ErrorBoundary extends React.Component {
                 onClick={this.reset}
               >
                 <RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Try again</span>
+                <span>{t("tryAgain")}</span>
               </ActionButton>
               <ActionButton
                 type="button"
@@ -106,7 +113,7 @@ export class ErrorBoundary extends React.Component {
                 }}
               >
                 <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Go home</span>
+                <span>{t("goHome")}</span>
               </ActionButton>
             </div>
           </div>
@@ -132,11 +139,13 @@ export class ErrorBoundary extends React.Component {
           className="mt-4"
         >
           <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Reload section</span>
+          <span>{t("errorReloadSection", { defaultValue: "Reload section" })}</span>
         </ActionButton>
       </div>
     );
   }
 }
+
+export const ErrorBoundary = withTranslation()(ErrorBoundaryBase);
 
 export default ErrorBoundary;

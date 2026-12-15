@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Layers } from "lucide-react";
 import { DEFAULT_GLOBAL_STYLES } from "../core/schema";
 import { buildResponsiveCss } from "../core/styleCompiler";
@@ -13,6 +14,7 @@ export function PageRenderer({
   department = null,
   device = "desktop",
 }) {
+  const { t } = useTranslation();
   const mergedStyles = useMemo(
     () => ({
       ...DEFAULT_GLOBAL_STYLES,
@@ -70,10 +72,10 @@ export function PageRenderer({
               <Layers className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="font-display text-lg font-semibold text-foreground">
-              This page has no published sections yet
+              {t("builderNoPublishedSectionsTitle")}
             </h2>
             <p className="mt-1.5 text-sm text-muted">
-              Add sections and widgets in the Builder to showcase your campus.
+              {t("builderNoPublishedSectionsDesc")}
             </p>
           </div>
         </div>
@@ -82,7 +84,7 @@ export function PageRenderer({
           <SafeBoundary
             key={section.id || idx}
             variant="section"
-            title="Unable to render page section"
+            title={t("builderUnableToRenderSection")}
           >
             <SectionRenderer
               section={section}

@@ -1,5 +1,6 @@
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 const TOAST_OPTIONS = {
   position: "top-center",
@@ -13,17 +14,17 @@ const TOAST_OPTIONS = {
 
 export function notifySuccess(message) {
   if (!message) return;
-  toast.success(message, TOAST_OPTIONS);
+  toast.success(translateApiMessage(message), TOAST_OPTIONS);
 }
 
 export function notifyError(message) {
   if (!message) return;
-  toast.error(message, TOAST_OPTIONS);
+  toast.error(translateApiMessage(message), TOAST_OPTIONS);
 }
 
 export function notifyInfo(message) {
   if (!message) return;
-  toast.info(message, TOAST_OPTIONS);
+  toast.info(translateApiMessage(message), TOAST_OPTIONS);
 }
 
 export async function confirmAction({
@@ -35,14 +36,14 @@ export async function confirmAction({
   confirmButtonColor = "#dc2626",
 } = {}) {
   const result = await Swal.fire({
-    title,
-    text,
+    title: translateApiMessage(title),
+    text: translateApiMessage(text),
     icon,
     showCancelButton: true,
     confirmButtonColor,
     cancelButtonColor: "#64748b",
-    confirmButtonText: confirmText,
-    cancelButtonText: cancelText,
+    confirmButtonText: translateApiMessage(confirmText),
+    cancelButtonText: translateApiMessage(cancelText),
     reverseButtons: true,
   });
   return Boolean(result.isConfirmed);

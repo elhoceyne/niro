@@ -1,5 +1,6 @@
 import { useState } from "react";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { CheckoutReceipt } from "@/Components/Receipts/CheckoutReceipt";
 import { ActionButton, FieldError, SafeBoundary } from "@/Components/Resilience";
@@ -11,6 +12,8 @@ import { GroupRegister } from "./GroupRegister";
 import { StudentInscriptionFee } from "./StudentInscriptionFee";
 
 export function InfoStudent({ student, hide, step, setStep }) {
+	const { t, i18n } = useTranslation();
+	const locale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const [receipt, setReceipt] = useState({});
 	const [paid, setPaid] = useState({});
 	const [rowErrors, setRowErrors] = useState({});
@@ -47,18 +50,18 @@ export function InfoStudent({ student, hide, step, setStep }) {
 				.object({
 					discount: nonNegativeNumberSchema("Discount").refine(
 						(d) => d <= maxPrice,
-						`Discount cannot exceed ${maxPrice}`
+						t("discountCannotExceed", { max: maxPrice })
 					),
 					paid_price: nonNegativeNumberSchema("Paid price").refine(
 						(p) => p > 0,
-						"Paid price must be greater than 0"
+						t("paidPriceGtZero")
 					),
 				})
 				.refine(
 					(vals) => vals.paid_price <= Math.max(0, maxPrice - vals.discount - alreadyPaid),
 					{
 						path: ["paid_price"],
-						message: "Paid price cannot exceed remaining balance",
+						message: t("paidPriceExceedsBalance"),
 					}
 				);
 
@@ -94,20 +97,30 @@ export function InfoStudent({ student, hide, step, setStep }) {
 	const columns = [
 		{
 			key: "date",
-			header: "Date",
+			header: t("dateLabel"),
 			render: (checkout) => {
 				const remaining =
 					(checkout.price ?? 0) -
 					(checkout.discount ?? 0) -
 					(checkout.paid_price ?? 0);
-				const formattedDate = moment(checkout.date).format("DD-MMMM hh:mm");
+				const parsed = checkout.date ? moment(checkout.date) : null;
+				const formattedDate =
+					parsed && parsed.isValid()
+						? parsed.toDate().toLocaleString(locale, {
+								day: "2-digit",
+								month: "long",
+								hour: "2-digit",
+								minute: "2-digit",
+								hour12: false,
+							})
+						: checkout.date || "—";
 				return (
 					<div className="flex items-center gap-3">
 						{remaining > 0 ? (
 							<input
 								type="checkbox"
 								checked={Boolean(paid[checkout.id])}
-								aria-label={`Select checkout from ${formattedDate}`}
+								aria-label={t("selectCheckoutFromDate", { date: formattedDate })}
 								className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
 								onChange={(event) => {
 									setPaid((prev) => {
@@ -135,19 +148,19 @@ export function InfoStudent({ student, hide, step, setStep }) {
 		},
 		{
 			key: "price",
-			header: "Price",
+			header: t("price"),
 			mono: true,
 			render: (checkout) => checkout.price,
 		},
 		{
 			key: "discount",
-			header: "Discount",
+			header: t("discount"),
 			mono: true,
 			render: (checkout) =>
 				paid[checkout.id] ? (
 					<input
 						type="number"
-						aria-label="Checkout discount"
+						aria-label={t("checkoutDiscount")}
 						onWheel={(event) => event.target.blur()}
 						max={checkout.price}
 						min={0}
@@ -177,13 +190,13 @@ export function InfoStudent({ student, hide, step, setStep }) {
 		},
 		{
 			key: "paid_price",
-			header: "Paid Price",
+			header: t("paidPrice"),
 			mono: true,
 			render: (checkout) => checkout.paid_price,
 		},
 		{
 			key: "remaining",
-			header: "To Be Paid Price",
+			header: t("toBePaidPrice"),
 			mono: true,
 			render: (checkout) => {
 				const remaining =
@@ -194,7 +207,7 @@ export function InfoStudent({ student, hide, step, setStep }) {
 					return (
 						<input
 							type="number"
-							aria-label="Paid price"
+							aria-label={t("paidPrice")}
 							onWheel={(event) => event.target.blur()}
 							max={Math.max(
 								0,
@@ -223,12 +236,12 @@ export function InfoStudent({ student, hide, step, setStep }) {
 		},
 		{
 			key: "teacher",
-			header: "Teacher",
+			header: t("roleTeacher"),
 			render: (checkout) => checkout.group?.teacher?.user?.firstname || "—",
 		},
 		{
 			key: "group",
-			header: "Group",
+			header: t("groupLabel"),
 			render: (checkout) => checkout.group?.module || "—",
 		},
 	];
@@ -240,7 +253,7 @@ export function InfoStudent({ student, hide, step, setStep }) {
 					<GroupRegister setStep={setStep} hide={hide} student={student} />
 				) : step === "groups" ? (
 					<DataTable
-						title="Student's Groups"
+						title={t("studentsGroupsTitle")}
 						headerActions={
 							<>
 								{Object.keys(paid).length > 0 ? (
@@ -250,7 +263,7 @@ export function InfoStudent({ student, hide, step, setStep }) {
 										loading={payPending}
 										onClick={pay}
 									>
-										Pay
+										{t("payAction")}
 									</ActionButton>
 								) : null}
 								{!student?.fee_inscription ? (
@@ -261,7 +274,7 @@ export function InfoStudent({ student, hide, step, setStep }) {
 										onClick={() => setStep("fees")}
 									>
 										<i className="fa-solid fa-plus" aria-hidden="true" />
-										<span>Inscription Fees</span>
+										<span>{t("inscriptionFees")}</span>
 									</ActionButton>
 								) : null}
 								<ActionButton
@@ -271,12 +284,13 @@ export function InfoStudent({ student, hide, step, setStep }) {
 									onClick={() => setStep("register")}
 								>
 									<i className="fa-solid fa-plus" aria-hidden="true" />
-									<span>Register new group</span>
+									<span>{t("registerNewGroup")}</span>
 								</ActionButton>
 							</>
 						}
 						error={bannerMessage}
 						onRetry={checkouts.error ? checkouts.reload : undefined}
+						retryLabel={t("commonRetry")}
 						loading={checkouts.isLoading}
 						skeletonRows={5}
 						columns={columns}
@@ -289,7 +303,7 @@ export function InfoStudent({ student, hide, step, setStep }) {
 								(checkout.paid_price ?? 0);
 							return remaining <= 0 ? "default" : "danger";
 						}}
-						emptyMessage="No checkouts found."
+						emptyMessage={t("noCheckoutsFound")}
 					/>
 				) : step === "fees" ? (
 					<StudentInscriptionFee
@@ -302,7 +316,7 @@ export function InfoStudent({ student, hide, step, setStep }) {
 						<CheckoutReceipt receipt={receipt} />
 						<div className="flex justify-end">
 							<ActionButton type="button" size="sm" onClick={() => setStep("groups")}>
-								Back to Groups
+								{t("backToGroups")}
 							</ActionButton>
 						</div>
 					</div>

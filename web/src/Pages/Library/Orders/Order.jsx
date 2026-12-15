@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import moment from "moment/moment";
+import { useTranslation } from "react-i18next";
 import {
 	ArrowLeft,
 	Ban,
@@ -39,6 +39,7 @@ import {
 	notifyError,
 	notifySuccess,
 } from "@/utils/feedback.js";
+import { formatCurrency as formatDynamicCurrency, translateStatus } from "@/utils/i18nDynamic.js";
 import { OrderReceipt } from "./OrderReceipt";
 
 function getStatusTone(status) {
@@ -48,9 +49,17 @@ function getStatusTone(status) {
 	return "neutral";
 }
 
-function formatCurrency(value) {
+function formatOrderCurrency(value) {
+	if (value === null || value === undefined || value === "") return "—";
 	const amount = Number(value);
-	return Number.isFinite(amount) ? `${amount.toFixed(2)} DA` : "—";
+	return Number.isFinite(amount) ? formatDynamicCurrency(amount, "DZD") : "—";
+}
+
+function formatDateTime(value, locale) {
+	if (!value) return "—";
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return "—";
+	return date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
 
 function getProductQuantity(product) {
@@ -68,6 +77,9 @@ function parseTags(tags) {
 }
 
 export function Order() {
+	const { t, i18n } = useTranslation();
+	const dateLocale =
+		i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const { id } = useParams();
 	const navigate = useNavigate();
 	const { order, isLoading, error, reload } = useOrder(id);
@@ -87,9 +99,7 @@ export function Order() {
 		order?.client?.user?.phone_num ??
 		order?.client?.phone_numbers ??
 		"—";
-	const formattedDate = order?.created_at
-		? moment(order.created_at).format("MMMM Do YYYY, HH:mm")
-		: "—";
+	const formattedDate = formatDateTime(order?.created_at, dateLocale);
 
 	const products = useMemo(
 		() => (Array.isArray(order?.products) ? order.products : []),
@@ -115,9 +125,10 @@ export function Order() {
 		if (!order?.id || busyActionRef.current) return;
 
 		const confirmed = await confirmAction({
-			title: "Confirm payment",
-			text: `Mark this order (${formatCurrency(order.total)}) as paid?`,
-			confirmText: "Yes, pay order",
+			title: t("confirmPaymentTitle"),
+			text: t("confirmPayOrderText", { amount: formatOrderCurrency(order.total) }),
+			confirmText: t("yesPayOrder"),
+			cancelText: t("cancel"),
 			icon: "question",
 			confirmButtonColor: "#16a34a",
 		});
@@ -131,7 +142,7 @@ export function Order() {
 			setReceipt(res?.receipt ?? updated ?? {});
 			setReceiptOrder(updated ?? order);
 			setReceiptOpen(true);
-			notifySuccess("Order paid successfully");
+			notifySuccess(t("orderPaidSuccess"));
 			reload?.();
 		} catch (err) {
 			notifyError(extractApiErrors(err).message);
@@ -139,7 +150,7 @@ export function Order() {
 			busyActionRef.current = null;
 			setBusyAction(null);
 		}
-	}, [order, reload]);
+	}, [order, reload, t]);
 
 	const handlePrintReceipt = useCallback(async () => {
 		if (!order?.id || busyActionRef.current) return;
@@ -163,9 +174,10 @@ export function Order() {
 		if (!order?.id || busyActionRef.current) return;
 
 		const confirmed = await confirmAction({
-			title: "Cancel order?",
-			text: "Do you want to mark this order as canceled?",
-			confirmText: "Yes, cancel it",
+			title: t("cancelOrderTitle"),
+			text: t("cancelOrderConfirmText"),
+			confirmText: t("yesCancelOrder"),
+			cancelText: t("cancel"),
 			confirmButtonColor: "#d97706",
 		});
 		if (!confirmed) return;
@@ -174,7 +186,7 @@ export function Order() {
 		setBusyAction("cancel");
 		try {
 			await updateOrder(order.id, { action: "canceled" });
-			notifySuccess("Order canceled");
+			notifySuccess(t("orderCanceledSuccess"));
 			reload?.();
 		} catch (err) {
 			notifyError(extractApiErrors(err).message);
@@ -182,13 +194,13 @@ export function Order() {
 			busyActionRef.current = null;
 			setBusyAction(null);
 		}
-	}, [order?.id, reload]);
+	}, [order?.id, reload, t]);
 
 	const columns = useMemo(
 		() => [
 			{
 				key: "product",
-				header: "Product",
+				header: t("product"),
 				nowrap: false,
 				render: (product) => {
 					const tags = parseTags(product?.tags);
@@ -199,11 +211,11 @@ export function Order() {
 									to={`/library/buy/products/${product.id}`}
 									className="inline-block font-semibold text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 								>
-									{product?.name || "Unnamed product"}
+									{product?.name || t("unnamedProduct")}
 								</Link>
 							) : (
 								<span className="font-semibold text-foreground">
-									{product?.name || "Unnamed product"}
+									{product?.name || t("unnamedProduct")}
 								</span>
 							)}
 							{tags.length > 0 ? (
@@ -224,15 +236,15 @@ export function Order() {
 			},
 			{
 				key: "price",
-				header: "Unit price",
+				header: t("unitPrice"),
 				align: "end",
 				mono: true,
 				cellClassName: "text-muted",
-				render: (product) => formatCurrency(product?.price),
+				render: (product) => formatOrderCurrency(product?.price),
 			},
 			{
 				key: "qte",
-				header: "Qty",
+				header: t("qtyShort"),
 				align: "center",
 				mono: true,
 				cellClassName: "font-semibold",
@@ -240,19 +252,19 @@ export function Order() {
 			},
 			{
 				key: "subtotal",
-				header: "Subtotal",
+				header: t("subtotal"),
 				align: "end",
 				mono: true,
 				cellClassName: "font-semibold text-primary",
 				render: (product) => {
 					const price = Number(product?.price);
 					if (!Number.isFinite(price)) return "—";
-					return formatCurrency(price * getProductQuantity(product));
+					return formatOrderCurrency(price * getProductQuantity(product));
 				},
 			},
 			{
 				key: "actions",
-				header: "Actions",
+				header: t("commonActions"),
 				type: "actions",
 				skeletonActions: 2,
 				render: (product) => (
@@ -261,8 +273,10 @@ export function Order() {
 							tone="neutral"
 							size="sm"
 							onClick={() => setPreviewProduct(product)}
-							aria-label={`View photos for ${product?.name || "product"}`}
-							title="View product photos"
+							aria-label={t("viewPhotosForProduct", {
+								name: product?.name || t("product"),
+							})}
+							title={t("viewProductPhotos")}
 						>
 							<ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
 						</IconButton>
@@ -271,8 +285,10 @@ export function Order() {
 								tone="info"
 								size="sm"
 								onClick={() => navigate(`/library/buy/products/${product.id}`)}
-								aria-label={`Open ${product?.name || "product"}`}
-								title="Open product page"
+								aria-label={t("openProductNamed", {
+									name: product?.name || t("product"),
+								})}
+								title={t("openProductPage")}
 							>
 								<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
 							</IconButton>
@@ -281,7 +297,7 @@ export function Order() {
 				),
 			},
 		],
-		[navigate]
+		[navigate, t]
 	);
 
 	const hasOrder = Boolean(order?.id);
@@ -292,7 +308,7 @@ export function Order() {
 	const summaryFields = [
 		{
 			key: "client",
-			label: "Client",
+			label: t("client"),
 			icon: <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
 			value: (
 				<span className="font-semibold text-foreground">{clientName}</span>
@@ -300,7 +316,7 @@ export function Order() {
 		},
 		{
 			key: "phone",
-			label: "Phone number",
+			label: t("contactPhoneNumber"),
 			icon: <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
 			value: (
 				<span dir="ltr" className="font-mono-num text-sm text-foreground">
@@ -310,27 +326,27 @@ export function Order() {
 		},
 		{
 			key: "total",
-			label: "Total",
+			label: t("total"),
 			icon: <DollarSign className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
 			value: (
 				<span className="font-mono-num text-lg font-bold text-primary">
-					{formatCurrency(order?.total)}
+					{formatOrderCurrency(order?.total)}
 				</span>
 			),
 		},
 		{
 			key: "status",
-			label: "Status",
+			label: t("status"),
 			icon: <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
 			value: (
 				<StatusBadge tone={statusTone} className="capitalize">
-					{order?.status || "unknown"}
+					{order?.status ? translateStatus(order.status) : t("unknown")}
 				</StatusBadge>
 			),
 		},
 		{
 			key: "date",
-			label: "Order date",
+			label: t("orderDate"),
 			icon: <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
 			value: (
 				<span className="font-mono-num text-sm text-muted">
@@ -346,9 +362,10 @@ export function Order() {
 				open={receiptOpen}
 				onClose={() => setReceiptOpen(false)}
 				size="md"
-				title="Order receipt"
+				title={t("orderReceipt")}
+				closeLabel={t("close")}
 			>
-				<SafeBoundary title="Unable to render order receipt">
+				<SafeBoundary title={t("unableToRenderReceipt")}>
 					<OrderReceipt
 						receipt={receipt}
 						order={receiptOrder}
@@ -361,8 +378,9 @@ export function Order() {
 				open={Boolean(previewProduct)}
 				onClose={() => setPreviewProduct(null)}
 				size="md"
-				title={previewProduct?.name || "Product photos"}
-				subtitle={formatCurrency(previewProduct?.price)}
+				title={previewProduct?.name || t("productPhotos")}
+				subtitle={formatOrderCurrency(previewProduct?.price)}
+				closeLabel={t("close")}
 				footer={
 					<>
 						<ActionButton
@@ -371,7 +389,7 @@ export function Order() {
 							size="sm"
 							onClick={() => setPreviewProduct(null)}
 						>
-							Close
+							{t("close")}
 						</ActionButton>
 						{previewProduct?.id ? (
 							<ActionButton
@@ -385,7 +403,7 @@ export function Order() {
 								}}
 							>
 								<ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-								<span>Open product</span>
+								<span>{t("openProduct")}</span>
 							</ActionButton>
 						) : null}
 					</>
@@ -418,19 +436,19 @@ export function Order() {
 				title={
 					hasOrder ? (
 						<span className="inline-flex flex-wrap items-center gap-2.5">
-							<span>Order #{order.id}</span>
+							<span>{t("orderHashTitle", { id: order.id })}</span>
 							<StatusBadge tone={statusTone} className="capitalize">
-								{order.status}
+								{translateStatus(order.status)}
 							</StatusBadge>
 						</span>
 					) : (
-						"Order details"
+						t("orderDetails")
 					)
 				}
 				subtitle={
 					hasOrder
-						? `Placed on ${formattedDate}`
-						: "Review order summary, client details, and purchased items."
+						? t("placedOnDate", { date: formattedDate })
+						: t("orderDetailsSub")
 				}
 				action={
 					<>
@@ -441,7 +459,7 @@ export function Order() {
 							onClick={() => navigate("/library/orders")}
 						>
 							<ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-							<span>Back to orders</span>
+							<span>{t("backToOrders")}</span>
 						</ActionButton>
 						{!isLoading && !error && hasOrder ? (
 							<>
@@ -455,7 +473,7 @@ export function Order() {
 										onClick={handlePrintReceipt}
 									>
 										<Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										<span>Print receipt</span>
+										<span>{t("printReceipt")}</span>
 									</ActionButton>
 								) : (
 									<ActionButton
@@ -467,7 +485,7 @@ export function Order() {
 										onClick={handlePay}
 									>
 										<DollarSign className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										<span>Pay order</span>
+										<span>{t("payOrder")}</span>
 									</ActionButton>
 								)}
 								{order.status === "pending" ? (
@@ -480,7 +498,7 @@ export function Order() {
 										onClick={handleCancel}
 									>
 										<Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-										<span>Cancel order</span>
+										<span>{t("cancelOrder")}</span>
 									</ActionButton>
 								) : null}
 							</>
@@ -489,7 +507,7 @@ export function Order() {
 				}
 			/>
 
-			<SafeBoundary title="Unable to display order details" onReset={reload}>
+			<SafeBoundary title={t("unableToDisplayOrderDetails")} onReset={reload}>
 				{error && !hasOrder ? (
 					<div className="space-y-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
 						<FormErrorBanner message={error} />
@@ -500,15 +518,15 @@ export function Order() {
 								size="sm"
 								onClick={reload}
 							>
-								Retry
+								{t("commonRetry")}
 							</ActionButton>
 						</div>
 					</div>
 				) : !isLoading && !error && !hasOrder ? (
 					<EmptyState
-						title="Order not found"
-						description="This order could not be found or may have been removed."
-						actionLabel="Back to orders"
+						title={t("orderNotFound")}
+						description={t("orderNotFoundSub")}
+						actionLabel={t("backToOrders")}
 						onAction={() => navigate("/library/orders")}
 					/>
 				) : (
@@ -530,15 +548,18 @@ export function Order() {
 						</div>
 
 						<DataTable
-							title="Order items"
+							title={t("orderItems")}
 							subtitle={
 								!isLoading && hasOrder
-									? `${products.length} ${products.length === 1 ? "item" : "items"} (${totalUnits} ${totalUnits === 1 ? "unit" : "units"})`
+									? t("orderItemsSummary", {
+											itemsCount: products.length,
+											unitsCount: totalUnits,
+										})
 									: undefined
 							}
 							search={search}
 							onSearchChange={setSearch}
-							searchPlaceholder="Search order items..."
+							searchPlaceholder={t("searchOrderItemsPlaceholder")}
 							searchId="order-items-search"
 							columns={columns}
 							data={filteredProducts}
@@ -547,24 +568,27 @@ export function Order() {
 							skeletonRows={4}
 							error={error}
 							onRetry={reload}
+							retryLabel={t("commonRetry")}
 							emptyMessage={
 								search.trim()
-									? "No matching products found in this order."
-									: "No products listed for this order."
+									? t("noMatchingOrderProducts")
+									: t("noOrderProducts")
 							}
 							footer={
 								!isLoading && hasOrder ? (
 									<div className="flex flex-wrap items-center justify-between gap-3 text-sm">
 										<span className="text-xs font-medium text-muted">
-											Showing {filteredProducts.length} of {products.length}{" "}
-											{products.length === 1 ? "item" : "items"}
+											{t("showingItemsCount", {
+												shown: filteredProducts.length,
+												total: products.length,
+											})}
 										</span>
 										<div className="flex items-center gap-2">
 											<span className="text-xs font-medium text-muted">
-												Order total
+												{t("orderTotal")}
 											</span>
 											<span className="font-mono-num text-base font-bold text-primary">
-												{formatCurrency(order?.total)}
+												{formatOrderCurrency(order?.total)}
 											</span>
 										</div>
 									</div>

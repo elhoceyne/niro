@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ActionButton,
   FormErrorBanner,
@@ -29,6 +30,7 @@ function buildLivePageUrl(schoolSlug, page) {
 }
 
 export function EditorPage() {
+  const { t } = useTranslation();
   const { pageId, id } = useParams();
   const resolvedId = pageId || id;
   const navigate = useNavigate();
@@ -162,15 +164,15 @@ export function EditorPage() {
         seo: pageMeta.seo,
       });
       markSaved(updated?.updated_at || new Date().toISOString());
-      notifySuccess("Draft saved");
+      notifySuccess(t("builderDraftSaved"));
       return true;
     } catch (err) {
-      notifyError(err?.response?.data?.message || "Failed to save draft");
+      notifyError(err?.response?.data?.message || t("builderFailedSaveDraft"));
       return false;
     } finally {
       setIsSaving(false);
     }
-  }, [resolvedId, isSaving, pageMeta.title, pageMeta.seo, sections, globalStyles, markSaved]);
+  }, [resolvedId, isSaving, pageMeta.title, pageMeta.seo, sections, globalStyles, markSaved, t]);
 
   const handlePublish = useCallback(async () => {
     if (!resolvedId || isPublishing) return;
@@ -188,7 +190,7 @@ export function EditorPage() {
         markSaved(res.data.updated_at || new Date().toISOString());
       }
     } catch (err) {
-      notifyError(err?.response?.data?.message || "Failed to publish landing page");
+      notifyError(err?.response?.data?.message || t("builderFailedPublish"));
     } finally {
       setIsPublishing(false);
     }
@@ -202,20 +204,21 @@ export function EditorPage() {
     publish,
     updatePageMeta,
     markSaved,
+    t,
   ]);
 
   const handleBack = useCallback(async () => {
     if (isDirty) {
       const confirmed = await confirmAction({
-        title: "Unsaved changes",
-        text: "You have unsaved draft changes. Leave the studio without saving?",
-        confirmText: "Leave Studio",
-        cancelText: "Stay",
+        title: t("builderUnsavedTitle"),
+        text: t("builderUnsavedConfirmText"),
+        confirmText: t("builderLeaveStudio"),
+        cancelText: t("builderStay"),
       });
       if (!confirmed) return;
     }
     navigate("/saas/pages");
-  }, [isDirty, navigate]);
+  }, [isDirty, navigate, t]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -406,7 +409,7 @@ export function EditorPage() {
         data-theme="dark"
         className="flex h-screen w-screen items-center justify-center bg-[#14161b] text-slate-200"
       >
-        <PageLoader label="Loading Elementor Studio..." />
+        <PageLoader label={t("builderLoadingStudio")} />
       </div>
     );
   }
@@ -418,17 +421,17 @@ export function EditorPage() {
         className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-[#14161b] p-6 text-slate-200"
       >
         <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#353945] bg-[#1e2128] p-6">
-          <FormErrorBanner message={error || "Landing page not found."} />
+          <FormErrorBanner message={error || t("builderPageNotFound")} />
           <div className="flex items-center justify-between gap-2">
             <Link
               to="/saas/pages"
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-4 text-xs font-medium leading-none text-slate-200 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <i className="fa-solid fa-arrow-left text-xs rtl:rotate-180" aria-hidden="true" />
-              <span>Back to Pages</span>
+              <span>{t("builderBackToPages")}</span>
             </Link>
             <ActionButton variant="primary" size="md" onClick={reload}>
-              Retry
+              {t("retry")}
             </ActionButton>
           </div>
         </div>
@@ -483,13 +486,13 @@ export function EditorPage() {
           {/* Quick Mode Switcher */}
           <div
             role="tablist"
-            aria-label="Studio panel mode"
+            aria-label={t("builderPanelModeAria")}
             className="grid grid-cols-3 gap-1 border-b border-[#2d313d] bg-[#16181e] p-1"
           >
             {[
-              { id: "elements", label: "Elements", icon: "fa-solid fa-grip" },
-              { id: "inspector", label: "Inspector", icon: "fa-solid fa-sliders" },
-              { id: "global", label: "Site", icon: "fa-solid fa-palette" },
+              { id: "elements", label: t("builderElements"), icon: "fa-solid fa-grip" },
+              { id: "inspector", label: t("builderInspector"), icon: "fa-solid fa-sliders" },
+              { id: "global", label: t("builderSite"), icon: "fa-solid fa-palette" },
             ].map((item) => {
               const isActive = effectiveLeftMode === item.id;
               return (
@@ -677,7 +680,7 @@ export function EditorPage() {
         onCopy={() => {
           if (contextMenu?.targetId) {
             copyElement(contextMenu.targetId);
-            notifySuccess("Copied element");
+            notifySuccess(t("builderCopiedElement"));
           }
         }}
         onPaste={() => {
@@ -686,7 +689,7 @@ export function EditorPage() {
         onCopyStyle={() => {
           if (contextMenu?.targetId) {
             copyStyle(contextMenu.targetId);
-            notifySuccess("Copied style");
+            notifySuccess(t("builderCopiedStyle"));
           }
         }}
         onPasteStyle={() => {

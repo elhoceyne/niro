@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Award, Headphones, MessageSquare } from "lucide-react";
@@ -7,51 +7,28 @@ import { Footer } from "@/Components/Footers/Footer";
 import { NiroAcademy } from "@/Components/Carousels/NiroAcademy";
 import { SafeBoundary } from "@/Components/Resilience";
 
-const TRACKS_EN = [
-  {
-    icon: MessageSquare,
-    title: "CEFR-aligned fluency",
-    description:
-      "Speaking-first modules in English, French, German, and Arabic structured from A1 foundational fluency to C1 mastery.",
-  },
-  {
-    icon: Award,
-    title: "Exam and interview readiness",
-    description:
-      "Targeted preparation for IELTS, TCF/DELF, and university language placement interviews with recorded feedback.",
-  },
-  {
-    icon: Headphones,
-    title: "Interactive conversation labs",
-    description:
-      "Small interactive speaking circles focused on pronunciation, listening comprehension, and real-world communication.",
-  },
-];
-
-const TRACKS_AR = [
-  {
-    icon: MessageSquare,
-    title: "إتقان متدرج وفق معيار CEFR",
-    description:
-      "وحدات ترتكز على التحدث باللغات الإنجليزية والفرنسية والألمانية والعربية من المستوى التأسيسي A1 حتى الإتقان C1.",
-  },
-  {
-    icon: Award,
-    title: "التحضير للامتحانات والمقابلات",
-    description:
-      "تدريب موجه لاختبارات IELTS وTCF/DELF ومقابلات تحديد المستوى الجامعي مع تقييم مسجل للأداء.",
-  },
-  {
-    icon: Headphones,
-    title: "مخابر المحادثة التفاعلية",
-    description:
-      "حلقات محادثة مصغرة تركز على سلامة النطق، الفهم السماعي، والتواصل العملي في مواقف الحياة اليومية.",
-  },
-];
-
 export function Academy() {
-  const { t, i18n } = useTranslation();
-  const tracks = i18n.language === "ar" ? TRACKS_AR : TRACKS_EN;
+  const { t } = useTranslation();
+  const tracks = useMemo(
+    () => [
+      {
+        icon: MessageSquare,
+        title: t("academyTrack1Title"),
+        description: t("academyTrack1Desc"),
+      },
+      {
+        icon: Award,
+        title: t("academyTrack2Title"),
+        description: t("academyTrack2Desc"),
+      },
+      {
+        icon: Headphones,
+        title: t("academyTrack3Title"),
+        description: t("academyTrack3Desc"),
+      },
+    ],
+    [t]
+  );
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
@@ -59,7 +36,7 @@ export function Academy() {
 
       <section className="border-b border-md-outline-variant bg-md-surface-low py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <SafeBoundary title="Showcase unavailable">
+          <SafeBoundary title={t("showcaseUnavailable")}>
             <NiroAcademy t={t} />
           </SafeBoundary>
         </div>

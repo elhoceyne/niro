@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import { useParentMutation } from "@/hooks/useParents.js";
+import { translateGender } from "@/utils/i18nDynamic.js";
 import {
 	dateSchema,
 	emailSchema,
@@ -25,6 +27,7 @@ const inputCls =
 	"mt-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function ParentForm({ action, data, hide }) {
+	const { t } = useTranslation();
 	const [email, setEmail] = useState("");
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
@@ -136,13 +139,13 @@ export function ParentForm({ action, data, hide }) {
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<div>
 					<label className={labelCls} htmlFor="parent-lastname">
-						Last name
+						{t("lastName")}
 					</label>
 					<input
 						id="parent-lastname"
 						type="text"
 						className={inputCls}
-						placeholder="Last name"
+						placeholder={t("lastName")}
 						onChange={(event) => {
 							setLastName(event.target.value);
 							if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
@@ -154,13 +157,13 @@ export function ParentForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="parent-firstname">
-						First name
+						{t("firstName")}
 					</label>
 					<input
 						id="parent-firstname"
 						type="text"
 						className={inputCls}
-						placeholder="First name"
+						placeholder={t("firstName")}
 						onChange={(event) => {
 							setFirstName(event.target.value);
 							if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
@@ -172,7 +175,7 @@ export function ParentForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="parent-birthdate">
-						Birthdate
+						{t("birthdate")}
 					</label>
 					<input
 						id="parent-birthdate"
@@ -189,13 +192,13 @@ export function ParentForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="parent-birthplace">
-						Birthplace
+						{t("birthplace")}
 					</label>
 					<input
 						id="parent-birthplace"
 						type="text"
 						className={inputCls}
-						placeholder="Birthplace"
+						placeholder={t("birthplace")}
 						onChange={(event) => {
 							setBirthplace(event.target.value);
 							if (mergedErrors.birthplace) setLocalErrors((prev) => ({ ...prev, birthplace: undefined }));
@@ -207,13 +210,13 @@ export function ParentForm({ action, data, hide }) {
 
 				<div className="md:col-span-2">
 					<label className={labelCls} htmlFor="parent-address">
-						Address
+						{t("addressLabel")}
 					</label>
 					<input
 						id="parent-address"
 						type="text"
 						className={inputCls}
-						placeholder="Address"
+						placeholder={t("addressLabel")}
 						onChange={(event) => {
 							setAddress(event.target.value);
 							if (mergedErrors.address) setLocalErrors((prev) => ({ ...prev, address: undefined }));
@@ -225,7 +228,7 @@ export function ParentForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="parent-gender">
-						Gender
+						{t("colGender")}
 					</label>
 					<select
 						id="parent-gender"
@@ -233,21 +236,21 @@ export function ParentForm({ action, data, hide }) {
 						value={gender}
 						onChange={(event) => setGender(event.target.value)}
 					>
-						<option value="male">Male</option>
-						<option value="female">Female</option>
+						<option value="male">{translateGender("male")}</option>
+						<option value="female">{translateGender("female")}</option>
 					</select>
 					<FieldError error={mergedErrors.gender} />
 				</div>
 
 				<div>
 					<label className={labelCls} htmlFor="parent-phone">
-						Phone number
+						{t("contactPhoneNumber")}
 					</label>
 					<input
 						id="parent-phone"
 						type="tel"
 						className={inputCls}
-						placeholder="Phone number"
+						placeholder={t("contactPhoneNumber")}
 						value={phone_numbers}
 						onChange={(event) => {
 							setPhoneNumbers(event.target.value);
@@ -259,14 +262,14 @@ export function ParentForm({ action, data, hide }) {
 
 				<div className="md:col-span-2">
 					<label className={labelCls} htmlFor="parent-email">
-						Email address
+						{t("authEmailLabel")}
 					</label>
 					<div className="mt-1.5 flex items-center gap-2">
 						<input
 							id="parent-email"
 							type="email"
 							className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
-							placeholder="Email address"
+							placeholder={t("authEmailLabel")}
 							disabled={action === "edit"}
 							onChange={(event) => {
 								setEmail(event.target.value);
@@ -278,8 +281,8 @@ export function ParentForm({ action, data, hide }) {
 							<IconButton
 								tone="neutral"
 								size="lg"
-								title="Generate email"
-								aria-label="Generate email"
+								title={t("generateEmail")}
+								aria-label={t("generateEmail")}
 								onClick={generateEmail}
 								className="h-[42px] w-[42px]"
 							>
@@ -297,7 +300,7 @@ export function ParentForm({ action, data, hide }) {
 					loading={isPending}
 					className="w-full"
 				>
-					Save
+					{t("save")}
 				</ActionButton>
 			</div>
 		</form>

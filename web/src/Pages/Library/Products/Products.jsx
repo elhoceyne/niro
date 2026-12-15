@@ -1,13 +1,21 @@
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { Info, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useProducts, useDeleteProduct } from "@/hooks/useProducts.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { Form } from "./Form";
+
+function formatDateTime(value, locale) {
+	if (!value) return "—";
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return "—";
+	return date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}
 
 function getQuantityTone(qte) {
 	const qty = Number(qte ?? 0);
@@ -17,6 +25,9 @@ function getQuantityTone(qte) {
 }
 
 export function Products() {
+	const { t, i18n } = useTranslation();
+	const dateLocale =
+		i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const [method, setMethod] = useState("add");
 	const [form, setForm] = useState(false);
 	const [product, setProduct] = useState({});
@@ -66,34 +77,36 @@ export function Products() {
 		() => [
 			{
 				key: "name",
-				header: "Name",
+				header: t("colName"),
 				sortable: true,
 				cellClassName: "font-semibold",
 				render: (p) => p.name || "—",
 			},
 			{
 				key: "purchase_price",
-				header: "Purchase price",
+				header: t("purchasePrice"),
 				sortable: true,
 				mono: true,
 				cellClassName: "text-muted",
 				render: (p) =>
 					p.purchase_price !== null && p.purchase_price !== undefined
-						? `${p.purchase_price}.00 DA`
+						? formatCurrency(p.purchase_price, "DZD")
 						: "—",
 			},
 			{
 				key: "price",
-				header: "Price",
+				header: t("price"),
 				sortable: true,
 				mono: true,
 				cellClassName: "font-semibold text-primary",
 				render: (p) =>
-					p.price !== null && p.price !== undefined ? `${p.price}.00 DA` : "—",
+					p.price !== null && p.price !== undefined
+						? formatCurrency(p.price, "DZD")
+						: "—",
 			},
 			{
 				key: "qte",
-				header: "Quantity",
+				header: t("quantity"),
 				sortable: true,
 				render: (p) => (
 					<StatusBadge tone={getQuantityTone(p.qte)} className="font-mono-num">
@@ -103,22 +116,21 @@ export function Products() {
 			},
 			{
 				key: "level",
-				header: "Level",
+				header: t("level"),
 				sortable: true,
 				cellClassName: "text-muted",
 				render: (p) => p.level || "—",
 			},
 			{
 				key: "purchase_date",
-				header: "Purchase date",
+				header: t("purchaseDate"),
 				sortable: true,
 				cellClassName: "text-muted",
-				render: (p) =>
-					p.purchase_date ? moment(p.purchase_date).format("DD MMM YYYY, HH:mm") : "—",
+				render: (p) => formatDateTime(p.purchase_date, dateLocale),
 			},
 			{
 				key: "actions",
-				header: "Actions",
+				header: t("commonActions"),
 				type: "actions",
 				align: "end",
 				skeletonActions: 4,
@@ -130,8 +142,8 @@ export function Products() {
 								tone="primary"
 								size="sm"
 								onClick={() => navigate(`/library/buy/products/${p.id}`)}
-								aria-label="Buy link"
-								title="Buy link"
+								aria-label={t("buyLink")}
+								title={t("buyLink")}
 							>
 								<Link2 className="h-3.5 w-3.5" aria-hidden="true" />
 							</IconButton>
@@ -139,8 +151,8 @@ export function Products() {
 								tone="info"
 								size="sm"
 								onClick={() => navigate(`/library/products/${p.id}`)}
-								aria-label="Product details"
-								title="Product details"
+								aria-label={t("productDetails")}
+								title={t("productDetails")}
 							>
 								<Info className="h-3.5 w-3.5" aria-hidden="true" />
 							</IconButton>
@@ -148,8 +160,8 @@ export function Products() {
 								tone="warning"
 								size="sm"
 								onClick={() => showForm("edit", p)}
-								aria-label="Edit product"
-								title="Edit product"
+								aria-label={t("editProduct")}
+								title={t("editProduct")}
 							>
 								<Pencil className="h-3.5 w-3.5" aria-hidden="true" />
 							</IconButton>
@@ -159,8 +171,8 @@ export function Products() {
 								loading={isDeleting}
 								disabled={isDeleting}
 								onClick={() => destroy(p.id)}
-								aria-label="Delete product"
-								title="Delete product"
+								aria-label={t("deleteProduct")}
+								title={t("deleteProduct")}
 							>
 								<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
 							</IconButton>
@@ -169,7 +181,7 @@ export function Products() {
 				},
 			},
 		],
-		[destroy, navigate, showForm]
+		[dateLocale, destroy, navigate, showForm, t]
 	);
 
 	return (
@@ -178,14 +190,15 @@ export function Products() {
 				open={form}
 				onClose={hide}
 				size="md"
-				title={method === "edit" ? "Edit product" : "Add product"}
+				title={method === "edit" ? t("editProduct") : t("addProduct")}
+				closeLabel={t("close")}
 			>
 				<Form action={method} data={product} hide={hide} />
 			</Dialog>
-			<SafeBoundary title="Unable to display products table" onReset={productsQuery.reload}>
+			<SafeBoundary title={t("unableToDisplayProductsTable")} onReset={productsQuery.reload}>
 				<DataTable
-					title="Products"
-					subtitle="Manage bookstore inventory, pricing, and direct purchase links"
+					title={t("products")}
+					subtitle={t("productsSubtitle")}
 					headerActions={
 						<ActionButton
 							type="button"
@@ -194,17 +207,17 @@ export function Products() {
 							onClick={() => showForm("add")}
 						>
 							<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-							<span>Add Product</span>
+							<span>{t("addProduct")}</span>
 						</ActionButton>
 					}
 					search={search}
 					onSearchChange={handleSearchChange}
-					searchPlaceholder="Search products..."
+					searchPlaceholder={t("searchProductsPlaceholder")}
 					searchId="library-products-search"
 					toolbar={
 						<div className="flex items-center gap-2">
 							<label htmlFor="products-per-page" className="text-xs font-medium text-muted">
-								Rows per page
+								{t("rowsPerPage")}
 							</label>
 							<select
 								id="products-per-page"
@@ -232,13 +245,14 @@ export function Products() {
 					skeletonRows={6}
 					error={productsQuery.error}
 					onRetry={productsQuery.reload}
-					emptyTitle={search.trim() ? "No matching products" : "No products found"}
+					retryLabel={t("commonRetry")}
+					emptyTitle={search.trim() ? t("noMatchingProducts") : t("noProductsFound")}
 					emptyDescription={
 						search.trim()
-							? "Try adjusting your search query or clearing the filter."
-							: "Add a product to manage bookstore inventory and pricing."
+							? t("noMatchingProductsAdminSub")
+							: t("noProductsFoundSub")
 					}
-					emptyActionLabel={search.trim() ? undefined : "Add Product"}
+					emptyActionLabel={search.trim() ? undefined : t("addProduct")}
 					onEmptyAction={search.trim() ? undefined : () => showForm("add")}
 					pagination={{
 						currentPage,

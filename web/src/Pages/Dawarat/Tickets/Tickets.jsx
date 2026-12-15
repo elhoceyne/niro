@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TicketForm } from "./TicketForm";
 import { TicketReceipt } from "./TicketReceipt";
 import { useTickets, useDeleteTicket, usePayTicket, useCancelTicket } from "@/hooks/useTickets.js";
+import { formatCurrency, translateStatus } from "@/utils/i18nDynamic.js";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
@@ -25,6 +27,7 @@ function formatDawaratLabel(ticket) {
 }
 
 export function Tickets() {
+	const { t } = useTranslation();
 	const [ticket, setTicket] = useState(null);
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
@@ -67,115 +70,115 @@ export function Tickets() {
 		() => [
 			{
 				key: "dawarat",
-				header: "Dawarat",
+				header: t("dawarat"),
 				nowrap: false,
 				cellClassName: "font-medium",
-				render: (t) => formatDawaratLabel(t),
+				render: (row) => formatDawaratLabel(row),
 			},
 			{
 				key: "student",
-				header: "Student",
-				render: (t) =>
-					[t?.student?.user?.firstname, t?.student?.user?.lastname]
+				header: t("roleStudent"),
+				render: (row) =>
+					[row?.student?.user?.firstname, row?.student?.user?.lastname]
 						.filter(Boolean)
 						.join(" ") || "—",
 			},
 			{
 				key: "status",
-				header: "Status",
+				header: t("status"),
 				sortable: true,
-				render: (t) => (
-					<StatusBadge tone={TICKET_STATUS_TONES[t.status] || "neutral"}>
-						{t.status || "—"}
+				render: (row) => (
+					<StatusBadge tone={TICKET_STATUS_TONES[row.status] || "neutral"}>
+						{row.status ? translateStatus(row.status) : "—"}
 					</StatusBadge>
 				),
 			},
 			{
 				key: "price",
-				header: "Price",
+				header: t("price"),
 				sortable: true,
 				mono: true,
-				render: (t) => `${t.price ?? 0}.00 DA`,
+				render: (row) => formatCurrency(row.price ?? 0, "DZD"),
 			},
 			{
 				key: "discount",
-				header: "Discount",
+				header: t("discount"),
 				sortable: true,
 				mono: true,
-				render: (t) => `${t.discount ?? 0}.00 DA`,
+				render: (row) => formatCurrency(row.discount ?? 0, "DZD"),
 			},
 			{
 				key: "actions",
-				header: "Actions",
+				header: t("commonActions"),
 				type: "actions",
 				align: "end",
 				skeletonActions: 3,
-				render: (t) => {
-					const isPaying = pay.actioningId === t.id;
-					const isCanceling = cancel.actioningId === t.id;
-					const isDeleting = deletingId === t.id;
+				render: (row) => {
+					const isPaying = pay.actioningId === row.id;
+					const isCanceling = cancel.actioningId === row.id;
+					const isDeleting = deletingId === row.id;
 					return (
 						<>
-							{t.status === "waiting" && (
+							{row.status === "waiting" && (
 								<IconButton
 									tone="success"
 									size="md"
-									aria-label="Pay ticket"
-									title="Pay"
+									aria-label={t("payTicket")}
+									title={t("pay")}
 									loading={isPaying}
 									disabled={isAnyActioning}
-									onClick={() => pay(t)}
+									onClick={() => pay(row)}
 								>
 									<i className="fa-solid fa-check inline-flex items-center justify-center leading-none" aria-hidden="true" />
 								</IconButton>
 							)}
-							{(t.status === "waiting" || t.status === "paid") && (
+							{(row.status === "waiting" || row.status === "paid") && (
 								<IconButton
 									tone="danger"
 									size="md"
-									aria-label="Cancel ticket"
-									title="Cancel"
+									aria-label={t("cancelTicket")}
+									title={t("cancel")}
 									loading={isCanceling}
 									disabled={isAnyActioning}
-									onClick={() => cancel(t)}
+									onClick={() => cancel(row)}
 								>
 									<i className="fa-solid fa-xmark inline-flex items-center justify-center leading-none" aria-hidden="true" />
 								</IconButton>
 							)}
-							{t.status === "waiting" && (
+							{row.status === "waiting" && (
 								<IconButton
 									tone="warning"
 									size="md"
-									aria-label="Edit ticket"
-									title="Edit"
+									aria-label={t("editTicket")}
+									title={t("edit")}
 									disabled={isAnyActioning}
-									onClick={() => showForm("edit", t)}
+									onClick={() => showForm("edit", row)}
 								>
 									<i className="fa-solid fa-pen-to-square inline-flex items-center justify-center leading-none" aria-hidden="true" />
 								</IconButton>
 							)}
-							{t.status === "canceled" && (
+							{row.status === "canceled" && (
 								<IconButton
 									tone="danger"
 									size="md"
-									aria-label="Delete ticket"
-									title="Delete"
+									aria-label={t("deleteTicket")}
+									title={t("delete")}
 									loading={isDeleting}
 									disabled={isAnyActioning}
-									onClick={() => deleteTicket(t.id)}
+									onClick={() => deleteTicket(row.id)}
 								>
 									<i className="fa-solid fa-trash inline-flex items-center justify-center leading-none" aria-hidden="true" />
 								</IconButton>
 							)}
-							{t.status === "paid" && (
+							{row.status === "paid" && (
 								<IconButton
 									tone="neutral"
 									size="md"
-									aria-label="Print ticket"
-									title="Print"
+									aria-label={t("printTicket")}
+									title={t("print")}
 									disabled={isAnyActioning}
 									onClick={() => {
-										setTicket(t);
+										setTicket(row);
 										setPrintTicket(true);
 									}}
 								>
@@ -187,7 +190,7 @@ export function Tickets() {
 				},
 			},
 		],
-		[pay, cancel, deleteTicket, deletingId, isAnyActioning, showForm]
+		[pay, cancel, deleteTicket, deletingId, isAnyActioning, showForm, t]
 	);
 
 	const editSubtitle = ticket
@@ -195,15 +198,16 @@ export function Tickets() {
 		: undefined;
 
 	return (
-		<SafeBoundary variant="section" title="Tickets error">
+		<SafeBoundary variant="section" title={t("ticketsError")}>
 			<Dialog
 				open={form}
 				size="lg"
-				title={method === "edit" ? "Edit ticket" : "Add ticket"}
+				closeLabel={t("close")}
+				title={method === "edit" ? t("editTicket") : t("addTicket")}
 				subtitle={
 					method === "edit"
 						? editSubtitle
-						: "Select a dawarat, assign a student, and choose an available seat."
+						: t("addTicketSubtitle")
 				}
 				onClose={hide}
 			>
@@ -213,7 +217,8 @@ export function Tickets() {
 			<Dialog
 				open={printTicket}
 				size="md"
-				title="Print ticket"
+				closeLabel={t("close")}
+				title={t("printTicket")}
 				subtitle={ticket?.student?.user?.firstname || undefined}
 				onClose={() => setPrintTicket(false)}
 			>
@@ -221,8 +226,8 @@ export function Tickets() {
 			</Dialog>
 
 			<DataTable
-				title="Tickets"
-				subtitle="Manage dawarat enrollments, payment statuses, discounts, and printable receipts."
+				title={t("tickets")}
+				subtitle={t("ticketsPageSubtitle")}
 				headerActions={
 					<ActionButton
 						variant="primary"
@@ -230,20 +235,20 @@ export function Tickets() {
 						onClick={() => showForm("add")}
 					>
 						<i className="fa-solid fa-plus inline-flex items-center justify-center leading-none" aria-hidden="true" />
-						<span>Add ticket</span>
+						<span>{t("addTicket")}</span>
 					</ActionButton>
 				}
 				search={search}
 				onSearchChange={setSearch}
-				searchPlaceholder="Search by title or status..."
+				searchPlaceholder={t("ticketsSearchPlaceholder")}
 				searchId="tickets-search"
 				columns={columns}
 				data={optimisticTickets ?? []}
-				rowKey={(t, idx) => t.id ?? idx}
-				getRowTone={(t) =>
-					t.status === "waiting"
+				rowKey={(row, idx) => row.id ?? idx}
+				getRowTone={(row) =>
+					row.status === "waiting"
 						? "warning"
-						: t.status === "canceled"
+						: row.status === "canceled"
 							? "danger"
 							: "default"
 				}
@@ -251,16 +256,17 @@ export function Tickets() {
 				skeletonRows={6}
 				error={ticketsQuery.error}
 				onRetry={ticketsQuery.reload}
+				retryLabel={t("commonRetry")}
 				sortBy={sortBy}
 				sortDirection={sortDirection}
 				onSort={handleSort}
-				emptyTitle="No tickets found"
+				emptyTitle={t("noTicketsFound")}
 				emptyDescription={
 					search
-						? "No tickets match your current search filter."
-						: "Create a ticket to enroll a student in a dawarat and assign a seat."
+						? t("noTicketsMatch")
+						: t("noTicketsEmptyDesc")
 				}
-				emptyActionLabel={search ? undefined : "Add ticket"}
+				emptyActionLabel={search ? undefined : t("addTicket")}
 				onEmptyAction={search ? undefined : () => showForm("add")}
 			/>
 		</SafeBoundary>

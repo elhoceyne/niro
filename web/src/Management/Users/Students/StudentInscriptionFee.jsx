@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useReactToPrint } from "react-to-print";
 import { FeeInscriptionReceipt } from "@/Components/Receipts/FeeInscriptionReceipt";
@@ -7,21 +8,13 @@ import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilien
 import { usePayInscriptionFee } from "@/hooks/useUsers.js";
 import { dateSchema, positiveNumberSchema, requiredString, validateSchema } from "@/utils/validation.js";
 
-const feeSchema = z.object({
-	total: positiveNumberSchema("Amount"),
-	date: dateSchema("Date").refine(
-		(val) => moment(val, "YYYY-MM-DD", true).isValid(),
-		"Enter a valid date"
-	),
-	type: requiredString("Type"),
-});
-
 const inputCls =
 	"mt-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 const labelCls = "block text-xs font-medium text-muted";
 
 export function StudentInscriptionFee({ student, next, hide }) {
+	const { t } = useTranslation();
 	const [amount, setAmount] = useState(500);
 	const [date, setDate] = useState(() => moment().format("YYYY-MM-DD"));
 	const [type, setType] = useState("inscription fee");
@@ -45,6 +38,15 @@ export function StudentInscriptionFee({ student, next, hide }) {
 		event?.preventDefault();
 		setLocalErrors({});
 		setLocalErrorBanner("");
+
+		const feeSchema = z.object({
+			total: positiveNumberSchema("Amount"),
+			date: dateSchema("Date").refine(
+				(val) => moment(val, "YYYY-MM-DD", true).isValid(),
+				t("enterValidDate")
+			),
+			type: requiredString("Type"),
+		});
 
 		const validation = validateSchema(feeSchema, {
 			total: amount,
@@ -78,7 +80,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 	return (
 		<div className="w-full space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h6 className="font-display text-sm font-semibold text-foreground">Inscription Fee</h6>
+				<h6 className="font-display text-sm font-semibold text-foreground">{t("inscriptionFee")}</h6>
 				<div className="flex flex-wrap items-center gap-2">
 					<ActionButton
 						type="button"
@@ -86,7 +88,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 						loading={isPending}
 						onClick={handlePay}
 					>
-						Pay
+						{t("payAction")}
 					</ActionButton>
 					<ActionButton
 						type="button"
@@ -95,7 +97,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 						disabled={isPending}
 						onClick={() => next?.()}
 					>
-						Next
+						{t("next")}
 					</ActionButton>
 					<ActionButton
 						type="button"
@@ -105,7 +107,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 						onClick={() => hide?.()}
 					>
 						<i className="fa-solid fa-close" aria-hidden="true" />
-						<span>Cancel</span>
+						<span>{t("cancel")}</span>
 					</ActionButton>
 				</div>
 			</div>
@@ -115,7 +117,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 				<div>
 					<label className={labelCls} htmlFor="student-fee-amount">
-						Amount
+						{t("amount")}
 					</label>
 					<input
 						id="student-fee-amount"
@@ -124,7 +126,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 						step="any"
 						onWheel={(event) => event.target.blur()}
 						className={inputCls}
-						placeholder="Amount"
+						placeholder={t("amount")}
 						onChange={(event) => {
 							setAmount(event.target.value);
 							if (mergedErrors.total) setLocalErrors((prev) => ({ ...prev, total: undefined }));
@@ -136,7 +138,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="student-fee-date">
-						Date
+						{t("dateLabel")}
 					</label>
 					<input
 						id="student-fee-date"
@@ -153,7 +155,7 @@ export function StudentInscriptionFee({ student, next, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="student-fee-type">
-						Type
+						{t("typeLabel")}
 					</label>
 					<input
 						id="student-fee-type"

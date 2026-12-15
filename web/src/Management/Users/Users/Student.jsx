@@ -1,10 +1,12 @@
 import { useState } from "react";
-import moment from "moment";
+import { useTranslation } from "react-i18next";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
+import { translateMonth, translateStatus } from "@/utils/i18nDynamic.js";
 import { Checkouts } from "./Checkouts";
 
 export function Student({ student, getUser }) {
+	const { t } = useTranslation();
 	const [groupId, setGroupId] = useState("");
 
 	if (!student) return null;
@@ -12,7 +14,7 @@ export function Student({ student, getUser }) {
 	const groupColumns = [
 		{
 			key: "name",
-			header: "Group name",
+			header: t("groupName"),
 			cellClassName: "font-semibold",
 			render: (group) =>
 				[
@@ -25,13 +27,13 @@ export function Student({ student, getUser }) {
 		},
 		{
 			key: "debt",
-			header: "Debt",
+			header: t("debt"),
 			mono: true,
 			render: (group) => group.pivot?.debt ?? 0,
 		},
 		{
 			key: "presences",
-			header: "Presence (Month / Session)",
+			header: t("presenceMonthSession"),
 			nowrap: false,
 			headerClassName: "w-full",
 			cellClassName: "!p-0 w-full",
@@ -48,10 +50,12 @@ export function Student({ student, getUser }) {
 								className="flex flex-col items-center border-e border-md-outline-variant px-3 py-2 text-xs"
 							>
 								<span className="font-semibold text-foreground">
-									{moment().month((item.month ?? 1) - 1).format("MMMM")} /{" "}
+									{translateMonth(item.month ?? 1)} /{" "}
 									{item.session_number}
 								</span>
-								<span className="capitalize text-muted">{item.pivot?.status}</span>
+								<span className="capitalize text-muted">
+									{item.pivot?.status ? translateStatus(item.pivot.status) : "—"}
+								</span>
 							</div>
 						))}
 					</div>
@@ -64,7 +68,7 @@ export function Student({ student, getUser }) {
 		<div className="space-y-4">
 			{student.supervisor ? (
 				<div className="flex w-full flex-col justify-between gap-1.5 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
-					<h4 className="text-xs font-medium text-muted">Supervisor</h4>
+					<h4 className="text-xs font-medium text-muted">{t("supervisor")}</h4>
 					<p className="font-display text-base font-semibold text-foreground">
 						{[student.supervisor?.user?.firstname, student.supervisor?.user?.lastname]
 							.filter(Boolean)
@@ -77,7 +81,7 @@ export function Student({ student, getUser }) {
 			) : null}
 
 			<DataTable
-				title="Groups"
+				title={t("groupsTitle")}
 				headerActions={
 					groupId ? (
 						<ActionButton
@@ -86,10 +90,11 @@ export function Student({ student, getUser }) {
 							size="xs"
 							onClick={() => setGroupId("")}
 						>
-							Show all checkouts
+							{t("showAllCheckouts")}
 						</ActionButton>
 					) : null
 				}
+				retryLabel={t("commonRetry")}
 				columns={groupColumns}
 				data={student.groups ?? []}
 				rowKey={(group, idx) => group.id ?? idx}
@@ -103,11 +108,11 @@ export function Student({ student, getUser }) {
 				onRowClick={(group) =>
 					setGroupId((prev) => (prev === group.id ? "" : group.id))
 				}
-				emptyMessage="No enrolled groups."
+				emptyMessage={t("noEnrolledGroups")}
 			/>
 
 			<SafeBoundary>
-				<Checkouts title="Checkouts" student={student} groupId={groupId} getUser={getUser} />
+				<Checkouts title={t("checkoutsTitle")} student={student} groupId={groupId} getUser={getUser} />
 			</SafeBoundary>
 		</div>
 	);

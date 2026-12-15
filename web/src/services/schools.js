@@ -1,12 +1,14 @@
 import api from "@/config/axios.js";
 
 export async function fetchPublicSchools(params = {}) {
-  const { data } = await api.get("/public/schools", { params });
+  const { data } = await api.get("/public/schools", { params, silent: true });
   return data;
 }
 
 export async function fetchPublicSchool(slug) {
-  const { data } = await api.get(`/public/schools/${encodeURIComponent(slug)}`);
+  const { data } = await api.get(`/public/schools/${encodeURIComponent(slug)}`, {
+    silent: true,
+  });
   return data;
 }
 

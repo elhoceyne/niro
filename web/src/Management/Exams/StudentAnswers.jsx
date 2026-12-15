@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ActionButton,
   CardGridSkeleton,
@@ -8,8 +9,10 @@ import {
 } from "@/Components/Resilience";
 import { EmptyState, StatusBadge } from "@/Components/UI/Primitives";
 import { useStudentExams } from "@/hooks/useExams.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 export function StudentAnswers({ answers: answersProp }) {
+  const { t } = useTranslation();
   const { student_id, exam_id } = useParams();
   const navigate = useNavigate();
   const isPropMode = answersProp !== undefined;
@@ -28,7 +31,7 @@ export function StudentAnswers({ answers: answersProp }) {
 
   return (
     <SafeBoundary
-      title="Unable to load student answers"
+      title={t("studentAnswersLoadError")}
       onReset={!isPropMode ? reload : undefined}
     >
       <div className="flex w-full flex-col gap-4">
@@ -43,19 +46,22 @@ export function StudentAnswers({ answers: answersProp }) {
                 className="fa-solid fa-arrow-left leading-none rtl:rotate-180"
                 aria-hidden="true"
               />
-              <span>Return to student exams</span>
+              <span>{t("returnToStudentExams")}</span>
             </ActionButton>
             <h4 className="font-display text-lg font-semibold text-foreground">
-              Student answers
+              {t("studentAnswersTitle")}
             </h4>
           </div>
         )}
 
         {!isPropMode && error && !isLoading && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
-            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <FormErrorBanner
+              message={translateApiMessage(error)}
+              className="flex-1 border-0 bg-transparent p-0"
+            />
             <ActionButton variant="secondary" size="sm" onClick={reload}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         )}
@@ -65,8 +71,8 @@ export function StudentAnswers({ answers: answersProp }) {
         ) : answers.length === 0 ? (
           isPropMode || !error ? (
             <EmptyState
-              title="No answers recorded"
-              description="No answers were recorded for this exam."
+              title={t("studentAnswersEmptyTitle")}
+              description={t("studentAnswersEmptyDesc")}
             />
           ) : null
         ) : (
@@ -85,10 +91,10 @@ export function StudentAnswers({ answers: answersProp }) {
                 String(answer.answer).trim() !== "";
               const statusTone = isCorrect ? "success" : hasAnswer ? "danger" : "neutral";
               const statusLabel = isCorrect
-                ? "Correct"
+                ? t("answerCorrect")
                 : hasAnswer
-                  ? "Incorrect"
-                  : "Unanswered";
+                  ? t("answerIncorrect")
+                  : t("answerUnanswered");
 
               return (
                 <div
@@ -101,7 +107,7 @@ export function StudentAnswers({ answers: answersProp }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h6 className="font-display text-sm font-semibold text-foreground">
-                      Question {index + 1}
+                      {t("questionNumber", { number: index + 1 })}
                     </h6>
                     <StatusBadge tone={statusTone}>{statusLabel}</StatusBadge>
                   </div>
@@ -113,7 +119,7 @@ export function StudentAnswers({ answers: answersProp }) {
                   {answer.question?.choices?.length > 0 && (
                     <div className="space-y-1.5">
                       <span className="block text-xs font-medium text-muted">
-                        Choices
+                        {t("examChoices")}
                       </span>
                       <div className="divide-y divide-md-outline-variant/60 border-y border-md-outline-variant/60">
                         {answer.question.choices.map((choice, id) => {
@@ -130,7 +136,7 @@ export function StudentAnswers({ answers: answersProp }) {
                                   : "text-foreground"
                               }`}
                             >
-                              Option {optionNumber}: {choice.content}
+                              {t("optionNumber", { number: optionNumber })}: {choice.content}
                             </div>
                           );
                         })}
@@ -139,7 +145,10 @@ export function StudentAnswers({ answers: answersProp }) {
                   )}
 
                   <div className="mt-auto border-t border-md-outline-variant pt-2.5 text-xs font-semibold text-foreground">
-                    Answer: {hasAnswer ? `Option ${answer.answer}` : "No answer"}
+                    {t("examAnswerLabel")}:{" "}
+                    {hasAnswer
+                      ? t("optionNumber", { number: answer.answer })
+                      : t("examNoAnswer")}
                   </div>
                 </div>
               );

@@ -1,10 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TicketReceipt } from "@/Pages/Dawarat/Tickets/TicketReceipt";
 import { DawaratSessions } from "./DawaratSessions";
 import { ProgramEditing } from "../Sessions/ProgramEditing";
 import { useDawaratDetail } from "@/hooks/useDawarat.js";
 import { useCancelTicket, useDeleteTicket, usePayTicket } from "@/hooks/useTickets.js";
 import { TicketForm } from "../Tickets/TicketForm";
+import { formatCurrency, translateStatus } from "@/utils/i18nDynamic.js";
 import { ActionButton, DetailSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
@@ -16,13 +18,8 @@ const TICKET_STATUS_TONES = {
 	canceled: "danger",
 };
 
-const DAWARAT_TABS = [
-	{ id: "tickets", label: "Dawarat Tickets" },
-	{ id: "sessions", label: "Dawarat Sessions" },
-	{ id: "editing_sessions", label: "Edit Dawarat Sessions" },
-];
-
 export function InfoDawarat({ id }) {
+	const { t } = useTranslation();
 	const { dawarat, isLoading, error, reload } = useDawaratDetail(id, { include: "workspace" });
 	const [option, setOption] = useState("tickets");
 	const [ticket, setTicket] = useState(null);
@@ -33,6 +30,15 @@ export function InfoDawarat({ id }) {
 	const pay = usePayTicket(reload);
 	const cancel = useCancelTicket(reload);
 	const { deleteTicket, deletingId } = useDeleteTicket();
+
+	const dawaratTabs = useMemo(
+		() => [
+			{ id: "tickets", label: t("dawaratTickets") },
+			{ id: "sessions", label: t("dawaratSessions") },
+			{ id: "editing_sessions", label: t("editDawaratSessions") },
+		],
+		[t]
+	);
 
 	const showForm = useCallback((action, data) => {
 		setMethod(action);
@@ -57,103 +63,103 @@ export function InfoDawarat({ id }) {
 		() => [
 			{
 				key: "student",
-				header: "Student",
+				header: t("roleStudent"),
 				cellClassName: "font-medium",
-				render: (t) => t?.student?.user?.firstname || "—",
+				render: (row) => row?.student?.user?.firstname || "—",
 			},
 			{
 				key: "status",
-				header: "Status",
-				render: (t) => (
-					<StatusBadge tone={TICKET_STATUS_TONES[t.status] || "neutral"}>
-						{t.status}
+				header: t("status"),
+				render: (row) => (
+					<StatusBadge tone={TICKET_STATUS_TONES[row.status] || "neutral"}>
+						{translateStatus(row.status)}
 					</StatusBadge>
 				),
 			},
 			{
 				key: "price",
-				header: "Price",
+				header: t("price"),
 				mono: true,
-				render: (t) => `${t.price ?? 0}.00 DA`,
+				render: (row) => formatCurrency(row.price ?? 0, "DZD"),
 			},
 			{
 				key: "discount",
-				header: "Discount",
+				header: t("discount"),
 				mono: true,
-				render: (t) => `${t.discount ?? 0}.00 DA`,
+				render: (row) => formatCurrency(row.discount ?? 0, "DZD"),
 			},
 			{
 				key: "actions",
-				header: "Actions",
+				header: t("commonActions"),
 				type: "actions",
 				align: "end",
 				skeletonActions: 3,
-				render: (t) => {
-					const isPaying = pay.actioningId === t.id;
-					const isCanceling = cancel.actioningId === t.id;
-					const isDeleting = deletingId === t.id;
+				render: (row) => {
+					const isPaying = pay.actioningId === row.id;
+					const isCanceling = cancel.actioningId === row.id;
+					const isDeleting = deletingId === row.id;
 					return (
 						<>
-							{t.status === "waiting" && (
+							{row.status === "waiting" && (
 								<IconButton
 									tone="success"
 									size="md"
-									aria-label="Mark ticket paid"
-									title="Pay"
+									aria-label={t("markTicketPaid")}
+									title={t("pay")}
 									loading={isPaying}
 									disabled={isAnyActioning}
-									onClick={() => pay(t)}
+									onClick={() => pay(row)}
 								>
 									<i className="fa-solid fa-check" aria-hidden="true" />
 								</IconButton>
 							)}
-							{(t.status === "waiting" || t.status === "paid") && (
+							{(row.status === "waiting" || row.status === "paid") && (
 								<IconButton
 									tone="danger"
 									size="md"
-									aria-label="Cancel ticket"
-									title="Cancel"
+									aria-label={t("cancelTicket")}
+									title={t("cancel")}
 									loading={isCanceling}
 									disabled={isAnyActioning}
-									onClick={() => cancel(t)}
+									onClick={() => cancel(row)}
 								>
 									<i className="fa-solid fa-xmark" aria-hidden="true" />
 								</IconButton>
 							)}
-							{t.status === "waiting" && (
+							{row.status === "waiting" && (
 								<IconButton
 									tone="warning"
 									size="md"
-									aria-label="Edit ticket"
-									title="Edit"
+									aria-label={t("editTicket")}
+									title={t("edit")}
 									disabled={isAnyActioning}
-									onClick={() => showForm("edit", t)}
+									onClick={() => showForm("edit", row)}
 								>
 									<i className="fa-solid fa-pen-to-square" aria-hidden="true" />
 								</IconButton>
 							)}
-							{t.status === "canceled" && (
+							{row.status === "canceled" && (
 								<IconButton
 									tone="danger"
 									size="md"
-									aria-label="Delete ticket"
-									title="Delete"
+									aria-label={t("deleteTicket")}
+									title={t("delete")}
 									loading={isDeleting}
 									disabled={isAnyActioning}
-									onClick={() => handleDelete(t.id)}
+									onClick={() => handleDelete(row.id)}
 								>
 									<i className="fa-solid fa-trash" aria-hidden="true" />
 								</IconButton>
 							)}
-							{t.status === "paid" && (
+							{row.status === "paid" && (
 								<IconButton
 									tone="neutral"
 									size="md"
-									aria-label="Print ticket"
-									title="Print"
+									aria-label={t("printTicket")}
+									title={t("print")}
 									disabled={isAnyActioning}
 									onClick={() => {
-										setTicket(t);
+										setTicket(row);
 										setPrintTicket(true);
 									}}
 								>
@@ -165,16 +171,17 @@ export function InfoDawarat({ id }) {
 				},
 			},
 		],
-		[pay, cancel, deletingId, isAnyActioning, showForm, handleDelete]
+		[pay, cancel, deletingId, isAnyActioning, showForm, handleDelete, t]
 	);
 
 	return (
-		<SafeBoundary variant="section" title="Dawarat details error" onReset={reload}>
+		<SafeBoundary variant="section" title={t("dawaratDetailsError")} onReset={reload}>
 			<Dialog
 				open={form}
 				onClose={hideForm}
 				size="lg"
-				title={method === "edit" ? "Edit Ticket" : "Ticket Form"}
+				closeLabel={t("close")}
+				title={method === "edit" ? t("editTicket") : t("ticketForm")}
 			>
 				<TicketForm action={method} data={ticket} hide={hideForm} getDawarat={reload} />
 			</Dialog>
@@ -183,7 +190,8 @@ export function InfoDawarat({ id }) {
 				open={printTicket}
 				onClose={() => setPrintTicket(false)}
 				size="md"
-				title="Print Ticket"
+				closeLabel={t("close")}
+				title={t("printTicket")}
 			>
 				<TicketReceipt ticket={ticket} hide={() => setPrintTicket(false)} />
 			</Dialog>
@@ -195,7 +203,7 @@ export function InfoDawarat({ id }) {
 					<FormErrorBanner message={error} />
 					<div>
 						<ActionButton variant="secondary" size="sm" onClick={reload}>
-							Retry
+							{t("commonRetry")}
 						</ActionButton>
 					</div>
 				</div>
@@ -203,7 +211,7 @@ export function InfoDawarat({ id }) {
 				<div className="flex w-full flex-col gap-4">
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<SegmentedTabs
-							items={DAWARAT_TABS}
+							items={dawaratTabs}
 							activeId={option}
 							onChange={setOption}
 						/>
@@ -211,7 +219,7 @@ export function InfoDawarat({ id }) {
 
 					{option === "tickets" ? (
 						<DataTable
-							title="Tickets"
+							title={t("tickets")}
 							headerActions={
 								<ActionButton
 									variant="primary"
@@ -219,18 +227,18 @@ export function InfoDawarat({ id }) {
 									onClick={() => showForm("add", { dawarat })}
 								>
 									<i className="fa-solid fa-plus" aria-hidden="true" />
-									<span>Add Ticket</span>
+									<span>{t("addTicket")}</span>
 								</ActionButton>
 							}
 							columns={ticketColumns}
 							data={dawarat?.tickets ?? []}
-							rowKey={(t, idx) => t.id ?? idx}
-							getRowTone={(t) =>
-								t.status === "paid"
+							rowKey={(row, idx) => row.id ?? idx}
+							getRowTone={(row) =>
+								row.status === "paid"
 									? "default"
-									: t.status === "waiting"
+									: row.status === "waiting"
 										? "warning"
-										: t.status === "canceled"
+										: row.status === "canceled"
 											? "danger"
 											: "default"
 							}
@@ -238,7 +246,8 @@ export function InfoDawarat({ id }) {
 							skeletonRows={5}
 							error={error}
 							onRetry={reload}
-							emptyMessage="No tickets found."
+							retryLabel={t("commonRetry")}
+							emptyMessage={t("noTicketsFound")}
 						/>
 					) : option === "sessions" ? (
 						<DawaratSessions dawarat={dawarat} />

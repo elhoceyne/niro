@@ -1,55 +1,53 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { useTeacherMutation } from "@/hooks/useTeachers.js";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import {
-	dateSchema,
 	emailSchema,
-	nonNegativeNumberSchema,
 	optionalEmailSchema,
 	phoneSchema,
-	requiredString,
 	validateSchema,
 } from "@/utils/validation.js";
 
-const subjects = [
-	{ id: "arabic", label: "Arabic" },
-	{ id: "french", label: "French" },
-	{ id: "english", label: "English" },
-	{ id: "mathematics", label: "Mathematics" },
-	{ id: "islamic_education", label: "Islamic Education" },
-	{ id: "civic_education", label: "Civic Education" },
-	{ id: "history", label: "History" },
-	{ id: "geography", label: "Geography" },
-	{ id: "science", label: "Science" },
-	{ id: "physics", label: "Physics" },
-	{ id: "chemistry", label: "Chemistry" },
-	{ id: "biology", label: "Biology" },
-	{ id: "geology", label: "Geology" },
-	{ id: "arts", label: "Arts" },
-	{ id: "music", label: "Music" },
-	{ id: "physical_education", label: "Physical Education" },
-	{ id: "technology", label: "Technology" },
-	{ id: "computer_science", label: "Computer Science" },
-	{ id: "berber_languages", label: "Berber Languages" },
-	{ id: "spanish", label: "Spanish" },
-	{ id: "italian", label: "Italian" },
-	{ id: "german", label: "German" },
-	{ id: "philosophy", label: "Philosophy" },
-	{ id: "sociology", label: "Sociology" },
-	{ id: "economics", label: "Economics" },
-	{ id: "psychology", label: "Psychology" },
-	{ id: "electrotechnology", label: "Electrotechnology" },
-	{ id: "mechanics", label: "Mechanics" },
-	{ id: "public_works", label: "Public Works" },
-	{ id: "construction", label: "Construction" },
-	{ id: "accounting", label: "Accounting" },
-	{ id: "agriculture", label: "Agriculture" },
-	{ id: "tourism", label: "Tourism" },
-	{ id: "health", label: "Health" },
-	{ id: "administration", label: "Administration" },
+const SUBJECT_IDS = [
+	"arabic",
+	"french",
+	"english",
+	"mathematics",
+	"islamic_education",
+	"civic_education",
+	"history",
+	"geography",
+	"science",
+	"physics",
+	"chemistry",
+	"biology",
+	"geology",
+	"arts",
+	"music",
+	"physical_education",
+	"technology",
+	"computer_science",
+	"berber_languages",
+	"spanish",
+	"italian",
+	"german",
+	"philosophy",
+	"sociology",
+	"economics",
+	"psychology",
+	"electrotechnology",
+	"mechanics",
+	"public_works",
+	"construction",
+	"accounting",
+	"agriculture",
+	"tourism",
+	"health",
+	"administration",
 ];
 
 const EDUCATION_LEVELS = [
@@ -64,8 +62,6 @@ const labelCls = "mb-1.5 block text-xs font-medium text-muted";
 const inputCls =
 	"h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
-const subjectLabel = (id) => subjects.find((s) => s.id === id)?.label ?? id;
-
 function normalizePhonesList(user) {
 	if (Array.isArray(user?.phone_numbers) && user.phone_numbers.length > 0) {
 		const items = user.phone_numbers
@@ -79,27 +75,49 @@ function normalizePhonesList(user) {
 	return [""];
 }
 
-function buildTeacherSchema(action) {
+function buildTeacherSchema(action, t) {
+	const req = (field) =>
+		z
+			.string({ error: t("valFieldRequired", { field }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field }));
+	const nonNegNum = (field) =>
+		z.coerce
+			.number({ error: t("valMustBeNumber", { field }) })
+			.refine((n) => Number.isFinite(n) && n >= 0, t("valCannotBeNegative", { field }));
+
 	return z.object({
-		firstname: requiredString("First name"),
-		lastname: requiredString("Last name"),
-		birthdate: dateSchema("Birthdate"),
-		birthplace: requiredString("Birthplace"),
-		address: requiredString("Address"),
-		gender: z.enum(["male", "female"], { message: "Select a valid gender" }),
+		firstname: req(t("contactFirstName")),
+		lastname: req(t("lastName")),
+		birthdate: req(t("birthdate")),
+		birthplace: req(t("birthplace")),
+		address: req(t("addressLabel")),
+		gender: z.enum(["male", "female"], { message: t("valSelectValidGender") }),
 		phone_numbers:
 			action === "add"
-				? z.array(phoneSchema).min(1, "At least one valid phone number is required")
+				? z.array(phoneSchema).min(1, t("valAtLeastOnePhone"))
 				: z.array(phoneSchema),
 		email: action === "add" ? emailSchema : optionalEmailSchema,
-		percentage: nonNegativeNumberSchema("Percentage").refine(
+		percentage: nonNegNum(t("percentage")).refine(
 			(n) => n <= 100,
-			"Percentage cannot exceed 100"
+			t("valPercentageMax100")
 		),
 	});
 }
 
 export function TeacherForm({ action, data, hide }) {
+	const { t } = useTranslation();
+	const subjects = useMemo(
+		() => SUBJECT_IDS.map((id) => ({ id, label: t(`subject_${id}`) })),
+		[t]
+	);
+	const subjectLabel = (id) =>
+		SUBJECT_IDS.includes(id) ? t(`subject_${id}`) : id;
+	const educationLevelLabel = (level) =>
+		EDUCATION_LEVELS.includes(level)
+			? t(`eduLevel_${level.replace(/\s+/g, "_")}`)
+			: level;
+
 	const [email, setEmail] = useState("");
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
@@ -191,7 +209,7 @@ export function TeacherForm({ action, data, hide }) {
 	const handleSubmit = async (event) => {
 		event.preventDefault();
 		const cleanedPhones = phoneNumbers.map((n) => n.trim()).filter(Boolean);
-		const validation = validateSchema(buildTeacherSchema(action), {
+		const validation = validateSchema(buildTeacherSchema(action, t), {
 			firstname: firstName,
 			lastname: lastName,
 			birthdate,
@@ -235,13 +253,13 @@ export function TeacherForm({ action, data, hide }) {
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div>
 					<label className={labelCls} htmlFor="teacher-lastname">
-						Last name
+						{t("lastName")}
 					</label>
 					<input
 						id="teacher-lastname"
 						type="text"
 						className={inputCls}
-						placeholder="Last name"
+						placeholder={t("lastName")}
 						onChange={(event) => {
 							setLastName(event.target.value);
 							clearFieldError("lastname");
@@ -253,13 +271,13 @@ export function TeacherForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="teacher-firstname">
-						First name
+						{t("contactFirstName")}
 					</label>
 					<input
 						id="teacher-firstname"
 						type="text"
 						className={inputCls}
-						placeholder="First name"
+						placeholder={t("contactFirstName")}
 						onChange={(event) => {
 							setFirstName(event.target.value);
 							clearFieldError("firstname");
@@ -271,7 +289,7 @@ export function TeacherForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="teacher-birthdate">
-						Birthdate
+						{t("birthdate")}
 					</label>
 					<input
 						id="teacher-birthdate"
@@ -288,13 +306,13 @@ export function TeacherForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="teacher-birthplace">
-						Birthplace
+						{t("birthplace")}
 					</label>
 					<input
 						id="teacher-birthplace"
 						type="text"
 						className={inputCls}
-						placeholder="Birthplace"
+						placeholder={t("birthplace")}
 						onChange={(event) => {
 							setBirthplace(event.target.value);
 							clearFieldError("birthplace");
@@ -306,13 +324,13 @@ export function TeacherForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="teacher-address">
-						Address
+						{t("addressLabel")}
 					</label>
 					<input
 						id="teacher-address"
 						type="text"
 						className={inputCls}
-						placeholder="Address"
+						placeholder={t("addressLabel")}
 						onChange={(event) => {
 							setAddress(event.target.value);
 							clearFieldError("address");
@@ -324,7 +342,7 @@ export function TeacherForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="teacher-gender">
-						Gender
+						{t("colGender")}
 					</label>
 					<select
 						id="teacher-gender"
@@ -335,22 +353,22 @@ export function TeacherForm({ action, data, hide }) {
 							clearFieldError("gender");
 						}}
 					>
-						<option value="male">Male</option>
-						<option value="female">Female</option>
+						<option value="male">{t("genderMale")}</option>
+						<option value="female">{t("genderFemale")}</option>
 					</select>
 					<FieldError error={fieldErrors.gender} />
 				</div>
 
 				<div>
 					<label className={labelCls} htmlFor="teacher-email">
-						Email address
+						{t("authEmailLabel")}
 					</label>
 					<div className="flex items-center gap-2">
 						<input
 							id="teacher-email"
 							type="email"
 							className={inputCls}
-							placeholder="Email address"
+							placeholder={t("authEmailLabel")}
 							onChange={(event) => {
 								setEmail(event.target.value);
 								clearFieldError("email");
@@ -361,8 +379,8 @@ export function TeacherForm({ action, data, hide }) {
 							tone="neutral"
 							size="lg"
 							onClick={generateEmail}
-							aria-label="Generate @niro.edu email"
-							title="Generate @niro.edu email"
+							aria-label={t("generateNiroEmail")}
+							title={t("generateNiroEmail")}
 						>
 							<i className="fa-solid fa-gear" aria-hidden="true" />
 						</IconButton>
@@ -372,7 +390,7 @@ export function TeacherForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="teacher-percentage">
-						Percentage
+						{t("percentage")}
 					</label>
 					<input
 						id="teacher-percentage"
@@ -381,7 +399,7 @@ export function TeacherForm({ action, data, hide }) {
 						max="100"
 						onWheel={(event) => event.target.blur()}
 						className={inputCls}
-						placeholder="Percentage"
+						placeholder={t("percentage")}
 						onChange={(event) => {
 							setPercentage(event.target.value);
 							clearFieldError("percentage");
@@ -393,7 +411,7 @@ export function TeacherForm({ action, data, hide }) {
 
 				<div className="sm:col-span-2">
 					<label className={labelCls} htmlFor="teacher-phone-0">
-						Phone numbers
+						{t("phoneNumbers")}
 					</label>
 					<div className="space-y-2">
 						{phoneNumbers.map((phoneNumber, index) => (
@@ -402,16 +420,16 @@ export function TeacherForm({ action, data, hide }) {
 									id={index === 0 ? "teacher-phone-0" : undefined}
 									type="tel"
 									className={inputCls}
-									placeholder="Phone number"
-									aria-label={`Phone number ${index + 1}`}
+									placeholder={t("contactPhoneNumber")}
+									aria-label={t("phoneNumberIndex", { index: index + 1 })}
 									value={phoneNumber}
 									onChange={(event) => updatePhoneNumber(index, event.target.value)}
 								/>
 								<IconButton
 									tone="danger"
 									size="lg"
-									aria-label="Remove phone number"
-									title="Remove"
+									aria-label={t("removePhoneNumber")}
+									title={t("remove")}
 									onClick={() => removePhoneNumber(index)}
 									disabled={phoneNumbers.length === 1}
 								>
@@ -426,7 +444,7 @@ export function TeacherForm({ action, data, hide }) {
 							onClick={addPhoneNumber}
 						>
 							<i className="fa-solid fa-plus" aria-hidden="true" />
-							<span>Add phone</span>
+							<span>{t("addPhone")}</span>
 						</ActionButton>
 					</div>
 					<FieldError error={fieldErrors.phone_numbers || fieldErrors["phone_numbers.0"]} />
@@ -434,7 +452,7 @@ export function TeacherForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls} htmlFor="teacher-levels">
-						Levels
+						{t("navLevels")}
 					</label>
 					<select
 						id="teacher-levels"
@@ -447,10 +465,10 @@ export function TeacherForm({ action, data, hide }) {
 							}
 						}}
 					>
-						<option value="">Select education</option>
+						<option value="">{t("selectEducation")}</option>
 						{EDUCATION_LEVELS.map((level) => (
 							<option key={level} value={level} className="capitalize">
-								{level}
+								{educationLevelLabel(level)}
 							</option>
 						))}
 					</select>
@@ -461,12 +479,12 @@ export function TeacherForm({ action, data, hide }) {
 									key={item}
 									className="inline-flex items-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-container px-3 py-1 text-xs font-medium capitalize text-foreground"
 								>
-									<span>{item}</span>
+									<span>{educationLevelLabel(item)}</span>
 									<IconButton
 										tone="danger"
 										size="sm"
-										aria-label={`Remove ${item}`}
-										title={`Remove ${item}`}
+										aria-label={t("removeItem", { item: educationLevelLabel(item) })}
+										title={t("removeItem", { item: educationLevelLabel(item) })}
 										onClick={() => setLevelList((prev) => prev.filter((level) => level !== item))}
 									>
 										<i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -479,10 +497,10 @@ export function TeacherForm({ action, data, hide }) {
 
 				<div>
 					<label className={labelCls}>
-						Modules
+						{t("modules")}
 					</label>
 					<SelectOption
-						placeholder="Select module..."
+						placeholder={t("selectModulePlaceholder")}
 						onChange={(option) => {
 							setModuleList((prev) => (!prev.includes(option.id) && option.id ? [...prev, option.id] : prev));
 						}}
@@ -499,8 +517,8 @@ export function TeacherForm({ action, data, hide }) {
 									<IconButton
 										tone="danger"
 										size="sm"
-										aria-label={`Remove ${subjectLabel(item)}`}
-										title={`Remove ${subjectLabel(item)}`}
+										aria-label={t("removeItem", { item: subjectLabel(item) })}
+										title={t("removeItem", { item: subjectLabel(item) })}
 										onClick={() => setModuleList((prev) => prev.filter((mod) => mod !== item))}
 									>
 										<i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -516,10 +534,10 @@ export function TeacherForm({ action, data, hide }) {
 				<ActionButton
 					type="submit"
 					loading={isPending}
-					loadingText="Saving..."
+					loadingText={t("saving")}
 					className="w-full"
 				>
-					Save
+					{t("save")}
 				</ActionButton>
 			</div>
 		</form>

@@ -40,7 +40,7 @@ export function NiroAcademy({ t: tProp }) {
         <div className="h-full overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest">
           <SafeImage
             src={languageLab}
-            alt="Niro Academy Language Studio"
+            alt={t("niroAcademyImageAlt")}
             className="h-full min-h-[280px] w-full object-cover sm:min-h-[360px]"
           />
         </div>

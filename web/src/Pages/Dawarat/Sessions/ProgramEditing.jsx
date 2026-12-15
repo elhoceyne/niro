@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import FullCalendar from "@fullcalendar/react";
+import frLocale from "@fullcalendar/core/locales/fr";
+import arLocale from "@fullcalendar/core/locales/ar";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import adaptivePlugin from "@fullcalendar/adaptive";
 import listPlugin from "@fullcalendar/list";
@@ -18,6 +21,7 @@ import {
 } from "@/services/sessions.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 import { ActionButton, CalendarSkeleton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
 
 function calculateDuration(start, end) {
@@ -38,6 +42,7 @@ function renderEventContent(eventInfo) {
 }
 
 export function ProgramEditing({ defaultGroup }) {
+	const { t, i18n } = useTranslation();
 	const calendarRef = useRef();
 	const [selectedInfo, setSelectedInfo] = useState("");
 	const [form, setForm] = useState(false);
@@ -88,7 +93,7 @@ export function ProgramEditing({ defaultGroup }) {
 				}))
 			);
 		} catch (err) {
-			setError(extractApiErrors(err).message);
+			setError(translateApiMessage(extractApiErrors(err).message));
 		} finally {
 			setIsLoading(false);
 		}
@@ -102,13 +107,13 @@ export function ProgramEditing({ defaultGroup }) {
 		if (mutatingRef.current) return;
 		const event = eventInfo.event;
 		Swal.fire({
-			title: "Are you sure?",
-			text: "This will remove the event and all its recurring events.",
+			title: t("areYouSure"),
+			text: t("deleteRecurringSessionConfirmText"),
 			icon: "warning",
 			confirmButtonColor: "#d33",
 			denyButtonColor: "#3085d6",
-			confirmButtonText: "Delete",
-			denyButtonText: "Delete this",
+			confirmButtonText: t("delete"),
+			denyButtonText: t("deleteThisOccurrence"),
 			showDenyButton: true,
 			showCloseButton: true,
 		}).then(async (result) => {
@@ -118,7 +123,7 @@ export function ProgramEditing({ defaultGroup }) {
 				if (result.isConfirmed) {
 					await deleteSession(event.extendedProps.session.id);
 					event.remove();
-					notifySuccess("Session Deleted");
+					notifySuccess(t("sessionDeleted"));
 				} else if (result.isDenied) {
 					await createException(event.extendedProps.session.id, { date: event.startStr });
 					const api = calendarRef.current?.getApi();
@@ -138,7 +143,7 @@ export function ProgramEditing({ defaultGroup }) {
 						},
 					});
 					event.remove();
-					notifySuccess("Session Deleted");
+					notifySuccess(t("sessionDeleted"));
 				}
 			} catch (err) {
 				notifyError(extractApiErrors(err).message);
@@ -154,7 +159,7 @@ export function ProgramEditing({ defaultGroup }) {
 				starts_at: info.event.startStr,
 				ends_at: info.event.endStr,
 			});
-			notifySuccess("Session Updated");
+			notifySuccess(t("sessionUpdated"));
 		} catch (err) {
 			info.revert();
 			notifyError(extractApiErrors(err).message);
@@ -167,7 +172,7 @@ export function ProgramEditing({ defaultGroup }) {
 				starts_at: info.event.startStr,
 				ends_at: info.event.endStr,
 			});
-			notifySuccess("Session Updated");
+			notifySuccess(t("sessionUpdated"));
 		} catch (err) {
 			info.revert();
 			notifyError(extractApiErrors(err).message);
@@ -179,7 +184,8 @@ export function ProgramEditing({ defaultGroup }) {
 			<Dialog
 				open={form}
 				size="md"
-				title="Session Form"
+				closeLabel={t("close")}
+				title={t("sessionForm")}
 				onClose={() => setForm(false)}
 			>
 				<SessionForm
@@ -193,16 +199,18 @@ export function ProgramEditing({ defaultGroup }) {
 				<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
 					<FormErrorBanner message={error} className="flex-1" />
 					<ActionButton type="button" variant="secondary" size="sm" onClick={getSessions}>
-						Retry
+						{t("commonRetry")}
 					</ActionButton>
 				</div>
 			) : null}
 			{isLoading && sessions.length === 0 ? (
 				<CalendarSkeleton />
 			) : (
-				<SafeBoundary variant="section" title="Calendar error" fallback={<CalendarSkeleton />}>
+				<SafeBoundary variant="section" title={t("calendarError")} fallback={<CalendarSkeleton />}>
 					<div className="overflow-auto rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-3 whitespace-nowrap">
 						<FullCalendar
+							locales={[frLocale, arLocale]}
+							locale={i18n.language === "ar" ? "ar" : i18n.language === "fr" ? "fr" : "en"}
 							contentHeight="auto"
 							viewClassNames="bg-md-surface-lowest"
 							navLinks={true}
@@ -239,7 +247,12 @@ export function ProgramEditing({ defaultGroup }) {
 							events={sessions}
 							timeZone="UTC"
 							eventContent={renderEventContent}
-							buttonText={{ today: "Today", timeGrid: "Day", week: "Week", listWeek: "Week List" }}
+							buttonText={{
+								today: t("calendarToday"),
+								timeGrid: t("calendarDay"),
+								week: t("calendarWeek"),
+								listWeek: t("calendarWeekList"),
+							}}
 							select={(info) => {
 								setSelectedInfo(info);
 								setForm(true);

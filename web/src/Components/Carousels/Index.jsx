@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { IconButton, SegmentedTabs } from "@/Components/UI/Primitives";
@@ -7,35 +7,38 @@ import { NiroAcademy } from "./NiroAcademy";
 import { NiroProfession } from "./NiroProfession";
 import { NiroSchool } from "./NiroSchool";
 
-const SLIDE_KEYS = [
-  { id: "niro", label: "Platform Overview" },
-  { id: "school", label: "Niro School" },
-  { id: "academy", label: "Niro Academy" },
-  { id: "profession", label: "Niro Profession" },
-];
-
 export function Index() {
   const { t } = useTranslation();
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
+  const slideKeys = useMemo(
+    () => [
+      { id: "niro", label: t("platformOverview") },
+      { id: "school", label: t("school") },
+      { id: "academy", label: t("niroAcademy") },
+      { id: "profession", label: t("niroProfession") },
+    ],
+    [t]
+  );
+
   const prev = () => {
-    setActiveIndex((idx) => (idx - 1 + SLIDE_KEYS.length) % SLIDE_KEYS.length);
+    setActiveIndex((idx) => (idx - 1 + slideKeys.length) % slideKeys.length);
   };
 
   const next = () => {
-    setActiveIndex((idx) => (idx + 1) % SLIDE_KEYS.length);
+    setActiveIndex((idx) => (idx + 1) % slideKeys.length);
   };
 
   useEffect(() => {
     if (paused) return undefined;
     const timer = setInterval(() => {
-      setActiveIndex((idx) => (idx + 1) % SLIDE_KEYS.length);
+      setActiveIndex((idx) => (idx + 1) % slideKeys.length);
     }, 6500);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [paused, slideKeys.length]);
 
-  const currentKey = SLIDE_KEYS[activeIndex].id;
+  const currentKey = slideKeys[activeIndex].id;
 
   return (
     <section
@@ -53,10 +56,10 @@ export function Index() {
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-md-outline-variant pt-5">
           <SegmentedTabs
-            items={SLIDE_KEYS}
+            items={slideKeys}
             activeId={currentKey}
             onChange={(id) => {
-              const nextIdx = SLIDE_KEYS.findIndex((slide) => slide.id === id);
+              const nextIdx = slideKeys.findIndex((slide) => slide.id === id);
               if (nextIdx !== -1) setActiveIndex(nextIdx);
             }}
           />
@@ -66,7 +69,7 @@ export function Index() {
               tone="neutral"
               size="md"
               onClick={prev}
-              aria-label="Previous slide"
+              aria-label={t("previousSlide")}
             >
               <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </IconButton>
@@ -74,7 +77,7 @@ export function Index() {
               tone="neutral"
               size="md"
               onClick={next}
-              aria-label="Next slide"
+              aria-label={t("nextSlide")}
             >
               <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </IconButton>

@@ -17,7 +17,7 @@ export function Error500() {
         <div className="w-full max-w-lg rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-8 text-center sm:p-10">
           <div className="font-mono-num mx-auto mb-5 inline-flex items-center justify-center gap-2 rounded-full border border-danger/25 bg-danger/10 px-3.5 py-1 text-xs font-semibold leading-none text-danger">
             <ServerCrash className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Error 500</span>
+            <span>{t("error500Badge")}</span>
           </div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {t("error500Title")}

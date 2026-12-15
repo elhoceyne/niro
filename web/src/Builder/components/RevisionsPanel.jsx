@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import moment from "moment";
+import "moment/locale/fr";
+import "moment/locale/ar";
 import * as landingPagesService from "@/services/landingPages.js";
 import { ActionButton, FormErrorBanner, InlineSpinner } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
@@ -17,6 +20,12 @@ export function RevisionsPanel({
   restoringId,
   onClose,
 }) {
+  const { t, i18n } = useTranslation();
+  const momentLocale = i18n.language?.startsWith("ar")
+    ? "ar"
+    : i18n.language?.startsWith("fr")
+      ? "fr"
+      : "en";
   const [activeTab, setActiveTab] = useState("revisions");
   const [revisions, setRevisions] = useState(initialRevisions);
   const [isLoading, setIsLoading] = useState(false);
@@ -34,11 +43,11 @@ export function RevisionsPanel({
       const data = await landingPagesService.fetchRevisions(pageId);
       setRevisions(Array.isArray(data) ? data : data?.data || []);
     } catch (err) {
-      setError(err?.response?.data?.message || "Could not load revisions");
+      setError(err?.response?.data?.message || t("builderCouldNotLoadRevisions"));
     } finally {
       setIsLoading(false);
     }
-  }, [pageId]);
+  }, [pageId, t]);
 
   useEffect(() => {
     if (activeTab === "revisions" && pageId) {
@@ -60,7 +69,7 @@ export function RevisionsPanel({
         loadRevisions();
       }
     } catch (err) {
-      notifyError(err?.response?.data?.message || "Failed to restore revision");
+      notifyError(err?.response?.data?.message || t("builderFailedRestoreRevision"));
     }
   };
 
@@ -69,15 +78,15 @@ export function RevisionsPanel({
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <i className="fa-solid fa-clock-rotate-left text-xs text-indigo-400" aria-hidden="true" />
-          <span className="text-xs font-semibold text-slate-100">History</span>
+          <span className="text-xs font-semibold text-slate-100">{t("builderHistory")}</span>
         </div>
         {onClose && (
           <IconButton
             size="sm"
             tone="neutral"
             onClick={onClose}
-            aria-label="Close History"
-            title="Close History"
+            aria-label={t("builderCloseHistory")}
+            title={t("builderCloseHistory")}
             className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
             <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
@@ -88,12 +97,12 @@ export function RevisionsPanel({
       {/* Tabs */}
       <div
         role="tablist"
-        aria-label="History mode"
+        aria-label={t("builderHistoryMode")}
         className="grid grid-cols-2 border-b border-[#2d313d] bg-[#16181e]"
       >
         {[
-          { id: "history", label: "Actions" },
-          { id: "revisions", label: "Revisions" },
+          { id: "history", label: t("builderActionsTab") },
+          { id: "revisions", label: t("builderRevisionsTab") },
         ].map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -128,7 +137,7 @@ export function RevisionsPanel({
                 className="flex-1 border-[#353945]! bg-[#262932]! text-xs! text-slate-200! hover:bg-[#2d313d]!"
               >
                 <i className="fa-solid fa-rotate-left" aria-hidden="true" />
-                <span>Undo ({pastSnapshots.length})</span>
+                <span>{t("builderUndoCount", { count: pastSnapshots.length })}</span>
               </ActionButton>
               <ActionButton
                 variant="secondary"
@@ -138,13 +147,13 @@ export function RevisionsPanel({
                 className="flex-1 border-[#353945]! bg-[#262932]! text-xs! text-slate-200! hover:bg-[#2d313d]!"
               >
                 <i className="fa-solid fa-rotate-right" aria-hidden="true" />
-                <span>Redo ({futureSnapshots.length})</span>
+                <span>{t("builderRedoCount", { count: futureSnapshots.length })}</span>
               </ActionButton>
             </div>
 
             {pastSnapshots.length === 0 && futureSnapshots.length === 0 ? (
               <p className="py-8 text-center text-xs text-slate-500">
-                No local edits recorded yet.
+                {t("builderNoLocalEdits")}
               </p>
             ) : (
               <div className="space-y-1">
@@ -156,15 +165,15 @@ export function RevisionsPanel({
                     onClick={onRedo}
                     className="w-full justify-between! border-[#2d313d]! bg-[#16181e]! px-2.5! text-start text-xs font-normal! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
                   >
-                    <span>Redo Step #{fIdx + 1}</span>
+                    <span>{t("builderRedoStep", { index: fIdx + 1 })}</span>
                     <span className="text-xs">
-                      {snap?.sections?.length ?? 0} sec
+                      {t("builderSectionsShort", { count: snap?.sections?.length ?? 0 })}
                     </span>
                   </ActionButton>
                 ))}
                 <div className="flex items-center justify-between rounded-xl border border-indigo-500 bg-indigo-600/20 px-2.5 py-2 text-xs text-indigo-200">
-                  <span className="font-semibold">Current State</span>
-                  <span className="text-xs">Active</span>
+                  <span className="font-semibold">{t("builderCurrentState")}</span>
+                  <span className="text-xs">{t("active")}</span>
                 </div>
                 {[...pastSnapshots].reverse().map((snap, pIdx) => (
                   <ActionButton
@@ -174,9 +183,9 @@ export function RevisionsPanel({
                     onClick={onUndo}
                     className="w-full justify-between! border-[#2d313d]! bg-[#262932]! px-2.5! text-start text-xs font-normal! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
                   >
-                    <span>Undo Snapshot #{pastSnapshots.length - pIdx}</span>
+                    <span>{t("builderUndoSnapshot", { index: pastSnapshots.length - pIdx })}</span>
                     <span className="text-xs text-slate-400">
-                      {snap?.sections?.length ?? 0} sec
+                      {t("builderSectionsShort", { count: snap?.sections?.length ?? 0 })}
                     </span>
                   </ActionButton>
                 ))}
@@ -187,7 +196,7 @@ export function RevisionsPanel({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs text-slate-400">
-                Server snapshots ({revisions.length})
+                {t("builderServerSnapshotsCount", { count: revisions.length })}
               </span>
               <ActionButton
                 variant="ghost"
@@ -197,7 +206,7 @@ export function RevisionsPanel({
                 className="h-auto! border-0! px-1.5! py-1! text-xs! text-indigo-400! hover:bg-indigo-500/10! hover:text-indigo-300!"
               >
                 <i className="fa-solid fa-arrows-rotate text-xs" aria-hidden="true" />
-                <span>Refresh</span>
+                <span>{t("builderRefresh")}</span>
               </ActionButton>
             </div>
 
@@ -206,11 +215,11 @@ export function RevisionsPanel({
             {isLoading ? (
               <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-400">
                 <InlineSpinner className="h-4 w-4 text-indigo-400" />
-                <span>Loading revisions...</span>
+                <span>{t("builderLoadingRevisions")}</span>
               </div>
             ) : revisions.length === 0 ? (
               <p className="py-8 text-center text-xs text-slate-500">
-                No saved revisions yet.
+                {t("builderNoSavedRevisions")}
               </p>
             ) : (
               <div className="space-y-2">
@@ -218,7 +227,7 @@ export function RevisionsPanel({
                   const authorName = rev.creator
                     ? `${rev.creator.firstname || ""} ${rev.creator.lastname || ""}`.trim() ||
                       rev.creator.email
-                    : "System";
+                    : t("builderSystemAuthor");
                   const isRestoring = restoringId === rev.id;
 
                   return (
@@ -229,12 +238,12 @@ export function RevisionsPanel({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="truncate text-xs font-semibold text-slate-100">
-                            {rev.label || (idx === 0 ? "Latest Snapshot" : `Revision`)}
+                            {rev.label || (idx === 0 ? t("builderLatestSnapshot") : t("builderRevision"))}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-400">
                             <span>{authorName}</span>
                             {rev.created_at ? (
-                              <span>{moment(rev.created_at).fromNow()}</span>
+                              <span>{moment(rev.created_at).locale(momentLocale).fromNow()}</span>
                             ) : null}
                           </div>
                         </div>
@@ -245,7 +254,7 @@ export function RevisionsPanel({
                           onClick={() => handleRestore(rev)}
                           className="shrink-0 border-[#3d4251] bg-[#1e2128] text-slate-100 hover:border-indigo-500 hover:bg-indigo-600/20"
                         >
-                          Restore
+                          {t("builderRestore")}
                         </ActionButton>
                       </div>
                     </div>

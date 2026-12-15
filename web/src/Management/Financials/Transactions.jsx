@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { BarChart3, LineChart as LineChartIcon } from "lucide-react";
 import {
   Bar,
@@ -27,28 +28,6 @@ import {
 } from "@/Components/UI/Primitives";
 import { useTransactions } from "@/hooks/useFinancials.js";
 
-const PERIOD_ITEMS = [
-  { id: "all", label: "All time" },
-  { id: "1h", label: "Past 1 hour" },
-  { id: "day", label: "Past day" },
-  { id: "week", label: "Last week" },
-  { id: "10days", label: "Past 10 days" },
-  { id: "month", label: "Last month" },
-];
-
-const GROUPING_ITEMS = [
-  { id: "all", label: "Individually" },
-  { id: "1h", label: "By hour" },
-  { id: "day", label: "By day" },
-  { id: "week", label: "By week" },
-  { id: "month", label: "By month" },
-];
-
-const CHART_ITEMS = [
-  { id: "bar", label: "Bar chart", icon: BarChart3 },
-  { id: "line", label: "Line chart", icon: LineChartIcon },
-];
-
 const CHART_TOOLTIP_STYLE = {
   backgroundColor: "var(--md-surface-lowest)",
   borderColor: "var(--md-outline-variant)",
@@ -60,9 +39,41 @@ const CHART_TOOLTIP_STYLE = {
 const AXIS_TICK = { fill: "var(--muted)", fontSize: 11 };
 
 export function Transactions() {
+  const { t } = useTranslation();
   const [chart, setChart] = useState("bar");
   const [period, setPeriod] = useState("all");
   const [grouping, setGrouping] = useState("all");
+
+  const periodItems = useMemo(
+    () => [
+      { id: "all", label: t("periodAllTime") },
+      { id: "1h", label: t("periodPastHour") },
+      { id: "day", label: t("periodPastDay") },
+      { id: "week", label: t("periodLastWeek") },
+      { id: "10days", label: t("periodPast10Days") },
+      { id: "month", label: t("periodLastMonth") },
+    ],
+    [t],
+  );
+
+  const groupingItems = useMemo(
+    () => [
+      { id: "all", label: t("groupIndividually") },
+      { id: "1h", label: t("groupByHour") },
+      { id: "day", label: t("groupByDay") },
+      { id: "week", label: t("groupByWeek") },
+      { id: "month", label: t("groupByMonth") },
+    ],
+    [t],
+  );
+
+  const chartItems = useMemo(
+    () => [
+      { id: "bar", label: t("barChart"), icon: BarChart3 },
+      { id: "line", label: t("lineChart"), icon: LineChartIcon },
+    ],
+    [t],
+  );
 
   const { transactions, domain, isLoading, error, reload } = useTransactions(
     period,
@@ -70,14 +81,14 @@ export function Transactions() {
   );
 
   return (
-    <SafeBoundary title="Unable to load transactions" onReset={reload}>
+    <SafeBoundary title={t("unableToLoadTransactions")} onReset={reload}>
       <div className="flex w-full flex-col gap-5">
         <SectionHeader
-          title="User transactions"
-          subtitle="Track cash flow across selected time ranges and aggregation intervals."
+          title={t("userTransactionsTitle")}
+          subtitle={t("userTransactionsSubtitle")}
           action={
             <SegmentedTabs
-              items={CHART_ITEMS}
+              items={chartItems}
               activeId={chart}
               onChange={setChart}
             />
@@ -88,23 +99,23 @@ export function Transactions() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-sm font-semibold text-foreground">
-                Transaction volume
+                {t("transactionVolume")}
               </h2>
               <p className="mt-0.5 text-xs text-muted">
                 {isLoading
-                  ? "Loading transaction entries..."
-                  : `${transactions.length} ${
-                      transactions.length === 1 ? "entry" : "entries"
-                    } in selected range`}
+                  ? t("loadingTransactionEntries")
+                  : transactions.length === 1
+                    ? t("entriesInRangeOne", { count: transactions.length })
+                    : t("entriesInRangeMany", { count: transactions.length })}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-end gap-4 border-y border-md-outline-variant/70 py-3">
             <div className="flex max-w-full flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted">Time range</span>
+              <span className="text-xs font-medium text-muted">{t("timeRange")}</span>
               <SegmentedTabs
-                items={PERIOD_ITEMS}
+                items={periodItems}
                 activeId={period}
                 onChange={setPeriod}
                 className="max-w-full"
@@ -112,9 +123,9 @@ export function Transactions() {
             </div>
 
             <div className="flex max-w-full flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted">Group by</span>
+              <span className="text-xs font-medium text-muted">{t("groupBy")}</span>
               <SegmentedTabs
-                items={GROUPING_ITEMS}
+                items={groupingItems}
                 activeId={grouping}
                 onChange={setGrouping}
                 className="max-w-full"
@@ -129,14 +140,14 @@ export function Transactions() {
                 className="flex-1 border-0 bg-transparent p-0"
               />
               <ActionButton variant="secondary" size="sm" onClick={reload}>
-                Retry
+                {t("retry")}
               </ActionButton>
             </div>
           ) : null}
 
           <SafeBoundary
             variant="section"
-            title="Unable to render transactions chart"
+            title={t("unableToRenderTransactionsChart")}
             fallback={<ChartSkeleton height="h-80 sm:h-96" />}
             resetKeys={[chart, period, grouping]}
           >
@@ -144,8 +155,8 @@ export function Transactions() {
               <ChartSkeleton height="h-80 sm:h-96" />
             ) : error && transactions.length === 0 ? null : transactions.length === 0 ? (
               <EmptyState
-                title="No transactions recorded"
-                description="No transactions match the selected time range and grouping."
+                title={t("noTransactionsRecorded")}
+                description={t("noTransactionsMatch")}
                 className="flex h-80 flex-col items-center justify-center border-0 bg-transparent sm:h-96"
               />
             ) : (
@@ -183,7 +194,7 @@ export function Transactions() {
                         stroke="var(--primary)"
                         fill="var(--md-surface-container)"
                       />
-                      <Bar dataKey="total" radius={[4, 4, 0, 0]}>
+                      <Bar dataKey="total" name={t("total")} radius={[4, 4, 0, 0]}>
                         {transactions.map((tx, i) => (
                           <Cell
                             key={`cell-${i}`}
@@ -233,6 +244,7 @@ export function Transactions() {
                       <Line
                         type="monotone"
                         dataKey="total"
+                        name={t("total")}
                         stroke="var(--success)"
                         strokeWidth={2.5}
                         dot={{ r: 3, fill: "var(--success)" }}

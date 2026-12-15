@@ -1,27 +1,35 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, Home, RotateCw } from "lucide-react";
 import { isRouteErrorResponse, useNavigate, useRouteError } from "react-router-dom";
 import { ActionButton } from "./ActionButton";
 
 export function RouteErrorElement() {
+  const { t } = useTranslation();
   const error = useRouteError();
   const navigate = useNavigate();
 
   let status = 500;
-  let title = "Something went wrong";
-  let description =
-    "An unexpected application error occurred. You can try reloading this page or returning home.";
+  let title = t("error500Title");
+  let description = t("routeErrorDefaultDesc", {
+    defaultValue:
+      "An unexpected application error occurred. You can try reloading this page or returning home.",
+  });
 
   if (isRouteErrorResponse(error)) {
     status = error.status;
     if (error.status === 404) {
-      title = "Page not found";
-      description = "The page you requested could not be found or may have moved.";
+      title = t("error404Title");
+      description = t("routeError404Desc", {
+        defaultValue: "The page you requested could not be found or may have moved.",
+      });
     } else if (error.status === 403) {
-      title = "Access denied";
-      description = "You don't have permission to view this page.";
+      title = t("error403Title");
+      description = t("routeError403Desc", {
+        defaultValue: "You don't have permission to view this page.",
+      });
     } else {
-      title = error.statusText || "Request error";
+      title = error.statusText || t("routeErrorRequestTitle", { defaultValue: "Request error" });
       description = typeof error.data === "string" ? error.data : description;
     }
   } else if (error instanceof Error) {
@@ -30,9 +38,11 @@ export function RouteErrorElement() {
         error.message
       );
     if (isChunkError) {
-      title = "New version available";
-      description =
-        "A newer build was deployed or a module failed to download. Reload to fetch the latest assets.";
+      title = t("routeErrorChunkTitle", { defaultValue: "New version available" });
+      description = t("routeErrorChunkDesc", {
+        defaultValue:
+          "A newer build was deployed or a module failed to download. Reload to fetch the latest assets.",
+      });
     } else if (error.message) {
       description = error.message;
     }
@@ -63,7 +73,7 @@ export function RouteErrorElement() {
             onClick={() => window.location.reload()}
           >
             <RotateCw className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Reload page</span>
+            <span>{t("routeErrorReloadPage", { defaultValue: "Reload page" })}</span>
           </ActionButton>
           <ActionButton
             type="button"
@@ -72,7 +82,7 @@ export function RouteErrorElement() {
             onClick={() => navigate(-1)}
           >
             <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
-            <span>Go back</span>
+            <span>{t("goBack")}</span>
           </ActionButton>
           <ActionButton
             type="button"
@@ -81,7 +91,7 @@ export function RouteErrorElement() {
             onClick={() => navigate("/")}
           >
             <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Home</span>
+            <span>{t("home")}</span>
           </ActionButton>
         </div>
       </div>

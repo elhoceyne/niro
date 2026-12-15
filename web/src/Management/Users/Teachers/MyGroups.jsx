@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { IconButton } from "@/Components/UI/Primitives";
@@ -26,6 +27,7 @@ function getGroupLevel(group) {
 }
 
 export function MyGroups() {
+	const { t } = useTranslation();
 	const groups = useUserGroups();
 	const navigate = useNavigate();
 	const [search, setSearch] = useState("");
@@ -88,14 +90,14 @@ export function MyGroups() {
 	const columns = [
 		{
 			key: "module",
-			header: "Group",
+			header: t("groupLabel"),
 			sortable: true,
 			cellClassName: "font-semibold",
 			render: (group) => getGroupTitle(group) || "—",
 		},
 		{
 			key: "capacity",
-			header: "Capacity",
+			header: t("capacity"),
 			sortable: true,
 			mono: true,
 			cellClassName: "font-semibold",
@@ -103,27 +105,27 @@ export function MyGroups() {
 		},
 		{
 			key: "teacher",
-			header: "Teacher",
+			header: t("roleTeacher"),
 			sortable: true,
 			render: (group) => getTeacherName(group) || "—",
 		},
 		{
 			key: "level",
-			header: "Level",
+			header: t("level"),
 			sortable: true,
 			cellClassName: "text-muted",
 			render: (group) => getGroupLevel(group) || "—",
 		},
 		{
 			key: "type",
-			header: "Type",
+			header: t("typeLabel"),
 			sortable: true,
 			cellClassName: "capitalize",
 			render: (group) => group.type || "—",
 		},
 		{
 			key: "actions",
-			header: "Actions",
+			header: t("commonActions"),
 			type: "actions",
 			align: "end",
 			skeletonActions: 1,
@@ -132,8 +134,8 @@ export function MyGroups() {
 					<IconButton
 						tone="neutral"
 						size="md"
-						title="View group"
-						aria-label="View group"
+						title={t("viewGroup")}
+						aria-label={t("viewGroup")}
 						onClick={(e) => {
 							e.stopPropagation();
 							navigate(`/groups/${group.id}`);
@@ -146,16 +148,17 @@ export function MyGroups() {
 	];
 
 	return (
-		<SafeBoundary title="Unable to load groups" onReset={groups.reload}>
+		<SafeBoundary title={t("unableToLoadGroups")} onReset={groups.reload}>
 			<DataTable
-				title="My Groups"
-				subtitle="Groups assigned to you"
+				title={t("myGroupsTitle")}
+				subtitle={t("teacherGroupsSubtitle")}
 				search={search}
 				onSearchChange={setSearch}
-				searchPlaceholder="Search groups..."
+				searchPlaceholder={t("searchGroupsPlaceholder")}
 				searchId="teacher-groups-search"
 				error={groups.error}
 				onRetry={groups.reload}
+				retryLabel={t("commonRetry")}
 				loading={groups.isLoading}
 				skeletonRows={5}
 				sortBy={sortBy}
@@ -170,7 +173,7 @@ export function MyGroups() {
 					}
 				}}
 				emptyMessage={
-					search.trim() ? "No matching groups found." : "No groups found."
+					search.trim() ? t("noMatchingGroups") : t("noGroupsFound")
 				}
 			/>
 		</SafeBoundary>

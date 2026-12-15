@@ -22,6 +22,25 @@ import { useSchools, useSwitchSchool } from "@/hooks/useSchools.js";
 import { ActionButton, InlineSpinner } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 
+function translateDeptType(type, t) {
+  switch (String(type || "").toLowerCase()) {
+    case "school":
+      return t("deptTypeSchool");
+    case "academy":
+      return t("deptTypeAcademy");
+    case "profession":
+      return t("deptTypeProfession");
+    case "dawarat":
+      return t("dawarat");
+    case "library":
+      return t("library");
+    case "custom":
+      return t("customPriceLabel");
+    default:
+      return type;
+  }
+}
+
 export function TenantSwitcher({ variant = "dropdown" }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -180,7 +199,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
 
         <div className="font-mono-num flex min-w-0 items-center justify-between gap-2 text-xs text-muted">
           <span className="min-w-0 truncate" title={activeSchool?.id ?? ""}>
-            ID: {activeSchool?.id ? `${String(activeSchool.id).slice(0, 8)}…` : "—"}
+            {t("idLabel")}: {activeSchool?.id ? `${String(activeSchool.id).slice(0, 8)}…` : "—"}
           </span>
           {activeSchool?.slug ? (
             <Link
@@ -207,7 +226,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Switch school or department"
+        aria-label={t("switchSchoolOrDept")}
         className="max-w-[240px] min-w-0 sm:max-w-[300px]"
       >
         <span
@@ -216,7 +235,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
           aria-hidden="true"
         />
         <span className="min-w-0 truncate font-semibold">
-          {activeSchool?.name || (isLoadingSchools ? "Loading..." : "Select school")}
+          {activeSchool?.name || (isLoadingSchools ? t("loadingShort") : t("selectSchool"))}
         </span>
         {activeDepartment ? (
           <span className="hidden max-w-[110px] truncate rounded-full border border-primary/20 bg-md-primary-container px-2 py-0.5 text-xs font-semibold text-md-on-primary-container sm:inline-block">
@@ -238,7 +257,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
       {open ? (
         <div
           role="dialog"
-          aria-label="Workspace switcher"
+          aria-label={t("workspaceSwitcher")}
           className="absolute end-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest text-foreground shadow-sm sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-md-outline-variant bg-md-surface-low px-4 py-3">
@@ -327,7 +346,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                           </div>
                           <p className="font-mono-num truncate text-xs text-muted">
                             <span dir="ltr">/{school.slug}</span> — {departments.length}{" "}
-                            {departments.length === 1 ? "dept" : "depts"}
+                            {departments.length === 1 ? t("deptSingular") : t("deptPlural")}
                           </p>
                         </div>
                         {isSwitchingThisSchool ? (
@@ -340,7 +359,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                         size="sm"
                         onClick={(e) => toggleExpand(e, school.id)}
                         aria-expanded={isExpanded}
-                        aria-label={`Toggle departments for ${school.name}`}
+                        aria-label={t("toggleDeptsFor", { name: school.name })}
                       >
                         <ChevronRight
                           className={`h-3.5 w-3.5 transition-transform duration-150 ${
@@ -413,7 +432,7 @@ export function TenantSwitcher({ variant = "dropdown" }) {
                                         : "border-md-outline-variant bg-md-surface-container text-muted"
                                     }`}
                                   >
-                                    {dept.type}
+                                    {translateDeptType(dept.type, t)}
                                   </span>
                                 ) : null}
                                 {isSwitchingThisDept ? (

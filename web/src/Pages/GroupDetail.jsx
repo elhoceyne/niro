@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import moment from "moment";
 import { ArrowLeft, Banknote, Building2, CalendarDays, Users } from "lucide-react";
 import api, { extractApiErrors } from "@/config/axios.js";
@@ -9,21 +10,38 @@ import { Footer } from "@/Components/Footers/Footer";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { StatusBadge } from "@/Components/UI/Primitives";
+import { formatCurrency, translateDay } from "@/utils/i18nDynamic.js";
 
-function formatLevel(level) {
-  if (!level) return "General";
+function formatLevel(level, generalLabel) {
+  if (!level) return generalLabel;
   if (typeof level === "string") return level;
-  return [level.education, level.year, level.specialty].filter(Boolean).join(" ") || "General";
+  return [level.education, level.year, level.specialty].filter(Boolean).join(" ") || generalLabel;
 }
 
-function formatSessionRow(session) {
+function translateGroupType(type, t) {
+  switch (String(type || "").toLowerCase()) {
+    case "normal":
+      return t("groupTypeNormal");
+    case "special":
+      return t("groupTypeSpecial");
+    case "individual":
+      return t("groupTypeIndividual");
+    case "dawarat":
+      return t("dawarat");
+    default:
+      return type || t("groupTypeStandard");
+  }
+}
+
+function formatSessionRow(session, t) {
   if (session?.starts_at) {
     const start = moment(session.starts_at);
     const end = session.ends_at ? moment(session.ends_at) : null;
     if (start.isValid()) {
+      const dayLabel = translateDay(start.format("dddd"));
       return {
-        day: start.format("dddd"),
-        date: session.repeating === "weekly" ? `Every ${start.format("dddd")}` : start.format("YYYY-MM-DD"),
+        day: dayLabel,
+        date: session.repeating === "weekly" ? t("everyDay", { day: dayLabel }) : start.format("YYYY-MM-DD"),
         startTime: start.format("HH:mm"),
         endTime: end && end.isValid() ? end.format("HH:mm") : "-",
         classroom: session.classroom || "-",
@@ -31,7 +49,7 @@ function formatSessionRow(session) {
     }
   }
   return {
-    day: session?.day || "-",
+    day: session?.day ? translateDay(session.day) : "-",
     date: session?.date || "-",
     startTime: session?.startTime || "-",
     endTime: session?.endTime || "-",
@@ -40,6 +58,7 @@ function formatSessionRow(session) {
 }
 
 export function GroupDetail() {
+  const { t } = useTranslation();
   const { groupId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -55,7 +74,7 @@ export function GroupDetail() {
 
   const fetchDetails = useCallback(async () => {
     if (!groupId) {
-      setError("No group identifier was provided.");
+      setError(t("groupIdMissing"));
       setIsLoading(false);
       return;
     }
@@ -72,11 +91,11 @@ export function GroupDetail() {
       setAvatarFailed(false);
     } catch (err) {
       const { message } = extractApiErrors(err);
-      setError(message || "Unable to load this group's details.");
+      setError(message || t("groupLoadError"));
     } finally {
       setIsLoading(false);
     }
-  }, [groupId]);
+  }, [groupId, t]);
 
   useEffect(() => {
     if (stateGroup) {
@@ -94,7 +113,7 @@ export function GroupDetail() {
   const teacherName =
     [teacherUser?.firstname, teacherUser?.lastname].filter(Boolean).join(" ").trim() ||
     teacher?.name ||
-    "Niro Instructor";
+    t("niroInstructor");
   const avatarUrl = teacherUser?.profile_picture?.url
     ? getFileUrl(teacherUser.profile_picture.url)
     : "";
@@ -107,47 +126,47 @@ export function GroupDetail() {
     () =>
       sessions.map((session, idx) => ({
         id: session?.id ?? idx,
-        ...formatSessionRow(session),
+        ...formatSessionRow(session, t),
       })),
-    [sessions]
+    [sessions, t]
   );
 
   const sessionColumns = useMemo(
     () => [
       {
         key: "day",
-        header: "Day",
+        header: t("programDay"),
         render: (row) => <span className="font-medium text-foreground">{row.day}</span>,
         skeletonWidth: "w-24",
       },
       {
         key: "date",
-        header: "Schedule",
+        header: t("programSchedule"),
         render: (row) => <span className="text-muted">{row.date}</span>,
         skeletonWidth: "w-32",
       },
       {
         key: "startTime",
-        header: "Start",
+        header: t("programStart"),
         accessor: "startTime",
         mono: true,
         skeletonWidth: "w-16",
       },
       {
         key: "endTime",
-        header: "End",
+        header: t("programEnd"),
         accessor: "endTime",
         mono: true,
         skeletonWidth: "w-16",
       },
       {
         key: "classroom",
-        header: "Room",
+        header: t("roomCol"),
         render: (row) => <span className="text-muted">{row.classroom}</span>,
         skeletonWidth: "w-20",
       },
     ],
-    []
+    [t]
   );
 
   return (
@@ -163,18 +182,18 @@ export function GroupDetail() {
             onClick={() => navigate(-1)}
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-            <span>Back</span>
+            <span>{t("back")}</span>
           </ActionButton>
 
           <Link
             to="/program"
             className="inline-flex items-center text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Browse all schedules
+            {t("browseAllSchedules")}
           </Link>
         </div>
 
-        <SafeBoundary title="Unable to display group details" onReset={fetchDetails}>
+        <SafeBoundary title={t("groupDisplayError")} onReset={fetchDetails}>
           {!isLoading && (error || !group) ? (
             <div
               role="alert"
@@ -182,21 +201,21 @@ export function GroupDetail() {
             >
               <div className="space-y-1">
                 <h1 className="font-display text-lg font-bold text-foreground">
-                  Group not available
+                  {t("groupNotAvailable")}
                 </h1>
                 <p className="text-xs text-muted">
-                  {error || "We could not find the requested study group."}
+                  {error || t("groupNotFoundDesc")}
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3">
                 <ActionButton variant="secondary" size="md" onClick={fetchDetails}>
-                  Retry
+                  {t("retry")}
                 </ActionButton>
                 <Link
                   to="/program"
                   className="inline-flex h-9 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  Return to program
+                  {t("returnToProgram")}
                 </Link>
               </div>
             </div>
@@ -205,7 +224,7 @@ export function GroupDetail() {
               {isLoading ? (
                 <section
                   aria-busy="true"
-                  aria-label="Loading group summary"
+                  aria-label={t("loadingGroupSummary")}
                   className="animate-pulse rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6"
                 >
                   <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
@@ -250,13 +269,14 @@ export function GroupDetail() {
                           </h1>
                           {group.type ? (
                             <StatusBadge tone="primary" className="capitalize">
-                              {group.type}
+                              {translateGroupType(group.type, t)}
                             </StatusBadge>
                           ) : null}
                         </div>
                         <p className="mt-1 text-xs text-muted">
-                          Led by <strong className="font-semibold text-foreground">{teacherName}</strong> —{" "}
-                          {formatLevel(group.level)}
+                          {t("ledByTeacherPrefix")}{" "}
+                          <strong className="font-semibold text-foreground">{teacherName}</strong> —{" "}
+                          {formatLevel(group.level, t("generalLevel"))}
                         </p>
                       </div>
                     </div>
@@ -266,14 +286,14 @@ export function GroupDetail() {
                         to={`/dawarat/${group.id}/register`}
                         className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        Reserve Seat
+                        {t("reserveSeat")}
                       </Link>
                     ) : (
                       <Link
                         to="/register"
                         className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
-                        Enroll now
+                        {t("enrollNow")}
                       </Link>
                     )}
                   </div>
@@ -282,25 +302,25 @@ export function GroupDetail() {
                     <div>
                       <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Branch / Annex</span>
+                        <span>{t("branchAnnexLabel")}</span>
                       </dt>
                       <dd className="mt-1.5 text-sm font-semibold capitalize text-foreground">
-                        {group.annex || "Niro Campus"}
+                        {group.annex || t("niroCampus")}
                       </dd>
                     </div>
                     <div>
                       <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Capacity</span>
+                        <span>{t("capacityLabel")}</span>
                       </dt>
                       <dd className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
-                        {group.capacity ? `${group.capacity} seats` : "Open"}
+                        {group.capacity ? t("programSeatsCount", { count: group.capacity }) : t("openCapacity")}
                       </dd>
                     </div>
                     <div>
                       <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Sessions / Cycle</span>
+                        <span>{t("sessionsPerCycleLabel")}</span>
                       </dt>
                       <dd className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
                         {group.nb_session || sessions.length || "-"}
@@ -309,10 +329,10 @@ export function GroupDetail() {
                     <div>
                       <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <Banknote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Tuition</span>
+                        <span>{t("tuitionLabel")}</span>
                       </dt>
                       <dd className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
-                        {group.price_per_month ? `${group.price_per_month} DZD` : "On inquiry"}
+                        {group.price_per_month ? formatCurrency(group.price_per_month, "DZD") : t("onInquiry")}
                       </dd>
                     </div>
                   </dl>
@@ -320,10 +340,10 @@ export function GroupDetail() {
               )}
 
               <DataTable
-                title={<h2 className="font-display text-base font-semibold text-foreground">Session timetable</h2>}
+                title={<h2 className="font-display text-base font-semibold text-foreground">{t("sessionTimetable")}</h2>}
                 subtitle={
                   !isLoading && sessions.length > 0
-                    ? `${sessions.length} scheduled ${sessions.length === 1 ? "session" : "sessions"}`
+                    ? t("scheduledSessionsCount", { count: sessions.length })
                     : undefined
                 }
                 columns={sessionColumns}
@@ -331,8 +351,8 @@ export function GroupDetail() {
                 rowKey={(row) => row.id}
                 loading={isLoading}
                 skeletonRows={4}
-                emptyTitle="No sessions scheduled"
-                emptyDescription="No sessions have been scheduled for this group yet."
+                emptyTitle={t("noSessionsScheduled")}
+                emptyDescription={t("noSessionsScheduledDesc")}
               />
             </div>
           )}

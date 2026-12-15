@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
@@ -25,6 +26,7 @@ export function GlobalSettingsPanel({
   onImportSchema,
   onClose,
 }) {
+  const { t } = useTranslation();
   const fileInputRef = useRef(null);
   const [importText, setImportText] = useState("");
   const [showImportBox, setShowImportBox] = useState(false);
@@ -47,7 +49,7 @@ export function GlobalSettingsPanel({
     a.download = `${(pageTitle || "landing-page").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    notifySuccess("Page JSON exported");
+    notifySuccess(t("builderJsonExported"));
   };
 
   const applyImportedJson = (raw) => {
@@ -62,7 +64,7 @@ export function GlobalSettingsPanel({
         : null;
 
       if (!nextSections) {
-        notifyError("Invalid JSON: expected an array of sections or { sections: [...] }");
+        notifyError(t("builderInvalidJsonSections"));
         return;
       }
 
@@ -73,9 +75,9 @@ export function GlobalSettingsPanel({
       });
       setImportText("");
       setShowImportBox(false);
-      notifySuccess("Page schema imported");
+      notifySuccess(t("builderSchemaImported"));
     } catch {
-      notifyError("Failed to parse JSON file");
+      notifyError(t("builderJsonParseError"));
     }
   };
 
@@ -97,15 +99,15 @@ export function GlobalSettingsPanel({
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <i className="fa-solid fa-sliders text-xs text-indigo-400" aria-hidden="true" />
-          <span className="text-xs font-semibold text-slate-100">Site Settings</span>
+          <span className="text-xs font-semibold text-slate-100">{t("builderSiteSettings")}</span>
         </div>
         {onClose && (
           <IconButton
             size="sm"
             tone="neutral"
             onClick={onClose}
-            aria-label="Back to Elements"
-            title="Back to Elements"
+            aria-label={t("builderBackToElements")}
+            title={t("builderBackToElements")}
             className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
             <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
@@ -114,49 +116,49 @@ export function GlobalSettingsPanel({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <ControlSection title="Global Colors" icon="fa-solid fa-palette">
+        <ControlSection title={t("builderGlobalColors")} icon="fa-solid fa-palette">
           <ColorPickerInput
-            label="Primary"
+            label={t("builderColorPrimary")}
             value={globalStyles.primaryColor || "#1d4ed8"}
             allowClear={false}
             onChange={(val) => onUpdateGlobalStyles?.({ primaryColor: val })}
           />
           <ColorPickerInput
-            label="Secondary"
+            label={t("builderColorSecondary")}
             value={globalStyles.secondaryColor || "#f59e0b"}
             allowClear={false}
             onChange={(val) => onUpdateGlobalStyles?.({ secondaryColor: val })}
           />
           <ColorPickerInput
-            label="Canvas Background"
+            label={t("builderColorCanvasBg")}
             value={globalStyles.backgroundColor || "#ffffff"}
             allowClear={false}
             onChange={(val) => onUpdateGlobalStyles?.({ backgroundColor: val })}
           />
           <ColorPickerInput
-            label="Surface"
+            label={t("builderColorSurface")}
             value={globalStyles.surfaceColor || "#f8fafc"}
             allowClear={false}
             onChange={(val) => onUpdateGlobalStyles?.({ surfaceColor: val })}
           />
           <ColorPickerInput
-            label="Body Text"
+            label={t("builderColorBodyText")}
             value={globalStyles.textColor || "#0f172a"}
             allowClear={false}
             onChange={(val) => onUpdateGlobalStyles?.({ textColor: val })}
           />
           <ColorPickerInput
-            label="Muted Text"
+            label={t("builderColorMutedText")}
             value={globalStyles.mutedTextColor || "#475569"}
             allowClear={false}
             onChange={(val) => onUpdateGlobalStyles?.({ mutedTextColor: val })}
           />
         </ControlSection>
 
-        <ControlSection title="Global Typography" icon="fa-solid fa-font">
+        <ControlSection title={t("builderGlobalTypography")} icon="fa-solid fa-font">
           <div className="space-y-1">
             <label className="block text-xs font-medium text-slate-300">
-              Heading Font (Google Fonts)
+              {t("builderHeadingFont")}
             </label>
             <select
               value={globalStyles.headingFont || "Google Sans Flex"}
@@ -173,7 +175,7 @@ export function GlobalSettingsPanel({
 
           <div className="space-y-1">
             <label className="block text-xs font-medium text-slate-300">
-              Body Font (Google Fonts)
+              {t("builderBodyFont")}
             </label>
             <select
               value={globalStyles.bodyFont || "Google Sans Flex"}
@@ -189,10 +191,10 @@ export function GlobalSettingsPanel({
           </div>
         </ControlSection>
 
-        <ControlSection title="Layout & Buttons" icon="fa-solid fa-maximize">
+        <ControlSection title={t("builderLayoutAndButtons")} icon="fa-solid fa-maximize">
           <div className="space-y-1">
             <label className="block text-xs font-medium text-slate-300">
-              Container Max Width
+              {t("builderContainerMaxWidth")}
             </label>
             <select
               value={globalStyles.containerMaxWidth || "1200px"}
@@ -201,38 +203,38 @@ export function GlobalSettingsPanel({
               }
               className={DARK_SELECT_CLS}
             >
-              <option value="1024px">Compact (1024px)</option>
-              <option value="1140px">Standard (1140px)</option>
-              <option value="1200px">Default (1200px)</option>
-              <option value="1280px">Wide (1280px)</option>
-              <option value="1440px">Ultra Wide (1440px)</option>
+              <option value="1024px">{t("builderWidthCompact")}</option>
+              <option value="1140px">{t("builderWidthStandard")}</option>
+              <option value="1200px">{t("builderWidthDefault")}</option>
+              <option value="1280px">{t("builderWidthWide")}</option>
+              <option value="1440px">{t("builderWidthUltraWide")}</option>
             </select>
           </div>
 
           <div className="space-y-1">
             <label className="block text-xs font-medium text-slate-300">
-              Global Border Radius
+              {t("builderGlobalBorderRadius")}
             </label>
             <select
               value={globalStyles.borderRadius || "16px"}
               onChange={(e) => onUpdateGlobalStyles?.({ borderRadius: e.target.value })}
               className={DARK_SELECT_CLS}
             >
-              <option value="0px">Sharp (0px)</option>
-              <option value="6px">Subtle (6px)</option>
-              <option value="12px">Rounded (12px)</option>
-              <option value="16px">Smooth (16px)</option>
-              <option value="24px">Soft Pill (24px)</option>
+              <option value="0px">{t("builderRadiusSharp")}</option>
+              <option value="6px">{t("builderRadiusSubtle")}</option>
+              <option value="12px">{t("builderRadiusRounded")}</option>
+              <option value="16px">{t("builderRadiusSmooth")}</option>
+              <option value="24px">{t("builderRadiusPill")}</option>
             </select>
           </div>
 
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-300">Button Style</label>
+            <label className="block text-xs font-medium text-slate-300">{t("builderButtonStyle")}</label>
             <div className="grid grid-cols-3 gap-1">
               {[
-                { id: "rounded", label: "Rounded" },
-                { id: "pill", label: "Pill" },
-                { id: "square", label: "Square" },
+                { id: "rounded", label: t("builderBtnRounded") },
+                { id: "pill", label: t("builderBtnPill") },
+                { id: "square", label: t("builderBtnSquare") },
               ].map((btn) => {
                 const isActive = (globalStyles.buttonStyle || "rounded") === btn.id;
                 return (
@@ -256,10 +258,10 @@ export function GlobalSettingsPanel({
           </div>
         </ControlSection>
 
-        <ControlSection title="SEO & Social Meta" icon="fa-solid fa-magnifying-glass-chart">
+        <ControlSection title={t("builderSeoSocialMeta")} icon="fa-solid fa-magnifying-glass-chart">
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-slate-300">SEO Title</label>
+              <label className="text-xs font-medium text-slate-300">{t("builderSeoTitle")}</label>
               <span className="font-mono-num text-xs text-slate-500">
                 {(seo?.title || "").length}/60
               </span>
@@ -267,7 +269,7 @@ export function GlobalSettingsPanel({
             <input
               type="text"
               value={seo?.title || ""}
-              placeholder={pageTitle || "Page title"}
+              placeholder={pageTitle || t("builderPageTitle")}
               onChange={(e) => onUpdateSeo?.({ title: e.target.value })}
               className={DARK_INPUT_CLS}
             />
@@ -276,7 +278,7 @@ export function GlobalSettingsPanel({
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-slate-300">
-                Meta Description
+                {t("builderMetaDescription")}
               </label>
               <span className="font-mono-num text-xs text-slate-500">
                 {(seo?.description || "").length}/160
@@ -285,7 +287,7 @@ export function GlobalSettingsPanel({
             <textarea
               rows={3}
               value={seo?.description || ""}
-              placeholder="Concise summary for search engines and social shares..."
+              placeholder={t("builderMetaDescPlaceholder")}
               onChange={(e) => onUpdateSeo?.({ description: e.target.value })}
               className={DARK_INPUT_CLS}
             />
@@ -297,7 +299,7 @@ export function GlobalSettingsPanel({
           onChange={(val) => onUpdateGlobalStyles?.({ customCss: val })}
         />
 
-        <ControlSection title="JSON Export / Import" icon="fa-solid fa-file-code" defaultOpen={false}>
+        <ControlSection title={t("builderJsonExportImport")} icon="fa-solid fa-file-code" defaultOpen={false}>
           <div className="grid grid-cols-2 gap-2">
             <ActionButton
               variant="secondary"
@@ -306,7 +308,7 @@ export function GlobalSettingsPanel({
               className="border-[#353945]! bg-[#262932]! text-xs! font-semibold text-slate-200! hover:border-indigo-500! hover:bg-[#2d313d]!"
             >
               <i className="fa-solid fa-download text-xs" aria-hidden="true" />
-              <span>Export JSON</span>
+              <span>{t("builderExportJson")}</span>
             </ActionButton>
             <ActionButton
               variant="secondary"
@@ -315,7 +317,7 @@ export function GlobalSettingsPanel({
               className="border-[#353945]! bg-[#262932]! text-xs! font-semibold text-slate-200! hover:border-indigo-500! hover:bg-[#2d313d]!"
             >
               <i className="fa-solid fa-upload text-xs" aria-hidden="true" />
-              <span>Import File</span>
+              <span>{t("builderImportFile")}</span>
             </ActionButton>
             <input
               ref={fileInputRef}
@@ -332,7 +334,7 @@ export function GlobalSettingsPanel({
             onClick={() => setShowImportBox((prev) => !prev)}
             className="h-auto! border-0! px-1! py-0.5! text-xs! text-indigo-400! hover:bg-transparent! hover:underline"
           >
-            {showImportBox ? "Hide JSON paste box" : "Or paste JSON schema directly"}
+            {showImportBox ? t("builderHideJsonPaste") : t("builderPasteJsonDirectly")}
           </ActionButton>
 
           {showImportBox && (
@@ -350,7 +352,7 @@ export function GlobalSettingsPanel({
                 onClick={() => applyImportedJson(importText)}
                 className="w-full border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
               >
-                Apply Imported JSON
+                {t("builderApplyImportedJson")}
               </ActionButton>
             </div>
           )}

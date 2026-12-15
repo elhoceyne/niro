@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Info, Pencil, Plus } from "lucide-react";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
@@ -9,6 +10,7 @@ import { useClients } from "@/hooks/useClients.js";
 import { ClientForm } from "./ClientForm";
 
 export function Clients() {
+	const { t } = useTranslation();
 	const [form, setForm] = useState(false);
 	const [client, setClient] = useState({});
 	const [method, setMethod] = useState("add");
@@ -54,21 +56,21 @@ export function Clients() {
 		() => [
 			{
 				key: "name",
-				header: "Name",
+				header: t("colName"),
 				sortable: true,
 				cellClassName: "font-semibold",
 				render: (c) => [c.firstname, c.lastname].filter(Boolean).join(" ") || c.name || "—",
 			},
 			{
 				key: "email",
-				header: "Email",
+				header: t("colEmail"),
 				sortable: true,
 				cellClassName: "text-muted",
 				render: (c) => c.email || "—",
 			},
 			{
 				key: "phone_numbers",
-				header: "Phone number",
+				header: t("contactPhoneNumber"),
 				sortable: true,
 				mono: true,
 				cellClassName: "text-muted",
@@ -86,7 +88,7 @@ export function Clients() {
 			},
 			{
 				key: "actions",
-				header: "Actions",
+				header: t("commonActions"),
 				type: "actions",
 				skeletonActions: 2,
 				render: (c) => (
@@ -95,8 +97,8 @@ export function Clients() {
 							tone="info"
 							size="sm"
 							onClick={() => navigate(`/library/clients/${c.id}`)}
-							aria-label="Client details"
-							title="Client details"
+							aria-label={t("clientDetails")}
+							title={t("clientDetails")}
 						>
 							<Info className="h-3.5 w-3.5" aria-hidden="true" />
 						</IconButton>
@@ -104,8 +106,8 @@ export function Clients() {
 							tone="warning"
 							size="sm"
 							onClick={() => showForm("edit", c)}
-							aria-label="Edit client"
-							title="Edit client"
+							aria-label={t("editClient")}
+							title={t("editClient")}
 						>
 							<Pencil className="h-3.5 w-3.5" aria-hidden="true" />
 						</IconButton>
@@ -113,7 +115,7 @@ export function Clients() {
 				),
 			},
 		],
-		[navigate, showForm]
+		[navigate, showForm, t]
 	);
 
 	return (
@@ -122,14 +124,15 @@ export function Clients() {
 				open={form}
 				onClose={hide}
 				size="md"
-				title={method === "edit" ? "Edit client" : "Add client"}
+				title={method === "edit" ? t("editClient") : t("addClient")}
+				closeLabel={t("close")}
 			>
 				<ClientForm action={method} data={client} hide={hide} />
 			</Dialog>
 
-			<SafeBoundary title="Unable to display clients table" onReset={reload}>
+			<SafeBoundary title={t("unableToDisplayClientsTable")} onReset={reload}>
 				<DataTable
-					title="Clients"
+					title={t("clients")}
 					headerActions={
 						<ActionButton
 							type="button"
@@ -138,7 +141,7 @@ export function Clients() {
 							onClick={() => showForm("add")}
 						>
 							<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-							<span>Add client</span>
+							<span>{t("addClient")}</span>
 						</ActionButton>
 					}
 					toolbar={
@@ -147,7 +150,7 @@ export function Clients() {
 								htmlFor="clients-per-page"
 								className="text-xs font-medium text-muted"
 							>
-								Clients per page
+								{t("clientsPerPage")}
 							</label>
 							<select
 								id="clients-per-page"
@@ -158,7 +161,7 @@ export function Clients() {
 									setCurrentPage(1);
 								}}
 							>
-								<option value={allCount}>All</option>
+								<option value={allCount}>{t("all")}</option>
 								<option value="5">5</option>
 								<option value="10">10</option>
 								<option value="20">20</option>
@@ -171,10 +174,11 @@ export function Clients() {
 						setSearch(val);
 						setCurrentPage(1);
 					}}
-					searchPlaceholder="Search clients..."
+					searchPlaceholder={t("searchClientsPlaceholder")}
 					searchId="library-clients-search"
 					error={error}
 					onRetry={reload}
+					retryLabel={t("commonRetry")}
 					loading={isLoading}
 					skeletonRows={5}
 					columns={columns}
@@ -184,7 +188,7 @@ export function Clients() {
 					sortDirection={sortDirection}
 					onSort={toggleSort}
 					emptyMessage={
-						search.trim() ? "No matching clients found." : "No clients found."
+						search.trim() ? t("noMatchingClients") : t("noClientsFound")
 					}
 					pagination={{
 						currentPage,

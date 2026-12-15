@@ -1,9 +1,11 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { IconButton } from "@/Components/UI/Primitives";
 import { getFileUrl } from "@/services/files.js";
 
 export const DawaratPhotos = ({ product }) => {
+  const { t } = useTranslation();
   const [currentImage, setCurrentImage] = useState(0);
   const [failedUrls, setFailedUrls] = useState(() => new Set());
 
@@ -29,7 +31,7 @@ export const DawaratPhotos = ({ product }) => {
       {pictures.length > 0 && !isImageFailed ? (
         <img
           src={activeUrl}
-          alt={product?.module || product?.name || "Workshop photo"}
+          alt={product?.module || product?.name || t("workshopPhotoAlt")}
           referrerPolicy="no-referrer"
           onError={() => {
             setFailedUrls((prev) => {
@@ -43,7 +45,7 @@ export const DawaratPhotos = ({ product }) => {
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-[20px] bg-md-surface-low p-4 text-center text-muted">
           <ImageOff className="h-6 w-6 opacity-60" aria-hidden="true" />
-          <span className="text-xs font-medium">No photos available</span>
+          <span className="text-xs font-medium">{t("noPhotosAvailable")}</span>
         </div>
       )}
 
@@ -53,7 +55,7 @@ export const DawaratPhotos = ({ product }) => {
             tone="neutral"
             size="sm"
             onClick={prevPhoto}
-            aria-label="Previous photo"
+            aria-label={t("previousPhoto")}
             className="absolute start-2 top-1/2 z-10 -translate-y-1/2 bg-md-surface-lowest/95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
           >
             <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
@@ -63,7 +65,7 @@ export const DawaratPhotos = ({ product }) => {
             tone="neutral"
             size="sm"
             onClick={nextPhoto}
-            aria-label="Next photo"
+            aria-label={t("nextPhoto")}
             className="absolute end-2 top-1/2 z-10 -translate-y-1/2 bg-md-surface-lowest/95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
           >
             <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
@@ -75,7 +77,7 @@ export const DawaratPhotos = ({ product }) => {
                 <button
                   key={i}
                   type="button"
-                  aria-label={`View photo ${i + 1}`}
+                  aria-label={t("viewPhotoNumber", { number: i + 1 })}
                   aria-pressed={i === safeIndex}
                   onClick={(event) => {
                     event.preventDefault();

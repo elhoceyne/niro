@@ -1,5 +1,8 @@
 import { lazy, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useAtom } from "jotai";
+import frLocale from "@fullcalendar/core/locales/fr";
+import arLocale from "@fullcalendar/core/locales/ar";
 import { groupsPresenceSheetsAtom } from "@/config/atoms.js";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -13,6 +16,7 @@ import {
   SafeBoundary,
 } from "@/Components/Resilience";
 import { useSessions, useCreatePresenceSheet } from "@/hooks/useSessions.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 const FullCalendar = lazy(() => import("@fullcalendar/react"));
 
@@ -45,14 +49,47 @@ const CLASSROOM_COLORS = {
   OPTIONAL: "#64748b",
 };
 
-const resources = Object.entries(CLASSROOM_COLORS).map(([id, eventColor]) => ({
-  id, title: id, eventColor,
-}));
+const EDUCATION_KEYS = {
+  preschool: "levelEduPreschool",
+  "primary school": "levelEduPrimary",
+  "middle school": "levelEduMiddle",
+  "high school": "levelEduHigh",
+  "higher education": "levelEduHigher",
+};
+
+const SPECIALTY_KEYS = {
+  ccst: "levelSpecCcst",
+  es: "levelSpecEs",
+  ts: "levelSpecTs",
+  mathematics: "levelSpecMath",
+  ccl: "levelSpecCcl",
+  literature: "levelSpecLit",
+  languages: "levelSpecLang",
+  philosophy: "levelSpecPhil",
+};
+
+const GROUP_TYPE_KEYS = {
+  normal: "groupTypeNormal",
+  special: "groupTypeSpecial",
+  individual: "groupTypeIndividual",
+  revision: "groupTypeRevision",
+};
 
 export function PresenceForm({ presences = [], setIds, ids = [] }) {
+  const { t, i18n } = useTranslation();
   const calendarRef = useRef();
   const submittingRef = useRef(false);
   const [, setGlobalIds] = useAtom(groupsPresenceSheetsAtom);
+
+  const resources = useMemo(
+    () =>
+      Object.entries(CLASSROOM_COLORS).map(([id, eventColor]) => ({
+        id,
+        title: id === "OPTIONAL" ? t("classroomOptional") : id,
+        eventColor,
+      })),
+    [t],
+  );
 
   const { sessions: rawSessions, isLoading, error, reload } = useSessions();
 
@@ -69,6 +106,15 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
     () =>
       rawSessions.map((option) => {
         const exceptions = Array.isArray(option.exceptions) ? option.exceptions : [];
+        const typeKey = option.group?.type
+          ? GROUP_TYPE_KEYS[String(option.group.type).trim().toLowerCase()]
+          : null;
+        const eduKey = option.group?.level?.education
+          ? EDUCATION_KEYS[String(option.group.level.education).trim().toLowerCase()]
+          : null;
+        const specKey = option.group?.level?.specialty
+          ? SPECIALTY_KEYS[String(option.group.level.specialty).trim().toLowerCase()]
+          : null;
         return {
           backgroundColor: CLASSROOM_COLORS[option.classroom] ?? "",
           borderColor: "white",
@@ -76,10 +122,10 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
           title: [
             option.group?.teacher?.user?.firstname,
             option.group?.module,
-            option.group?.type,
-            option.group?.level?.education,
-            option.group?.level?.year,
-            option.group?.level?.specialty,
+            typeKey ? t(typeKey) : option.group?.type,
+            eduKey ? t(eduKey) : option.group?.level?.education,
+            option.group?.level?.year ? t("levelYearNum", { number: option.group.level.year }) : null,
+            specKey ? t(specKey) : option.group?.level?.specialty,
           ]
             .filter(Boolean)
             .join(" "),
@@ -101,7 +147,7 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
           exdate: option.repeating === "once" ? [] : exceptions.map((e) => e.date),
         };
       }),
-    [rawSessions],
+    [rawSessions, t],
   );
 
   const createPresenceSheet = async (eventInfo) => {
@@ -123,16 +169,19 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
   return (
     <SafeBoundary
       variant="section"
-      title="Unable to load attendance calendar"
+      title={t("attendanceCalendarLoadError")}
       fallback={<CalendarSkeleton />}
       onReset={reload}
     >
       <div className="flex w-full flex-col gap-4">
         {error && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/25 bg-danger/10 px-4 py-3">
-            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <FormErrorBanner
+              message={translateApiMessage(error)}
+              className="flex-1 border-0 bg-transparent p-0"
+            />
             <ActionButton variant="secondary" size="sm" onClick={reload}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         )}
@@ -141,6 +190,9 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
         ) : (
           <div className="w-full max-w-full overflow-x-auto rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4">
             <FullCalendar
+              locales={[frLocale, arLocale]}
+              locale={i18n.language === "ar" ? "ar" : i18n.language === "fr" ? "fr" : "en"}
+              direction={i18n.dir()}
               schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
               ref={calendarRef}
               aspectRatio={1}
@@ -174,7 +226,7 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
                 },
               }}
               resources={resources}
-              resourceAreaHeaderContent="Classrooms"
+              resourceAreaHeaderContent={t("classrooms")}
               events={sessions}
               resourceAreaWidth="10%"
               contentHeight="auto"
@@ -182,12 +234,12 @@ export function PresenceForm({ presences = [], setIds, ids = [] }) {
               height="80vh"
               timeZone="UTC"
               buttonText={{
-                today: "Today",
-                week: "Week",
-                resourceTimeline: "Day",
-                list: "List",
-                resourceTimeGrid: "Time Line",
-                timeLineWeek: "Week Time Line",
+                today: t("calendarToday"),
+                week: t("calendarWeek"),
+                resourceTimeline: t("calendarDay"),
+                list: t("calendarList"),
+                resourceTimeGrid: t("calendarTimeline"),
+                timeLineWeek: t("calendarWeekTimeline"),
               }}
               eventClick={createPresenceSheet}
             />

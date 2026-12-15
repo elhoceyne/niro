@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, FieldError, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
@@ -6,6 +7,7 @@ import { useUnenrolledGroups, useRegisterInGroups } from "@/hooks/useStudents.js
 import { nonNegativeNumberSchema, validateSchema } from "@/utils/validation.js";
 
 export function GroupRegister({ student, hide, setStep }) {
+	const { t } = useTranslation();
 	const [groups, setGroups] = useState({});
 	const [rowErrors, setRowErrors] = useState({});
 	const [formError, setFormError] = useState("");
@@ -29,7 +31,7 @@ export function GroupRegister({ student, hide, setStep }) {
 			const schema = z.object({
 				discount: nonNegativeNumberSchema("Discount").refine(
 					(d) => d <= maxPrice,
-					`Discount cannot exceed ${maxPrice.toFixed(2)}`
+					t("discountCannotExceed", { max: maxPrice.toFixed(2) })
 				),
 			});
 
@@ -62,7 +64,7 @@ export function GroupRegister({ student, hide, setStep }) {
 	const columns = [
 		{
 			key: "name",
-			header: "Name",
+			header: t("colName"),
 			render: (other_group) => {
 				const restSessions =
 					(other_group.nb_session ?? 0) - (other_group.current_nb_session ?? 0) + 1;
@@ -72,7 +74,7 @@ export function GroupRegister({ student, hide, setStep }) {
 						<input
 							type="checkbox"
 							checked={Boolean(selected)}
-							aria-label={`Select ${other_group.name}`}
+							aria-label={t("selectItem", { name: other_group.name })}
 							className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
 							onChange={(event) => {
 								setGroups((prev) => {
@@ -101,32 +103,32 @@ export function GroupRegister({ student, hide, setStep }) {
 		},
 		{
 			key: "capacity",
-			header: "Capacity",
+			header: t("capacity"),
 			mono: true,
 			render: (other_group) =>
 				`${other_group.students?.length ?? 0} / ${other_group.capacity}`,
 		},
 		{
 			key: "teacher",
-			header: "Teacher",
+			header: t("roleTeacher"),
 			render: (other_group) => other_group.teacher?.user?.firstname || "—",
 		},
 		{
 			key: "price",
-			header: "Price",
+			header: t("price"),
 			mono: true,
 			render: (other_group) => other_group.price_per_month,
 		},
 		{
 			key: "rest_sessions",
-			header: "Number of Rest Sessions",
+			header: t("restSessionsCount"),
 			mono: true,
 			render: (other_group) =>
 				(other_group.nb_session ?? 0) - (other_group.current_nb_session ?? 0) + 1,
 		},
 		{
 			key: "discount",
-			header: "Discount",
+			header: t("discount"),
 			render: (other_group) => {
 				const restSessions =
 					(other_group.nb_session ?? 0) - (other_group.current_nb_session ?? 0) + 1;
@@ -136,14 +138,14 @@ export function GroupRegister({ student, hide, setStep }) {
 					restSessions;
 
 				if (!selected) {
-					return <span className="text-xs text-muted">Select the group first</span>;
+					return <span className="text-xs text-muted">{t("selectGroupFirst")}</span>;
 				}
 
 				return (
 					<div>
 						<input
 							type="number"
-							aria-label={`Discount for ${other_group.name}`}
+							aria-label={t("discountForGroup", { name: other_group.name })}
 							onWheel={(event) => event.target.blur()}
 							className="font-mono-num w-24 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-2.5 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 							value={selected.discount ?? 0}
@@ -171,7 +173,7 @@ export function GroupRegister({ student, hide, setStep }) {
 		},
 		{
 			key: "total",
-			header: "Total",
+			header: t("total"),
 			mono: true,
 			cellClassName: "font-medium",
 			render: (other_group) => {
@@ -191,11 +193,13 @@ export function GroupRegister({ student, hide, setStep }) {
 	return (
 		<SafeBoundary>
 			<DataTable
-				title="Registration Form"
+				title={t("registrationForm")}
 				subtitle={
 					selectedCount > 0
-						? `${selectedCount} group${selectedCount === 1 ? "" : "s"} selected`
-						: "Select available groups to enroll this student"
+						? t(selectedCount === 1 ? "groupSelectedCount" : "groupsSelectedCount", {
+								count: selectedCount,
+							})
+						: t("selectGroupsToEnroll")
 				}
 				headerActions={
 					<>
@@ -207,7 +211,7 @@ export function GroupRegister({ student, hide, setStep }) {
 								loading={isPending}
 								onClick={handleRegister}
 							>
-								Register Group Now
+								{t("registerGroupNow")}
 							</ActionButton>
 						) : null}
 						<ActionButton
@@ -218,12 +222,13 @@ export function GroupRegister({ student, hide, setStep }) {
 							onClick={() => setStep?.("groups")}
 						>
 							<i className="fa-solid fa-xmark" aria-hidden="true" />
-							<span>Cancel</span>
+							<span>{t("cancel")}</span>
 						</ActionButton>
 					</>
 				}
 				error={bannerMessage}
 				onRetry={other_groups.error ? other_groups.reload : undefined}
+				retryLabel={t("commonRetry")}
 				loading={other_groups.isLoading}
 				skeletonRows={5}
 				stickyHeader
@@ -232,7 +237,7 @@ export function GroupRegister({ student, hide, setStep }) {
 				data={other_groups}
 				rowKey={(other_group, idx) => other_group.id ?? idx}
 				getRowTone={(other_group) => (groups[other_group.id] ? "selected" : "default")}
-				emptyMessage="No available groups to register."
+				emptyMessage={t("noAvailableGroups")}
 			/>
 		</SafeBoundary>
 	);

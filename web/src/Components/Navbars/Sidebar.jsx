@@ -33,6 +33,7 @@ import { BrandKitModal } from "@/Components/Brand/NiroBrand";
 import { TenantSwitcher } from "@/Components/Saas/TenantSwitcher";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
+import { translateRole } from "@/utils/i18nDynamic.js";
 
 const NAV_SECTIONS = [
   {
@@ -289,7 +290,7 @@ export function Sidebar({
       ) : null}
 
       <aside
-        aria-label="Sidebar navigation"
+        aria-label={t("sidebarNavAria", { defaultValue: "Sidebar navigation" })}
         className={`no-print fixed inset-y-0 start-0 z-40 flex h-screen shrink-0 flex-col border-e border-md-outline-variant bg-md-surface-low text-foreground transition-[width] duration-200 lg:sticky lg:top-0 lg:flex ${
           isMobileOpen ? "flex" : "hidden lg:flex"
         } ${collapsed ? "lg:w-16" : "w-64"}`}
@@ -304,7 +305,7 @@ export function Sidebar({
             to="/"
             onClick={closeMobile}
             className="flex items-center"
-            aria-label="Niro Home"
+            aria-label={t("niroHomeAria", { defaultValue: "Niro Home" })}
           >
             <NiroLogo size="sm" showText={!collapsed} showIcon={collapsed} />
           </Link>
@@ -399,7 +400,9 @@ export function Sidebar({
           {!collapsed ? (
             <div className="flex items-center justify-between px-1 py-0.5 text-xs">
               <span className="text-muted">{t("roleLabel")}</span>
-              <span className="font-semibold capitalize text-foreground">{role}</span>
+              <span className="font-semibold capitalize text-foreground">
+                {translateRole(role)}
+              </span>
             </div>
           ) : null}
 

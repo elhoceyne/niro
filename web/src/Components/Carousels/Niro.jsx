@@ -36,7 +36,7 @@ export function Niro({ t }) {
         <div className="h-full overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest">
           <SafeImage
             src={campusHero}
-            alt="Niro Campus Architectural View"
+            alt={t("niroCampusViewAlt")}
             className="h-full min-h-[280px] w-full object-cover sm:min-h-[360px]"
           />
         </div>

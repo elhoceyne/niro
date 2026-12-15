@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import moment from "moment/moment";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
@@ -8,17 +9,45 @@ import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { validateSchema } from "@/utils/validation.js";
 
-const sessionSchema = z.object({
-	group_id: z
-		.union([z.string(), z.number()], { required_error: "Dawarat is required" })
-		.transform((val) => String(val ?? "").trim())
-		.refine((val) => val.length > 0, "Dawarat is required"),
-	repeating: z.enum(["weekly", "monthly", "once"], {
-		message: "Select a session repeating type",
-	}),
-});
+function buildSessionSchema(t) {
+	return z.object({
+		group_id: z
+			.union([z.string(), z.number()], {
+				required_error: t("valFieldRequired", { field: t("dawarat") }),
+			})
+			.transform((val) => String(val ?? "").trim())
+			.refine((val) => val.length > 0, t("valFieldRequired", { field: t("dawarat") })),
+		repeating: z.enum(["weekly", "monthly", "once"], {
+			message: t("valSelectSessionType"),
+		}),
+	});
+}
+
+function formatSlotWindow(startStr, endStr, locale) {
+	const start = moment(startStr);
+	const end = moment(endStr);
+	const startText = start.isValid()
+		? new Intl.DateTimeFormat(locale, {
+				weekday: "long",
+				hour: "2-digit",
+				minute: "2-digit",
+				hour12: false,
+			}).format(start.toDate())
+		: "";
+	const endText = end.isValid()
+		? new Intl.DateTimeFormat(locale, {
+				hour: "2-digit",
+				minute: "2-digit",
+				hour12: false,
+			}).format(end.toDate())
+		: "";
+	return `${startText} - ${endText}`;
+}
 
 export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }) {
+	const { t, i18n } = useTranslation();
+	const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
+	const sessionSchema = useMemo(() => buildSessionSchema(t), [t]);
 	const [repeating, setRepeating] = useState("");
 	const [group, setGroup] = useState(defaultGroup ?? {});
 	const [groups, setGroups] = useState([]);
@@ -36,7 +65,7 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 	} = useAsyncAction(
 		({ group_id, payload }) => createDawaratSession(group_id, payload),
 		{
-			successMessage: "New Session Added",
+			successMessage: t("newSessionAdded"),
 			toastOnError: true,
 			onSuccess: async () => {
 				setForm(false);
@@ -126,17 +155,16 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 				<FormErrorBanner message={bannerError} />
 
 				<div className="font-mono-num rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-2.5 text-xs font-medium text-foreground">
-					{moment(selectedInfo?.startStr).format("dddd HH:mm")}
-					{" - "}
-					{moment(selectedInfo?.endStr).format("HH:mm")}
+					{formatSlotWindow(selectedInfo?.startStr, selectedInfo?.endStr, dateLocale)}
 				</div>
 
 				{!defaultGroup && (
 					<div className="w-full">
 						<label className="mb-1.5 block text-xs font-medium text-foreground">
-							Dawarat
+							{t("dawarat")}
 						</label>
 						<SelectOption
+							placeholder={t("selectDawarat")}
 							value={group}
 							onChange={(option) => {
 								setGroup(option || {});
@@ -155,7 +183,7 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 
 				<div className="w-full">
 					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-session-repeating">
-						Repeating
+						{t("repeating")}
 					</label>
 					<select
 						id="dawarat-session-repeating"
@@ -166,10 +194,10 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 						}}
 						value={repeating}
 					>
-						<option value="">Select Session Type</option>
-						<option value="weekly">Weekly</option>
-						<option value="monthly">Monthly</option>
-						<option value="once">One-time</option>
+						<option value="">{t("selectSessionType")}</option>
+						<option value="weekly">{t("weekly")}</option>
+						<option value="monthly">{t("monthly")}</option>
+						<option value="once">{t("oneTime")}</option>
 					</select>
 					<FieldError error={fieldErrors.repeating} />
 				</div>
@@ -178,10 +206,10 @@ export function SessionForm({ selectedInfo, setForm, getSessions, defaultGroup }
 					<ActionButton
 						type="submit"
 						loading={isPending}
-						loadingText="Adding..."
+						loadingText={t("adding")}
 						className="w-full"
 					>
-						Add Session
+						{t("addSession")}
 					</ActionButton>
 				</div>
 			</form>

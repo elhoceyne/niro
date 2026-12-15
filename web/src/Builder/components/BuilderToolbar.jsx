@@ -1,6 +1,8 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
+import { translateStatus } from "@/utils/i18nDynamic.js";
 
 export function BuilderToolbar({
   schoolName,
@@ -29,12 +31,13 @@ export function BuilderToolbar({
   onPublish,
   onBack,
 }) {
+  const { t } = useTranslation();
   const isPublished = status === "published";
 
   const devices = [
-    { id: "desktop", label: "Desktop", icon: "fa-desktop" },
-    { id: "tablet", label: "Tablet (768px)", icon: "fa-tablet-screen-button" },
-    { id: "mobile", label: "Mobile (375px)", icon: "fa-mobile-screen-button" },
+    { id: "desktop", label: t("builderDeviceDesktop"), icon: "fa-desktop" },
+    { id: "tablet", label: t("builderDeviceTabletWidth"), icon: "fa-tablet-screen-button" },
+    { id: "mobile", label: t("builderDeviceMobileWidth"), icon: "fa-mobile-screen-button" },
   ];
 
   return (
@@ -45,18 +48,18 @@ export function BuilderToolbar({
           variant="secondary"
           size="sm"
           onClick={onBack}
-          title="Back to Pages"
-          aria-label="Back to Pages"
+          title={t("builderBackToPages")}
+          aria-label={t("builderBackToPages")}
           className="border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
           <i className="fa-solid fa-arrow-left text-xs rtl:rotate-180" aria-hidden="true" />
-          <span className="hidden sm:inline">Pages</span>
+          <span className="hidden sm:inline">{t("pages")}</span>
         </ActionButton>
 
         <div className="hidden items-center gap-1.5 text-xs text-slate-400 lg:flex">
           {schoolName && <span className="max-w-[130px] truncate">{schoolName}</span>}
           {schoolName && <i className="fa-solid fa-chevron-right text-xs text-slate-600 rtl:rotate-180" aria-hidden="true" />}
-          <span className="max-w-[120px] truncate">{departmentName || "School-wide"}</span>
+          <span className="max-w-[120px] truncate">{departmentName || t("builderSchoolWide")}</span>
           <i className="fa-solid fa-chevron-right text-xs text-slate-600 rtl:rotate-180" aria-hidden="true" />
         </div>
 
@@ -64,8 +67,8 @@ export function BuilderToolbar({
           type="text"
           value={pageTitle || ""}
           onChange={(e) => onTitleChange?.(e.target.value)}
-          placeholder="Untitled Page"
-          aria-label="Page title"
+          placeholder={t("builderUntitledPage")}
+          aria-label={t("builderPageTitle")}
           className="w-36 min-w-[110px] max-w-[220px] truncate rounded-xl border border-transparent bg-[#262932]/60 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:border-[#353945] focus:border-indigo-500 focus:bg-[#16181e] focus:outline-none sm:w-48"
         />
 
@@ -76,16 +79,16 @@ export function BuilderToolbar({
               : "bg-amber-500/15 text-amber-300"
           }`}
         >
-          {isPublished ? "Published" : "Draft"}
+          {isPublished ? translateStatus("published") : translateStatus("draft")}
         </span>
 
         {isDirty && (
           <span
             className="hidden items-center gap-1 text-xs font-medium text-amber-300/90 md:inline-flex"
-            title="Unsaved draft changes"
+            title={t("builderUnsavedDraftChanges")}
           >
             <i className="fa-solid fa-pen text-xs" aria-hidden="true" />
-            Unsaved
+            {t("builderUnsaved")}
           </span>
         )}
       </div>
@@ -94,7 +97,7 @@ export function BuilderToolbar({
       <div className="flex items-center gap-2">
         <div
           role="group"
-          aria-label="Preview device"
+          aria-label={t("builderPreviewDevice")}
           className="flex items-center gap-0.5 rounded-full border border-[#353945] bg-[#16181e] p-0.5"
         >
           {devices.map((d) => {
@@ -126,8 +129,8 @@ export function BuilderToolbar({
             tone="neutral"
             disabled={!canUndo}
             onClick={onUndo}
-            title="Undo (Ctrl/Cmd+Z)"
-            aria-label="Undo"
+            title={t("builderUndoShortcut")}
+            aria-label={t("builderUndo")}
             className="border-transparent! bg-transparent! text-slate-200! hover:bg-[#262932]! disabled:opacity-35!"
           >
             <i className="fa-solid fa-rotate-left" aria-hidden="true" />
@@ -137,8 +140,8 @@ export function BuilderToolbar({
             tone="neutral"
             disabled={!canRedo}
             onClick={onRedo}
-            title="Redo (Ctrl/Cmd+Y)"
-            aria-label="Redo"
+            title={t("builderRedoShortcut")}
+            aria-label={t("builderRedo")}
             className="border-transparent! bg-transparent! text-slate-200! hover:bg-[#262932]! disabled:opacity-35!"
           >
             <i className="fa-solid fa-rotate-right" aria-hidden="true" />
@@ -152,8 +155,8 @@ export function BuilderToolbar({
           variant="secondary"
           size="sm"
           onClick={onToggleNavigator}
-          title="Navigator Tree"
-          aria-label="Navigator Tree"
+          title={t("builderNavigatorTree")}
+          aria-label={t("builderNavigatorTree")}
           aria-pressed={showNavigator}
           className={
             showNavigator
@@ -162,15 +165,15 @@ export function BuilderToolbar({
           }
         >
           <i className="fa-solid fa-layer-group text-xs" aria-hidden="true" />
-          <span className="hidden xl:inline">Navigator</span>
+          <span className="hidden xl:inline">{t("builderNavigator")}</span>
         </ActionButton>
 
         <ActionButton
           variant="secondary"
           size="sm"
           onClick={onToggleRevisions}
-          title="History & Revisions"
-          aria-label="History & Revisions"
+          title={t("builderHistoryRevisions")}
+          aria-label={t("builderHistoryRevisions")}
           aria-pressed={showRevisions}
           className={
             showRevisions
@@ -179,27 +182,27 @@ export function BuilderToolbar({
           }
         >
           <i className="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true" />
-          <span className="hidden xl:inline">History</span>
+          <span className="hidden xl:inline">{t("builderHistory")}</span>
         </ActionButton>
 
         <ActionButton
           variant="secondary"
           size="sm"
           onClick={onOpenTemplates}
-          title="Templates & Section Blocks"
-          aria-label="Templates & Section Blocks"
+          title={t("builderTemplatesBlocks")}
+          aria-label={t("builderTemplatesBlocks")}
           className="border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
           <i className="fa-regular fa-folder-open text-xs" aria-hidden="true" />
-          <span className="hidden xl:inline">Templates</span>
+          <span className="hidden xl:inline">{t("builderTemplates")}</span>
         </ActionButton>
 
         <ActionButton
           variant="secondary"
           size="sm"
           onClick={onToggleGlobalSettings}
-          title="Global Site Settings & SEO"
-          aria-label="Global Site Settings & SEO"
+          title={t("builderSiteSettingsSeo")}
+          aria-label={t("builderSiteSettingsSeo")}
           aria-pressed={showGlobalSettings}
           className={
             showGlobalSettings
@@ -208,7 +211,7 @@ export function BuilderToolbar({
           }
         >
           <i className="fa-solid fa-gear text-xs" aria-hidden="true" />
-          <span className="hidden 2xl:inline">Site Settings</span>
+          <span className="hidden 2xl:inline">{t("builderSiteSettings")}</span>
         </ActionButton>
 
         {liveUrl && (
@@ -216,12 +219,12 @@ export function BuilderToolbar({
             href={liveUrl}
             target="_blank"
             rel="noopener noreferrer"
-            title="Open Live Page in New Tab"
-            aria-label="Open Live Page in New Tab"
+            title={t("builderOpenLiveNewTab")}
+            aria-label={t("builderOpenLiveNewTab")}
             className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-200 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <i className="fa-regular fa-eye text-xs text-indigo-400" aria-hidden="true" />
-            <span className="hidden md:inline">Preview</span>
+            <span className="hidden md:inline">{t("builderPreview")}</span>
           </a>
         )}
 
@@ -231,11 +234,11 @@ export function BuilderToolbar({
           loading={isSaving}
           disabled={isPublishing}
           onClick={onSaveDraft}
-          loadingText="Saving..."
-          title="Save Draft (Ctrl/Cmd+S)"
+          loadingText={t("builderSaving")}
+          title={t("builderSaveDraftShortcut")}
           className="border-[#353945]! bg-[#262932]! text-slate-100! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
-          Save Draft
+          {t("builderSaveDraft")}
         </ActionButton>
 
         <ActionButton
@@ -244,10 +247,10 @@ export function BuilderToolbar({
           loading={isPublishing}
           disabled={isSaving}
           onClick={onPublish}
-          loadingText="Publishing..."
+          loadingText={t("builderPublishing")}
           className="border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
         >
-          Publish
+          {t("builderPublish")}
         </ActionButton>
       </div>
     </header>

@@ -1,11 +1,40 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import api, { extractApiErrors } from "@/config/axios.js";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
+import { formatCurrency, translateApiMessage } from "@/utils/i18nDynamic.js";
 import { CardLevels } from "./CardLevels";
 
+const EDUCATION_KEYS = {
+  preschool: "levelEduPreschool",
+  "primary school": "levelEduPrimary",
+  "middle school": "levelEduMiddle",
+  "high school": "levelEduHigh",
+  "higher education": "levelEduHigher",
+};
+
+const SPECIALTY_KEYS = {
+  ccst: "levelSpecCcst",
+  es: "levelSpecEs",
+  ts: "levelSpecTs",
+  mathematics: "levelSpecMath",
+  ccl: "levelSpecCcl",
+  literature: "levelSpecLit",
+  languages: "levelSpecLang",
+  philosophy: "levelSpecPhil",
+};
+
+const GROUP_TYPE_KEYS = {
+  normal: "groupTypeNormal",
+  special: "groupTypeSpecial",
+  individual: "groupTypeIndividual",
+  revision: "groupTypeRevision",
+};
+
 export function Level() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const [level, setLevel] = useState(null);
@@ -60,7 +89,7 @@ export function Level() {
     () => [
       {
         key: "name",
-        header: "Group",
+        header: t("groupSingle"),
         accessor: "name",
         cellClassName: "font-semibold",
         render: (grp) => grp.name || "—",
@@ -68,22 +97,27 @@ export function Level() {
       },
       {
         key: "module",
-        header: "Module",
+        header: t("groupModule"),
         accessor: "module",
         render: (grp) => grp.module || "—",
         skeletonWidth: "w-32",
       },
       {
         key: "type",
-        header: "Type",
+        header: t("groupType"),
         accessor: "type",
         cellClassName: "capitalize",
-        render: (grp) => grp.type || "—",
+        render: (grp) => {
+          const typeKey = grp.type
+            ? GROUP_TYPE_KEYS[String(grp.type).trim().toLowerCase()]
+            : null;
+          return typeKey ? t(typeKey) : grp.type || "—";
+        },
         skeletonWidth: "w-20",
       },
       {
         key: "capacity",
-        header: "Capacity",
+        header: t("groupCapacity"),
         accessor: "capacity",
         mono: true,
         render: (grp) => grp.capacity ?? "—",
@@ -91,28 +125,44 @@ export function Level() {
       },
       {
         key: "price_per_month",
-        header: "Price",
+        header: t("groupPrice"),
         accessor: "price_per_month",
         mono: true,
-        render: (grp) => grp.price_per_month ?? "—",
+        render: (grp) =>
+          grp.price_per_month != null
+            ? formatCurrency(grp.price_per_month, "DZD")
+            : "—",
         skeletonWidth: "w-20",
       },
     ],
-    [],
+    [t],
   );
 
   if (!id) {
-    return <CardLevels data-title="All levels" />;
+    return <CardLevels data-title={t("allLevels")} />;
   }
 
+  const eduKey = level?.education
+    ? EDUCATION_KEYS[String(level.education).trim().toLowerCase()]
+    : null;
+  const specKey = level?.specialty
+    ? SPECIALTY_KEYS[String(level.specialty).trim().toLowerCase()]
+    : null;
+  const eduDisplay = eduKey ? t(eduKey) : level?.education || "—";
+  const specDisplay = specKey ? t(specKey) : level?.specialty || "—";
+
   const levelTitle = level
-    ? [level.education, level.year ? `Year ${level.year}` : "", level.specialty]
+    ? [
+        eduKey ? t(eduKey) : level.education,
+        level.year ? t("levelYearNum", { number: level.year }) : "",
+        specKey ? t(specKey) : level.specialty,
+      ]
         .filter(Boolean)
         .join(" - ")
-    : "Level Details";
+    : t("levelDetailsTitle");
 
   return (
-    <SafeBoundary title="Unable to load level details" onReset={loadLevel}>
+    <SafeBoundary title={t("levelDetailsLoadError")} onReset={loadLevel}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
           <ActionButton variant="primary" size="sm" onClick={() => navigate("/levels")}>
@@ -120,7 +170,7 @@ export function Level() {
               className="fa-solid fa-arrow-left inline-flex items-center justify-center leading-none rtl:rotate-180"
               aria-hidden="true"
             />
-            <span>Return to Levels</span>
+            <span>{t("returnToLevels")}</span>
           </ActionButton>
           <h4 className="font-display text-lg font-semibold capitalize text-foreground">
             {levelTitle}
@@ -130,39 +180,40 @@ export function Level() {
         {level ? (
           <dl className="grid grid-cols-1 divide-y divide-md-outline-variant rounded-[24px] border border-md-outline-variant bg-md-surface-low sm:grid-cols-3 sm:divide-x sm:divide-y-0 rtl:sm:divide-x-reverse">
             <div className="p-4 text-start">
-              <dt className="text-xs font-medium text-muted">Education</dt>
+              <dt className="text-xs font-medium text-muted">{t("levelEducation")}</dt>
               <dd className="mt-1 text-base font-semibold capitalize text-foreground">
-                {level.education || "—"}
+                {eduDisplay}
               </dd>
             </div>
             <div className="p-4 text-start">
-              <dt className="text-xs font-medium text-muted">Year</dt>
+              <dt className="text-xs font-medium text-muted">{t("levelYear")}</dt>
               <dd className="font-mono-num mt-1 text-base font-semibold text-foreground">
                 {level.year ?? "—"}
               </dd>
             </div>
             <div className="p-4 text-start">
-              <dt className="text-xs font-medium text-muted">Specialty</dt>
+              <dt className="text-xs font-medium text-muted">{t("levelSpecialty")}</dt>
               <dd className="mt-1 text-base font-semibold text-foreground">
-                {level.specialty || "—"}
+                {specDisplay}
               </dd>
             </div>
           </dl>
         ) : null}
 
         <DataTable
-          title="Groups"
+          title={t("groupsTitle")}
           subtitle={
             level
-              ? `${(level.groups ?? []).length} assigned`
+              ? t("levelAssignedCount", { count: (level.groups ?? []).length })
               : undefined
           }
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search groups..."
+          searchPlaceholder={t("searchGroupsPlaceholder")}
           searchId="level-groups-search"
-          error={error}
+          error={translateApiMessage(error)}
           onRetry={loadLevel}
+          retryLabel={t("commonRetry")}
           loading={isLoading}
           skeletonRows={5}
           columns={columns}
@@ -171,8 +222,8 @@ export function Level() {
           onRowClick={(grp) => grp?.id && navigate(`/groups/${grp.id}`)}
           emptyMessage={
             search.trim()
-              ? "No matching groups found."
-              : "No groups assigned to this level."
+              ? t("levelNoMatchingGroups")
+              : t("levelNoAssignedGroups")
           }
         />
       </div>

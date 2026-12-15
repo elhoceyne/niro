@@ -43,6 +43,7 @@ import { Dialog } from "@/Components/UI/Dialog";
 import { KpiCard, SectionHeader, SegmentedTabs } from "@/Components/UI/Primitives";
 import { useDashboardStats } from "@/hooks/useStats.js";
 import { useFinancialStats } from "@/hooks/useFinancials.js";
+import { translatePlan } from "@/utils/i18nDynamic.js";
 
 const lazyNamed = (loader, exportName) =>
   lazy(() => loader().then((m) => ({ default: m[exportName] ?? m.default })));
@@ -64,19 +65,19 @@ const MODAL_COMPONENTS = {
 };
 
 const QUICK_MODULES = [
-  { key: "library", title: "Departments & Library", sub: "Bookstore & catalog", icon: BookOpen },
-  { key: "students", title: "Students Directory", sub: "Enrollments & wallets", icon: GraduationCap },
-  { key: "sessions", title: "Cohort Sessions", sub: "Weekly room control", icon: CalendarDays },
-  { key: "attendance", title: "Presence Control", sub: "Daily roll call", icon: CalendarCheck },
-  { key: "teachers", title: "Faculty & Teachers", sub: "Instructors & splits", icon: Users },
-  { key: "groups", title: "Academic Groups", sub: "Capacities & fees", icon: Layers },
-  { key: "dawarats", title: "Dawarat Workshops", sub: "Amphitheaters & QR", icon: Ticket },
-  { key: "levels", title: "Grade Levels", sub: "Tracks & curricula", icon: Building2 },
-  { key: "financials", title: "Financial Ledger", sub: "Checkouts & receipts", icon: Wallet },
-  { key: "users", title: "Identity & RBAC", sub: "Accounts & roles", icon: Users },
-  { key: "parents", title: "Parents & Guardians", sub: "Supervisor accounts", icon: Users },
-  { key: "Exams", title: "Exams & Marks", sub: "Online assessments", icon: FilePen },
-  { key: "news", title: "News & Inquiries", sub: "Campus announcements", icon: Newspaper },
+  { key: "library", titleKey: "modLibraryTitle", subKey: "modLibrarySub", icon: BookOpen },
+  { key: "students", titleKey: "modStudentsTitle", subKey: "modStudentsSub", icon: GraduationCap },
+  { key: "sessions", titleKey: "modSessionsTitle", subKey: "modSessionsSub", icon: CalendarDays },
+  { key: "attendance", titleKey: "modAttendanceTitle", subKey: "modAttendanceSub", icon: CalendarCheck },
+  { key: "teachers", titleKey: "modTeachersTitle", subKey: "modTeachersSub", icon: Users },
+  { key: "groups", titleKey: "modGroupsTitle", subKey: "modGroupsSub", icon: Layers },
+  { key: "dawarats", titleKey: "modDawaratsTitle", subKey: "modDawaratsSub", icon: Ticket },
+  { key: "levels", titleKey: "modLevelsTitle", subKey: "modLevelsSub", icon: Building2 },
+  { key: "financials", titleKey: "modFinancialsTitle", subKey: "modFinancialsSub", icon: Wallet },
+  { key: "users", titleKey: "modUsersTitle", subKey: "modUsersSub", icon: Users },
+  { key: "parents", titleKey: "modParentsTitle", subKey: "modParentsSub", icon: Users },
+  { key: "Exams", titleKey: "modExamsTitle", subKey: "modExamsSub", icon: FilePen },
+  { key: "news", titleKey: "modNewsTitle", subKey: "modNewsSub", icon: Newspaper },
 ];
 
 export function Cards() {
@@ -152,17 +153,17 @@ export function Cards() {
       : [];
     if (depts.length > 0) {
       return depts.slice(0, 6).map((d, idx) => ({
-        name: (d.name || `Dept ${idx + 1}`).split(" ")[0],
+        name: (d.name || `${t("deptSingular")} ${idx + 1}`).split(" ")[0],
         value: d.groups_count ?? d.students_count ?? (idx + 1) * 10,
       }));
     }
     return [
-      { name: "Students", value: Number(stats.students) || 0 },
-      { name: "Teachers", value: Number(stats.teachers) || 0 },
-      { name: "Groups", value: Number(stats.groups) || 0 },
-      { name: "Levels", value: Number(stats.levels) || 0 },
+      { name: t("navStudents"), value: Number(stats.students) || 0 },
+      { name: t("navTeachers"), value: Number(stats.teachers) || 0 },
+      { name: t("navGroups"), value: Number(stats.groups) || 0 },
+      { name: t("navLevels"), value: Number(stats.levels) || 0 },
     ];
-  }, [activeSchool, stats]);
+  }, [activeSchool, stats, t]);
 
   const primaryColor = activeSchool?.primary_color || "#1d4ed8";
   const permCount = Array.isArray(user?.permissions) ? user.permissions.length : 81;
@@ -175,7 +176,7 @@ export function Cards() {
     [title]
   );
   const ActiveModal = MODAL_COMPONENTS[title] || null;
-  const dialogTitle = activeModule?.title || title;
+  const dialogTitle = activeModule ? t(activeModule.titleKey) : title;
 
   return (
     <>
@@ -183,15 +184,15 @@ export function Cards() {
         open={Boolean(modalId)}
         onClose={close}
         title={dialogTitle}
-        subtitle={activeModule?.sub}
+        subtitle={activeModule ? t(activeModule.subKey) : undefined}
         size="full"
         fixedHeight
         closeLabel={t("close")}
       >
         <SafeBoundary
           variant="section"
-          title={`Unable to load ${dialogTitle}`}
-          fallback={<SectionLoader label={`Loading ${dialogTitle}...`} />}
+          title={t("unableToLoadModule", { module: dialogTitle })}
+          fallback={<SectionLoader label={t("loadingModule", { module: dialogTitle })} />}
           resetKeys={[title, modalId]}
         >
           {ActiveModal ? <ActiveModal /> : null}
@@ -203,7 +204,7 @@ export function Cards() {
           title={`${activeSchool?.name || "Niro"} — ${t("execOverviewSuffix")}`}
           subtitle={
             activeSchool
-              ? `${activeSchool.domain || `${activeSchool.slug}.niro.edu`} — ${deptCount} ${t("departmentsLabel")}, ${(activeSchool.plan || "pro").toUpperCase()} (#${activeSchool.id})`
+              ? `${activeSchool.domain || `${activeSchool.slug}.niro.edu`} — ${deptCount} ${t("departmentsLabel")}, ${translatePlan(activeSchool.plan || "pro")} (#${activeSchool.id})`
               : t("execOverviewSubtitle")
           }
           action={
@@ -366,7 +367,7 @@ export function Cards() {
                     <Area
                       type="monotone"
                       dataKey="revenue"
-                      name="Revenue"
+                      name={t("chartRevenue")}
                       stroke={primaryColor}
                       strokeWidth={2}
                       fill="url(#niroRevGrad)"
@@ -374,7 +375,7 @@ export function Cards() {
                     <Area
                       type="monotone"
                       dataKey="expenses"
-                      name="Expenses"
+                      name={t("chartExpenses")}
                       stroke="#94a3b8"
                       strokeWidth={1.5}
                       fill="transparent"
@@ -422,7 +423,7 @@ export function Cards() {
                         color: "#f8fafc",
                       }}
                     />
-                    <Bar dataKey="value" name="Count" fill={primaryColor} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="value" name={t("chartCount")} fill={primaryColor} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -465,9 +466,9 @@ export function Cards() {
                     </span>
                     <div className="min-w-0">
                       <div className="truncate text-xs font-semibold text-foreground">
-                        {mod.title}
+                        {t(mod.titleKey)}
                       </div>
-                      <div className="truncate text-xs text-muted">{mod.sub}</div>
+                      <div className="truncate text-xs text-muted">{t(mod.subKey)}</div>
                     </div>
                   </div>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted rtl:-rotate-90" aria-hidden="true" />

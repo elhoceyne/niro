@@ -1,5 +1,6 @@
 import { lazy } from "react";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "react-i18next";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import {
 	CalendarSkeleton,
@@ -20,6 +21,7 @@ const User = lazy(() =>
 );
 
 export function Dashboard() {
+	const { t } = useTranslation();
 	const user = useAtomValue(userAtom);
 	const role = user?.role || localStorage.getItem("role");
 	const id = user?.id || localStorage.getItem("user_id");
@@ -33,8 +35,8 @@ export function Dashboard() {
 			<div className="min-w-0 space-y-6">
 				<SafeBoundary
 					variant="section"
-					title="Schedule unavailable"
-					description="Unable to load your program calendar right now."
+					title={t("scheduleUnavailable")}
+					description={t("scheduleUnavailableDesc")}
 					fallback={<CalendarSkeleton />}
 				>
 					<div className="w-full min-w-0 overflow-x-auto">
@@ -44,8 +46,8 @@ export function Dashboard() {
 
 				<SafeBoundary
 					variant="section"
-					title="Profile unavailable"
-					description="Unable to load your account overview right now."
+					title={t("profileUnavailable")}
+					description={t("profileUnavailableDesc")}
 					fallback={<DetailSkeleton />}
 					resetKeys={[id]}
 				>
@@ -59,8 +61,8 @@ export function Dashboard() {
 		return (
 			<SafeBoundary
 				variant="section"
-				title="Employee workspace unavailable"
-				description="Unable to load the employee dashboard right now."
+				title={t("employeeWorkspaceUnavailable")}
+				description={t("employeeWorkspaceUnavailableDesc")}
 				fallback={<DetailSkeleton />}
 			>
 				<EmployeeDashboard />

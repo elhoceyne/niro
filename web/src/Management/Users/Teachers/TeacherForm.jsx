@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import { useSchoolOptions } from "@/hooks/useSchoolOptions.js";
 import { useTeacherMutation } from "@/hooks/useTeachers.js";
+import { translateGender } from "@/utils/i18nDynamic.js";
 import {
 	dateSchema,
 	emailSchema,
@@ -21,42 +23,42 @@ const DEFAULT_EDUCATIONS = [
 	"higher education",
 ];
 
-const subjects = [
-	{ id: "arabic", label: "Arabic" },
-	{ id: "french", label: "French" },
-	{ id: "english", label: "English" },
-	{ id: "mathematics", label: "Mathematics" },
-	{ id: "islamic_education", label: "Islamic Education" },
-	{ id: "civic_education", label: "Civic Education" },
-	{ id: "history", label: "History" },
-	{ id: "geography", label: "Geography" },
-	{ id: "science", label: "Science" },
-	{ id: "physics", label: "Physics" },
-	{ id: "chemistry", label: "Chemistry" },
-	{ id: "biology", label: "Biology" },
-	{ id: "geology", label: "Geology" },
-	{ id: "arts", label: "Arts" },
-	{ id: "music", label: "Music" },
-	{ id: "physical_education", label: "Physical Education" },
-	{ id: "technology", label: "Technology" },
-	{ id: "computer_science", label: "Computer Science" },
-	{ id: "berber_languages", label: "Berber Languages" },
-	{ id: "spanish", label: "Spanish" },
-	{ id: "italian", label: "Italian" },
-	{ id: "german", label: "German" },
-	{ id: "philosophy", label: "Philosophy" },
-	{ id: "sociology", label: "Sociology" },
-	{ id: "economics", label: "Economics" },
-	{ id: "psychology", label: "Psychology" },
-	{ id: "electrotechnology", label: "Electrotechnology" },
-	{ id: "mechanics", label: "Mechanics" },
-	{ id: "public_works", label: "Public Works" },
-	{ id: "construction", label: "Construction" },
-	{ id: "accounting", label: "Accounting" },
-	{ id: "agriculture", label: "Agriculture" },
-	{ id: "tourism", label: "Tourism" },
-	{ id: "health", label: "Health" },
-	{ id: "administration", label: "Administration" },
+const SUBJECT_IDS = [
+	"arabic",
+	"french",
+	"english",
+	"mathematics",
+	"islamic_education",
+	"civic_education",
+	"history",
+	"geography",
+	"science",
+	"physics",
+	"chemistry",
+	"biology",
+	"geology",
+	"arts",
+	"music",
+	"physical_education",
+	"technology",
+	"computer_science",
+	"berber_languages",
+	"spanish",
+	"italian",
+	"german",
+	"philosophy",
+	"sociology",
+	"economics",
+	"psychology",
+	"electrotechnology",
+	"mechanics",
+	"public_works",
+	"construction",
+	"accounting",
+	"agriculture",
+	"tourism",
+	"health",
+	"administration",
 ];
 
 const normalizePhonesList = (user) => {
@@ -83,9 +85,8 @@ const inlineInputCls =
 
 const labelCls = "block text-xs font-medium text-muted";
 
-const subjectLabel = (id) => subjects.find((s) => s.id === id)?.label ?? id;
-
 export function TeacherForm({ action, data, hide }) {
+	const { t } = useTranslation();
 	const [email, setEmail] = useState("");
 	const [firstName, setFirstName] = useState("");
 	const [lastName, setLastName] = useState("");
@@ -99,6 +100,19 @@ export function TeacherForm({ action, data, hide }) {
 	const [percentage, setPercentage] = useState("");
 	const [localErrors, setLocalErrors] = useState({});
 	const [localErrorBanner, setLocalErrorBanner] = useState("");
+
+	const subjects = useMemo(
+		() =>
+			SUBJECT_IDS.map((id) => ({
+				id,
+				label: t(`subject_${id}`, { defaultValue: id }),
+			})),
+		[t]
+	);
+
+	const subjectLabel = (id) => t(`subject_${id}`, { defaultValue: id });
+	const educationLabel = (ed) =>
+		t(`education_${String(ed).replace(/\s+/g, "_")}`, { defaultValue: ed });
 
 	const { levels: schoolLevels } = useSchoolOptions(["levels"]);
 
@@ -200,13 +214,13 @@ export function TeacherForm({ action, data, hide }) {
 			gender: z.enum(["male", "female"]),
 			phone_numbers:
 				action === "add"
-					? z.array(phoneSchema).min(1, "At least one valid phone number is required")
+					? z.array(phoneSchema).min(1, t("atLeastOnePhoneRequired"))
 					: z.array(phoneSchema),
 			percentage: z
 				.union([z.literal(""), z.coerce.number()])
 				.refine(
 					(val) => val === "" || (Number.isFinite(val) && val >= 0 && val <= 100),
-					"Percentage must be between 0 and 100"
+					t("percentageRangeError")
 				),
 			...(action === "add" ? { email: emailSchema } : {}),
 		});
@@ -251,13 +265,13 @@ export function TeacherForm({ action, data, hide }) {
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<div>
 						<label className={labelCls} htmlFor="teacher-lastname">
-							Last name
+							{t("lastName")}
 						</label>
 						<input
 							id="teacher-lastname"
 							type="text"
 							className={inputCls}
-							placeholder="Last name"
+							placeholder={t("lastName")}
 							onChange={(event) => {
 								setLastName(event.target.value);
 								if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
@@ -269,13 +283,13 @@ export function TeacherForm({ action, data, hide }) {
 
 					<div>
 						<label className={labelCls} htmlFor="teacher-firstname">
-							First name
+							{t("firstName")}
 						</label>
 						<input
 							id="teacher-firstname"
 							type="text"
 							className={inputCls}
-							placeholder="First name"
+							placeholder={t("firstName")}
 							onChange={(event) => {
 								setFirstName(event.target.value);
 								if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
@@ -287,7 +301,7 @@ export function TeacherForm({ action, data, hide }) {
 
 					<div>
 						<label className={labelCls} htmlFor="teacher-birthdate">
-							Birthdate
+							{t("birthdate")}
 						</label>
 						<input
 							id="teacher-birthdate"
@@ -304,13 +318,13 @@ export function TeacherForm({ action, data, hide }) {
 
 					<div>
 						<label className={labelCls} htmlFor="teacher-birthplace">
-							Birthplace
+							{t("birthplace")}
 						</label>
 						<input
 							id="teacher-birthplace"
 							type="text"
 							className={inputCls}
-							placeholder="Birthplace"
+							placeholder={t("birthplace")}
 							onChange={(event) => {
 								setBirthplace(event.target.value);
 								if (mergedErrors.birthplace) setLocalErrors((prev) => ({ ...prev, birthplace: undefined }));
@@ -322,13 +336,13 @@ export function TeacherForm({ action, data, hide }) {
 
 					<div className="md:col-span-2">
 						<label className={labelCls} htmlFor="teacher-address">
-							Address
+							{t("addressLabel")}
 						</label>
 						<input
 							id="teacher-address"
 							type="text"
 							className={inputCls}
-							placeholder="Address"
+							placeholder={t("addressLabel")}
 							onChange={(event) => {
 								setAddress(event.target.value);
 								if (mergedErrors.address) setLocalErrors((prev) => ({ ...prev, address: undefined }));
@@ -340,7 +354,7 @@ export function TeacherForm({ action, data, hide }) {
 
 					<div>
 						<label className={labelCls} htmlFor="teacher-gender">
-							Gender
+							{t("colGender")}
 						</label>
 						<select
 							id="teacher-gender"
@@ -348,15 +362,15 @@ export function TeacherForm({ action, data, hide }) {
 							value={gender}
 							onChange={(event) => setGender(event.target.value)}
 						>
-							<option value="male">Male</option>
-							<option value="female">Female</option>
+							<option value="male">{translateGender("male")}</option>
+							<option value="female">{translateGender("female")}</option>
 						</select>
 						<FieldError error={mergedErrors.gender} />
 					</div>
 
 					<div>
 						<label className={labelCls} htmlFor="teacher-percentage">
-							Percentage
+							{t("percentageLabel")}
 						</label>
 						<input
 							id="teacher-percentage"
@@ -365,7 +379,7 @@ export function TeacherForm({ action, data, hide }) {
 							max={100}
 							onWheel={(event) => event.target.blur()}
 							className={inputCls}
-							placeholder="Percentage"
+							placeholder={t("percentageLabel")}
 							onChange={(event) => {
 								setPercentage(event.target.value);
 								if (mergedErrors.percentage) setLocalErrors((prev) => ({ ...prev, percentage: undefined }));
@@ -377,7 +391,7 @@ export function TeacherForm({ action, data, hide }) {
 
 					<div className="md:col-span-2">
 						<label className={labelCls}>
-							Phone numbers
+							{t("phoneNumbersLabel")}
 						</label>
 						<div className="mt-1.5 space-y-2">
 							{phoneNumbers.map((phoneNumber, index) => (
@@ -385,8 +399,8 @@ export function TeacherForm({ action, data, hide }) {
 									<input
 										type="tel"
 										className={inlineInputCls}
-										placeholder="Phone number"
-										aria-label={`Phone number ${index + 1}`}
+										placeholder={t("contactPhoneNumber")}
+										aria-label={t("phoneNumberIndex", { index: index + 1 })}
 										data-label={`teacher-phone-${index + 1}`}
 										value={phoneNumber}
 										onChange={(event) => updatePhoneNumber(index, event.target.value)}
@@ -394,8 +408,8 @@ export function TeacherForm({ action, data, hide }) {
 									<IconButton
 										tone="danger"
 										size="lg"
-										title="Remove phone"
-										aria-label="Remove phone"
+										title={t("removePhone")}
+										aria-label={t("removePhone")}
 										onClick={() => removePhoneNumber(index)}
 										disabled={phoneNumbers.length === 1}
 										className="h-[38px] w-[38px]"
@@ -413,21 +427,21 @@ export function TeacherForm({ action, data, hide }) {
 							className="mt-2"
 						>
 							<i className="fa-solid fa-plus" aria-hidden="true" />
-							<span>Add phone</span>
+							<span>{t("addPhone")}</span>
 						</ActionButton>
 						<FieldError error={mergedErrors.phone_numbers || mergedErrors["phone_numbers.0"]} />
 					</div>
 
 					<div className="md:col-span-2">
 						<label className={labelCls} htmlFor="teacher-email">
-							Email address
+							{t("authEmailLabel")}
 						</label>
 						<div className="mt-1.5 flex items-center gap-2">
 							<input
 								id="teacher-email"
 								type="email"
 								className={inlineInputCls}
-								placeholder="Email"
+								placeholder={t("colEmail")}
 								disabled={action === "edit"}
 								onChange={(event) => {
 									setEmail(event.target.value);
@@ -439,8 +453,8 @@ export function TeacherForm({ action, data, hide }) {
 								<IconButton
 									tone="neutral"
 									size="lg"
-									title="Generate email"
-									aria-label="Generate email"
+									title={t("generateEmail")}
+									aria-label={t("generateEmail")}
 									onClick={generateEmail}
 									className="h-[38px] w-[38px]"
 								>
@@ -453,7 +467,7 @@ export function TeacherForm({ action, data, hide }) {
 
 					<div className="md:col-span-2">
 						<label className={labelCls} htmlFor="teacher-levels">
-							Levels
+							{t("levelsLabel")}
 						</label>
 						<select
 							id="teacher-levels"
@@ -466,10 +480,10 @@ export function TeacherForm({ action, data, hide }) {
 								}
 							}}
 						>
-							<option value="">Select education</option>
+							<option value="">{t("selectEducation")}</option>
 							{educationOptions.map((ed) => (
 								<option key={ed} value={ed} className="capitalize">
-									{ed}
+									{educationLabel(ed)}
 								</option>
 							))}
 						</select>
@@ -480,12 +494,12 @@ export function TeacherForm({ action, data, hide }) {
 										key={index}
 										className="flex flex-row items-center gap-2 rounded-full border border-md-outline-variant bg-md-secondary-container py-1 ps-3 pe-1.5 text-xs font-medium capitalize text-md-on-secondary-container"
 									>
-										<span>{item}</span>
+										<span>{educationLabel(item)}</span>
 										<IconButton
 											tone="danger"
 											size="sm"
-											title={`Remove ${item}`}
-											aria-label={`Remove ${item}`}
+											title={t("removeItem", { item: educationLabel(item) })}
+											aria-label={t("removeItem", { item: educationLabel(item) })}
 											onClick={() => setLevelList((prev) => prev.filter((_, i) => i !== index))}
 										>
 											<i className="fa-solid fa-close" aria-hidden="true" />
@@ -498,12 +512,12 @@ export function TeacherForm({ action, data, hide }) {
 
 					<div className="md:col-span-2">
 						<label className={labelCls}>
-							Modules
+							{t("modulesLabel")}
 						</label>
 						<div className="mt-1.5 w-full">
 							<SelectOption
 								dataLabel="teacher-module"
-								placeholder="Select module..."
+								placeholder={t("selectModulePlaceholder")}
 								onChange={(option) => {
 									setModuleList((prev) =>
 										!prev.includes(option.id) && option.id ? [...prev, option.id] : prev
@@ -523,8 +537,8 @@ export function TeacherForm({ action, data, hide }) {
 										<IconButton
 											tone="danger"
 											size="sm"
-											title={`Remove ${item}`}
-											aria-label={`Remove ${item}`}
+											title={t("removeItem", { item: subjectLabel(item) })}
+											aria-label={t("removeItem", { item: subjectLabel(item) })}
 											onClick={() => setModuleList((prev) => prev.filter((_, i) => i !== index))}
 										>
 											<i className="fa-solid fa-close" aria-hidden="true" />
@@ -542,7 +556,7 @@ export function TeacherForm({ action, data, hide }) {
 						loading={isPending}
 						className="w-full"
 					>
-						Save
+						{t("save")}
 					</ActionButton>
 				</div>
 			</form>

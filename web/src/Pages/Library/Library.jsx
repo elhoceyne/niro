@@ -15,6 +15,7 @@ import {
 	TablePagination,
 } from "@/Components/UI/Primitives";
 import { useDeleteProduct, useProducts } from "@/hooks/useProducts.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 
 export function Library() {
   const { t } = useTranslation();
@@ -46,7 +47,8 @@ export function Library() {
         open={form}
         onClose={hide}
         size="md"
-        title={method === "edit" ? "Edit product" : "Add product"}
+        title={method === "edit" ? t("editProduct") : t("addProduct")}
+        closeLabel={t("close")}
       >
         <Form action={method} data={product} hide={hide} />
       </Dialog>
@@ -57,12 +59,12 @@ export function Library() {
         action={
           <ActionButton type="button" onClick={() => showForm("add", {})}>
             <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Add product</span>
+            <span>{t("addProduct")}</span>
           </ActionButton>
         }
       />
 
-      <SafeBoundary title="Unable to load orders">
+      <SafeBoundary title={t("unableToLoadOrders")}>
         <Orders />
       </SafeBoundary>
 
@@ -75,16 +77,17 @@ export function Library() {
             value={searchQuery}
             onChange={(val) => setSearchQuery(val)}
             placeholder={t("searchPlaceholder")}
+            ariaLabel={t("searchPlaceholder")}
             className="w-full sm:max-w-xs"
           />
         </div>
 
-        <SafeBoundary title="Unable to display products" onReset={productsQuery.reload}>
+        <SafeBoundary title={t("unableToDisplayProducts")} onReset={productsQuery.reload}>
           {productsQuery.error ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-4">
               <FormErrorBanner message={productsQuery.error} className="flex-1" />
               <ActionButton variant="secondary" size="sm" onClick={productsQuery.reload}>
-                Retry
+                {t("commonRetry")}
               </ActionButton>
             </div>
           ) : null}
@@ -93,7 +96,7 @@ export function Library() {
             <div
               className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
               aria-busy="true"
-              aria-label="Loading products"
+              aria-label={t("loadingProducts")}
             >
               {Array.from({ length: 8 }).map((_, idx) => (
                 <div
@@ -124,16 +127,16 @@ export function Library() {
           ) : !productsQuery.error && filteredProducts.length === 0 ? (
             hasSearch ? (
               <EmptyState
-                title="No matching products"
-                description="No products matched your search query."
-                actionLabel="Clear search"
+                title={t("noMatchingProducts")}
+                description={t("noMatchingProductsSub")}
+                actionLabel={t("clearSearch")}
                 onAction={() => setSearchQuery("")}
               />
             ) : (
               <EmptyState
-                title="No products in catalog"
-                description="Add your first textbook, study guide, or kit to the institutional bookstore."
-                actionLabel="Add product"
+                title={t("noProductsInCatalog")}
+                description={t("noProductsInCatalogSub")}
+                actionLabel={t("addProduct")}
                 onAction={() => showForm("add", {})}
               />
             )
@@ -159,9 +162,7 @@ export function Library() {
                           {p.name}
                         </Link>
                         <span className="font-mono-num shrink-0 text-xs font-bold text-primary">
-                          {Number.isFinite(Number(p.price))
-                            ? `${Number(p.price).toFixed(2)} DA`
-                            : `${p.price ?? 0}.00 DA`}
+                          {formatCurrency(p.price ?? 0, "DZD")}
                         </span>
                       </div>
 
@@ -187,8 +188,8 @@ export function Library() {
                   <div className="flex items-center justify-end gap-1.5 border-t border-md-outline-variant px-4 py-2.5">
                     <Link
                       to={`/library/products/${p.id}`}
-                      aria-label="Product details"
-                      title="Product details"
+                      aria-label={t("productDetails")}
+                      title={t("productDetails")}
                       className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-info/30 bg-info/10 text-info leading-none transition-[border-radius,background-color] hover:border-info/50 hover:bg-info/20 active:rounded-lg"
                     >
                       <Info className="h-3.5 w-3.5" aria-hidden="true" />
@@ -197,8 +198,8 @@ export function Library() {
                       tone="warning"
                       size="sm"
                       onClick={() => showForm("edit", p)}
-                      aria-label="Edit product"
-                      title="Edit product"
+                      aria-label={t("editProduct")}
+                      title={t("editProduct")}
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>
@@ -208,8 +209,8 @@ export function Library() {
                       loading={destroy.deletingId === p.id}
                       disabled={destroy.deletingId === p.id}
                       onClick={() => destroy(p.id)}
-                      aria-label="Delete product"
-                      title="Delete product"
+                      aria-label={t("deleteProduct")}
+                      title={t("deleteProduct")}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>

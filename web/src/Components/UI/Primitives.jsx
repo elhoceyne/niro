@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Building2, Search, X } from "lucide-react";
 import { ActionButton } from "@/Components/Resilience/ActionButton";
 import { InlineSpinner } from "@/Components/Resilience/Skeletons";
@@ -452,9 +453,12 @@ export function TablePagination({
   onPageChange,
   disabled = false,
   className = "",
-  prevLabel = "Previous",
-  nextLabel = "Next",
+  prevLabel,
+  nextLabel,
 }) {
+  const { t } = useTranslation();
+  const resolvedPrevLabel = prevLabel ?? t("previous");
+  const resolvedNextLabel = nextLabel ?? t("next");
   const safeTotal = Math.max(1, Number(totalPages) || 1);
   const safePage = Math.max(1, Number(currentPage) || 1);
 
@@ -463,7 +467,11 @@ export function TablePagination({
       className={`flex flex-wrap items-center justify-between gap-3 ${className}`}
     >
       <span className="font-mono-num text-xs text-muted">
-        Page {safePage} / {safeTotal}
+        {t("paginationPageOf", {
+          defaultValue: "Page {{page}} / {{total}}",
+          page: safePage,
+          total: safeTotal,
+        })}
       </span>
       <div className="inline-flex items-center gap-2">
         <ActionButton
@@ -474,7 +482,7 @@ export function TablePagination({
           onClick={() => onPageChange?.(safePage - 1)}
         >
           <i className="fa-solid fa-chevron-left text-xs rtl:rotate-180" aria-hidden="true" />
-          <span>{prevLabel}</span>
+          <span>{resolvedPrevLabel}</span>
         </ActionButton>
         <ActionButton
           type="button"
@@ -483,7 +491,7 @@ export function TablePagination({
           disabled={disabled || safePage >= safeTotal}
           onClick={() => onPageChange?.(safePage + 1)}
         >
-          <span>{nextLabel}</span>
+          <span>{resolvedNextLabel}</span>
           <i className="fa-solid fa-chevron-right text-xs rtl:rotate-180" aria-hidden="true" />
         </ActionButton>
       </div>
@@ -495,13 +503,15 @@ export function SearchInput({
   id,
   value = "",
   onChange,
-  placeholder = "Search...",
+  placeholder,
   className = "",
   inputClassName = "",
   ariaLabel,
   dataLabel,
   "data-label": dataLabelAttr,
 }) {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t("searchPlaceholder");
   return (
     <div
       className={`flex h-9 w-full items-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground transition-colors focus-within:border-primary focus-within:bg-md-surface-lowest focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-primary/25 ${className}`}
@@ -511,16 +521,16 @@ export function SearchInput({
         id={id}
         type="text"
         value={value}
-        aria-label={ariaLabel || placeholder}
-        data-label={dataLabelAttr || dataLabel || ariaLabel || placeholder}
-        placeholder={placeholder}
+        aria-label={ariaLabel || resolvedPlaceholder}
+        data-label={dataLabelAttr || dataLabel || ariaLabel || resolvedPlaceholder}
+        placeholder={resolvedPlaceholder}
         onChange={(event) => onChange?.(event.target.value, event)}
         className={`w-full min-w-0 bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none ${inputClassName}`}
       />
       {value ? (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label={t("clearSearchAria", { defaultValue: "Clear search" })}
           data-label="clear-search"
           onClick={() => onChange?.("")}
           className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-md-surface-highest hover:text-foreground"

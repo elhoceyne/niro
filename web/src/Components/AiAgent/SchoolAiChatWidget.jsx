@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import {
   ArrowUpRight,
@@ -114,47 +115,66 @@ function renderMarkdownContent(text) {
   );
 }
 
-const chatMessageSchema = z.object({
-  message: z
-    .string({ required_error: "Please enter a message." })
-    .trim()
-    .min(1, "Please enter a message.")
-    .max(1500, "Message cannot exceed 1500 characters."),
-});
-
-const DEFAULT_QUICK_PROMPTS = [
-  { label: "Programs & Fees", prompt: "What academic programs and fees are available?" },
-  { label: "Departments", prompt: "What departments does this school offer?" },
-  { label: "Teachers", prompt: "Tell me about the teachers and instructors." },
-  { label: "Library Store", prompt: "What books or resources are in the library?" },
-  { label: "Workshops", prompt: "What upcoming dawarat or workshops are available?" },
-];
-
-function formatPromptLabel(promptText) {
+function formatPromptLabel(promptText, t) {
   const lower = promptText.toLowerCase();
-  if (lower.includes("department")) return "Departments";
+  if (lower.includes("department")) return t("navDepartments");
   if (lower.includes("program") || lower.includes("fee") || lower.includes("level")) {
-    return "Programs & Fees";
+    return t("aiQuickProgramsFees", { defaultValue: "Programs & Fees" });
   }
-  if (lower.includes("teacher") || lower.includes("instructor")) return "Teachers";
+  if (lower.includes("teacher") || lower.includes("instructor")) return t("teachers");
   if (lower.includes("library") || lower.includes("book") || lower.includes("store")) {
-    return "Library Store";
+    return t("aiQuickLibraryStore", { defaultValue: "Library Store" });
   }
-  if (lower.includes("dawarat") || lower.includes("workshop")) return "Workshops";
-  if (lower.includes("contact") || lower.includes("school")) return "School Info";
+  if (lower.includes("dawarat") || lower.includes("workshop")) {
+    return t("aiQuickWorkshops", { defaultValue: "Workshops" });
+  }
+  if (lower.includes("contact") || lower.includes("school")) {
+    return t("aiQuickSchoolInfo", { defaultValue: "School Info" });
+  }
   return promptText.length > 28 ? `${promptText.slice(0, 26).trim()}…` : promptText;
 }
 
-function buildQuickPromptChips(quickPrompts) {
+function buildQuickPromptChips(quickPrompts, t) {
   if (!Array.isArray(quickPrompts) || quickPrompts.length === 0) {
-    return DEFAULT_QUICK_PROMPTS;
+    return [
+      {
+        label: t("aiQuickProgramsFees", { defaultValue: "Programs & Fees" }),
+        prompt: t("aiPromptProgramsFees", {
+          defaultValue: "What academic programs and fees are available?",
+        }),
+      },
+      {
+        label: t("navDepartments"),
+        prompt: t("aiPromptDepartments", {
+          defaultValue: "What departments does this school offer?",
+        }),
+      },
+      {
+        label: t("teachers"),
+        prompt: t("aiPromptTeachers", {
+          defaultValue: "Tell me about the teachers and instructors.",
+        }),
+      },
+      {
+        label: t("aiQuickLibraryStore", { defaultValue: "Library Store" }),
+        prompt: t("aiPromptLibrary", {
+          defaultValue: "What books or resources are in the library?",
+        }),
+      },
+      {
+        label: t("aiQuickWorkshops", { defaultValue: "Workshops" }),
+        prompt: t("aiPromptWorkshops", {
+          defaultValue: "What upcoming dawarat or workshops are available?",
+        }),
+      },
+    ];
   }
 
   return quickPrompts
     .map((item) => {
       if (typeof item === "string" && item.trim()) {
         const prompt = item.trim();
-        return { label: formatPromptLabel(prompt), prompt };
+        return { label: formatPromptLabel(prompt, t), prompt };
       }
       if (item && typeof item === "object" && typeof item.prompt === "string" && item.prompt.trim()) {
         const prompt = item.prompt.trim();
@@ -162,7 +182,7 @@ function buildQuickPromptChips(quickPrompts) {
           label:
             typeof item.label === "string" && item.label.trim()
               ? item.label.trim()
-              : formatPromptLabel(prompt),
+              : formatPromptLabel(prompt, t),
           prompt,
         };
       }
@@ -191,17 +211,21 @@ function getContrastTextColor(color) {
   return luminance > 0.65 ? "#0f172a" : "#ffffff";
 }
 
-function formatRoutingBadge(routing) {
+function formatRoutingBadge(routing, t) {
   if (!routing || typeof routing !== "object") return null;
   const totalTokens = Number(routing.total_tokens ?? 0);
   if (totalTokens === 0) {
-    return "0-token pre-filter";
+    return t("aiRoutingZeroToken", { defaultValue: "0-token pre-filter" });
   }
   const domains =
     Array.isArray(routing.domains) && routing.domains.length > 0
       ? routing.domains
       : [routing.decision || "general"];
-  return `Grounded — ${domains.join(", ")} — ${totalTokens} tok`;
+  return t("aiRoutingGrounded", {
+    defaultValue: "Grounded — {{domains}} — {{tokens}} tok",
+    domains: domains.join(", "),
+    tokens: totalTokens,
+  });
 }
 
 function ChatDrawerContent({
@@ -218,13 +242,35 @@ function ChatDrawerContent({
   accentTextColor,
   onClose,
 }) {
+  const { t } = useTranslation();
   const [inputValue, setInputValue] = useState("");
   const [inputError, setInputError] = useState("");
   const messagesEndRef = useRef(null);
 
+  const chatMessageSchema = useMemo(
+    () =>
+      z.object({
+        message: z
+          .string({
+            required_error: t("aiChatMessageRequired", {
+              defaultValue: "Please enter a message.",
+            }),
+          })
+          .trim()
+          .min(1, t("aiChatMessageRequired", { defaultValue: "Please enter a message." }))
+          .max(
+            1500,
+            t("aiChatMessageMax", {
+              defaultValue: "Message cannot exceed 1500 characters.",
+            })
+          ),
+      }),
+    [t]
+  );
+
   const quickChips = useMemo(
-    () => buildQuickPromptChips(config?.quick_prompts),
-    [config?.quick_prompts]
+    () => buildQuickPromptChips(config?.quick_prompts, t),
+    [config?.quick_prompts, t]
   );
 
   useEffect(() => {
@@ -258,10 +304,18 @@ function ChatDrawerContent({
     await sendMessage(textToSend);
   };
 
-  const agentName = config?.name || `${school.name} Concierge`;
+  const agentName =
+    config?.name ||
+    t("aiDefaultAgentName", {
+      defaultValue: "{{school}} Concierge",
+      school: school.name,
+    });
   const scopeLabel = department?.name
     ? `${school.name} — ${department.name}`
-    : `${school.name} — Zero-token FAQ + Gemini`;
+    : t("aiDefaultScopeLabel", {
+        defaultValue: "{{school}} — Zero-token FAQ + Gemini",
+        school: school.name,
+      });
   const isLightAccent = accentTextColor === "#0f172a";
   const headerControlClass = isLightAccent
     ? "border-slate-950/20! bg-slate-950/10! text-slate-950! hover:bg-slate-950/20!"
@@ -294,17 +348,17 @@ function ChatDrawerContent({
             size="xs"
             onClick={handleReset}
             disabled={isSending}
-            title="Start a new chat"
+            title={t("aiChatNewTitle", { defaultValue: "Start a new chat" })}
             className={headerControlClass}
           >
             <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>New</span>
+            <span>{t("aiChatNewShort", { defaultValue: "New" })}</span>
           </ActionButton>
           <IconButton
             tone="neutral"
             size="sm"
             onClick={onClose}
-            aria-label="Close AI chat"
+            aria-label={t("aiChatCloseAria", { defaultValue: "Close AI chat" })}
             className={headerControlClass}
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -317,19 +371,24 @@ function ChatDrawerContent({
         {isConfigLoading && messages.length === 0 ? (
           <div className="flex items-center gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-2.5 text-xs text-muted">
             <InlineSpinner className="h-3.5 w-3.5 text-primary" />
-            <span>Loading campus assistant...</span>
+            <span>
+              {t("aiChatLoadingAssistant", { defaultValue: "Loading campus assistant..." })}
+            </span>
           </div>
         ) : null}
 
         {!isConfigLoading && messages.length === 0 ? (
           <div className="rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-2.5 text-xs text-muted">
-            Ask a question about {department?.name || school.name} below, or pick a topic.
+            {t("aiChatWelcomePrompt", {
+              defaultValue: "Ask a question about {{target}} below, or pick a topic.",
+              target: department?.name || school.name,
+            })}
           </div>
         ) : null}
 
         {messages.map((msg) => {
           const isUser = msg.role === "user";
-          const telemetryLabel = !isUser ? formatRoutingBadge(msg.routing) : null;
+          const telemetryLabel = !isUser ? formatRoutingBadge(msg.routing, t) : null;
           const sources = !isUser && Array.isArray(msg.sources) ? msg.sources : [];
 
           return (
@@ -359,7 +418,10 @@ function ChatDrawerContent({
               {sources.length > 0 ? (
                 <div className="mt-1.5 flex max-w-[90%] flex-wrap gap-1">
                   {sources.map((src, idx) => {
-                    const label = src?.title || src?.type || `Source ${idx + 1}`;
+                    const label =
+                      src?.title ||
+                      src?.type ||
+                      t("aiChatSourceFallback", { defaultValue: "Source {{index}}", index: idx + 1 });
                     const url = typeof src?.url === "string" ? src.url.trim() : "";
 
                     if (!url) {
@@ -416,11 +478,11 @@ function ChatDrawerContent({
           <div className="flex items-start">
             <div
               role="status"
-              aria-label="Assistant is typing"
+              aria-label={t("aiChatTypingAria", { defaultValue: "Assistant is typing" })}
               className="inline-flex items-center gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-2 text-xs text-muted"
             >
               <InlineSpinner className="h-3 w-3 text-primary" />
-              <span>Thinking...</span>
+              <span>{t("aiChatThinking", { defaultValue: "Thinking..." })}</span>
             </div>
           </div>
         ) : null}
@@ -473,8 +535,10 @@ function ChatDrawerContent({
               if (inputError) setInputError("");
             }}
             maxLength={1500}
-            placeholder="Ask about fees, schedules, or library..."
-            aria-label="Ask a question"
+            placeholder={t("aiChatInputPlaceholder", {
+              defaultValue: "Ask about fees, schedules, or library...",
+            })}
+            aria-label={t("aiChatInputAria", { defaultValue: "Ask a question" })}
             aria-invalid={inputError ? "true" : undefined}
             className="h-9 w-full rounded-full border border-md-outline-variant bg-md-surface-low px-4 text-xs text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
@@ -482,7 +546,7 @@ function ChatDrawerContent({
             type="submit"
             size="icon-lg"
             loading={isSending}
-            aria-label="Send message"
+            aria-label={t("sendMessage")}
             style={{
               backgroundColor: accentColor,
               borderColor: isLightAccent ? "rgba(15, 23, 42, 0.18)" : accentColor,
@@ -510,6 +574,7 @@ export function SchoolAiChatWidget({
   department = null,
   hasBottomStartFloatingAction = false,
 }) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
   const {
@@ -550,7 +615,10 @@ export function SchoolAiChatWidget({
       className={`pointer-events-none fixed z-40 flex flex-col gap-3 ${positionClass}`}
     >
       {isOpen ? (
-        <SafeBoundary variant="inline" title="AI assistant unavailable">
+        <SafeBoundary
+          variant="inline"
+          title={t("aiChatUnavailable", { defaultValue: "AI assistant unavailable" })}
+        >
           <ChatDrawerContent
             school={school}
             department={department}
@@ -574,7 +642,16 @@ export function SchoolAiChatWidget({
         size="lg"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        aria-label={isOpen ? "Close AI assistant" : `Ask ${config?.name || "AI Concierge"}`}
+        aria-label={
+          isOpen
+            ? t("aiChatCloseAssistant", { defaultValue: "Close AI assistant" })
+            : t("aiChatAskAgent", {
+                defaultValue: "Ask {{name}}",
+                name:
+                  config?.name ||
+                  t("aiConciergeFallback", { defaultValue: "AI Concierge" }),
+              })
+        }
         className="pointer-events-auto rounded-full! px-4! hover:opacity-95"
         style={{
           backgroundColor: accentColor,
@@ -587,7 +664,16 @@ export function SchoolAiChatWidget({
         ) : (
           <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
         )}
-        <span>{isOpen ? "Close" : `Ask ${config?.name || "AI Concierge"}`}</span>
+        <span>
+          {isOpen
+            ? t("close")
+            : t("aiChatAskAgent", {
+                defaultValue: "Ask {{name}}",
+                name:
+                  config?.name ||
+                  t("aiConciergeFallback", { defaultValue: "AI Concierge" }),
+              })}
+        </span>
       </ActionButton>
     </div>
   );

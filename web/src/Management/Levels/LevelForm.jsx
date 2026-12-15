@@ -1,35 +1,44 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { useLevelMutation } from "@/hooks/useLevels.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 import { requiredString, validateSchema } from "@/utils/validation.js";
 
-const levelSchema = z.object({
-  education: requiredString("Education"),
-  year: z.preprocess(
-    (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
-    z
-      .number({
-        error: (issue) =>
-          issue.input === undefined ? "Year is required" : "Year must be a number",
-      })
-      .int("Year must be a whole number")
-      .min(1, "Year is required")
-      .max(5, "Year must be between 1 and 5"),
-  ),
-  specialty: z.string().optional().default(""),
-});
+function createLevelSchema(t) {
+  return z.object({
+    education: requiredString(t("levelEducation")),
+    year: z.preprocess(
+      (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
+      z
+        .number({
+          error: (issue) =>
+            issue.input === undefined
+              ? t("valFieldRequired", { field: t("levelYear") })
+              : t("valFieldMustBeNumber", { field: t("levelYear") }),
+        })
+        .int(t("valFieldMustBeWholeNumber", { field: t("levelYear") }))
+        .min(1, t("valFieldRequired", { field: t("levelYear") }))
+        .max(5, t("levelYearRange")),
+    ),
+    specialty: z.string().optional().default(""),
+  });
+}
 
 const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-muted";
 const SELECT_CLASS =
   "w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 export function LevelForm({ action, data, getLevels, hide }) {
+  const { t } = useTranslation();
   const [education, setEducation] = useState("");
   const [year, setYear] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [clientErrors, setClientErrors] = useState({});
   const [formError, setFormError] = useState("");
+
+  const levelSchema = useMemo(() => createLevelSchema(t), [t]);
 
   const {
     dispatch,
@@ -94,11 +103,13 @@ export function LevelForm({ action, data, getLevels, hide }) {
 
   return (
     <form onSubmit={submit} noValidate className="w-full space-y-4">
-      <FormErrorBanner message={bannerError} className="w-full" />
+      <FormErrorBanner message={translateApiMessage(bannerError)} className="w-full" />
 
       <div className="space-y-4">
         <div>
-          <label htmlFor="level-education" className={LABEL_CLASS}>Education</label>
+          <label htmlFor="level-education" className={LABEL_CLASS}>
+            {t("levelEducation")}
+          </label>
           <select
             id="level-education"
             className={SELECT_CLASS}
@@ -118,18 +129,20 @@ export function LevelForm({ action, data, getLevels, hide }) {
             }}
             value={education}
           >
-            <option value="">Select Education</option>
-            <option value="preschool">Preschool</option>
-            <option value="primary school">Primary School</option>
-            <option value="middle school">Middle School</option>
-            <option value="high school">High School</option>
-            <option value="higher education">Higher Education</option>
+            <option value="">{t("levelSelectEducation")}</option>
+            <option value="preschool">{t("levelEduPreschool")}</option>
+            <option value="primary school">{t("levelEduPrimary")}</option>
+            <option value="middle school">{t("levelEduMiddle")}</option>
+            <option value="high school">{t("levelEduHigh")}</option>
+            <option value="higher education">{t("levelEduHigher")}</option>
           </select>
           <FieldError error={fieldErrors.education} />
         </div>
 
         <div>
-          <label htmlFor="level-year" className={LABEL_CLASS}>Year</label>
+          <label htmlFor="level-year" className={LABEL_CLASS}>
+            {t("levelYear")}
+          </label>
           <select
             id="level-year"
             className={SELECT_CLASS}
@@ -139,13 +152,15 @@ export function LevelForm({ action, data, getLevels, hide }) {
             }}
             value={year}
           >
-            <option value="">Select Year</option>
-            <option value="1">Year 1</option>
-            <option value="2">Year 2</option>
-            <option value="3">Year 3</option>
-            {education !== "high school" && <option value="4">Year 4</option>}
+            <option value="">{t("levelSelectYear")}</option>
+            <option value="1">{t("levelYearNum", { number: 1 })}</option>
+            <option value="2">{t("levelYearNum", { number: 2 })}</option>
+            <option value="3">{t("levelYearNum", { number: 3 })}</option>
+            {education !== "high school" && (
+              <option value="4">{t("levelYearNum", { number: 4 })}</option>
+            )}
             {education !== "middle school" && education !== "high school" && (
-              <option value="5">Year 5</option>
+              <option value="5">{t("levelYearNum", { number: 5 })}</option>
             )}
           </select>
           <FieldError error={fieldErrors.year} />
@@ -153,7 +168,9 @@ export function LevelForm({ action, data, getLevels, hide }) {
 
         {education === "high school" && (
           <div>
-            <label htmlFor="level-specialty" className={LABEL_CLASS}>Specialty</label>
+            <label htmlFor="level-specialty" className={LABEL_CLASS}>
+              {t("levelSpecialty")}
+            </label>
             <select
               id="level-specialty"
               className={SELECT_CLASS}
@@ -163,15 +180,15 @@ export function LevelForm({ action, data, getLevels, hide }) {
                 clearFieldError("specialty");
               }}
             >
-              <option value="">Select Specialty</option>
-              <option value="CCST">Common Core Science and Technology</option>
-              <option value="ES">Experimental Sciences</option>
-              <option value="TS">Technical Science</option>
-              <option value="mathematics">Mathematics</option>
-              <option value="CCL">Common Core Literature</option>
-              <option value="literature">Literature</option>
-              <option value="languages">Foreign Languages</option>
-              <option value="philosophy">Philosophy</option>
+              <option value="">{t("levelSelectSpecialty")}</option>
+              <option value="CCST">{t("levelSpecCcst")}</option>
+              <option value="ES">{t("levelSpecEs")}</option>
+              <option value="TS">{t("levelSpecTs")}</option>
+              <option value="mathematics">{t("levelSpecMath")}</option>
+              <option value="CCL">{t("levelSpecCcl")}</option>
+              <option value="literature">{t("levelSpecLit")}</option>
+              <option value="languages">{t("levelSpecLang")}</option>
+              <option value="philosophy">{t("levelSpecPhil")}</option>
             </select>
             <FieldError error={fieldErrors.specialty} />
           </div>
@@ -182,10 +199,10 @@ export function LevelForm({ action, data, getLevels, hide }) {
         <ActionButton
           type="submit"
           loading={isPending}
-          loadingText="Saving..."
+          loadingText={t("savingDots")}
           className="w-full"
         >
-          Save
+          {t("save")}
         </ActionButton>
       </div>
     </form>

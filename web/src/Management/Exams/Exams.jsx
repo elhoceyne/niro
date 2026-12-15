@@ -1,5 +1,6 @@
 import { useAtom } from "jotai";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import moment from "moment/moment";
 import {
   ActionButton,
@@ -9,8 +10,35 @@ import {
 } from "@/Components/Resilience";
 import { EmptyState, IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { examsAtom, useExams, useExamActions } from "@/hooks/useExams.js";
+import { translateApiMessage, translateStatus } from "@/utils/i18nDynamic.js";
+
+function formatExamDate(value, language) {
+  if (!value) return "—";
+  const parsed = moment(value);
+  if (!parsed.isValid()) return "—";
+  const locale = language?.startsWith("ar")
+    ? "ar-DZ"
+    : language?.startsWith("fr")
+      ? "fr-FR"
+      : "en-US";
+  return new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed.toDate());
+}
+
+function getExamStatusLabel(status, t) {
+  if (!status) return t("commonUnknown");
+  const normalized = String(status).trim().toLowerCase();
+  if (normalized === "opened") return t("examStatusOpened");
+  if (normalized === "closed") return t("examStatusClosed");
+  return translateStatus(normalized);
+}
 
 export function Exams() {
+  const { t, i18n } = useTranslation();
   const [exams] = useAtom(examsAtom);
   const role = localStorage.getItem("role");
   const canManage = role !== "student" && role !== "supervisor";
@@ -21,11 +49,13 @@ export function Exams() {
     useExamActions();
 
   return (
-    <SafeBoundary title="Unable to load exams" onReset={reload}>
+    <SafeBoundary title={t("examsLoadError")} onReset={reload}>
       <div className="flex w-full flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
           <div className="flex items-center gap-2.5">
-            <h4 className="font-display text-lg font-semibold text-foreground">Exams</h4>
+            <h4 className="font-display text-lg font-semibold text-foreground">
+              {t("examsTitle")}
+            </h4>
             {!isLoading && exams.length > 0 && (
               <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-container px-2.5 py-0.5 text-xs font-medium text-muted">
                 {exams.length}
@@ -42,16 +72,19 @@ export function Exams() {
               }}
             >
               <i className="fa-solid fa-plus leading-none" aria-hidden="true" />
-              <span>Create exam</span>
+              <span>{t("examsCreate")}</span>
             </ActionButton>
           )}
         </div>
 
         {error && !isLoading && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
-            <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
+            <FormErrorBanner
+              message={translateApiMessage(error)}
+              className="flex-1 border-0 bg-transparent p-0"
+            />
             <ActionButton variant="secondary" size="sm" onClick={reload}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         )}
@@ -61,9 +94,9 @@ export function Exams() {
         ) : exams.length === 0 ? (
           !error ? (
             <EmptyState
-              title="No exams found"
-              description="There are no exams available yet."
-              actionLabel={canManage ? "Create exam" : undefined}
+              title={t("examsEmptyTitle")}
+              description={t("examsEmptyDesc")}
+              actionLabel={canManage ? t("examsCreate") : undefined}
               onAction={canManage ? () => navigate("/exams/create") : undefined}
             />
           ) : null
@@ -86,10 +119,10 @@ export function Exams() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1.5">
                       <h5 className="truncate font-display text-base font-semibold text-foreground">
-                        {exam.title || "Untitled exam"}
+                        {exam.title || t("examsUntitled")}
                       </h5>
                       <StatusBadge tone={statusTone} className="capitalize">
-                        {exam.status || "unknown"}
+                        {getExamStatusLabel(exam.status, t)}
                       </StatusBadge>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -100,8 +133,8 @@ export function Exams() {
                           e.stopPropagation();
                           navigate("/exams/" + exam.id);
                         }}
-                        aria-label="Exam details"
-                        title="Exam details"
+                        aria-label={t("examDetails")}
+                        title={t("examDetails")}
                       >
                         <i className="fa-solid fa-info leading-none" aria-hidden="true" />
                       </IconButton>
@@ -117,8 +150,8 @@ export function Exams() {
                                 e.stopPropagation();
                                 closeExam(exam.id);
                               }}
-                              aria-label="Close exam"
-                              title="Close exam"
+                              aria-label={t("examClose")}
+                              title={t("examClose")}
                             >
                               <i className="fa-solid fa-lock leading-none" aria-hidden="true" />
                             </IconButton>
@@ -132,8 +165,8 @@ export function Exams() {
                                 e.stopPropagation();
                                 openExam(exam.id);
                               }}
-                              aria-label="Open exam"
-                              title="Open exam"
+                              aria-label={t("examOpen")}
+                              title={t("examOpen")}
                             >
                               <i className="fa-solid fa-lock-open leading-none" aria-hidden="true" />
                             </IconButton>
@@ -147,8 +180,8 @@ export function Exams() {
                               e.stopPropagation();
                               deleteExam(exam.id);
                             }}
-                            aria-label="Delete exam"
-                            title="Delete exam"
+                            aria-label={t("examDelete")}
+                            title={t("examDelete")}
                           >
                             <i className="fa-solid fa-trash leading-none" aria-hidden="true" />
                           </IconButton>
@@ -159,19 +192,21 @@ export function Exams() {
 
                   <div className="divide-y divide-md-outline-variant/60 border-t border-md-outline-variant pt-1.5 text-sm">
                     <div className="flex items-center justify-between gap-2 py-1.5">
-                      <span className="text-muted">Date</span>
+                      <span className="text-muted">{t("examDate")}</span>
                       <span className="font-mono-num font-medium text-foreground">
-                        {exam.date ? moment(exam.date).format("DD-MMMM hh:mm") : "—"}
+                        {formatExamDate(exam.date, i18n.language)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 py-1.5">
-                      <span className="text-muted">Duration</span>
+                      <span className="text-muted">{t("examDuration")}</span>
                       <span className="font-mono-num font-medium text-foreground">
-                        {exam.duration != null ? `${exam.duration} min` : "—"}
+                        {exam.duration != null
+                          ? t("examDurationMinutesValue", { count: exam.duration })
+                          : "—"}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 py-1.5">
-                      <span className="text-muted">Questions</span>
+                      <span className="text-muted">{t("examQuestions")}</span>
                       <span className="font-mono-num font-medium text-foreground">
                         {exam.nb_question ?? 0}
                       </span>
@@ -187,7 +222,7 @@ export function Exams() {
                         navigate("/exams/" + exam.id + "/take");
                       }}
                     >
-                      Take exam
+                      {t("examTake")}
                     </ActionButton>
                   )}
                 </div>

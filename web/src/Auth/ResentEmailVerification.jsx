@@ -98,7 +98,7 @@ export function ResentEmailVerification() {
               clearFieldError("email");
             }}
             className={inputClass(fieldErrors.email)}
-            placeholder="you@example.com"
+            placeholder={t("authEmailPlaceholder", { defaultValue: "you@example.com" })}
           />
           <FieldError error={fieldErrors.email} />
         </div>
@@ -108,10 +108,10 @@ export function ResentEmailVerification() {
           variant="primary"
           size="lg"
           loading={isPending}
-          loadingText="Sending code..."
+          loadingText={t("authSendingCode", { defaultValue: "Sending code..." })}
           className="w-full font-semibold"
         >
-          Send verification code
+          {t("authSendVerificationCode", { defaultValue: "Send verification code" })}
         </ActionButton>
       </form>
 

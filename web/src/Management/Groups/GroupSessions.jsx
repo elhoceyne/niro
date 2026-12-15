@@ -1,4 +1,7 @@
 import { lazy, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import frLocale from "@fullcalendar/core/locales/fr";
+import arLocale from "@fullcalendar/core/locales/ar";
 import listPlugin from "@fullcalendar/list";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import rrulePlugin from "@fullcalendar/rrule";
@@ -13,6 +16,7 @@ import {
   SafeBoundary,
 } from "@/Components/Resilience";
 import { useGroupSessions } from "@/hooks/useGroups.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 const FullCalendar = lazy(() => import("@fullcalendar/react"));
 
@@ -24,10 +28,6 @@ const CLASSROOM_COLORS = {
   CC: "#0f766e",
   OPTIONAL: "#475569",
 };
-
-const RESOURCES = Object.entries(CLASSROOM_COLORS).map(([id, eventColor]) => ({
-  id, title: id, eventColor,
-}));
 
 function calculateDuration(start, end) {
   const ms = new Date(end) - new Date(start);
@@ -74,14 +74,24 @@ function toCalendarEvent(option) {
 }
 
 export function GroupSessions({ group }) {
+  const { t, i18n } = useTranslation();
   const calendarRef = useRef();
+  const resources = useMemo(
+    () =>
+      Object.entries(CLASSROOM_COLORS).map(([id, eventColor]) => ({
+        id,
+        title: id === "OPTIONAL" ? t("classroomOptional") : id,
+        eventColor,
+      })),
+    [t],
+  );
   const rawSessions = useGroupSessions(group?.id);
   const events = useMemo(() => rawSessions.map(toCalendarEvent), [rawSessions]);
 
   return (
     <SafeBoundary
       variant="section"
-      title="Unable to display group sessions"
+      title={t("groupSessionsError")}
       fallback={<CalendarSkeleton />}
       onReset={rawSessions.reload}
     >
@@ -89,11 +99,11 @@ export function GroupSessions({ group }) {
         {rawSessions.error && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/25 bg-danger/10 px-4 py-3">
             <FormErrorBanner
-              message={rawSessions.error}
+              message={translateApiMessage(rawSessions.error)}
               className="flex-1 border-0 bg-transparent p-0"
             />
             <ActionButton variant="secondary" size="sm" onClick={rawSessions.reload}>
-              Retry
+              {t("commonRetry")}
             </ActionButton>
           </div>
         )}
@@ -102,13 +112,16 @@ export function GroupSessions({ group }) {
         ) : (
           <div className="w-full max-w-full overflow-x-auto rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4">
             <FullCalendar
+              locales={[frLocale, arLocale]}
+              locale={i18n.language === "ar" ? "ar" : i18n.language === "fr" ? "fr" : "en"}
+              direction={i18n.dir()}
               viewClassNames="bg-md-surface-lowest"
               navLinks={true}
               navLinkDayClick="resourceTimeline"
               titleFormat={{ weekday: "long" }}
               dayHeaderFormat={{ weekday: "long", meridiem: "long" }}
               schedulerLicenseKey={import.meta.env.VITE_FULLCALENDAR_LICENSE_KEY}
-              resourceAreaHeaderContent="Classrooms"
+              resourceAreaHeaderContent={t("classrooms")}
               aspectRatio={1}
               ref={calendarRef}
               plugins={[
@@ -142,7 +155,7 @@ export function GroupSessions({ group }) {
                   slotLabelFormat: [{ weekday: "long" }],
                 },
               }}
-              resources={RESOURCES}
+              resources={resources}
               events={events}
               resourceAreaWidth="130px"
               contentHeight="auto"
@@ -150,12 +163,12 @@ export function GroupSessions({ group }) {
               height="80vh"
               timeZone="UTC"
               buttonText={{
-                today: "Today",
-                week: "Week",
-                resourceTimeline: "Day",
-                list: "List",
-                resourceTimeGrid: "Timeline",
-                timeLineWeek: "Week timeline",
+                today: t("calendarToday"),
+                week: t("calendarWeek"),
+                resourceTimeline: t("calendarDay"),
+                list: t("calendarList"),
+                resourceTimeGrid: t("calendarTimeline"),
+                timeLineWeek: t("calendarWeekTimeline"),
               }}
             />
           </div>

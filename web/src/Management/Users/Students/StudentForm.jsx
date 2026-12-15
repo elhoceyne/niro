@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
@@ -6,6 +7,7 @@ import { IconButton } from "@/Components/UI/Primitives";
 import { useSchoolOptions } from "@/hooks/useSchoolOptions.js";
 import { useStudentMutation } from "@/hooks/useStudents.js";
 import { notifySuccess } from "@/utils/feedback.js";
+import { translateGender } from "@/utils/i18nDynamic.js";
 import {
 	dateSchema,
 	emailSchema,
@@ -36,6 +38,7 @@ const inputCls =
 	"mt-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 export function StudentForm({ action, hide, data }) {
+	const { t } = useTranslation();
 	const [email, setEmail] = useState("");
 	const [birthplace, setBirthplace] = useState("");
 	const [address, setAddress] = useState("");
@@ -63,7 +66,9 @@ export function StudentForm({ action, hide, data }) {
 		action,
 		data,
 		(userId) => {
-			notifySuccess(`Student ${action === "add" ? "added" : "updated"} successfully.`);
+			notifySuccess(
+				action === "add" ? t("studentAddedSuccess") : t("studentUpdatedSuccess")
+			);
 			hide?.(userId);
 		}
 	);
@@ -144,7 +149,7 @@ export function StudentForm({ action, hide, data }) {
 			level_id: requiredString("Level"),
 			phone_numbers:
 				action === "add"
-					? z.array(phoneSchema).min(1, "At least one valid phone number is required")
+					? z.array(phoneSchema).min(1, t("atLeastOnePhoneRequired"))
 					: z.array(phoneSchema),
 			...(action === "add" ? { email: emailSchema } : {}),
 		});
@@ -186,13 +191,13 @@ export function StudentForm({ action, hide, data }) {
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<div>
 					<label className={labelCls} htmlFor="student-lastname">
-						Last name
+						{t("lastName")}
 					</label>
 					<input
 						id="student-lastname"
 						type="text"
 						className={inputCls}
-						placeholder="Last name"
+						placeholder={t("lastName")}
 						onChange={(event) => {
 							setLastName(event.target.value);
 							if (mergedErrors.lastname) setLocalErrors((prev) => ({ ...prev, lastname: undefined }));
@@ -204,13 +209,13 @@ export function StudentForm({ action, hide, data }) {
 
 				<div>
 					<label className={labelCls} htmlFor="student-firstname">
-						First name
+						{t("firstName")}
 					</label>
 					<input
 						id="student-firstname"
 						type="text"
 						className={inputCls}
-						placeholder="First name"
+						placeholder={t("firstName")}
 						onChange={(event) => {
 							setFirstName(event.target.value);
 							if (mergedErrors.firstname) setLocalErrors((prev) => ({ ...prev, firstname: undefined }));
@@ -222,13 +227,13 @@ export function StudentForm({ action, hide, data }) {
 
 				<div>
 					<label className={labelCls} htmlFor="student-birthplace">
-						Birthplace
+						{t("birthplace")}
 					</label>
 					<input
 						id="student-birthplace"
 						type="text"
 						className={inputCls}
-						placeholder="Birthplace"
+						placeholder={t("birthplace")}
 						onChange={(event) => {
 							setBirthplace(event.target.value);
 							if (mergedErrors.birthplace) setLocalErrors((prev) => ({ ...prev, birthplace: undefined }));
@@ -240,13 +245,13 @@ export function StudentForm({ action, hide, data }) {
 
 				<div>
 					<label className={labelCls} htmlFor="student-address">
-						Address
+						{t("addressLabel")}
 					</label>
 					<input
 						id="student-address"
 						type="text"
 						className={inputCls}
-						placeholder="Address"
+						placeholder={t("addressLabel")}
 						onChange={(event) => {
 							setAddress(event.target.value);
 							if (mergedErrors.address) setLocalErrors((prev) => ({ ...prev, address: undefined }));
@@ -258,7 +263,7 @@ export function StudentForm({ action, hide, data }) {
 
 				<div>
 					<label className={labelCls} htmlFor="student-birthdate">
-						Birthdate
+						{t("birthdate")}
 					</label>
 					<input
 						id="student-birthdate"
@@ -275,7 +280,7 @@ export function StudentForm({ action, hide, data }) {
 
 				<div>
 					<label className={labelCls} htmlFor="student-gender">
-						Gender
+						{t("colGender")}
 					</label>
 					<select
 						id="student-gender"
@@ -283,22 +288,22 @@ export function StudentForm({ action, hide, data }) {
 						value={gender}
 						onChange={(event) => setGender(event.target.value)}
 					>
-						<option value="male">Male</option>
-						<option value="female">Female</option>
+						<option value="male">{translateGender("male")}</option>
+						<option value="female">{translateGender("female")}</option>
 					</select>
 					<FieldError error={mergedErrors.gender} />
 				</div>
 
 				<div>
 					<label className={labelCls} htmlFor="student-email">
-						Email address
+						{t("authEmailLabel")}
 					</label>
 					<div className="mt-1.5 flex items-center gap-2">
 						<input
 							id="student-email"
 							type="email"
 							className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
-							placeholder="Email address"
+							placeholder={t("authEmailLabel")}
 							disabled={action === "edit"}
 							onChange={(event) => {
 								setEmail(event.target.value);
@@ -310,8 +315,8 @@ export function StudentForm({ action, hide, data }) {
 							<IconButton
 								tone="neutral"
 								size="lg"
-								title="Generate email"
-								aria-label="Generate email"
+								title={t("generateEmail")}
+								aria-label={t("generateEmail")}
 								onClick={generateEmail}
 								className="h-[42px] w-[42px]"
 							>
@@ -324,13 +329,13 @@ export function StudentForm({ action, hide, data }) {
 
 				<div>
 					<label className={labelCls}>
-						Level
+						{t("level")}
 					</label>
 					<div className="mt-1.5">
 						<SelectOption
 							dataLabel="student-level"
 							disabled={levelsLoading}
-							placeholder={levelsLoading ? "Loading levels..." : "Select level..."}
+							placeholder={levelsLoading ? t("loadingLevels") : t("selectLevelPlaceholder")}
 							value={level_id}
 							onChange={(option) => {
 								setLevelId(option?.id ?? "");
@@ -344,25 +349,25 @@ export function StudentForm({ action, hide, data }) {
 
 				<div className="md:col-span-2">
 					<label className={labelCls}>
-						Phone numbers
+						{t("phoneNumbersLabel")}
 					</label>
 					<div className="mt-1.5 space-y-2">
 						{phoneNumbers.map((phoneNumber, index) => (
 							<div className="flex items-center gap-2" key={index}>
 								<input
 									type="tel"
-									aria-label={`Phone number ${index + 1}`}
+									aria-label={t("phoneNumberIndex", { index: index + 1 })}
 									data-label={`student-phone-${index + 1}`}
 									className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-									placeholder="Phone number"
+									placeholder={t("contactPhoneNumber")}
 									value={phoneNumber}
 									onChange={(event) => updatePhoneNumber(index, event.target.value)}
 								/>
 								<IconButton
 									tone="danger"
 									size="lg"
-									title="Remove phone"
-									aria-label="Remove phone"
+									title={t("removePhone")}
+									aria-label={t("removePhone")}
 									onClick={() => removePhoneNumber(index)}
 									disabled={phoneNumbers.length === 1}
 									className="h-[42px] w-[42px]"
@@ -380,7 +385,7 @@ export function StudentForm({ action, hide, data }) {
 						className="mt-2"
 					>
 						<i className="fa-solid fa-plus" aria-hidden="true" />
-						<span>Add phone</span>
+						<span>{t("addPhone")}</span>
 					</ActionButton>
 					<FieldError error={mergedErrors.phone_numbers || mergedErrors["phone_numbers.0"]} />
 				</div>
@@ -393,7 +398,7 @@ export function StudentForm({ action, hide, data }) {
 					loading={isPending}
 					className="w-full"
 				>
-					Save
+					{t("save")}
 				</ActionButton>
 			</div>
 		</form>

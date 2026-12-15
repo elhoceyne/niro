@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import * as shapeDividersModule from "../core/shapeDividers";
 
 const FONT_FAMILIES = [
-  { value: "", label: "Default (Global)" },
+  { value: "", labelKey: "builderDefaultGlobal" },
   { value: "Google Sans Flex", label: "Google Sans Flex" },
   { value: "Noto Sans Arabic", label: "Noto Sans Arabic" },
 ];
@@ -56,6 +57,7 @@ function buildResponsivePatch(styles, key, value, device) {
 }
 
 export function ControlSection({ title, icon, defaultOpen = true, children, rightSlot }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="border-b border-[#2d313d]">
@@ -82,7 +84,7 @@ export function ControlSection({ title, icon, defaultOpen = true, children, righ
             tone="neutral"
             onClick={() => setOpen((prev) => !prev)}
             className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-slate-200!"
-            aria-label={open ? "Collapse section" : "Expand section"}
+            aria-label={open ? t("builderCollapseSection") : t("builderExpandSection")}
             aria-expanded={open}
           >
             <i className={`fa-solid ${open ? "fa-chevron-up" : "fa-chevron-down"}`} aria-hidden="true" />
@@ -95,18 +97,19 @@ export function ControlSection({ title, icon, defaultOpen = true, children, righ
 }
 
 export function ResponsiveBreakpointToggle({ device = "desktop", onChange }) {
+  const { t } = useTranslation();
   const options = [
-    { id: "desktop", icon: "fa-desktop", label: "Desktop" },
-    { id: "tablet", icon: "fa-tablet-screen-button", label: "Tablet" },
-    { id: "mobile", icon: "fa-mobile-screen-button", label: "Mobile" },
+    { id: "desktop", icon: "fa-desktop", label: t("builderDeviceDesktop") },
+    { id: "tablet", icon: "fa-tablet-screen-button", label: t("builderDeviceTablet") },
+    { id: "mobile", icon: "fa-mobile-screen-button", label: t("builderDeviceMobile") },
   ];
 
   return (
     <div
       role="group"
-      aria-label="Responsive breakpoint"
+      aria-label={t("builderResponsiveBreakpoint")}
       className="inline-flex items-center gap-0.5 rounded border border-[#353945] bg-[#16181e] p-0.5"
-      title="Responsive breakpoint"
+      title={t("builderResponsiveBreakpoint")}
     >
       {options.map((opt) => {
         const active = device === opt.id;
@@ -134,6 +137,7 @@ export function ResponsiveBreakpointToggle({ device = "desktop", onChange }) {
 }
 
 export function ColorPickerInput({ label, value = "", onChange, allowClear = true }) {
+  const { t } = useTranslation();
   const safeHex = /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#1d4ed8";
 
   return (
@@ -155,7 +159,7 @@ export function ColorPickerInput({ label, value = "", onChange, allowClear = tru
         <input
           type="text"
           value={value}
-          placeholder="auto"
+          placeholder={t("builderAuto")}
           onChange={(e) => onChange?.(e.target.value)}
           className="w-20 rounded border border-[#353945] bg-[#16181e] px-1.5 py-1 font-mono text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
         />
@@ -164,8 +168,8 @@ export function ColorPickerInput({ label, value = "", onChange, allowClear = tru
             size="sm"
             tone="neutral"
             onClick={() => onChange?.("")}
-            title="Clear color"
-            aria-label={`Clear ${label || "color"}`}
+            title={t("builderClearColor")}
+            aria-label={t("builderClearColorTarget", { target: label || t("builderColorLower") })}
             className="h-6! w-6! border-transparent! bg-transparent! text-slate-400! hover:bg-[#2e323d]! hover:text-slate-200!"
           >
             <i className="fa-solid fa-rotate-left text-xs" aria-hidden="true" />
@@ -177,18 +181,20 @@ export function ColorPickerInput({ label, value = "", onChange, allowClear = tru
 }
 
 export function BoxModelControl({
-  label = "Padding",
+  label,
   prefix = "padding",
   styles = {},
   onChange,
   device = "desktop",
   onDeviceChange,
 }) {
+  const { t } = useTranslation();
+  const resolvedLabel = label || t("builderPadding");
   const sides = [
-    { key: `${prefix}Top`, short: "Top" },
-    { key: `${prefix}Right`, short: "Right" },
-    { key: `${prefix}Bottom`, short: "Bottom" },
-    { key: `${prefix}Left`, short: "Left" },
+    { key: `${prefix}Top`, short: t("builderSideTop") },
+    { key: `${prefix}Right`, short: t("builderSideRight") },
+    { key: `${prefix}Bottom`, short: t("builderSideBottom") },
+    { key: `${prefix}Left`, short: t("builderSideLeft") },
   ];
 
   const firstParsed = parseCssUnit(getResponsiveValue(styles, sides[0].key, device));
@@ -251,7 +257,7 @@ export function BoxModelControl({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-slate-300">{label}</span>
+          <span className="text-xs font-medium text-slate-300">{resolvedLabel}</span>
           {onDeviceChange && (
             <ResponsiveBreakpointToggle device={device} onChange={onDeviceChange} />
           )}
@@ -288,7 +294,7 @@ export function BoxModelControl({
                 type="number"
                 value={parsed.num}
                 placeholder="0"
-                aria-label={`${label} ${side.short}`}
+                aria-label={`${resolvedLabel} ${side.short}`}
                 onChange={(e) => handleSideChange(side.key, e.target.value)}
                 className="w-full rounded border border-[#353945] bg-[#16181e] px-1 py-1 text-center text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
               />
@@ -303,8 +309,8 @@ export function BoxModelControl({
             size="sm"
             tone={linked ? "primary" : "neutral"}
             onClick={() => setLinked((prev) => !prev)}
-            title={linked ? "Unlink sides" : "Link all sides"}
-            aria-label={linked ? "Unlink sides" : "Link all sides"}
+            title={linked ? t("builderUnlinkSides") : t("builderLinkAllSides")}
+            aria-label={linked ? t("builderUnlinkSides") : t("builderLinkAllSides")}
             aria-pressed={linked}
             className={`h-[26px]! w-full! text-xs! ${
               linked
@@ -314,7 +320,7 @@ export function BoxModelControl({
           >
             <i className={`fa-solid ${linked ? "fa-link" : "fa-link-slash"}`} aria-hidden="true" />
           </IconButton>
-          <span className="block text-xs font-medium text-slate-400">Link</span>
+          <span className="block text-xs font-medium text-slate-400">{t("builderLink")}</span>
         </div>
       </div>
     </div>
@@ -327,6 +333,7 @@ export function TypographyControl({
   device = "desktop",
   onDeviceChange,
 }) {
+  const { t } = useTranslation();
   const fontSizeParsed = parseCssUnit(getResponsiveValue(styles, "fontSize", device), "px");
   const letterSpacingParsed = parseCssUnit(
     getResponsiveValue(styles, "letterSpacing", device),
@@ -340,7 +347,7 @@ export function TypographyControl({
 
   return (
     <ControlSection
-      title="Typography"
+      title={t("builderTypography")}
       icon="fa-solid fa-font"
       rightSlot={
         onDeviceChange ? (
@@ -349,23 +356,26 @@ export function TypographyControl({
       }
     >
       <div className="space-y-1">
-        <label className="block text-xs font-medium text-slate-300">Font Family</label>
+        <label className="block text-xs font-medium text-slate-300">{t("builderFontFamily")}</label>
         <select
           value={styles.fontFamily || ""}
           onChange={(e) => onChange?.({ fontFamily: e.target.value })}
           className={DARK_SELECT_CLS}
         >
-          {FONT_FAMILIES.map((f) => (
-            <option key={f.label} value={f.value}>
-              {f.label}
-            </option>
-          ))}
+          {FONT_FAMILIES.map((f) => {
+            const fLabel = f.labelKey ? t(f.labelKey) : f.label;
+            return (
+              <option key={f.value || "default"} value={f.value}>
+                {fLabel}
+              </option>
+            );
+          })}
         </select>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-300">Size</label>
+          <label className="block text-xs font-medium text-slate-300">{t("builderSize")}</label>
           <div className="flex items-center gap-1">
             <input
               type="number"
@@ -394,26 +404,26 @@ export function TypographyControl({
         </div>
 
         <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-300">Weight</label>
+          <label className="block text-xs font-medium text-slate-300">{t("builderWeight")}</label>
           <select
             value={styles.fontWeight || ""}
             onChange={(e) => onChange?.({ fontWeight: e.target.value })}
             className={DARK_SELECT_CLS}
           >
-            <option value="">Default</option>
-            <option value="300">300 (Light)</option>
-            <option value="400">400 (Normal)</option>
-            <option value="500">500 (Medium)</option>
-            <option value="600">600 (Semi Bold)</option>
-            <option value="700">700 (Bold)</option>
-            <option value="800">800 (Extra Bold)</option>
+            <option value="">{t("builderDefault")}</option>
+            <option value="300">{t("builderWeight300")}</option>
+            <option value="400">{t("builderWeight400")}</option>
+            <option value="500">{t("builderWeight500")}</option>
+            <option value="600">{t("builderWeight600")}</option>
+            <option value="700">{t("builderWeight700")}</option>
+            <option value="800">{t("builderWeight800")}</option>
           </select>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-300">Line Height</label>
+          <label className="block text-xs font-medium text-slate-300">{t("builderLineHeight")}</label>
           <input
             type="text"
             value={styles.lineHeight || ""}
@@ -424,7 +434,7 @@ export function TypographyControl({
         </div>
 
         <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-300">Letter Spacing</label>
+          <label className="block text-xs font-medium text-slate-300">{t("builderLetterSpacing")}</label>
           <input
             type="number"
             step="0.5"
@@ -443,7 +453,7 @@ export function TypographyControl({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-300">Alignment</label>
+          <label className="block text-xs font-medium text-slate-300">{t("builderAlignment")}</label>
           <div className="grid grid-cols-4 gap-1">
             {[
               { id: "left", icon: "fa-align-left" },
@@ -452,14 +462,15 @@ export function TypographyControl({
               { id: "justify", icon: "fa-align-justify" },
             ].map((a) => {
               const active = textAlign === a.id;
+              const alignLabel = t(`builderAlign_${a.id}`);
               return (
                 <IconButton
                   key={a.id}
                   size="sm"
                   tone={active ? "primary" : "neutral"}
-                  aria-label={`Align ${a.id}`}
+                  aria-label={alignLabel}
                   aria-pressed={active}
-                  title={`Align ${a.id}`}
+                  title={alignLabel}
                   onClick={() => updateStyle("textAlign", active ? "" : a.id)}
                   className={`h-7! w-full! text-xs! ${
                     active
@@ -475,23 +486,23 @@ export function TypographyControl({
         </div>
 
         <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-300">Transform</label>
+          <label className="block text-xs font-medium text-slate-300">{t("builderTransform")}</label>
           <select
             value={styles.textTransform || ""}
             onChange={(e) => onChange?.({ textTransform: e.target.value })}
             className={DARK_SELECT_CLS}
           >
-            <option value="">Default</option>
-            <option value="none">None</option>
-            <option value="uppercase">UPPERCASE</option>
-            <option value="lowercase">lowercase</option>
-            <option value="capitalize">Capitalize</option>
+            <option value="">{t("builderDefault")}</option>
+            <option value="none">{t("builderNone")}</option>
+            <option value="uppercase">{t("builderTransformUppercase")}</option>
+            <option value="lowercase">{t("builderTransformLowercase")}</option>
+            <option value="capitalize">{t("builderTransformCapitalize")}</option>
           </select>
         </div>
       </div>
 
       <ColorPickerInput
-        label="Text Color"
+        label={t("builderTextColor")}
         value={styles.textColor || styles.color || ""}
         onChange={(val) => onChange?.({ textColor: val, color: val })}
       />
@@ -500,6 +511,7 @@ export function TypographyControl({
 }
 
 export function BackgroundControl({ styles = {}, onChange }) {
+  const { t } = useTranslation();
   const isGradient =
     styles.backgroundType === "gradient" ||
     (typeof styles.background === "string" && styles.background.includes("gradient"));
@@ -521,7 +533,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
   };
 
   return (
-    <ControlSection title="Background" icon="fa-solid fa-fill-drip">
+    <ControlSection title={t("builderBackground")} icon="fa-solid fa-fill-drip">
       <div className="grid grid-cols-2 gap-1 rounded border border-[#353945] bg-[#16181e] p-0.5">
         <ActionButton
           variant={mode === "classic" ? "primary" : "ghost"}
@@ -537,7 +549,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
               : "bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
           }`}
         >
-          Classic
+          {t("builderBgClassic")}
         </ActionButton>
         <ActionButton
           variant={mode === "gradient" ? "primary" : "ghost"}
@@ -553,20 +565,20 @@ export function BackgroundControl({ styles = {}, onChange }) {
               : "bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
           }`}
         >
-          Gradient
+          {t("builderBgGradient")}
         </ActionButton>
       </div>
 
       {mode === "classic" ? (
         <div className="space-y-2.5">
           <ColorPickerInput
-            label="Color"
+            label={t("builderColor")}
             value={styles.backgroundColor || ""}
             onChange={(val) => onChange?.({ backgroundColor: val, background: "" })}
           />
           <div className="space-y-1">
             <label className="block text-xs font-medium text-slate-300">
-              Background Image URL
+              {t("builderBgImageUrl")}
             </label>
             <input
               type="text"
@@ -579,27 +591,27 @@ export function BackgroundControl({ styles = {}, onChange }) {
           {styles.backgroundImage && (
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="block text-xs text-slate-400">Size</label>
+                <label className="block text-xs text-slate-400">{t("builderSize")}</label>
                 <select
                   value={styles.backgroundSize || "cover"}
                   onChange={(e) => onChange?.({ backgroundSize: e.target.value })}
                   className={DARK_SELECT_CLS}
                 >
-                  <option value="cover">Cover</option>
-                  <option value="contain">Contain</option>
-                  <option value="auto">Auto</option>
+                  <option value="cover">{t("builderBgCover")}</option>
+                  <option value="contain">{t("builderBgContain")}</option>
+                  <option value="auto">{t("builderBgAuto")}</option>
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="block text-xs text-slate-400">Position</label>
+                <label className="block text-xs text-slate-400">{t("builderPosition")}</label>
                 <select
                   value={styles.backgroundPosition || "center center"}
                   onChange={(e) => onChange?.({ backgroundPosition: e.target.value })}
                   className={DARK_SELECT_CLS}
                 >
-                  <option value="center center">Center</option>
-                  <option value="top center">Top</option>
-                  <option value="bottom center">Bottom</option>
+                  <option value="center center">{t("builderCenter")}</option>
+                  <option value="top center">{t("builderSideTop")}</option>
+                  <option value="bottom center">{t("builderSideBottom")}</option>
                 </select>
               </div>
             </div>
@@ -616,20 +628,20 @@ export function BackgroundControl({ styles = {}, onChange }) {
             }}
           />
           <ColorPickerInput
-            label="First Color"
+            label={t("builderFirstColor")}
             value={gradStart}
             allowClear={false}
             onChange={(val) => applyGradient(val || "#1d4ed8", gradEnd, gradAngle)}
           />
           <ColorPickerInput
-            label="Second Color"
+            label={t("builderSecondColor")}
             value={gradEnd}
             allowClear={false}
             onChange={(val) => applyGradient(gradStart, val || "#7c3aed", gradAngle)}
           />
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-300">Angle</span>
+              <span className="text-slate-300">{t("builderAngle")}</span>
               <span className="font-mono text-slate-400">{gradAngle}°</span>
             </div>
             <input
@@ -646,16 +658,16 @@ export function BackgroundControl({ styles = {}, onChange }) {
 
       <div className="mt-2 space-y-2 border-t border-[#2d313d] pt-2.5">
         <span className="block text-xs font-semibold text-slate-400">
-          Background Overlay
+          {t("builderBgOverlay")}
         </span>
         <ColorPickerInput
-          label="Overlay Color"
+          label={t("builderOverlayColor")}
           value={styles.overlayColor || ""}
           onChange={(val) => onChange?.({ overlayColor: val })}
         />
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-300">Overlay Opacity</span>
+            <span className="text-slate-300">{t("builderOverlayOpacity")}</span>
             <span className="font-mono text-slate-400">
               {Number(styles.overlayOpacity ?? 0.4).toFixed(2)}
             </span>
@@ -676,6 +688,7 @@ export function BackgroundControl({ styles = {}, onChange }) {
 }
 
 export function BorderShadowControl({ styles = {}, onChange }) {
+  const { t } = useTranslation();
   const [radiusLinked, setRadiusLinked] = useState(true);
   const [shadowMode, setShadowMode] = useState(() => {
     if (styles.shadowPreset) return styles.shadowPreset;
@@ -693,10 +706,10 @@ export function BorderShadowControl({ styles = {}, onChange }) {
   });
 
   const radiusCorners = [
-    { key: "borderTopLeftRadius", short: "TL" },
-    { key: "borderTopRightRadius", short: "TR" },
-    { key: "borderBottomRightRadius", short: "BR" },
-    { key: "borderBottomLeftRadius", short: "BL" },
+    { key: "borderTopLeftRadius", short: t("builderCornerTL") },
+    { key: "borderTopRightRadius", short: t("builderCornerTR") },
+    { key: "borderBottomRightRadius", short: t("builderCornerBR") },
+    { key: "borderBottomLeftRadius", short: t("builderCornerBL") },
   ];
 
   const handleRadiusChange = (cornerKey, rawVal) => {
@@ -740,25 +753,25 @@ export function BorderShadowControl({ styles = {}, onChange }) {
   const borderWidthNum = parseCssUnit(styles.borderWidth, "px").num;
 
   return (
-    <ControlSection title="Border & Shadow" icon="fa-regular fa-square">
+    <ControlSection title={t("builderBorderShadow")} icon="fa-regular fa-square">
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-300">Border Type</label>
+          <label className="block text-xs font-medium text-slate-300">{t("builderBorderType")}</label>
           <select
             value={styles.borderStyle || "none"}
             onChange={(e) => onChange?.({ borderStyle: e.target.value })}
             className={DARK_SELECT_CLS}
           >
-            <option value="none">None</option>
-            <option value="solid">Solid</option>
-            <option value="dashed">Dashed</option>
-            <option value="dotted">Dotted</option>
-            <option value="double">Double</option>
+            <option value="none">{t("builderNone")}</option>
+            <option value="solid">{t("builderBorderSolid")}</option>
+            <option value="dashed">{t("builderBorderDashed")}</option>
+            <option value="dotted">{t("builderBorderDotted")}</option>
+            <option value="double">{t("builderBorderDouble")}</option>
           </select>
         </div>
 
         <div className="space-y-1">
-          <label className="block text-xs font-medium text-slate-300">Width (px)</label>
+          <label className="block text-xs font-medium text-slate-300">{t("builderWidthPx")}</label>
           <input
             type="number"
             min="0"
@@ -776,7 +789,7 @@ export function BorderShadowControl({ styles = {}, onChange }) {
 
       {styles.borderStyle && styles.borderStyle !== "none" && (
         <ColorPickerInput
-          label="Border Color"
+          label={t("builderBorderColor")}
           value={styles.borderColor || "#e2e8f0"}
           onChange={(val) => onChange?.({ borderColor: val })}
         />
@@ -784,7 +797,7 @@ export function BorderShadowControl({ styles = {}, onChange }) {
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-300">Border Radius (px)</span>
+          <span className="text-xs font-medium text-slate-300">{t("builderBorderRadiusPx")}</span>
         </div>
         <div className="grid grid-cols-5 gap-1">
           {radiusCorners.map((c) => {
@@ -809,8 +822,8 @@ export function BorderShadowControl({ styles = {}, onChange }) {
               size="sm"
               tone={radiusLinked ? "primary" : "neutral"}
               onClick={() => setRadiusLinked((prev) => !prev)}
-              title={radiusLinked ? "Unlink corners" : "Link all corners"}
-              aria-label={radiusLinked ? "Unlink corners" : "Link all corners"}
+              title={radiusLinked ? t("builderUnlinkCorners") : t("builderLinkAllCorners")}
+              aria-label={radiusLinked ? t("builderUnlinkCorners") : t("builderLinkAllCorners")}
               aria-pressed={radiusLinked}
               className={`h-[26px]! w-full! text-xs! ${
                 radiusLinked
@@ -820,25 +833,25 @@ export function BorderShadowControl({ styles = {}, onChange }) {
             >
               <i className={`fa-solid ${radiusLinked ? "fa-link" : "fa-link-slash"}`} aria-hidden="true" />
             </IconButton>
-            <span className="block text-xs text-slate-400">Link</span>
+            <span className="block text-xs text-slate-400">{t("builderLink")}</span>
           </div>
         </div>
       </div>
 
       <div className="space-y-2 border-t border-[#2d313d] pt-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-300">Box Shadow</span>
+          <span className="text-xs font-medium text-slate-300">{t("builderBoxShadow")}</span>
           <select
             value={shadowMode}
             onChange={(e) => applyShadowPreset(e.target.value)}
             className="w-28 rounded border border-[#353945] bg-[#16181e] px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
           >
-            <option value="none">None</option>
-            <option value="sm">Soft (SM)</option>
-            <option value="md">Medium (MD)</option>
-            <option value="lg">Elevated (LG)</option>
-            <option value="xl">Deep (XL)</option>
-            <option value="custom">Custom</option>
+            <option value="none">{t("builderNone")}</option>
+            <option value="sm">{t("builderShadowSm")}</option>
+            <option value="md">{t("builderShadowMd")}</option>
+            <option value="lg">{t("builderShadowLg")}</option>
+            <option value="xl">{t("builderShadowXl")}</option>
+            <option value="custom">{t("builderCustom")}</option>
           </select>
         </div>
 
@@ -848,8 +861,8 @@ export function BorderShadowControl({ styles = {}, onChange }) {
               {[
                 { key: "x", label: "X" },
                 { key: "y", label: "Y" },
-                { key: "blur", label: "Blur" },
-                { key: "spread", label: "Spread" },
+                { key: "blur", label: t("builderShadowBlur") },
+                { key: "spread", label: t("builderShadowSpread") },
               ].map((s) => (
                 <div key={s.key} className="space-y-0.5 text-center">
                   <input
@@ -877,6 +890,7 @@ export function BorderShadowControl({ styles = {}, onChange }) {
 }
 
 export function ShapeDividerControl({ settings = {}, onChange }) {
+  const { t } = useTranslation();
   const [position, setPosition] = useState("top");
 
   const availableShapes = useMemo(() => {
@@ -915,7 +929,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
   };
 
   return (
-    <ControlSection title="Shape Divider" icon="fa-solid fa-wave-square" defaultOpen={false}>
+    <ControlSection title={t("builderShapeDivider")} icon="fa-solid fa-wave-square" defaultOpen={false}>
       <div className="grid grid-cols-2 gap-1 rounded border border-[#353945] bg-[#16181e] p-0.5">
         {["top", "bottom"].map((pos) => {
           const active = position === pos;
@@ -932,14 +946,14 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
                   : "bg-transparent! text-slate-400! hover:bg-[#262932]! hover:text-slate-200!"
               }`}
             >
-              {pos}
+              {pos === "top" ? t("builderSideTop") : t("builderSideBottom")}
             </ActionButton>
           );
         })}
       </div>
 
       <div className="space-y-1">
-        <label className="block text-xs font-medium text-slate-300">Type</label>
+        <label className="block text-xs font-medium text-slate-300">{t("builderType")}</label>
         <select
           value={activeType}
           onChange={(e) => updateDivider({ type: e.target.value })}
@@ -947,7 +961,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
         >
           {availableShapes.map((sh) => (
             <option key={sh.id} value={sh.id}>
-              {sh.label}
+              {t(`builderShape_${sh.id}`, { defaultValue: sh.label })}
             </option>
           ))}
         </select>
@@ -956,7 +970,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
       {activeType && activeType !== "none" && (
         <div className="space-y-2.5">
           <ColorPickerInput
-            label="Color"
+            label={t("builderColor")}
             value={currentDivider.color || "#ffffff"}
             allowClear={false}
             onChange={(val) => updateDivider({ color: val || "#ffffff" })}
@@ -964,7 +978,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
 
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-300">Height</span>
+              <span className="text-slate-300">{t("builderHeight")}</span>
               <span className="font-mono text-slate-400">
                 {currentDivider.height ?? 60}px
               </span>
@@ -980,7 +994,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-300">Flip Horizontally</span>
+            <span className="text-xs font-medium text-slate-300">{t("builderFlipHorizontally")}</span>
             <input
               type="checkbox"
               checked={Boolean(currentDivider.flip)}
@@ -990,7 +1004,7 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-300">Invert Shape</span>
+            <span className="text-xs font-medium text-slate-300">{t("builderInvertShape")}</span>
             <input
               type="checkbox"
               checked={Boolean(currentDivider.invert)}
@@ -1005,13 +1019,15 @@ export function ShapeDividerControl({ settings = {}, onChange }) {
 }
 
 export function RepeaterControl({
-  label = "Items",
+  label,
   items = [],
   itemFields = [],
   onChange,
   itemLabelKey = "title",
   defaultItem = {},
 }) {
+  const { t } = useTranslation();
+  const resolvedLabel = label || t("builderItems");
   const safeItems = Array.isArray(items) ? items : [];
   const [expandedIndex, setExpandedIndex] = useState(0);
 
@@ -1023,7 +1039,7 @@ export function RepeaterControl({
   const handleAdd = () => {
     let nextItem;
     if (isStringArray) {
-      nextItem = typeof defaultItem === "string" ? defaultItem : "New item";
+      nextItem = typeof defaultItem === "string" ? defaultItem : t("builderNewItem");
     } else {
       nextItem = { ...(typeof defaultItem === "object" ? defaultItem : {}) };
       itemFields.forEach((f) => {
@@ -1066,7 +1082,7 @@ export function RepeaterControl({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-300">{label}</span>
+        <span className="text-xs font-semibold text-slate-300">{resolvedLabel}</span>
         <ActionButton
           variant="secondary"
           size="xs"
@@ -1074,26 +1090,26 @@ export function RepeaterControl({
           className="h-6! border-indigo-500/30! bg-indigo-600/20! px-2! text-xs! font-semibold text-indigo-300! hover:bg-indigo-600/30!"
         >
           <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-          <span>Add</span>
+          <span>{t("builderAdd")}</span>
         </ActionButton>
       </div>
 
       {safeItems.length === 0 ? (
         <p className="rounded border border-dashed border-[#353945] px-3 py-2 text-center text-xs text-slate-400">
-          No items yet. Click Add to create one.
+          {t("builderNoItemsClickAdd")}
         </p>
       ) : (
         <div className="space-y-1.5">
           {safeItems.map((item, idx) => {
             const isOpen = expandedIndex === idx;
             const summary = isStringArray
-              ? item || `Item ${idx + 1}`
+              ? item || t("builderItemIndex", { index: idx + 1 })
               : item?.[itemLabelKey] ||
                 item?.question ||
                 item?.label ||
                 item?.name ||
                 item?.platform ||
-                `Item ${idx + 1}`;
+                t("builderItemIndex", { index: idx + 1 });
 
             return (
               <div
@@ -1123,8 +1139,8 @@ export function RepeaterControl({
                       onClick={() => handleMove(idx, -1)}
                       disabled={idx === 0}
                       className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
-                      title="Move up"
-                      aria-label="Move up"
+                      title={t("builderMoveUp")}
+                      aria-label={t("builderMoveUp")}
                     >
                       <i className="fa-solid fa-arrow-up" aria-hidden="true" />
                     </IconButton>
@@ -1134,8 +1150,8 @@ export function RepeaterControl({
                       onClick={() => handleMove(idx, 1)}
                       disabled={idx === safeItems.length - 1}
                       className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
-                      title="Move down"
-                      aria-label="Move down"
+                      title={t("builderMoveDown")}
+                      aria-label={t("builderMoveDown")}
                     >
                       <i className="fa-solid fa-arrow-down" aria-hidden="true" />
                     </IconButton>
@@ -1144,8 +1160,8 @@ export function RepeaterControl({
                       tone="danger"
                       onClick={() => handleRemove(idx)}
                       className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-rose-400! hover:bg-rose-500/10! hover:text-rose-300!"
-                      title="Remove item"
-                      aria-label="Remove item"
+                      title={t("builderRemoveItem")}
+                      aria-label={t("builderRemoveItem")}
                     >
                       <i className="fa-solid fa-trash" aria-hidden="true" />
                     </IconButton>
@@ -1230,17 +1246,19 @@ export function RepeaterControl({
 }
 
 export function CustomCssControl({ value = "", onChange }) {
+  const { t } = useTranslation();
   const appendSnippet = (snippet) => {
     const next = value ? `${value.trim()}\n\n${snippet}` : snippet;
     onChange?.(next);
   };
 
   return (
-    <ControlSection title="Custom CSS" icon="fa-solid fa-code" defaultOpen={false}>
+    <ControlSection title={t("builderCustomCss")} icon="fa-solid fa-code" defaultOpen={false}>
       <div className="flex flex-wrap items-center justify-between gap-1">
         <span className="text-xs text-slate-400">
-          Use <code className="rounded bg-[#16181e] px-1 text-indigo-300">selector</code> to
-          target this element
+          {t("builderCustomCssHintPrefix")}{" "}
+          <code className="rounded bg-[#16181e] px-1 text-indigo-300">selector</code>{" "}
+          {t("builderCustomCssHintSuffix")}
         </span>
         <ActionButton
           variant="secondary"

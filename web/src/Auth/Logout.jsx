@@ -44,7 +44,7 @@ export function Logout() {
     });
   }, [navigate, setBootstrap, setUser]);
 
-  const statusLabel = t("loading", "Signing out...");
+  const statusLabel = t("authSigningOut", { defaultValue: "Signing out..." });
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-md-surface px-4 py-12 text-foreground">

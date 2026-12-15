@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 export const requiredString = (label = "This field") =>
   z.string({ error: `${label} is required` }).trim().min(1, `${label} is required`);
@@ -47,11 +48,13 @@ export function validateSchema(schema, data) {
   for (const issue of result.error.issues) {
     const key = issue.path.length > 0 ? issue.path.join(".") : "_form";
     if (!fieldErrors[key]) {
-      fieldErrors[key] = issue.message;
+      fieldErrors[key] = translateApiMessage(issue.message);
     }
   }
 
-  const firstMessage = result.error.issues[0]?.message || "Please check the highlighted fields.";
+  const firstMessage =
+    translateApiMessage(result.error.issues[0]?.message) ||
+    translateApiMessage("Please check the highlighted fields.");
   return {
     success: false,
     data: null,

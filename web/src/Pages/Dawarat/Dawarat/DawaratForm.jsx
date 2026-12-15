@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import imageCompression from "browser-image-compression";
 import { ProgramEditing } from "../Sessions/ProgramEditing";
@@ -10,30 +11,43 @@ import { fetchTeachers } from "@/services/teachers.js";
 import { getFileUrl } from "@/services/files.js";
 import { ActionButton, FieldError, FormErrorBanner, InlineSpinner } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
-import { nonNegativeNumberSchema, requiredString, validateSchema } from "@/utils/validation.js";
+import { validateSchema } from "@/utils/validation.js";
 
-const idSchema = (label) =>
-	z
-		.union([z.string(), z.number()], { required_error: `${label} is required` })
-		.transform((val) => String(val ?? "").trim())
-		.refine((val) => val.length > 0, `${label} is required`);
+function buildDawaratSchema(t) {
+	const req = (field) =>
+		z
+			.string({ error: t("valFieldRequired", { field }) })
+			.trim()
+			.min(1, t("valFieldRequired", { field }));
+	const idField = (field) =>
+		z
+			.union([z.string(), z.number()], { required_error: t("valFieldRequired", { field }) })
+			.transform((val) => String(val ?? "").trim())
+			.refine((val) => val.length > 0, t("valFieldRequired", { field }));
+	const nonNegNum = (field) =>
+		z.coerce
+			.number({ error: t("valMustBeNumber", { field }) })
+			.refine((n) => Number.isFinite(n) && n >= 0, t("valCannotBeNegative", { field }));
 
-const dawaratSchema = z.object({
-	name: requiredString("Name"),
-	annex: requiredString("Annex"),
-	level_id: idSchema("Level"),
-	teacher_id: idSchema("Teacher"),
-	module: requiredString("Module"),
-	nb_session: nonNegativeNumberSchema("Number of sessions"),
-	capacity: nonNegativeNumberSchema("Capacity"),
-	price_per_month: nonNegativeNumberSchema("Price"),
-	percentage: nonNegativeNumberSchema("Percentage").refine(
-		(n) => n <= 100,
-		"Percentage cannot exceed 100"
-	),
-});
+	return z.object({
+		name: req(t("colName")),
+		annex: req(t("annex")),
+		level_id: idField(t("level")),
+		teacher_id: idField(t("roleTeacher")),
+		module: req(t("module")),
+		nb_session: nonNegNum(t("numberOfSessions")),
+		capacity: nonNegNum(t("capacity")),
+		price_per_month: nonNegNum(t("pricePerMonth")),
+		percentage: nonNegNum(t("percentage")).refine(
+			(n) => n <= 100,
+			t("valPercentageMax100")
+		),
+	});
+}
 
 export function DawaratForm({ action, data, hide }) {
+	const { t } = useTranslation();
+	const dawaratSchema = useMemo(() => buildDawaratSchema(t), [t]);
 	const [existingPhotos, setExistingPhotos] = useState([]);
 	const [newImages, setNewImages] = useState([]);
 	const newImagesRef = useRef([]);
@@ -294,7 +308,7 @@ export function DawaratForm({ action, data, hide }) {
 					<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-name">
-								Name
+								{t("colName")}
 							</label>
 							<input
 								id="dawarat-name"
@@ -302,14 +316,14 @@ export function DawaratForm({ action, data, hide }) {
 								className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("name", e.target.value)}
 								value={formData.name}
-								placeholder="Dawarat name"
+								placeholder={t("dawaratNamePlaceholder")}
 							/>
 							<FieldError error={fieldErrors.name} />
 						</div>
 
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-annex">
-								Annex
+								{t("annex")}
 							</label>
 							<input
 								id="dawarat-annex"
@@ -318,19 +332,20 @@ export function DawaratForm({ action, data, hide }) {
 								className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("annex", e.target.value)}
 								value={formData.annex}
-								placeholder="Select or type an annex"
+								placeholder={t("annexPlaceholder")}
 							/>
 							<datalist id="dawaratAnnexOptions">
-								<option value="city center">Annex City Center</option>
-								<option value="street 500">Annex Street 500</option>
+								<option value="city center">{t("annexCityCenter")}</option>
+								<option value="street 500">{t("annexStreet500")}</option>
 							</datalist>
 							<FieldError error={fieldErrors.annex} />
 						</div>
 
 						<div className="w-full sm:col-span-2">
-							<label className="mb-1.5 block text-xs font-medium text-foreground">Amphitheater</label>
+							<label className="mb-1.5 block text-xs font-medium text-foreground">{t("amphitheater")}</label>
 							<SelectOption
 								dataLabel="dawarat-amphi"
+								placeholder={t("selectAmphitheater")}
 								value={formData.amphi}
 								onChange={(option) => handleInputChange("amphi", option?.id ? option : null)}
 								data={amphitheaters}
@@ -343,9 +358,10 @@ export function DawaratForm({ action, data, hide }) {
 						</div>
 
 						<div>
-							<label className="mb-1.5 block text-xs font-medium text-foreground">Level</label>
+							<label className="mb-1.5 block text-xs font-medium text-foreground">{t("level")}</label>
 							<SelectOption
 								dataLabel="dawarat-level"
+								placeholder={t("selectLevel")}
 								value={formData.level}
 								onChange={(option) => {
 									handleInputChange("level", option || {});
@@ -361,9 +377,10 @@ export function DawaratForm({ action, data, hide }) {
 						</div>
 
 						<div>
-							<label className="mb-1.5 block text-xs font-medium text-foreground">Teacher</label>
+							<label className="mb-1.5 block text-xs font-medium text-foreground">{t("roleTeacher")}</label>
 							<SelectOption
 								dataLabel="dawarat-teacher"
+								placeholder={t("selectTeacher")}
 								value={formData.teacher_id}
 								onChange={(option) => {
 									handleInputChange("teacher_id", option?.id ?? "");
@@ -390,9 +407,10 @@ export function DawaratForm({ action, data, hide }) {
 						</div>
 
 						<div>
-							<label className="mb-1.5 block text-xs font-medium text-foreground">Module</label>
+							<label className="mb-1.5 block text-xs font-medium text-foreground">{t("module")}</label>
 							<SelectOption
 								dataLabel="dawarat-module"
+								placeholder={t("selectModule")}
 								value={formData.module}
 								onChange={(option) => handleInputChange("module", option?.id ?? "")}
 								data={formData.modules}
@@ -402,7 +420,7 @@ export function DawaratForm({ action, data, hide }) {
 
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-percentage">
-								Percentage
+								{t("percentage")}
 							</label>
 							<input
 								id="dawarat-percentage"
@@ -413,7 +431,7 @@ export function DawaratForm({ action, data, hide }) {
 								className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("percentage", e.target.value)}
 								value={formData.percentage}
-								placeholder="Enter percentage for this group"
+								placeholder={t("percentageGroupPlaceholder")}
 							/>
 							<FieldError error={fieldErrors.percentage} />
 						</div>
@@ -422,7 +440,7 @@ export function DawaratForm({ action, data, hide }) {
 					<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-sessions">
-								Number of sessions
+								{t("numberOfSessions")}
 							</label>
 							<input
 								id="dawarat-sessions"
@@ -432,14 +450,14 @@ export function DawaratForm({ action, data, hide }) {
 								className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("nb_session", e.target.value)}
 								value={formData.nb_session}
-								placeholder="Sessions per month"
+								placeholder={t("sessionsPerMonthPlaceholder")}
 							/>
 							<FieldError error={fieldErrors.nb_session} />
 						</div>
 
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-capacity">
-								Capacity
+								{t("capacity")}
 							</label>
 							<input
 								id="dawarat-capacity"
@@ -449,14 +467,14 @@ export function DawaratForm({ action, data, hide }) {
 								className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("capacity", e.target.value)}
 								value={formData.capacity}
-								placeholder="Max capacity"
+								placeholder={t("maxCapacityPlaceholder")}
 							/>
 							<FieldError error={fieldErrors.capacity} />
 						</div>
 
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-price">
-								Price per month
+								{t("pricePerMonth")}
 							</label>
 							<input
 								id="dawarat-price"
@@ -466,14 +484,14 @@ export function DawaratForm({ action, data, hide }) {
 								className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(e) => handleInputChange("price_per_month", e.target.value)}
 								value={formData.price_per_month}
-								placeholder="Price per month"
+								placeholder={t("pricePerMonth")}
 							/>
 							<FieldError error={fieldErrors.price_per_month} />
 						</div>
 					</div>
 
 					<div>
-						<label className="mb-1.5 block text-xs font-medium text-foreground">Upload photos</label>
+						<label className="mb-1.5 block text-xs font-medium text-foreground">{t("uploadPhotos")}</label>
 						<div className="flex w-full flex-row gap-4 overflow-x-auto pb-1">
 							<div className="shrink-0">
 								<label className="block cursor-pointer text-foreground">
@@ -481,12 +499,12 @@ export function DawaratForm({ action, data, hide }) {
 										{loadingImages ? (
 											<>
 												<InlineSpinner className="h-4 w-4" />
-												<span>Uploading image...</span>
+												<span>{t("uploadingImage")}</span>
 											</>
 										) : (
 											<>
 												<i className="fa-solid fa-plus" aria-hidden="true" />
-												<span>Add image</span>
+												<span>{t("addImage")}</span>
 											</>
 										)}
 									</div>
@@ -498,13 +516,13 @@ export function DawaratForm({ action, data, hide }) {
 									<img
 										src={getFileUrl(photo.url)}
 										className="h-[120px] w-[200px] rounded-[20px] border border-md-outline-variant object-cover"
-										alt={`existing-photo-${photo.id}`}
+										alt={t("existingPhotoAlt", { id: photo.id })}
 									/>
 									<IconButton
 										tone="danger"
 										size="sm"
-										aria-label="Remove existing photo"
-										title="Remove"
+										aria-label={t("removeExistingPhoto")}
+										title={t("remove")}
 										className="absolute top-1.5 end-1.5 rounded-full bg-md-surface-lowest/95"
 										onClick={(e) => handleRemoveExistingPhoto(e, photo.id)}
 									>
@@ -517,13 +535,13 @@ export function DawaratForm({ action, data, hide }) {
 									<img
 										src={item.previewUrl}
 										className="h-[120px] w-[200px] rounded-[20px] border border-md-outline-variant object-cover"
-										alt={`uploaded-image-${index}`}
+										alt={t("uploadedImageAlt", { index: index + 1 })}
 									/>
 									<IconButton
 										tone="danger"
 										size="sm"
-										aria-label="Remove uploaded image"
-										title="Remove"
+										aria-label={t("removeUploadedImage")}
+										title={t("remove")}
 										className="absolute top-1.5 end-1.5 rounded-full bg-md-surface-lowest/95"
 										onClick={(e) => handleRemoveNewImage(e, index)}
 									>
@@ -542,10 +560,10 @@ export function DawaratForm({ action, data, hide }) {
 							size="md"
 							loading={isPending}
 							disabled={loadingImages}
-							loadingText="Saving..."
+							loadingText={t("saving")}
 							className="w-full"
 						>
-							Next
+							{t("next")}
 						</ActionButton>
 					</div>
 				</form>
@@ -553,7 +571,7 @@ export function DawaratForm({ action, data, hide }) {
 				<div className="w-full space-y-4">
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<p className="text-xs text-muted">
-							Configure sessions for this dawarat, then save when finished.
+							{t("configureDawaratSessionsHint")}
 						</p>
 						<ActionButton
 							type="button"
@@ -563,7 +581,7 @@ export function DawaratForm({ action, data, hide }) {
 							onClick={hide}
 						>
 							<i className="fa-solid fa-check" aria-hidden="true" />
-							<span>Save</span>
+							<span>{t("save")}</span>
 						</ActionButton>
 					</div>
 					<ProgramEditing defaultGroup={dawarat} />

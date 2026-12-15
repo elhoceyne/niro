@@ -86,7 +86,10 @@ export function Login() {
   };
 
   const branchLabel = annex
-    ? `School Portal — ${annex.charAt(0).toUpperCase()}${annex.slice(1)}`
+    ? t("authSchoolPortalBranch", {
+        defaultValue: "School Portal — {{branch}}",
+        branch: `${annex.charAt(0).toUpperCase()}${annex.slice(1)}`,
+      })
     : "";
 
   return (
@@ -132,7 +135,7 @@ export function Login() {
               clearFieldError("email");
             }}
             className={inputClass(fieldErrors.email)}
-            placeholder="you@example.com"
+            placeholder={t("authEmailPlaceholder", { defaultValue: "you@example.com" })}
           />
           <FieldError error={fieldErrors.email} />
         </div>
@@ -198,21 +201,21 @@ export function Login() {
         {!annex ? (
           <div className="space-y-1.5 border-t border-md-outline-variant pt-4 text-center text-xs text-muted">
             <p>
-              Subscribing a school to Niro?{" "}
+              {t("authSubscribingPrompt", { defaultValue: "Subscribing a school to Niro?" })}{" "}
               <Link
                 to="/#niro-contact"
                 className="font-medium text-primary underline-offset-4 hover:underline"
               >
-                Request school setup
+                {t("authRequestSchoolSetup", { defaultValue: "Request school setup" })}
               </Link>
             </p>
             <p>
-              Invited by a school?{" "}
+              {t("authInvitedPrompt", { defaultValue: "Invited by a school?" })}{" "}
               <Link
                 to="/register"
                 className="font-medium text-primary underline-offset-4 hover:underline"
               >
-                Portal registration
+                {t("authPortalRegistration", { defaultValue: "Portal registration" })}
               </Link>
             </p>
           </div>

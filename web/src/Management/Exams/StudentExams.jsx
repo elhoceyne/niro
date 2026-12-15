@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowUpRight, Eye, Mail, Phone, RefreshCw } from "lucide-react";
 import moment from "moment/moment";
 import QRCode from "react-qr-code";
@@ -9,6 +10,7 @@ import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { StudentAnswers } from "./StudentAnswers";
 import { useStudentExams } from "@/hooks/useExams.js";
+import { translateApiMessage } from "@/utils/i18nDynamic.js";
 
 function formatPhones(raw) {
   if (Array.isArray(raw)) {
@@ -30,7 +32,25 @@ function getExamScorePct(exam) {
     : 0;
 }
 
+function formatExamDate(value, language) {
+  if (!value) return "—";
+  const parsed = moment(value);
+  if (!parsed.isValid()) return "—";
+  const locale = language?.startsWith("ar")
+    ? "ar-DZ"
+    : language?.startsWith("fr")
+      ? "fr-FR"
+      : "en-US";
+  return new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed.toDate());
+}
+
 export function StudentExams() {
+  const { t, i18n } = useTranslation();
   const [selectedExam, setSelectedExam] = useState(null);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("date");
@@ -44,7 +64,7 @@ export function StudentExams() {
     [student.user?.firstname, student.user?.lastname]
       .filter(Boolean)
       .join(" ")
-      .trim() || "Student";
+      .trim() || t("roleStudent");
   const phoneDisplay = formatPhones(student.user?.phone_numbers);
   const exams = useMemo(
     () => (Array.isArray(student.exams) ? student.exams : []),
@@ -92,24 +112,23 @@ export function StudentExams() {
   const columns = [
     {
       key: "title",
-      header: "Exam",
+      header: t("examSingle"),
       sortable: true,
       nowrap: false,
       cellClassName: "font-semibold text-foreground",
-      render: (exam) => exam.title || "Untitled exam",
+      render: (exam) => exam.title || t("examsUntitled"),
     },
     {
       key: "date",
-      header: "Date",
+      header: t("examDate"),
       sortable: true,
       mono: true,
       cellClassName: "text-muted",
-      render: (exam) =>
-        exam.date ? moment(exam.date).format("DD-MMMM hh:mm") : "—",
+      render: (exam) => formatExamDate(exam.date, i18n.language),
     },
     {
       key: "nb_question",
-      header: "Questions",
+      header: t("examQuestions"),
       sortable: true,
       align: "center",
       mono: true,
@@ -117,7 +136,7 @@ export function StudentExams() {
     },
     {
       key: "score",
-      header: "Score",
+      header: t("examScore"),
       sortable: true,
       align: "end",
       mono: true,
@@ -126,7 +145,7 @@ export function StudentExams() {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("commonActions"),
       type: "actions",
       align: "end",
       skeletonActions: 1,
@@ -138,8 +157,8 @@ export function StudentExams() {
             e.stopPropagation();
             setSelectedExam(exam);
           }}
-          aria-label="View student answers"
-          title="View student answers"
+          aria-label={t("viewStudentAnswers")}
+          title={t("viewStudentAnswers")}
         >
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
         </IconButton>
@@ -148,11 +167,12 @@ export function StudentExams() {
   ];
 
   return (
-    <SafeBoundary title="Unable to load student exams" onReset={student.reload}>
+    <SafeBoundary title={t("studentExamsLoadError")} onReset={student.reload}>
       <Dialog
         open={Boolean(selectedExam)}
         onClose={() => setSelectedExam(null)}
-        title="Student answers"
+        title={t("studentAnswersTitle")}
+        closeLabel={t("close")}
         subtitle={selectedExam?.title || undefined}
         size="xl"
         fixedHeight
@@ -185,7 +205,7 @@ export function StudentExams() {
                 <h1 className="font-display text-lg font-semibold capitalize text-foreground">
                   {fullName}
                 </h1>
-                <StatusBadge tone="primary">Student</StatusBadge>
+                <StatusBadge tone="primary">{t("roleStudent")}</StatusBadge>
               </div>
 
               {(student.user?.email || phoneDisplay) && (
@@ -212,7 +232,7 @@ export function StudentExams() {
                     size="sm"
                     onClick={() => navigate(`/users/${student.user_id}`)}
                   >
-                    <span>View profile</span>
+                    <span>{t("viewProfile")}</span>
                     <ArrowUpRight
                       className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100"
                       aria-hidden="true"
@@ -234,27 +254,28 @@ export function StudentExams() {
         ) : null}
 
         <DataTable
-          title="Exams"
-          subtitle="Review completed exams, question counts, scores, and recorded answers."
+          title={t("examsTitle")}
+          subtitle={t("studentExamsSub")}
           headerActions={
             <ActionButton
               type="button"
               variant="secondary"
               size="sm"
               loading={student.isLoading}
-              loadingText="Refreshing..."
+              loadingText={t("refreshing")}
               onClick={student.reload}
             >
               <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Refresh</span>
+              <span>{t("refresh")}</span>
             </ActionButton>
           }
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search exams..."
+          searchPlaceholder={t("searchExamsPlaceholder")}
           searchId="student-exams-search"
-          error={student.error}
+          error={translateApiMessage(student.error)}
           onRetry={student.reload}
+          retryLabel={t("commonRetry")}
           loading={student.isLoading}
           skeletonRows={5}
           sortBy={sortBy}
@@ -264,11 +285,11 @@ export function StudentExams() {
           data={visibleExams}
           rowKey={(exam, idx) => exam.id ?? idx}
           onRowClick={(exam) => setSelectedExam(exam)}
-          emptyTitle={search.trim() ? "No matching exams" : "No exams found"}
+          emptyTitle={search.trim() ? t("examNoMatchingExams") : t("examsEmptyTitle")}
           emptyDescription={
             search.trim()
-              ? "Try adjusting your search query."
-              : "No exams found for this student."
+              ? t("tryAdjustingSearch")
+              : t("studentExamsEmptyDesc")
           }
         />
       </div>

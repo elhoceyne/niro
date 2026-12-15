@@ -6,6 +6,7 @@ import { cartProductsAtom, cartCountAtom } from "@/Components/Atoms/CartFormAtom
 import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { EmptyState } from "@/Components/UI/Primitives";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 
 export function Products({ products, setCurrentPage, currentPage = 1, totalPages = 1 }) {
   const { t } = useTranslation();
@@ -56,7 +57,7 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
                       {product.name}
                     </Link>
                     <span className="font-mono-num shrink-0 text-sm font-bold text-primary">
-                      {product.price ?? 0}.00 DA
+                      {formatCurrency(product.price ?? 0, "DZD")}
                     </span>
                   </div>
 

@@ -1,37 +1,37 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Compass, Layers, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, Compass, Layers, ShieldCheck } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { SafeImage } from "@/Components/UI/Primitives";
 import { fetchPublicSchools } from "@/services/schools.js";
 import { campusHero } from "@/assets/images";
 
-const PILLARS = [
-  {
-    icon: Compass,
-    title: "Strict per-school tenant isolation",
-    description:
-      "Niro does not own students, teachers, or library inventory. Every subscribing institution runs inside its own isolated X-School-Id boundary with custom branding and domains.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Zero-duplicate global identity",
-    description:
-      "A student, teacher, or parent studying or teaching at multiple subscribing schools shares one global account record while keeping cohorts, checkouts, receipts, and scores isolated per school.",
-  },
-  {
-    icon: Layers,
-    title: "Per-department or global module scope",
-    description:
-      "Configure unlimited departments per school and decide per module whether Library, Dawarat ticketing, Teachers, or Groups are isolated by department or shared within that school.",
-  },
-];
-
 export function AboutUs() {
   const { t } = useTranslation();
   const [schools, setSchools] = useState([]);
+
+  const pillars = useMemo(
+    () => [
+      {
+        icon: Compass,
+        title: t("aboutPillar1Title"),
+        description: t("aboutPillar1Desc"),
+      },
+      {
+        icon: ShieldCheck,
+        title: t("aboutPillar2Title"),
+        description: t("aboutPillar2Desc"),
+      },
+      {
+        icon: Layers,
+        title: t("aboutPillar3Title"),
+        description: t("aboutPillar3Desc"),
+      },
+    ],
+    [t]
+  );
 
   useEffect(() => {
     let active = true;
@@ -83,7 +83,7 @@ export function AboutUs() {
             <div className="overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest">
               <SafeImage
                 src={campusHero}
-                alt="Niro School Management SaaS"
+                alt={t("educationGroupTitle")}
                 className="h-full min-h-[280px] w-full object-cover sm:min-h-[340px]"
               />
             </div>
@@ -103,7 +103,7 @@ export function AboutUs() {
           </div>
 
           <div className="grid gap-6 md:grid-cols-3">
-            {PILLARS.map((pillar) => {
+            {pillars.map((pillar) => {
               const Icon = pillar.icon;
               return (
                 <article

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAtom } from "jotai";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -19,22 +19,31 @@ import { extractApiErrors } from "@/config/axios.js";
 import { fetchProduct } from "@/services/products.js";
 import { createGuestOrder } from "@/services/orders.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
+import { formatCurrency, translateGender } from "@/utils/i18nDynamic.js";
 import {
   emailSchema,
   phoneSchema,
-  positiveNumberSchema,
-  requiredString,
   validateSchema,
 } from "@/utils/validation.js";
 
-const buyProductSchema = z.object({
-  firstName: requiredString("First name"),
-  lastName: requiredString("Last name"),
-  phone_numbers: phoneSchema,
-  email: emailSchema,
-  gender: z.string().refine((v) => v === "male" || v === "female", "Please select a gender"),
-  qte: positiveNumberSchema("Quantity"),
-});
+function buildBuyProductSchema(t) {
+  return z.object({
+    firstName: z
+      .string({ error: t("valFieldRequired", { field: t("contactFirstName") }) })
+      .trim()
+      .min(1, t("valFieldRequired", { field: t("contactFirstName") })),
+    lastName: z
+      .string({ error: t("valFieldRequired", { field: t("lastName") }) })
+      .trim()
+      .min(1, t("valFieldRequired", { field: t("lastName") })),
+    phone_numbers: phoneSchema,
+    email: emailSchema,
+    gender: z.string().refine((v) => v === "male" || v === "female", t("valSelectGender")),
+    qte: z.coerce
+      .number({ error: t("valMustBeNumber", { field: t("quantity") }) })
+      .refine((n) => Number.isFinite(n) && n > 0, t("valMustBeGreaterThanZero", { field: t("quantity") })),
+  });
+}
 
 const INPUT_BASE =
   "w-full rounded-xl border bg-md-surface-lowest px-3.5 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
@@ -49,11 +58,12 @@ const getInputCls = (hasError) =>
 const LABEL_CLS = "mb-1.5 block text-xs font-medium text-foreground";
 
 function BuyProductSkeleton() {
+  const { t } = useTranslation();
   return (
     <div
       className="grid animate-pulse grid-cols-1 items-start gap-8 lg:grid-cols-12"
       aria-busy="true"
-      aria-label="Loading product checkout"
+      aria-label={t("loadingProductCheckout")}
     >
       <div className="space-y-5 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-5">
         <div className="aspect-square w-full rounded-[20px] bg-skeleton" />
@@ -109,6 +119,7 @@ function BuyProductSkeleton() {
 
 export function BuyProduct() {
   const { t } = useTranslation();
+  const buyProductSchema = useMemo(() => buildBuyProductSchema(t), [t]);
   const [, setForm] = useAtom(formVisibilityAtom);
   const [gender, setGender] = useAtom(genderAtom);
   const [email, setEmail] = useAtom(emailAtom);
@@ -128,7 +139,7 @@ export function BuyProduct() {
 
   const loadProduct = useCallback(async () => {
     if (!productId) {
-      setProductError("No product identifier was provided.");
+      setProductError(t("noProductIdentifier"));
       setIsProductLoading(false);
       return;
     }
@@ -139,11 +150,11 @@ export function BuyProduct() {
       setProduct(data ?? {});
     } catch (err) {
       const { message } = extractApiErrors(err);
-      setProductError(message || "Unable to load product details right now.");
+      setProductError(message || t("unableToLoadProductDetails"));
     } finally {
       setIsProductLoading(false);
     }
-  }, [productId]);
+  }, [productId, t]);
 
   useEffect(() => {
     loadProduct();
@@ -177,7 +188,7 @@ export function BuyProduct() {
       return;
     }
     if (!product?.id) {
-      setFormError("Product details are still loading.");
+      setFormError(t("productDetailsStillLoading"));
       return;
     }
 
@@ -198,7 +209,7 @@ export function BuyProduct() {
         products: [{ ...product, qte: Number(qte) }],
       });
       setForm(false);
-      notifySuccess("Ordered successfully");
+      notifySuccess(t("orderPlacedSuccess"));
       navigate("/library");
     } catch (err) {
       const extracted = extractApiErrors(err);
@@ -241,7 +252,7 @@ export function BuyProduct() {
           </Link>
         </div>
 
-        <SafeBoundary title="Unable to load product checkout" onReset={loadProduct}>
+        <SafeBoundary title={t("unableToLoadProductCheckout")} onReset={loadProduct}>
           {isProductLoading ? (
             <BuyProductSkeleton />
           ) : productError || !product?.id ? (
@@ -254,15 +265,15 @@ export function BuyProduct() {
               </div>
               <div className="space-y-1">
                 <h1 className="font-display text-lg font-bold text-foreground">
-                  Product unavailable
+                  {t("productUnavailable")}
                 </h1>
                 <p className="text-xs text-muted">
-                  {productError || "We could not find the requested library item."}
+                  {productError || t("productNotFoundFallback")}
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-3">
                 <ActionButton variant="secondary" size="md" onClick={loadProduct}>
-                  Retry
+                  {t("commonRetry")}
                 </ActionButton>
                 <Link
                   to="/library"
@@ -292,7 +303,7 @@ export function BuyProduct() {
                       ) : null}
                     </div>
                     <span className="font-mono-num shrink-0 text-base font-bold text-primary">
-                      {unitPrice}.00 DA
+                      {formatCurrency(unitPrice, "DZD")}
                     </span>
                   </div>
 
@@ -318,7 +329,7 @@ export function BuyProduct() {
 
                 <div>
                   <label htmlFor="buy-product-qte" className={LABEL_CLS}>
-                    Quantity
+                    {t("quantity")}
                   </label>
                   <div className="flex items-center gap-2">
                     <IconButton
@@ -326,8 +337,8 @@ export function BuyProduct() {
                       size="lg"
                       disabled={loading || summaryQte <= 1}
                       onClick={() => updateQuantity(Math.max(1, summaryQte - 1))}
-                      aria-label="Decrease quantity"
-                      title="Decrease quantity"
+                      aria-label={t("decreaseQuantity")}
+                      title={t("decreaseQuantity")}
                     >
                       <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>
@@ -346,8 +357,8 @@ export function BuyProduct() {
                       size="lg"
                       disabled={loading}
                       onClick={() => updateQuantity(summaryQte + 1)}
-                      aria-label="Increase quantity"
-                      title="Increase quantity"
+                      aria-label={t("increaseQuantity")}
+                      title={t("increaseQuantity")}
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>
@@ -357,25 +368,25 @@ export function BuyProduct() {
 
                 <div className="space-y-2 border-t border-md-outline-variant pt-4 text-xs">
                   <div className="flex items-center justify-between text-muted">
-                    <span>Unit price</span>
+                    <span>{t("unitPrice")}</span>
                     <span className="font-mono-num font-medium text-foreground">
-                      {unitPrice}.00 DA
+                      {formatCurrency(unitPrice, "DZD")}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-muted">
-                    <span>Quantity</span>
+                    <span>{t("quantity")}</span>
                     <span className="font-mono-num font-medium text-foreground">
                       × {summaryQte}
                     </span>
                   </div>
                   <div className="flex items-center justify-between border-t border-md-outline-variant pt-2">
-                    <span className="font-semibold text-foreground">Estimated total</span>
+                    <span className="font-semibold text-foreground">{t("estimatedTotal")}</span>
                     <span className="font-mono-num text-sm font-bold text-primary">
-                      {totalPrice}.00 DA
+                      {formatCurrency(totalPrice, "DZD")}
                     </span>
                   </div>
                   <p className="text-xs text-muted">
-                    Campus pickup — Payment settled upon collection
+                    {t("campusPickupNote")}
                   </p>
                 </div>
               </div>
@@ -387,10 +398,10 @@ export function BuyProduct() {
               >
                 <div className="border-b border-md-outline-variant pb-4">
                   <h2 className="font-display text-xl font-bold tracking-tight text-foreground">
-                    Buy product now
+                    {t("buyProductNow")}
                   </h2>
                   <p className="mt-1 text-xs text-muted">
-                    Complete your contact details to confirm your bookstore order.
+                    {t("buyProductSub")}
                   </p>
                 </div>
 
@@ -399,7 +410,7 @@ export function BuyProduct() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="buy-product-lastname" className={LABEL_CLS}>
-                      Last name
+                      {t("lastName")}
                     </label>
                     <input
                       id="buy-product-lastname"
@@ -409,7 +420,7 @@ export function BuyProduct() {
                         fieldErrors.lastName || fieldErrors.lastname ? "true" : undefined
                       }
                       className={getInputCls(fieldErrors.lastName || fieldErrors.lastname)}
-                      placeholder="Enter last name"
+                      placeholder={t("enterLastName")}
                       onChange={(e) => {
                         setLastName(e.target.value);
                         clearFieldError("lastName");
@@ -420,7 +431,7 @@ export function BuyProduct() {
                   </div>
                   <div>
                     <label htmlFor="buy-product-firstname" className={LABEL_CLS}>
-                      First name
+                      {t("contactFirstName")}
                     </label>
                     <input
                       id="buy-product-firstname"
@@ -430,7 +441,7 @@ export function BuyProduct() {
                         fieldErrors.firstName || fieldErrors.firstname ? "true" : undefined
                       }
                       className={getInputCls(fieldErrors.firstName || fieldErrors.firstname)}
-                      placeholder="Enter first name"
+                      placeholder={t("enterFirstName")}
                       onChange={(e) => {
                         setFirstName(e.target.value);
                         clearFieldError("firstName");
@@ -443,7 +454,7 @@ export function BuyProduct() {
 
                 <div>
                   <label htmlFor="buy-product-phone" className={LABEL_CLS}>
-                    Phone number
+                    {t("contactPhoneNumber")}
                   </label>
                   <input
                     id="buy-product-phone"
@@ -465,7 +476,7 @@ export function BuyProduct() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="buy-product-email" className={LABEL_CLS}>
-                      Email address
+                      {t("contactEmailAddress")}
                     </label>
                     <input
                       id="buy-product-email"
@@ -473,7 +484,7 @@ export function BuyProduct() {
                       autoComplete="email"
                       aria-invalid={fieldErrors.email ? "true" : undefined}
                       className={getInputCls(fieldErrors.email)}
-                      placeholder="you@example.com"
+                      placeholder={t("emailExamplePlaceholder")}
                       onChange={(e) => {
                         setEmail(e.target.value);
                         clearFieldError("email");
@@ -484,7 +495,7 @@ export function BuyProduct() {
                   </div>
                   <div>
                     <label htmlFor="buy-product-gender" className={LABEL_CLS}>
-                      Gender
+                      {t("colGender")}
                     </label>
                     <select
                       id="buy-product-gender"
@@ -496,9 +507,9 @@ export function BuyProduct() {
                       }}
                       value={gender}
                     >
-                      <option value="">Select gender</option>
-                      <option value="male">Male</option>
-                      <option value="female">Female</option>
+                      <option value="">{t("selectGender")}</option>
+                      <option value="male">{translateGender("male")}</option>
+                      <option value="female">{translateGender("female")}</option>
                     </select>
                     <FieldError error={fieldErrors.gender} />
                   </div>
@@ -509,11 +520,11 @@ export function BuyProduct() {
                   variant="primary"
                   size="lg"
                   loading={loading}
-                  loadingText="Ordering..."
+                  loadingText={t("ordering")}
                   className="w-full"
                 >
                   <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Order now</span>
+                  <span>{t("orderNow")}</span>
                 </ActionButton>
               </form>
             </div>

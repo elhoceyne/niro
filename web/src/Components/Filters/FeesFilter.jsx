@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
@@ -6,19 +7,6 @@ import { SearchInput } from "@/Components/UI/Primitives";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { useStudentOptions, useGroupOptions } from "@/hooks/useFilters.js";
 import { fetchInscriptionFees } from "@/services/financials.js";
-
-const filterSchema = z
-	.object({
-		start_date: z.string().optional().default(""),
-		end_date: z.string().optional().default(""),
-	})
-	.refine(
-		(data) => !(data.start_date && data.end_date && data.start_date > data.end_date),
-		{
-			message: "End date must be on or after start date",
-			path: ["end_date"],
-		}
-	);
 
 export function FeesFilter({
 	hide,
@@ -39,6 +27,23 @@ export function FeesFilter({
 	setEndDate,
 	setStartDate,
 }) {
+	const { t } = useTranslation();
+	const filterSchema = useMemo(
+		() =>
+			z
+				.object({
+					start_date: z.string().optional().default(""),
+					end_date: z.string().optional().default(""),
+				})
+				.refine(
+					(data) => !(data.start_date && data.end_date && data.start_date > data.end_date),
+					{
+						message: t("endDateAfterStartError"),
+						path: ["end_date"],
+					}
+				),
+		[t]
+	);
 	const [draftSearch, setDraftSearch] = useState(search ?? "");
 	const [draftType, setDraftType] = useState(type ?? "all");
 	const [draftGroupId, setDraftGroupId] = useState(group_id ?? "");
@@ -116,12 +121,12 @@ export function FeesFilter({
 
 			<div>
 				<label className="block text-xs font-medium text-foreground" htmlFor="fees-filter-search">
-					Search
+					{t("commonSearch")}
 				</label>
 				<SearchInput
 					id="fees-filter-search"
 					className="mt-1.5"
-					placeholder="Search fees..."
+					placeholder={t("searchFeesPlaceholder")}
 					value={draftSearch}
 					onChange={(val) => setDraftSearch(val)}
 				/>
@@ -129,7 +134,7 @@ export function FeesFilter({
 
 			<div>
 				<label className="block text-xs font-medium text-foreground" htmlFor="fees-filter-type">
-					Period
+					{t("periodLabel")}
 				</label>
 				<select
 					id="fees-filter-type"
@@ -137,17 +142,17 @@ export function FeesFilter({
 					value={draftType}
 					onChange={(event) => setDraftType(event.target.value)}
 				>
-					<option value="all">All time</option>
-					<option value="year">Last year</option>
-					<option value="month">Last month</option>
-					<option value="day">Last day</option>
+					<option value="all">{t("allTime")}</option>
+					<option value="year">{t("lastYear")}</option>
+					<option value="month">{t("lastMonth")}</option>
+					<option value="day">{t("lastDay")}</option>
 				</select>
 			</div>
 
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground">
-						Group filter
+						{t("groupFilterLabel")}
 					</label>
 					<SelectOption
 						value={draftGroupId}
@@ -158,13 +163,13 @@ export function FeesFilter({
 						withPagination={true}
 						setSearch={setGroupSearch}
 						lastPage={lastGroupPage}
-						placeholder="All groups"
+						placeholder={t("allGroups")}
 					/>
 				</div>
 
 				<div>
 					<label className="mb-1.5 block text-xs font-medium text-foreground">
-						Student filter
+						{t("studentFilterLabel")}
 					</label>
 					<SelectOption
 						value={draftStudentId}
@@ -175,13 +180,13 @@ export function FeesFilter({
 						withPagination={true}
 						setSearch={setStudentSearch}
 						lastPage={lastStudentPage}
-						placeholder="All students"
+						placeholder={t("allStudents")}
 					/>
 				</div>
 
 				<div>
 					<label className="block text-xs font-medium text-foreground" htmlFor="fees-filter-start">
-						Start date
+						{t("startDateLabel")}
 					</label>
 					<input
 						id="fees-filter-start"
@@ -198,7 +203,7 @@ export function FeesFilter({
 
 				<div>
 					<label className="block text-xs font-medium text-foreground" htmlFor="fees-filter-end">
-						End date
+						{t("endDateLabel")}
 					</label>
 					<input
 						id="fees-filter-end"
@@ -216,16 +221,16 @@ export function FeesFilter({
 
 			<div className="flex flex-wrap items-center justify-end gap-3 border-t border-md-outline-variant pt-4">
 				<ActionButton type="button" variant="secondary" size="md" disabled={isPending} onClick={handleReset}>
-					Reset
+					{t("reset")}
 				</ActionButton>
 				<ActionButton
 					type="submit"
 					size="md"
 					loading={isPending}
-					loadingText="Applying..."
+					loadingText={t("applyingFilters")}
 					className="flex-1 sm:flex-none"
 				>
-					Apply filters
+					{t("applyFilters")}
 				</ActionButton>
 			</div>
 		</form>

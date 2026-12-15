@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import moment from "moment/moment";
+import { useTranslation } from "react-i18next";
 import {
 	ActionButton,
 	CardGridSkeleton,
@@ -13,8 +14,11 @@ import {
 	StatusBadge,
 } from "@/Components/UI/Primitives";
 import { useTeacherExams } from "@/hooks/useTeachers.js";
+import { translateStatus } from "@/utils/i18nDynamic.js";
 
 export function MyExams() {
+	const { t, i18n } = useTranslation();
+	const locale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const navigate = useNavigate();
 	const {
 		exams,
@@ -29,12 +33,19 @@ export function MyExams() {
 		deleteExam,
 	} = useTeacherExams();
 
+	const formatExamStatus = (status) => {
+		if (!status) return t("unknownLabel");
+		if (status === "opened") return t("examStatusOpened");
+		if (status === "closed") return t("examStatusClosed");
+		return translateStatus(status);
+	};
+
 	return (
-		<SafeBoundary title="Unable to load exams" onReset={reload}>
+		<SafeBoundary title={t("unableToLoadExams")} onReset={reload}>
 			<div className="flex w-full flex-col gap-6">
 				<SectionHeader
-					title="My exams"
-					subtitle="Manage exams you created, control availability, or preview an exam."
+					title={t("myExamsTitle")}
+					subtitle={t("teacherExamsSubtitle")}
 					action={
 						<ActionButton
 							type="button"
@@ -43,7 +54,7 @@ export function MyExams() {
 							onClick={() => navigate("/exams/create")}
 						>
 							<i className="fa-solid fa-plus leading-none" aria-hidden="true" />
-							<span>Create exam</span>
+							<span>{t("createExam")}</span>
 						</ActionButton>
 					}
 				/>
@@ -52,7 +63,7 @@ export function MyExams() {
 					<div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
 						<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
 						<ActionButton variant="secondary" size="sm" onClick={reload}>
-							Retry
+							{t("commonRetry")}
 						</ActionButton>
 					</div>
 				) : null}
@@ -62,9 +73,9 @@ export function MyExams() {
 				) : exams.length === 0 ? (
 					!error ? (
 						<EmptyState
-							title="No exams found"
-							description="Create your first exam to share it with your students."
-							actionLabel="Create exam"
+							title={t("noExamsFound")}
+							description={t("teacherExamsEmptyDesc")}
+							actionLabel={t("createExam")}
 							onAction={() => navigate("/exams/create")}
 						/>
 					) : null
@@ -78,6 +89,17 @@ export function MyExams() {
 									: exam.status === "pending"
 										? "warning"
 										: "success";
+							const parsedDate = exam.date ? moment(exam.date) : null;
+							const formattedDate =
+								parsedDate && parsedDate.isValid()
+									? parsedDate.toDate().toLocaleString(locale, {
+											day: "2-digit",
+											month: "long",
+											hour: "2-digit",
+											minute: "2-digit",
+											hour12: false,
+										})
+									: "—";
 
 							return (
 								<div
@@ -88,10 +110,10 @@ export function MyExams() {
 									<div className="flex items-start justify-between gap-3">
 										<div className="min-w-0 space-y-1.5">
 											<h2 className="truncate font-display text-base font-semibold text-foreground">
-												{exam.title || "Untitled exam"}
+												{exam.title || t("untitledExam")}
 											</h2>
 											<StatusBadge tone={statusTone} className="capitalize">
-												{exam.status || "unknown"}
+												{formatExamStatus(exam.status)}
 											</StatusBadge>
 										</div>
 
@@ -102,8 +124,8 @@ export function MyExams() {
 													size="md"
 													loading={pendingId === exam.id}
 													disabled={isRowBusy}
-													title="Open exam"
-													aria-label="Open exam"
+													title={t("openExam")}
+													aria-label={t("openExam")}
 													onClick={(event) => {
 														event.stopPropagation();
 														openExam(exam.id);
@@ -117,8 +139,8 @@ export function MyExams() {
 													size="md"
 													loading={pendingId === exam.id}
 													disabled={isRowBusy}
-													title="Close exam"
-													aria-label="Close exam"
+													title={t("closeExam")}
+													aria-label={t("closeExam")}
 													onClick={(event) => {
 														event.stopPropagation();
 														closeExam(exam.id);
@@ -130,8 +152,8 @@ export function MyExams() {
 											<IconButton
 												tone="neutral"
 												size="md"
-												title="Exam details"
-												aria-label="Exam details"
+												title={t("examDetails")}
+												aria-label={t("examDetails")}
 												onClick={(event) => {
 													event.stopPropagation();
 													navigate(`/exams/${exam.id}`);
@@ -144,8 +166,8 @@ export function MyExams() {
 												size="md"
 												loading={deletingId === exam.id}
 												disabled={isRowBusy}
-												title="Delete exam"
-												aria-label="Delete exam"
+												title={t("deleteExam")}
+												aria-label={t("deleteExam")}
 												onClick={(event) => {
 													event.stopPropagation();
 													deleteExam(exam.id);
@@ -158,19 +180,19 @@ export function MyExams() {
 
 									<div className="space-y-1.5 text-sm">
 										<div className="flex items-center justify-between gap-2">
-											<span className="text-muted">Date</span>
+											<span className="text-muted">{t("dateLabel")}</span>
 											<span className="font-mono-num font-medium text-foreground">
-												{exam.date ? moment(exam.date).format("DD-MMMM hh:mm") : "—"}
+												{formattedDate}
 											</span>
 										</div>
 										<div className="flex items-center justify-between gap-2">
-											<span className="text-muted">Duration</span>
+											<span className="text-muted">{t("durationLabel")}</span>
 											<span className="font-mono-num font-medium text-foreground">
-												{exam.duration != null ? `${exam.duration} min` : "—"}
+												{exam.duration != null ? `${exam.duration} ${t("minutesShort")}` : "—"}
 											</span>
 										</div>
 										<div className="flex items-center justify-between gap-2">
-											<span className="text-muted">Questions</span>
+											<span className="text-muted">{t("questionsLabel")}</span>
 											<span className="font-mono-num font-medium text-foreground">
 												{exam.nb_question ?? 0}
 											</span>
@@ -188,7 +210,7 @@ export function MyExams() {
 												navigate(`/exams/${exam.id}/take`);
 											}}
 										>
-											Take exam
+											{t("takeExam")}
 										</ActionButton>
 									) : null}
 								</div>
