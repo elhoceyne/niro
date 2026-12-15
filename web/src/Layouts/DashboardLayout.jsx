@@ -155,7 +155,7 @@ function DashboardLayoutInner({ children, header, links }) {
   const toggleCollapse = () => setCollapsed((prev) => !prev);
 
   return (
-    <div className="relative flex min-h-screen w-full overflow-x-hidden bg-md-surface text-foreground">
+    <div className="relative flex min-h-screen w-full overflow-x-clip bg-md-surface text-foreground">
       <SafeBoundary
         variant="inline"
         title={t("sidebarLoadError", { defaultValue: "Sidebar failed to load" })}

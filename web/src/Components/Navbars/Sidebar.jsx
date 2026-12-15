@@ -285,13 +285,13 @@ export function Sidebar({
         <div
           onClick={closeMobile}
           aria-hidden="true"
-          className="fixed inset-0 z-30 bg-slate-950/75 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/75 lg:hidden"
         />
       ) : null}
 
       <aside
         aria-label={t("sidebarNavAria", { defaultValue: "Sidebar navigation" })}
-        className={`no-print fixed inset-y-0 start-0 z-40 flex h-screen shrink-0 flex-col border-e border-md-outline-variant bg-md-surface-low text-foreground transition-[width] duration-200 lg:sticky lg:top-0 lg:flex ${
+        className={`no-print fixed inset-y-0 start-0 z-50 flex h-screen shrink-0 flex-col border-e border-md-outline-variant bg-md-surface-low text-foreground transition-[width] duration-200 lg:sticky lg:top-0 lg:z-30 lg:h-dvh lg:self-start lg:flex ${
           isMobileOpen ? "flex" : "hidden lg:flex"
         } ${collapsed ? "lg:w-16" : "w-64"}`}
       >

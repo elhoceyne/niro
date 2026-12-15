@@ -88,7 +88,7 @@ export function Navbar({
   const portalUrl = activeSchool?.slug ? `/s/${activeSchool.slug}` : "/";
 
   return (
-    <header className="no-print sticky top-0 z-20 h-14 w-full border-b border-md-outline-variant bg-md-surface/95 text-foreground backdrop-blur-md">
+    <header className="no-print sticky top-0 z-30 h-14 w-full border-b border-md-outline-variant bg-md-surface/95 text-foreground backdrop-blur-md">
       <nav className="flex h-full w-full items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           {/* Mobile drawer toggle */}
