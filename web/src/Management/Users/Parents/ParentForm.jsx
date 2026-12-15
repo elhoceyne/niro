@@ -281,7 +281,6 @@ export function ParentForm({ action, data, hide }) {
 							<IconButton
 								tone="neutral"
 								size="lg"
-								title={t("generateEmail")}
 								aria-label={t("generateEmail")}
 								onClick={generateEmail}
 								className="h-[42px] w-[42px]"

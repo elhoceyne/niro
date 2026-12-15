@@ -134,7 +134,6 @@ export function Exams() {
                           navigate("/exams/" + exam.id);
                         }}
                         aria-label={t("examDetails")}
-                        title={t("examDetails")}
                       >
                         <i className="fa-solid fa-info leading-none" aria-hidden="true" />
                       </IconButton>
@@ -151,7 +150,6 @@ export function Exams() {
                                 closeExam(exam.id);
                               }}
                               aria-label={t("examClose")}
-                              title={t("examClose")}
                             >
                               <i className="fa-solid fa-lock leading-none" aria-hidden="true" />
                             </IconButton>
@@ -166,7 +164,6 @@ export function Exams() {
                                 openExam(exam.id);
                               }}
                               aria-label={t("examOpen")}
-                              title={t("examOpen")}
                             >
                               <i className="fa-solid fa-lock-open leading-none" aria-hidden="true" />
                             </IconButton>
@@ -181,7 +178,6 @@ export function Exams() {
                               deleteExam(exam.id);
                             }}
                             aria-label={t("examDelete")}
-                            title={t("examDelete")}
                           >
                             <i className="fa-solid fa-trash leading-none" aria-hidden="true" />
                           </IconButton>

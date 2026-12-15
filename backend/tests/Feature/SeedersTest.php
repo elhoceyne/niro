@@ -77,14 +77,16 @@ test('DemoDataSeeder populates full multi-tenant demo entities idempotently', fu
 
     $niroAdmin = User::query()->where('email', 'admin.niro@niro.test')->with('schools')->firstOrFail();
     expect($niroAdmin->role)->toBe('employee');
-    expect(Permission::query()->where('user_id', $niroAdmin->id)->count())->toBe(81);
+    expect(Permission::query()->where('user_id', $niroAdmin->id)->count())
+        ->toBe(count(ProductionSeeder::ALL_PERMISSIONS));
     expect($niroAdmin->schools)->toHaveCount(1);
     expect($niroAdmin->schools->first()->slug)->toBe('niro-complex');
     expect($niroAdmin->schools->first()->pivot->role)->toBe('admin');
 
     $atlasAdmin = User::query()->where('email', 'admin.atlas@niro.test')->with('schools')->firstOrFail();
     expect($atlasAdmin->role)->toBe('employee');
-    expect(Permission::query()->where('user_id', $atlasAdmin->id)->count())->toBe(81);
+    expect(Permission::query()->where('user_id', $atlasAdmin->id)->count())
+        ->toBe(count(ProductionSeeder::ALL_PERMISSIONS));
     expect($atlasAdmin->schools)->toHaveCount(1);
     expect($atlasAdmin->schools->first()->slug)->toBe('atlas-stem');
     expect($atlasAdmin->schools->first()->pivot->role)->toBe('admin');

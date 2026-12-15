@@ -14,6 +14,7 @@ import {
   Layers,
   LayoutDashboard,
   Megaphone,
+  MonitorPlay,
   Paintbrush,
   Palette,
   PieChart,
@@ -27,10 +28,12 @@ import {
   X,
 } from "lucide-react";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
+import { activeSchoolIdAtom, schoolsAtom } from "@/config/tenantAtoms.js";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
 import { BrandKitModal } from "@/Components/Brand/NiroBrand";
 import { TenantSwitcher } from "@/Components/Saas/TenantSwitcher";
 import { SafeBoundary } from "@/Components/Resilience";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { IconButton } from "@/Components/UI/Primitives";
 import { translateRole } from "@/utils/i18nDynamic.js";
 
@@ -45,6 +48,14 @@ const NAV_SECTIONS = [
         labelKey: "navSchools",
         icon: Building2,
         roles: ["admin"],
+      },
+      {
+        to: "/saas/platform",
+        labelKey: "navSaasPlatform",
+        defaultLabel: "Niro Platform ERP",
+        icon: ShieldCheck,
+        roles: ["admin", "employee"],
+        requiresPlatformPerm: true,
       },
       {
         to: "/saas/departments",
@@ -63,6 +74,7 @@ const NAV_SECTIONS = [
         labelKey: "navAiStudio",
         icon: Bot,
         roles: ["admin", "owner", "employee"],
+        featureFlag: "ai_agent",
       },
     ],
   },
@@ -70,6 +82,20 @@ const NAV_SECTIONS = [
     id: "operations",
     titleKey: "secOperations",
     items: [
+      {
+        to: "/parent-portal",
+        labelKey: "navParentPortal",
+        defaultLabel: "Parent Portal",
+        icon: Users,
+        roles: ["parent", "supervisor", "admin"],
+      },
+      {
+        to: "/my-portal",
+        labelKey: "navMyPortal",
+        defaultLabel: "My Portal",
+        icon: GraduationCap,
+        roles: ["student", "client", "parent", "supervisor", "admin"],
+      },
       // Non-staff self-service routes
       {
         to: "/students",
@@ -141,6 +167,7 @@ const NAV_SECTIONS = [
         roles: ["admin", "owner", "employee", "teacher"],
         sectionPermission: "department-management",
         permission: "exams",
+        featureFlag: "online_exams",
       },
       {
         to: "/my-checkouts",
@@ -154,6 +181,7 @@ const NAV_SECTIONS = [
         labelKey: "navExams",
         icon: FilePen,
         roles: ["student"],
+        featureFlag: "online_exams",
       },
       {
         to: "/my-receipts",
@@ -192,6 +220,23 @@ const NAV_SECTIONS = [
           { to: "/library/products", labelKey: "navLibProducts", defaultLabel: "Products" },
           { to: "/library/orders", labelKey: "navLibOrders", defaultLabel: "Orders" },
           { to: "/library/clients", labelKey: "navLibClients", defaultLabel: "Library Client" },
+        ],
+      },
+      {
+        to: "/elearn/dashboard",
+        labelKey: "navELearnPortal",
+        defaultLabel: "E-Learn",
+        icon: MonitorPlay,
+        roles: ["admin", "owner", "employee", "teacher", "student"],
+        sectionPermission: "elearn-management",
+        permission: "elearn",
+        requiresElearn: true,
+        matchPrefixes: ["/elearn"],
+        children: [
+          { to: "/elearn/dashboard", labelKey: "navELearnHub", defaultLabel: "E-Learn Hub" },
+          { to: "/elearn/courses", labelKey: "navELearnCourses", defaultLabel: "Courses" },
+          { to: "/elearn/whiteboards", labelKey: "navELearnWhiteboards", defaultLabel: "Whiteboards" },
+          { to: "/elearn/meetings", labelKey: "navELearnMeetings", defaultLabel: "Meetings" },
         ],
       },
     ],
@@ -256,7 +301,7 @@ const NAV_SECTIONS = [
   },
 ];
 
-const KNOWN_ROLES = new Set(["admin", "owner", "employee", "teacher", "student", "parent", "supervisor"]);
+const KNOWN_ROLES = new Set(["admin", "owner", "employee", "teacher", "student", "parent", "supervisor", "client"]);
 
 export function Sidebar({
   sidebar,
@@ -266,6 +311,14 @@ export function Sidebar({
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const user = useAtomValue(userAtom);
+  const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+  const schools = useAtomValue(schoolsAtom);
+  const activeSchool = schools?.find((s) => String(s.id) === String(activeSchoolId)) || schools?.[0] || null;
+  const elearnEnabled = activeSchool ? Boolean(activeSchool.elearn_enabled) : true;
+  const featureFlags = useMemo(
+    () => activeSchool?.feature_flags || {},
+    [activeSchool?.feature_flags]
+  );
   const role = user?.role || window.localStorage.getItem("role") || "";
   const [brandKitOpen, setBrandKitOpen] = useState(false);
 
@@ -283,6 +336,19 @@ export function Sidebar({
     return NAV_SECTIONS.map((section) => {
       const items = section.items.filter((item) => {
         if (item.roles && !item.roles.includes(role)) return false;
+        if (item.requiresElearn && role !== "admin" && !elearnEnabled) return false;
+        if (
+          item.featureFlag &&
+          role !== "admin" &&
+          featureFlags &&
+          Object.prototype.hasOwnProperty.call(featureFlags, item.featureFlag) &&
+          !featureFlags[item.featureFlag]
+        ) {
+          return false;
+        }
+        if (item.requiresPlatformPerm && role === "employee") {
+          return permissions.some((p) => String(p).startsWith("saas_"));
+        }
         if (role === "employee") {
           if (item.sectionPermission && !permissions.includes(item.sectionPermission)) {
             return false;
@@ -295,7 +361,7 @@ export function Sidebar({
       });
       return { ...section, items };
     }).filter((section) => section.items.length > 0);
-  }, [permissions, role]);
+  }, [elearnEnabled, featureFlags, permissions, role]);
 
   useEffect(() => {
     if (sidebar === "flex" && typeof setSidebar === "function") {
@@ -416,30 +482,32 @@ export function Sidebar({
 
                   return (
                     <li key={`${item.to}:${item.labelKey}`}>
-                      <Link
-                        to={item.to}
-                        onClick={closeMobile}
-                        data-label={item.labelKey}
-                        title={collapsed ? itemLabel : undefined}
-                        aria-current={active ? "page" : undefined}
-                        className={`flex items-center rounded-full border px-3.5 py-2.5 text-xs font-medium whitespace-nowrap transition-[border-radius,background-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                          collapsed ? "justify-center px-0" : "gap-2.5"
-                        } ${
-                          active
-                            ? "border-md-outline-variant/50 bg-md-secondary-container font-semibold text-md-on-secondary-container"
-                            : "border-transparent text-muted hover:bg-md-surface-high hover:text-foreground"
-                        }`}
-                      >
-                        <Icon
-                          className={`h-4 w-4 shrink-0 ${
-                            active ? "text-md-on-secondary-container" : "text-muted"
+                      <ActionTooltip label={collapsed ? itemLabel : undefined}>
+                        <Link
+                          to={item.to}
+                          onClick={closeMobile}
+                          data-label={item.labelKey}
+                          aria-label={collapsed ? itemLabel : undefined}
+                          aria-current={active ? "page" : undefined}
+                          className={`flex items-center rounded-full border px-3.5 py-2.5 text-xs font-medium whitespace-nowrap transition-[border-radius,background-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                            collapsed ? "justify-center px-0" : "gap-2.5"
+                          } ${
+                            active
+                              ? "border-md-outline-variant/50 bg-md-secondary-container font-semibold text-md-on-secondary-container"
+                              : "border-transparent text-muted hover:bg-md-surface-high hover:text-foreground"
                           }`}
-                          aria-hidden="true"
-                        />
-                        {!collapsed ? (
-                          <span className="truncate">{itemLabel}</span>
-                        ) : null}
-                      </Link>
+                        >
+                          <Icon
+                            className={`h-4 w-4 shrink-0 ${
+                              active ? "text-md-on-secondary-container" : "text-muted"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          {!collapsed ? (
+                            <span className="truncate">{itemLabel}</span>
+                          ) : null}
+                        </Link>
+                      </ActionTooltip>
                       {!collapsed && active && Array.isArray(item.children) && item.children.length > 0 ? (
                         <ul className="mt-1 ms-4 space-y-0.5 border-s border-md-outline-variant ps-2.5">
                           {item.children.map((sub) => {
@@ -491,7 +559,6 @@ export function Sidebar({
             size="sm"
             onClick={() => setBrandKitOpen(true)}
             aria-label={t("brandKitShort")}
-            title={t("brandKitShort")}
             className={collapsed ? "mx-auto" : ""}
           >
             <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

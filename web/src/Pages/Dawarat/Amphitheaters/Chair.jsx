@@ -15,7 +15,7 @@ export const Chair = ({ onMouseDown, onMouseUp, onMouseEnter, onClick, row, col,
 			aria-label={t("rowSeatLabel", { row: row + 1, seat: col + 1 })}
 			aria-pressed={Boolean(cell.selected || cell.selecting)}
 			dataLabel={`chair-r${row + 1}-c${col + 1}`}
-			title={t("rowSeatTitle", { row: row + 1, seat: col + 1 })}
+			tooltip={t("rowSeatTitle", { row: row + 1, seat: col + 1 })}
 			onMouseUp={() => onMouseUp(row, col)}
 			onClick={() => onClick(row, col)}
 			onMouseDown={() => onMouseDown(row, col)}

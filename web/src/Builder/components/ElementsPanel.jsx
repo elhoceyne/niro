@@ -120,7 +120,6 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
             size="sm"
             tone="neutral"
             onClick={onSwitchToGlobal}
-            title={t("builderSiteSettings")}
             aria-label={t("builderSiteSettings")}
             className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >

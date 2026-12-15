@@ -126,7 +126,6 @@ export function NavigatorPanel({
             size="sm"
             tone="neutral"
             onClick={() => toggleExpandAll(false)}
-            title={t("builderExpandAll")}
             aria-label={t("builderExpandAll")}
             className="h-6! w-6! border-transparent! bg-transparent! text-xs! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
@@ -136,7 +135,6 @@ export function NavigatorPanel({
             size="sm"
             tone="neutral"
             onClick={() => toggleExpandAll(true)}
-            title={t("builderCollapseAll")}
             aria-label={t("builderCollapseAll")}
             className="h-6! w-6! border-transparent! bg-transparent! text-xs! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
@@ -147,7 +145,6 @@ export function NavigatorPanel({
               size="sm"
               tone="neutral"
               onClick={onClose}
-              title={t("builderCloseNavigator")}
               aria-label={t("builderCloseNavigator")}
               className="h-6! w-6! border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
             >
@@ -254,7 +251,6 @@ export function NavigatorPanel({
                         size="sm"
                         tone="neutral"
                         onClick={() => onToggleVisibility?.(section.id, "section")}
-                        title={secHidden ? t("builderShow") : t("builderHide")}
                         aria-label={secHidden ? t("builderShowSection") : t("builderHideSection")}
                         className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                       >
@@ -267,7 +263,6 @@ export function NavigatorPanel({
                         size="sm"
                         tone="neutral"
                         onClick={() => onDuplicate?.(section.id, "section")}
-                        title={t("builderDuplicate")}
                         aria-label={t("builderDuplicateSection")}
                         className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                       >
@@ -277,7 +272,6 @@ export function NavigatorPanel({
                         size="sm"
                         tone="danger"
                         onClick={() => onDelete?.(section.id, "section")}
-                        title={t("builderDelete")}
                         aria-label={t("builderDeleteSection")}
                         className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-rose-400! hover:bg-rose-500/15! hover:text-rose-300!"
                       >
@@ -356,7 +350,6 @@ export function NavigatorPanel({
                                   size="sm"
                                   tone="neutral"
                                   onClick={() => onToggleVisibility?.(col.id, "column")}
-                                  title={colHidden ? t("builderShow") : t("builderHide")}
                                   aria-label={colHidden ? t("builderShowColumn") : t("builderHideColumn")}
                                   className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                 >
@@ -371,7 +364,6 @@ export function NavigatorPanel({
                                   size="sm"
                                   tone="danger"
                                   onClick={() => onDelete?.(col.id, "column")}
-                                  title={t("builderDelete")}
                                   aria-label={t("builderDeleteColumn")}
                                   className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-rose-400! hover:bg-rose-500/15! hover:text-rose-300!"
                                 >
@@ -428,7 +420,6 @@ export function NavigatorPanel({
                                           size="sm"
                                           tone="neutral"
                                           onClick={() => onToggleVisibility?.(w.id, "widget")}
-                                          title={wHidden ? t("builderShow") : t("builderHide")}
                                           aria-label={wHidden ? t("builderShowWidget") : t("builderHideWidget")}
                                           className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                         >
@@ -443,7 +434,6 @@ export function NavigatorPanel({
                                           size="sm"
                                           tone="neutral"
                                           onClick={() => onDuplicate?.(w.id, "widget")}
-                                          title={t("builderDuplicate")}
                                           aria-label={t("builderDuplicateWidget")}
                                           className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#353945]! hover:text-white!"
                                         >
@@ -453,7 +443,6 @@ export function NavigatorPanel({
                                           size="sm"
                                           tone="danger"
                                           onClick={() => onDelete?.(w.id, "widget")}
-                                          title={t("builderDelete")}
                                           aria-label={t("builderDeleteWidget")}
                                           className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-rose-400! hover:bg-rose-500/15! hover:text-rose-300!"
                                         >

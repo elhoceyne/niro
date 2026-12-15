@@ -15,6 +15,7 @@ import { formatCurrency, translateStatus } from "@/utils/i18nDynamic.js";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 
 export function Dawarats({ minimal = false }) {
@@ -233,20 +234,20 @@ export function Dawarats({ minimal = false }) {
 				const isDeleting = deletingId === dawarat.id;
 				return (
 					<>
-						<Link
-							to={"/dawarat/" + dawarat.id + "/register"}
-							aria-label={t("registrationLink")}
-							title={t("registrationLink")}
-							onClick={(e) => e.stopPropagation()}
-							className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-xs leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-						>
-							<i className="fa-solid fa-link" aria-hidden="true" />
-						</Link>
+						<ActionTooltip label={t("registrationLink")}>
+							<Link
+								to={"/dawarat/" + dawarat.id + "/register"}
+								aria-label={t("registrationLink")}
+								onClick={(e) => e.stopPropagation()}
+								className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-xs leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+							>
+								<i className="fa-solid fa-link" aria-hidden="true" />
+							</Link>
+						</ActionTooltip>
 						<IconButton
 							tone="info"
 							size="md"
 							aria-label={t("dawaratInfo")}
-							title={t("info")}
 							disabled={isRowActionBlocked}
 							onClick={(e) => {
 								e.stopPropagation();
@@ -260,7 +261,6 @@ export function Dawarats({ minimal = false }) {
 							tone="warning"
 							size="md"
 							aria-label={t("editDawarat")}
-							title={t("edit")}
 							loading={isEditLoading}
 							disabled={isRowActionBlocked}
 							onClick={(e) => {
@@ -274,7 +274,6 @@ export function Dawarats({ minimal = false }) {
 							tone="danger"
 							size="md"
 							aria-label={t("deleteDawarat")}
-							title={t("delete")}
 							loading={isDeleting}
 							disabled={isRowActionBlocked}
 							onClick={(e) => {

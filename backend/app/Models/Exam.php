@@ -23,6 +23,8 @@ class Exam extends Model
         'date',
         'school_id',
         'department_id',
+        'course_id',
+        'exam_format',
     ];
 
     protected $keyType = 'string';
@@ -51,5 +53,10 @@ class Exam extends Model
     public function department()
     {
         return $this->belongsTo(Department::class);
+    }
+
+    public function course()
+    {
+        return $this->belongsTo(Course::class);
     }
 }

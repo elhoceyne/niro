@@ -554,7 +554,6 @@ export function DeskLibraryPortal({ activeDepartmentId }) {
                 loading={isLoading}
                 dataLabel="desk-library-refresh"
                 aria-label={t("refresh")}
-                title={t("refresh")}
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               </IconButton>

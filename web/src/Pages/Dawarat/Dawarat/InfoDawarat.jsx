@@ -406,7 +406,6 @@ export function DawaratPayoutsPanel({ dawaratId = null, onSettled }) {
 							tone="danger"
 							size="md"
 							aria-label={t("voidPayout")}
-							title={t("voidPayout")}
 							dataLabel={`void-payout-btn-${row.id}`}
 							loading={voidingId === row.id}
 							disabled={Boolean(voidingId)}
@@ -733,7 +732,6 @@ export function InfoDawarat({ id }) {
 									tone="success"
 									size="md"
 									aria-label={t("markTicketPaid")}
-									title={t("pay")}
 									loading={isPaying}
 									disabled={isAnyActioning}
 									onClick={() => pay(row)}
@@ -746,7 +744,6 @@ export function InfoDawarat({ id }) {
 									tone="danger"
 									size="md"
 									aria-label={t("cancelTicket")}
-									title={t("cancel")}
 									loading={isCanceling}
 									disabled={isAnyActioning}
 									onClick={() => cancel(row)}
@@ -759,7 +756,6 @@ export function InfoDawarat({ id }) {
 									tone="warning"
 									size="md"
 									aria-label={t("editTicket")}
-									title={t("edit")}
 									disabled={isAnyActioning}
 									onClick={() => showForm("edit", row)}
 								>
@@ -771,7 +767,6 @@ export function InfoDawarat({ id }) {
 									tone="danger"
 									size="md"
 									aria-label={t("deleteTicket")}
-									title={t("delete")}
 									loading={isDeleting}
 									disabled={isAnyActioning}
 									onClick={() => handleDelete(row.id)}
@@ -784,7 +779,6 @@ export function InfoDawarat({ id }) {
 									tone="neutral"
 									size="md"
 									aria-label={t("printTicket")}
-									title={t("print")}
 									disabled={isAnyActioning}
 									onClick={() => {
 										setTicket(row);

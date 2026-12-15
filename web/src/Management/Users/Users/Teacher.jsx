@@ -729,7 +729,6 @@ export function Teacher({ user }) {
 									disabled={voidingId !== null}
 									onClick={() => handleVoidPayout(payout)}
 									aria-label={t("payoutVoidAction", { defaultValue: "Void payout" })}
-									title={t("payoutVoidAction", { defaultValue: "Void payout" })}
 									dataLabel={`void-payout-${payout.reference_code}`}
 								>
 									<RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -870,7 +869,6 @@ export function Teacher({ user }) {
 										tone="neutral"
 										size="sm"
 										aria-label={t("previousMonth")}
-										title={t("previousMonth")}
 										onClick={() => setMonth((prev) => (prev - 1 + 12) % 12)}
 									>
 										<i className="fa-solid fa-chevron-left rtl:rotate-180" aria-hidden="true" />
@@ -882,7 +880,6 @@ export function Teacher({ user }) {
 										tone="neutral"
 										size="sm"
 										aria-label={t("nextMonth")}
-										title={t("nextMonth")}
 										onClick={() => setMonth((prev) => (prev + 1) % 12)}
 									>
 										<i className="fa-solid fa-chevron-right rtl:rotate-180" aria-hidden="true" />

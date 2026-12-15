@@ -192,7 +192,6 @@ export function CardStudents() {
 							<IconButton
 								tone="primary"
 								size="md"
-								title={t("viewDetails")}
 								aria-label={t("viewDetails")}
 								dataLabel={`student-select-${row.id}`}
 								onClick={(e) => {
@@ -212,7 +211,6 @@ export function CardStudents() {
 									e.stopPropagation();
 									handleDelete(row.id);
 								}}
-								title={t("deleteStudent")}
 								aria-label={t("deleteStudent")}
 							>
 								<i className="fa-solid fa-trash" aria-hidden="true" />
@@ -409,7 +407,6 @@ export function CardStudents() {
 															<IconButton
 																tone="danger"
 																size="sm"
-																title={t("payInscriptionFee")}
 																aria-label={t("payInscriptionFee")}
 																dataLabel="student-pay-inscription-fee"
 																onClick={() => setInfo("fees")}
@@ -456,7 +453,6 @@ export function CardStudents() {
 														<IconButton
 															tone="primary"
 															size="md"
-															title={t("deposit")}
 															aria-label={t("deposit")}
 															onClick={() => setOption("deposit")}
 														>
@@ -465,7 +461,6 @@ export function CardStudents() {
 														<IconButton
 															tone="warning"
 															size="md"
-															title={t("withdraw")}
 															aria-label={t("withdraw")}
 															onClick={() => setOption("withdraw")}
 														>

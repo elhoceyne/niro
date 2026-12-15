@@ -100,7 +100,6 @@ export function Teachers() {
 							tone="info"
 							size="md"
 							aria-label={t("teacherDetails")}
-							title={t("details")}
 							disabled={deletingId !== null}
 							onClick={() => navigate(`/users/${teacher.user_id ?? targetId}`)}
 						>
@@ -110,7 +109,6 @@ export function Teachers() {
 							tone="warning"
 							size="md"
 							aria-label={t("editTeacher")}
-							title={t("edit")}
 							disabled={deletingId !== null}
 							onClick={() => showForm("edit", teacher)}
 						>
@@ -120,7 +118,6 @@ export function Teachers() {
 							tone="danger"
 							size="md"
 							aria-label={t("deleteTeacher")}
-							title={t("delete")}
 							loading={isDeleting}
 							disabled={deletingId !== null}
 							onClick={() => deleteTeacher(targetId)}

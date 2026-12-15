@@ -382,7 +382,6 @@ export function BuilderCanvas({
                       size="sm"
                       tone="neutral"
                       onClick={() => onInsertSectionAbove?.(sIdx)}
-                      title={t("builderAddSectionAbove")}
                       aria-label={t("builderAddSectionAbove")}
                       className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-blue-500!"
                     >
@@ -397,7 +396,6 @@ export function BuilderCanvas({
                         e.dataTransfer.effectAllowed = "move";
                       }}
                       onDragEnd={() => setSectionDropIdx(null)}
-                      title={t("builderDragMoveSection")}
                       aria-label={t("builderDragMoveSection")}
                       className="h-5! w-5! cursor-grab rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-blue-500! active:cursor-grabbing"
                     >
@@ -407,7 +405,7 @@ export function BuilderCanvas({
                       variant="ghost"
                       size="xs"
                       onClick={() => onSelect?.(section.id, "section")}
-                      title={t("builderEditSection")}
+                      tooltip={t("builderEditSection")}
                       className="h-5! rounded! border-0! bg-transparent! px-1.5! text-xs! font-semibold text-white! hover:bg-blue-500! hover:underline"
                     >
                       {t("builderSection")}
@@ -416,7 +414,6 @@ export function BuilderCanvas({
                       size="sm"
                       tone="neutral"
                       onClick={() => onDuplicateNode?.(section.id, "section")}
-                      title={t("builderDuplicateSection")}
                       aria-label={t("builderDuplicateSection")}
                       className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-blue-500!"
                     >
@@ -426,7 +423,6 @@ export function BuilderCanvas({
                       size="sm"
                       tone="neutral"
                       onClick={() => onSaveSectionAsTemplate?.(section)}
-                      title={t("builderSaveSectionAsTemplate")}
                       aria-label={t("builderSaveSectionAsTemplate")}
                       className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-blue-500!"
                     >
@@ -436,7 +432,6 @@ export function BuilderCanvas({
                       size="sm"
                       tone="danger"
                       onClick={() => onDeleteNode?.(section.id, "section")}
-                      title={t("builderDeleteSection")}
                       aria-label={t("builderDeleteSection")}
                       className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-rose-500!"
                     >
@@ -557,7 +552,7 @@ export function BuilderCanvas({
                                 e.stopPropagation();
                                 onSelect?.(col.id, "column");
                               }}
-                              title={t("builderEditColumn")}
+                              tooltip={t("builderEditColumn")}
                               aria-label={t("builderEditColumnWidth", { width: Math.round(liveColWidth) })}
                               className={`absolute! start-1 top-1 z-20 h-5! gap-1! rounded-full! border-slate-600! bg-slate-700/90! px-2! text-xs! font-semibold text-white! transition-opacity hover:bg-slate-600! ${
                                 isColSelected
@@ -584,7 +579,6 @@ export function BuilderCanvas({
                                     e.stopPropagation();
                                     onClickAddWidgetInColumn?.(col.id);
                                   }}
-                                  title={t("builderAddWidget")}
                                   aria-label={t("builderAddWidget")}
                                   className="rounded-full! border-slate-300! bg-white! text-slate-600! hover:border-indigo-500! hover:bg-indigo-600! hover:text-white!"
                                 >
@@ -698,7 +692,6 @@ export function BuilderCanvas({
                                             onClick={() =>
                                               onSelect?.(widget.id, "widget")
                                             }
-                                            title={t("builderEditWidget")}
                                             aria-label={t("builderEditWidget")}
                                             className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-indigo-500!"
                                           >
@@ -710,7 +703,6 @@ export function BuilderCanvas({
                                             onClick={() =>
                                               onDuplicateNode?.(widget.id, "widget")
                                             }
-                                            title={t("builderDuplicateWidget")}
                                             aria-label={t("builderDuplicateWidget")}
                                             className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-indigo-500!"
                                           >
@@ -722,7 +714,6 @@ export function BuilderCanvas({
                                             onClick={() =>
                                               onDeleteNode?.(widget.id, "widget")
                                             }
-                                            title={t("builderDeleteWidget")}
                                             aria-label={t("builderDeleteWidget")}
                                             className="h-5! w-5! rounded! border-transparent! bg-transparent! text-xs! text-white! hover:bg-rose-500!"
                                           >
@@ -851,7 +842,6 @@ export function BuilderCanvas({
                         tone="neutral"
                         onClick={() => setShowSectionPicker(false)}
                         aria-label={t("builderCloseStructurePicker")}
-                        title={t("builderCloseStructurePicker")}
                         className="border-transparent! bg-transparent! text-slate-500! hover:border-slate-200! hover:bg-slate-100! hover:text-slate-700!"
                       >
                         <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
@@ -870,7 +860,7 @@ export function BuilderCanvas({
                         key={preset.id}
                         variant="outline"
                         size="md"
-                        title={presetLabel}
+                        tooltip={presetLabel}
                         aria-label={t("builderAddPresetSectionAria", { label: presetLabel })}
                         onClick={() => {
                           onAddSection?.(preset.widths);

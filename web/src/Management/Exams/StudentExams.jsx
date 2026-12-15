@@ -158,7 +158,6 @@ export function StudentExams() {
             setSelectedExam(exam);
           }}
           aria-label={t("viewStudentAnswers")}
-          title={t("viewStudentAnswers")}
         >
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
         </IconButton>

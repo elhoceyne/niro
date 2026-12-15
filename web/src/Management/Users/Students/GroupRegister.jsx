@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ActionButton, FieldError, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
+import { SessionPriceStepper } from "@/Components/UI/SessionPriceStepper";
 import { useUnenrolledGroups, useRegisterInGroups } from "@/hooks/useStudents.js";
 import { nonNegativeNumberSchema, validateSchema } from "@/utils/validation.js";
 
@@ -133,6 +134,10 @@ export function GroupRegister({ student, hide, setStep }) {
 				const restSessions =
 					(other_group.nb_session ?? 0) - (other_group.current_nb_session ?? 0) + 1;
 				const selected = groups[other_group.id];
+				const sessionPrice =
+					Number(other_group.session_price) > 0
+						? Number(other_group.session_price)
+						: (other_group.price_per_month ?? 0) / (other_group.nb_session || 1);
 				const baseTotal =
 					((other_group.price_per_month ?? 0) / (other_group.nb_session || 1)) *
 					restSessions;
@@ -143,21 +148,20 @@ export function GroupRegister({ student, hide, setStep }) {
 
 				return (
 					<div>
-						<input
-							type="number"
-							aria-label={t("discountForGroup", { name: other_group.name })}
-							onWheel={(event) => event.target.blur()}
-							className="font-mono-num w-24 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-2.5 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+						<SessionPriceStepper
+							size="xs"
 							value={selected.discount ?? 0}
-							max={baseTotal}
 							min={0}
-							onChange={(event) => {
-								const raw = event.target.value;
+							max={baseTotal}
+							sessionPrice={sessionPrice}
+							ariaLabel={t("discountForGroup", { name: other_group.name })}
+							dataLabel={`group-register-discount-${other_group.id}`}
+							onChange={(nextDiscount) => {
 								setGroups((prev) => ({
 									...prev,
 									[other_group.id]: {
 										...prev[other_group.id],
-										discount: raw === "" ? "" : Number(raw),
+										discount: nextDiscount,
 									},
 								}));
 								setRowErrors((prev) => ({

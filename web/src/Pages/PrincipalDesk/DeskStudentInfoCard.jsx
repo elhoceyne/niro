@@ -21,12 +21,16 @@ import {
 } from "@/Components/Resilience";
 import { Dialog } from "@/Components/UI/Dialog";
 import { SearchInput, StatusBadge } from "@/Components/UI/Primitives";
+import { SessionPriceStepper } from "@/Components/UI/SessionPriceStepper";
 import { extractApiErrors } from "@/config/axios.js";
 import {
   depositToWallet,
   updateWalletSettings,
 } from "@/services/financials.js";
-import { stopStudentGroupSubscription } from "@/services/principalDesk.js";
+import {
+  activateStudentAccount,
+  stopStudentGroupSubscription,
+} from "@/services/principalDesk.js";
 import { createPresenceSheet, markPresence } from "@/services/sessions.js";
 import { fetchUnenrolledGroups, registerInGroups } from "@/services/students.js";
 import { payCheckouts } from "@/services/users.js";
@@ -42,7 +46,7 @@ import {
   translateStatus,
 } from "@/utils/i18nDynamic.js";
 
-const PAYMENT_METHODS = ["cash", "baridimob", "ccp", "bank_transfer", "card"];
+const PAYMENT_METHODS = ["cash", "wallet", "baridimob", "ccp", "bank_transfer", "card"];
 const QUICK_AMOUNTS = [1000, 2000, 5000, 10000];
 
 function formatLevelLabel(level) {
@@ -129,6 +133,21 @@ export function DeskStudentInfoCard({
   const [submittingCheckout, setSubmittingCheckout] = useState(false);
   const [receipt, setReceipt] = useState(null);
   const receiptRef = useRef(null);
+  const [activatingStudent, setActivatingStudent] = useState(false);
+
+  const handleActivateStudent = async () => {
+    if (!student?.id || activatingStudent) return;
+    setActivatingStudent(true);
+    try {
+      await activateStudentAccount(student.id);
+      notifySuccess(t("studentActivatedSuccess", { defaultValue: "Student account activated." }));
+      await refreshAll();
+    } catch (err) {
+      notifyError(extractApiErrors(err).message);
+    } finally {
+      setActivatingStudent(false);
+    }
+  };
 
   // 4. Wallet Deposit Dialog state
   const [walletOpen, setWalletOpen] = useState(false);
@@ -453,7 +472,8 @@ export function DeskStudentInfoCard({
         discount < 0 ||
         discount > price ||
         !Number.isFinite(paidPrice) ||
-        paidPrice <= 0 ||
+        paidPrice < 0 ||
+        (paidPrice === 0 && maxAllowed > 0.001) ||
         paidPrice > maxAllowed + 0.001
       ) {
         setCheckoutError(
@@ -651,9 +671,25 @@ export function DeskStudentInfoCard({
           </div>
         </div>
 
-        <StatusBadge tone={statusTone} className="shrink-0 text-[10px]">
-          {statusText}
-        </StatusBadge>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <StatusBadge tone={statusTone} className="shrink-0 text-[10px]">
+            {statusText}
+          </StatusBadge>
+          {student.is_active === false && canManageGroups ? (
+            <ActionButton
+              type="button"
+              variant="primary"
+              size="xs"
+              loading={activatingStudent}
+              dataLabel="desk-activate-student"
+              onClick={handleActivateStudent}
+              className="h-6 px-2 text-[10px]"
+            >
+              <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{t("activateAccount", { defaultValue: "Activate" })}</span>
+            </ActionButton>
+          ) : null}
+        </div>
       </div>
 
       {/* Per-School Wallet Box + Auto-Checkout Switch */}
@@ -1066,7 +1102,7 @@ export function DeskStudentInfoCard({
           setCheckoutsOpen(false);
           setReceipt(null);
         }}
-        size="lg"
+        size="xl"
         title={t("deskCheckoutsModalTitle", { defaultValue: "Settle Student Checkouts" })}
         subtitle={t("deskCheckoutsModalSubtitle", {
           defaultValue:
@@ -1202,11 +1238,11 @@ export function DeskStudentInfoCard({
                 <div className="max-h-72 overflow-y-auto overflow-x-hidden rounded-[18px] border border-md-outline-variant">
                   <table className="w-full table-fixed border-collapse text-start text-xs">
                     <colgroup>
-                      <col className="w-[34%]" />
+                      <col className="w-[22%]" />
+                      <col className="w-[10%]" />
                       <col className="w-[14%]" />
-                      <col className="w-[16%]" />
-                      <col className="w-[18%]" />
-                      <col className="w-[18%]" />
+                      <col className="w-[27%]" />
+                      <col className="w-[27%]" />
                     </colgroup>
                     <thead className="sticky top-0 z-10 border-b border-md-outline-variant bg-md-surface-container text-[11px] font-medium text-muted">
                       <tr>
@@ -1230,6 +1266,16 @@ export function DeskStudentInfoCard({
                             Number(selected?.discount || 0) -
                             Number(c.paid_price ?? 0)
                         );
+                        const matchingGroup = studentGroups.find(
+                          (g) => String(g.id) === String(c.group_id)
+                        );
+                        const checkoutSessionPrice =
+                          Number(c.session_price) > 0
+                            ? Number(c.session_price)
+                            : Number(c.nb_session) > 0 && Number(c.price) > 0
+                              ? Number(c.price) / Number(c.nb_session)
+                              : Number(matchingGroup?.price_per_month ?? c.price ?? 0) /
+                                Math.max(1, Number(matchingGroup?.nb_session || 1));
                         return (
                           <tr
                             key={c.id}
@@ -1258,32 +1304,34 @@ export function DeskStudentInfoCard({
                             <td className="font-mono-num px-3 py-2 text-end text-foreground">
                               {formatCurrency(c.remaining, "DZD")}
                             </td>
-                            <td className="px-3 py-2 text-end">
+                            <td className="px-2 py-2 text-end">
                               {selected ? (
-                                <input
-                                  type="number"
-                                  min={0}
-                                  max={c.price}
+                                <SessionPriceStepper
+                                  size="xs"
                                   value={selected.discount ?? 0}
-                                  onWheel={(e) => e.target.blur()}
-                                  aria-label={t("discount")}
-                                  onChange={(e) => {
-                                    const raw = e.target.value;
-                                    const numDiscount = raw === "" ? 0 : Number(raw);
+                                  min={0}
+                                  max={Number(c.price ?? 0)}
+                                  sessionPrice={checkoutSessionPrice}
+                                  ariaLabel={t("discount")}
+                                  dataLabel={`desk-checkout-discount-${c.id}`}
+                                  onChange={(rawDiscount) => {
+                                    const numDiscount =
+                                      rawDiscount === "" ? 0 : Number(rawDiscount);
                                     const nextMax = Math.max(
                                       0,
-                                      Number(c.price ?? 0) - numDiscount - Number(c.paid_price ?? 0)
+                                      Number(c.price ?? 0) -
+                                        numDiscount -
+                                        Number(c.paid_price ?? 0)
                                     );
                                     setSelectedPayMap((prev) => ({
                                       ...prev,
                                       [c.id]: {
                                         ...prev[c.id],
-                                        discount: raw === "" ? "" : numDiscount,
+                                        discount: rawDiscount === "" ? "" : numDiscount,
                                         paid_price: nextMax,
                                       },
                                     }));
                                   }}
-                                  className="font-mono-num h-7 w-full rounded-lg border border-md-outline-variant bg-md-surface-lowest px-2 text-end text-xs text-foreground focus:border-primary focus:outline-none"
                                 />
                               ) : (
                                 <span className="font-mono-num text-muted">
@@ -1291,27 +1339,25 @@ export function DeskStudentInfoCard({
                                 </span>
                               )}
                             </td>
-                            <td className="px-3 py-2 text-end">
+                            <td className="px-2 py-2 text-end">
                               {selected ? (
-                                <input
-                                  type="number"
+                                <SessionPriceStepper
+                                  size="xs"
+                                  value={selected.paid_price ?? 0}
                                   min={0}
                                   max={maxPaid}
-                                  step="any"
-                                  value={selected.paid_price ?? 0}
-                                  onWheel={(e) => e.target.blur()}
-                                  aria-label={t("paidPrice")}
-                                  onChange={(e) => {
-                                    const raw = e.target.value;
+                                  sessionPrice={checkoutSessionPrice}
+                                  ariaLabel={t("paidPrice")}
+                                  dataLabel={`desk-checkout-paid-${c.id}`}
+                                  onChange={(rawPaid) => {
                                     setSelectedPayMap((prev) => ({
                                       ...prev,
                                       [c.id]: {
                                         ...prev[c.id],
-                                        paid_price: raw === "" ? "" : Number(raw),
+                                        paid_price: rawPaid === "" ? "" : Number(rawPaid),
                                       },
                                     }));
                                   }}
-                                  className="font-mono-num h-7 w-full rounded-lg border border-md-outline-variant bg-md-surface-lowest px-2 text-end text-xs text-foreground focus:border-primary focus:outline-none"
                                 />
                               ) : (
                                 <span className="text-muted">—</span>

@@ -42,6 +42,7 @@ import {
   SafeBoundary,
 } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { Dialog } from "@/Components/UI/Dialog";
 import {
   EmptyState,
@@ -413,18 +414,19 @@ function ProfileContent() {
 
           {user?.id ? (
             <SafeBoundary variant="inline" fallback={null}>
-              <button
-                type="button"
-                onClick={() => setShowQrModal(true)}
-                aria-label={t("enlargeQrCode")}
-                title={t("enlargeQrCode")}
-                className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-[20px] border border-md-outline-variant bg-white p-2 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
-                <span className="pointer-events-none absolute inset-e-1.5 bottom-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white/95 text-slate-700 opacity-0 transition-opacity group-hover:opacity-100 leading-none">
-                  <Maximize2 className="h-3 w-3" aria-hidden="true" />
-                </span>
-              </button>
+              <ActionTooltip label={t("enlargeQrCode")}>
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(true)}
+                  aria-label={t("enlargeQrCode")}
+                  className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-[20px] border border-md-outline-variant bg-white p-2 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <QRCode value={String(user.id)} style={{ height: "100%", width: "100%" }} />
+                  <span className="pointer-events-none absolute inset-e-1.5 bottom-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white/95 text-slate-700 opacity-0 transition-opacity group-hover:opacity-100 leading-none">
+                    <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                </button>
+              </ActionTooltip>
             </SafeBoundary>
           ) : null}
         </div>

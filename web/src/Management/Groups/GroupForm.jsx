@@ -76,6 +76,14 @@ function createGroupSchema(t) {
       nb_session: requiredInt(t("groupNbSessions"), 1),
       capacity: requiredInt(t("groupCapacity"), 0),
       price_per_month: requiredInt(t("groupPricePerMonth"), 0),
+      billing_interval: z
+        .enum(["monthly", "weekly", "custom_weeks", "custom_months", "yearly"])
+        .default("monthly"),
+      billing_interval_count: requiredInt(
+        t("groupBillingIntervalCount", { defaultValue: "Interval Count" }),
+        1,
+        52
+      ),
     })
     .superRefine((val, ctx) => {
       if (val.teacher_cut_type === "fixed") {
@@ -157,6 +165,8 @@ const INITIAL_FORM = {
   teacher_cut_type: "percentage",
   teacher_fixed_cut: "",
   teacher_fixed_scope: "per_month",
+  billing_interval: "monthly",
+  billing_interval_count: 1,
 };
 
 const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-muted";
@@ -285,6 +295,8 @@ export function GroupForm({
         teacher_cut_type: data.teacher_cut_type || "percentage",
         teacher_fixed_cut: data.teacher_fixed_cut ?? "",
         teacher_fixed_scope: data.teacher_fixed_scope || "per_month",
+        billing_interval: data.billing_interval || "monthly",
+        billing_interval_count: data.billing_interval_count ?? 1,
       });
       setGroup(data);
     } else {
@@ -331,6 +343,8 @@ export function GroupForm({
       percentage: isFixed ? 0 : formData.percentage,
       teacher_fixed_cut: isFixed ? formData.teacher_fixed_cut : null,
       teacher_fixed_scope: formData.teacher_fixed_scope || "per_month",
+      billing_interval: formData.billing_interval || "monthly",
+      billing_interval_count: formData.billing_interval_count || 1,
     };
 
     const validation = validateSchema(groupSchema, payload);
@@ -605,6 +619,45 @@ export function GroupForm({
                   placeholder={t("groupPrice")}
                 />
                 <FieldError error={fieldErrors.price_per_month} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label htmlFor="group-billing-interval" className={LABEL_CLASS}>
+                  {t("groupBillingInterval", { defaultValue: "Billing Interval" })}
+                </label>
+                <select
+                  id="group-billing-interval"
+                  data-label="group-billing-interval"
+                  className={INPUT_CLASS}
+                  value={formData.billing_interval || "monthly"}
+                  onChange={(e) => handleInputChange("billing_interval", e.target.value)}
+                >
+                  <option value="monthly">{t("intervalMonthly", { defaultValue: "Monthly" })}</option>
+                  <option value="weekly">{t("intervalWeekly", { defaultValue: "Weekly" })}</option>
+                  <option value="custom_weeks">{t("intervalCustomWeeks", { defaultValue: "Custom Weeks" })}</option>
+                  <option value="custom_months">{t("intervalCustomMonths", { defaultValue: "Custom Months" })}</option>
+                  <option value="yearly">{t("intervalYearly", { defaultValue: "Yearly" })}</option>
+                </select>
+                <FieldError error={fieldErrors.billing_interval} />
+              </div>
+              <div>
+                <label htmlFor="group-billing-interval-count" className={LABEL_CLASS}>
+                  {t("groupBillingIntervalCount", { defaultValue: "Interval Count (1–52)" })}
+                </label>
+                <input
+                  id="group-billing-interval-count"
+                  data-label="group-billing-interval-count"
+                  type="number"
+                  min={1}
+                  max={52}
+                  onWheel={(e) => e.target.blur()}
+                  className={INPUT_CLASS}
+                  value={formData.billing_interval_count ?? 1}
+                  onChange={(e) => handleInputChange("billing_interval_count", e.target.value)}
+                />
+                <FieldError error={fieldErrors.billing_interval_count} />
               </div>
             </div>
           </div>

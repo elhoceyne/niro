@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Building2, Search, X } from "lucide-react";
 import { ActionButton } from "@/Components/Resilience/ActionButton";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { InlineSpinner } from "@/Components/Resilience/Skeletons";
+export { ActionTooltip } from "@/Components/UI/ActionTooltip";
 export { DataTable } from "@/Components/UI/DataTable";
 export { Dialog } from "@/Components/UI/Dialog";
 
@@ -225,6 +227,9 @@ export function IconButton({
   type = "button",
   className = "",
   title,
+  tooltip,
+  tooltipDescription,
+  tooltipPlacement = "top",
   "aria-label": ariaLabel,
   dataLabel,
   "data-label": dataLabelAttr,
@@ -234,6 +239,8 @@ export function IconButton({
   const isDisabled = Boolean(disabled || loading);
   const toneCls = ICON_BUTTON_TONES[tone] || ICON_BUTTON_TONES.neutral;
   const sizeCls = ICON_BUTTON_SIZES[size] || ICON_BUTTON_SIZES.md;
+  const resolvedLabel = ariaLabel || title || tooltip;
+  const resolvedTooltip = tooltip ?? resolvedLabel;
 
   const handleClick = (event) => {
     if (isDisabled) {
@@ -243,14 +250,14 @@ export function IconButton({
     onClick?.(event);
   };
 
-  return (
+  const buttonEl = (
     <button
       type={type}
       disabled={isDisabled}
       aria-busy={loading ? "true" : undefined}
-      aria-label={ariaLabel || title}
-      data-label={dataLabelAttr || dataLabel || ariaLabel || title || undefined}
-      title={title}
+      aria-label={resolvedLabel}
+      data-label={dataLabelAttr || dataLabel || resolvedLabel || undefined}
+      title={resolvedTooltip ? undefined : title}
       onClick={handleClick}
       className={`inline-flex shrink-0 items-center justify-center border leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${sizeCls} ${toneCls} ${className}`}
       {...rest}
@@ -261,6 +268,16 @@ export function IconButton({
         children ?? icon
       )}
     </button>
+  );
+
+  return (
+    <ActionTooltip
+      label={resolvedTooltip}
+      description={tooltipDescription}
+      placement={tooltipPlacement}
+    >
+      {buttonEl}
+    </ActionTooltip>
   );
 }
 
@@ -528,15 +545,17 @@ export function SearchInput({
         className={`w-full min-w-0 bg-transparent text-sm text-foreground placeholder:text-placeholder focus:outline-none ${inputClassName}`}
       />
       {value ? (
-        <button
-          type="button"
-          aria-label={t("clearSearchAria", { defaultValue: "Clear search" })}
-          data-label="clear-search"
-          onClick={() => onChange?.("")}
-          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-md-surface-highest hover:text-foreground"
-        >
-          <X className="h-3 w-3" />
-        </button>
+        <ActionTooltip label={t("clearSearchAria", { defaultValue: "Clear search" })}>
+          <button
+            type="button"
+            aria-label={t("clearSearchAria", { defaultValue: "Clear search" })}
+            data-label="clear-search"
+            onClick={() => onChange?.("")}
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-md-surface-highest hover:text-foreground"
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+          </button>
+        </ActionTooltip>
       ) : null}
     </div>
   );

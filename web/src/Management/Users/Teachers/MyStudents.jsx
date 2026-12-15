@@ -133,7 +133,6 @@ export function MyStudents() {
 					<IconButton
 						tone="neutral"
 						size="md"
-						title={t("viewStudent")}
 						aria-label={t("viewStudent")}
 						onClick={(e) => {
 							e.stopPropagation();

@@ -36,6 +36,12 @@ class Group extends Model
         'amphi_id',
         'school_id',
         'department_id',
+        'billing_interval',
+        'billing_interval_count',
+    ];
+
+    protected $casts = [
+        'billing_interval_count' => 'integer',
     ];
 
     protected $keyType = 'string';

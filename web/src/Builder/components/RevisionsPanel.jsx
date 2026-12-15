@@ -86,7 +86,6 @@ export function RevisionsPanel({
             tone="neutral"
             onClick={onClose}
             aria-label={t("builderCloseHistory")}
-            title={t("builderCloseHistory")}
             className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
             <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />

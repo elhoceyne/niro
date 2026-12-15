@@ -188,7 +188,6 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
                 tone="danger"
                 size="md"
                 aria-label={t("cancelSession")}
-                title={t("cancelSession")}
                 loading={isCanceling}
                 disabled={isCanceling || pendingStudentId !== null}
                 onClick={() => handleCancelSession(presence)}
@@ -199,7 +198,6 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
                 tone="success"
                 size="md"
                 aria-label={t("closeSheet")}
-                title={t("done")}
                 disabled={isCanceling}
                 onClick={() => handleCancel(presence.id)}
               >
@@ -231,7 +229,6 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
                 tone="neutral"
                 size="lg"
                 aria-label={t("printPresenceSheet")}
-                title={t("printPresenceSheet")}
               >
                 <i className="fa-solid fa-print" aria-hidden="true" />
               </IconButton>

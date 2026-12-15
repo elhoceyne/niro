@@ -8,6 +8,7 @@ use App\Http\Requests\School\MarkPresenceRequest;
 use App\Http\Requests\School\RemovePresenceRequest;
 use App\Models\Checkout;
 use App\Models\Group;
+use App\Models\Notification;
 use App\Models\Presence;
 use App\Models\Session;
 use App\Models\Student;
@@ -110,10 +111,34 @@ class AttendanceController extends Controller
         return DB::transaction(function () use ($validated) {
             $presence = Presence::with('group')->findOrFail($validated['presence']);
             if ($presence) {
-                $presence->students()->syncWithoutDetaching([$validated['student'] => ['status' => 'present']]);
+                $pivotData = ['status' => 'present'];
+                if (! empty($validated['attendance_mode'])) {
+                    $pivotData['attendance_mode'] = $validated['attendance_mode'];
+                }
+                if (! empty($validated['source_group_id'])) {
+                    $pivotData['source_group_id'] = $validated['source_group_id'];
+                }
+                if (! empty($validated['notes'])) {
+                    $pivotData['notes'] = $validated['notes'];
+                }
+                $presence->students()->syncWithoutDetaching([$validated['student'] => $pivotData]);
             }
 
-            $student = Student::with(['groups', 'user'])->find($validated['student']);
+            $student = Student::with(['groups', 'user', 'supervisor.user'])->find($validated['student']);
+            if ($presence && $student && ($validated['attendance_mode'] ?? '') === 'makeup_absence' && ! empty($validated['source_group_id'])) {
+                $missedRow = DB::table('presence_student')
+                    ->join('presences', 'presences.id', '=', 'presence_student.presence_id')
+                    ->where('presence_student.student_id', $student->id)
+                    ->where('presences.group_id', $validated['source_group_id'])
+                    ->where('presence_student.status', 'absent')
+                    ->orderByDesc('presences.starts_at')
+                    ->select('presence_student.id', 'presence_student.notes')
+                    ->first();
+                if ($missedRow) {
+                    $noteText = trim(($missedRow->notes ? $missedRow->notes . ' | ' : '') . 'Makeup attended in ' . ($presence->group?->name ?: 'another group'));
+                    DB::table('presence_student')->where('id', $missedRow->id)->update(['notes' => $noteText]);
+                }
+            }
             $autoSettlement = null;
 
             if ($student) {
@@ -194,7 +219,10 @@ class AttendanceController extends Controller
                         $presence->update(['status' => 'ended']);
 
                         $group = Group::find($presence->group_id);
-                        if ($presence->type !== 'free') {
+                        $category = (string) ($presence->session_category ?: 'paid');
+                        $consumesPaidSession = $presence->type !== 'free'
+                            && in_array($category, ['paid', 'early_reschedule'], true);
+                        if ($consumesPaidSession) {
                             $group->update([
                                 'current_nb_session' => $group->current_nb_session + 1,
                             ]);
@@ -211,7 +239,7 @@ class AttendanceController extends Controller
                                 ->count() !== 2;
 
                             if ($student->pivot->status === 'active' && $status) {
-                                if ($presence->type !== 'free') {
+                                if ($consumesPaidSession) {
                                     $group->students()->updateExistingPivot($student->id, [
                                         'nb_session' => $student->pivot->nb_session - 1,
                                     ]);
@@ -281,11 +309,25 @@ class AttendanceController extends Controller
                                     }
                                 }
                             } elseif (! $status) {
-                                $student->groups()->updateExistingPivot($group->id, [
-                                    'status' => 'stopped',
-                                    'last_session' => $group->current_nb_session,
-                                    'last_month' => $group->current_month,
-                                ]);
+                                $student->loadMissing(['user', 'supervisor.user']);
+                                if ($student->user) {
+                                    Notification::create([
+                                        'user_id' => $student->user->id,
+                                        'title' => '2 Consecutive Absences Alert',
+                                        'content' => trim(($group->name ?: 'Group') . ' — 2 consecutive absences recorded. Subscription remains active pending staff review.'),
+                                        'type' => 'absence_alert',
+                                        'displayed' => false,
+                                    ]);
+                                }
+                                if ($student->supervisor?->user) {
+                                    Notification::create([
+                                        'user_id' => $student->supervisor->user->id,
+                                        'title' => 'Child Absence Alert',
+                                        'content' => trim(($student->user?->firstname ?? 'Student') . ' has 2 consecutive absences in ' . ($group->name ?: 'Group')),
+                                        'type' => 'absence_alert',
+                                        'displayed' => false,
+                                    ]);
+                                }
                             }
                         }
                     }
@@ -370,6 +412,9 @@ class AttendanceController extends Controller
                     'month' => $group->current_month,
                     'session_number' => $group->current_nb_session,
                     'type' => $group->type === 'revision' || $group->type === 'dawarat' ? $group->type : 'normal',
+                    'session_category' => $session->session_category ?: 'paid',
+                    'original_date' => $session->original_date,
+                    'notes' => $session->notes,
                     'status' => $session->status,
                 ]);
             }

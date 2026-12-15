@@ -122,7 +122,6 @@ export function MyExams() {
 				<IconButton
 					tone="info"
 					size="sm"
-					title={t("viewAnswers")}
 					aria-label={t("viewAnswers")}
 					onClick={(event) => {
 						event.stopPropagation();

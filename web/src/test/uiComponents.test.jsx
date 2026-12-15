@@ -16,6 +16,7 @@ import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
 import { FormModal } from "@/Components/Dropdowns/FormModal";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
+import { SessionPriceStepper } from "@/Components/UI/SessionPriceStepper";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import {
   ActionButton,
@@ -487,5 +488,75 @@ describe("UI, Brand, Resilience, Theme, and OTP components", () => {
 
     expect(screen.getByRole("button", { name: "Create" })).toHaveAttribute("data-label", "Create");
     expect(screen.getByRole("button", { name: "Edit row" })).toHaveAttribute("data-label", "Edit row");
+  });
+
+  it("renders portal popovers on IconButton and icon ActionButton hover/focus without native title", () => {
+    render(
+      <div>
+        <IconButton aria-label="Edit student" title="Edit student">
+          <i className="fa-solid fa-pen" />
+        </IconButton>
+        <ActionButton size="icon" aria-label="Remove group" title="Remove group">
+          <i className="fa-solid fa-trash" />
+        </ActionButton>
+      </div>
+    );
+
+    const iconBtn = screen.getByRole("button", { name: "Edit student" });
+    const actionIconBtn = screen.getByRole("button", { name: "Remove group" });
+
+    expect(iconBtn).not.toHaveAttribute("title");
+    expect(actionIconBtn).not.toHaveAttribute("title");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    fireEvent.mouseEnter(iconBtn);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Edit student");
+    fireEvent.mouseLeave(iconBtn);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    fireEvent.focus(actionIconBtn);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Remove group");
+    fireEvent.blur(actionIconBtn);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("SessionPriceStepper increments and decrements by individual session price within [min, max]", () => {
+    function ControlledStepper() {
+      const [val, setVal] = useState(2000);
+      return (
+        <SessionPriceStepper
+          value={val}
+          onChange={setVal}
+          sessionPrice={1000}
+          min={0}
+          max={4000}
+          ariaLabel="Checkout Paid"
+          dataLabel="test-stepper"
+          showHint
+        />
+      );
+    }
+
+    render(<ControlledStepper />);
+
+    const input = screen.getByRole("spinbutton", { name: "Checkout Paid" });
+    const minusBtn = document.querySelector('[data-label="test-stepper-minus"]');
+    const plusBtn = document.querySelector('[data-label="test-stepper-plus"]');
+
+    expect(input.value).toBe("2000");
+
+    fireEvent.click(plusBtn);
+    expect(input.value).toBe("3000");
+
+    fireEvent.click(plusBtn);
+    expect(input.value).toBe("4000");
+    expect(plusBtn).toBeDisabled();
+
+    fireEvent.click(minusBtn);
+    expect(input.value).toBe("3000");
+
+    fireEvent.mouseEnter(plusBtn);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("1");
+    fireEvent.mouseLeave(plusBtn);
   });
 });

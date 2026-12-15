@@ -8,6 +8,7 @@ services:
       - .env
     ports:
       - 3000
+    mem_limit: ${FRONTEND_MEM_LIMIT:-128m}
     restart: unless-stopped
     networks:
       - default
@@ -42,6 +43,7 @@ services:
     working_dir: /app
     ports:
       - 80
+    mem_limit: ${BACKEND_MEM_LIMIT:-384m}
     restart: unless-stopped
     networks:
       - default
@@ -63,7 +65,7 @@ services:
       - "traefik.http.routers.${PROJECT_NAME}-backend.service=${PROJECT_NAME}-backend"
       - "traefik.http.routers.${PROJECT_NAME}-backend.middlewares=${PROJECT_NAME}-upload-limit"
       - "traefik.http.services.${PROJECT_NAME}-backend.loadbalancer.server.port=80"
-      - "traefik.http.middlewares.${PROJECT_NAME}-upload-limit.buffering.maxRequestBodyBytes=52428800"
+      - "traefik.http.middlewares.${PROJECT_NAME}-upload-limit.buffering.maxRequestBodyBytes=268435456"
 
   reverb:
     build:
@@ -76,6 +78,7 @@ services:
     command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
     ports:
       - 8080
+    mem_limit: ${REVERB_MEM_LIMIT:-192m}
     restart: unless-stopped
     networks:
       - default
@@ -111,7 +114,8 @@ services:
       REVERB_INTERNAL_PORT: 8080
       REVERB_INTERNAL_SCHEME: http
     working_dir: /app
-    command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=90"]
+    command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=90", "--memory=128", "--sleep=3", "--max-jobs=250"]
+    mem_limit: ${WORKER_MEM_LIMIT:-192m}
     restart: unless-stopped
     volumes:
       - app_storage:/app/storage
@@ -124,6 +128,8 @@ services:
   mysql:
     image: mysql:8
     container_name: ${PROJECT_NAME}-mysql
+    command: ["--innodb-buffer-pool-size=128M", "--max-connections=60", "--performance-schema=OFF", "--tmp-table-size=16M"]
+    mem_limit: ${MYSQL_MEM_LIMIT:-384m}
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_DATABASE}

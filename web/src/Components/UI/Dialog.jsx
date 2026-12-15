@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { SafeBoundary } from "@/Components/Resilience/SafeBoundary";
 import {
   DetailSkeleton,
@@ -200,15 +201,17 @@ export function Dialog({
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {headerExtra}
-              <button
-                type="button"
-                onClick={handleClose}
-                aria-label={resolvedCloseLabel}
-                data-label="dialog-close"
-                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border leading-none transition-[border-radius,background-color,border-color,color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${closeBtnClass}`}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <ActionTooltip label={resolvedCloseLabel}>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  aria-label={resolvedCloseLabel}
+                  data-label="dialog-close"
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border leading-none transition-[border-radius,background-color,border-color,color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${closeBtnClass}`}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </ActionTooltip>
             </div>
           </div>
         ) : null}

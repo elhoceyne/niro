@@ -19,6 +19,9 @@ class Presence extends Model
         'session_number',
         'status',
         'type',
+        'session_category',
+        'original_date',
+        'notes',
         'starts_at',
         'ends_at',
     ];
@@ -38,7 +41,7 @@ class Presence extends Model
             'presence_student',
             'presence_id',
             'student_id'
-        )->withPivot(['status', 'type', 'notes']);
+        )->withPivot(['status', 'type', 'notes', 'attendance_mode', 'source_group_id']);
     }
 
     public function group()

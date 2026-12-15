@@ -408,7 +408,6 @@ export function TeacherForm({ action, data, hide }) {
 									<IconButton
 										tone="danger"
 										size="lg"
-										title={t("removePhone")}
 										aria-label={t("removePhone")}
 										onClick={() => removePhoneNumber(index)}
 										disabled={phoneNumbers.length === 1}
@@ -453,7 +452,6 @@ export function TeacherForm({ action, data, hide }) {
 								<IconButton
 									tone="neutral"
 									size="lg"
-									title={t("generateEmail")}
 									aria-label={t("generateEmail")}
 									onClick={generateEmail}
 									className="h-[38px] w-[38px]"
@@ -498,7 +496,6 @@ export function TeacherForm({ action, data, hide }) {
 										<IconButton
 											tone="danger"
 											size="sm"
-											title={t("removeItem", { item: educationLabel(item) })}
 											aria-label={t("removeItem", { item: educationLabel(item) })}
 											onClick={() => setLevelList((prev) => prev.filter((_, i) => i !== index))}
 										>
@@ -537,7 +534,6 @@ export function TeacherForm({ action, data, hide }) {
 										<IconButton
 											tone="danger"
 											size="sm"
-											title={t("removeItem", { item: subjectLabel(item) })}
 											aria-label={t("removeItem", { item: subjectLabel(item) })}
 											onClick={() => setModuleList((prev) => prev.filter((_, i) => i !== index))}
 										>

@@ -473,7 +473,6 @@ export function EmployeeDashboard() {
                               <IconButton
                                 tone="neutral"
                                 size="sm"
-                                title={t("printStudentSummary")}
                                 aria-label={t("printStudentSummary")}
                               >
                                 <i className="fa-solid fa-print text-xs" aria-hidden="true" />
@@ -488,7 +487,6 @@ export function EmployeeDashboard() {
                             <IconButton
                               tone="danger"
                               size="sm"
-                              title={t("payInscriptionFee")}
                               aria-label={t("payInscriptionFee")}
                               onClick={(event) => {
                                 event.stopPropagation();

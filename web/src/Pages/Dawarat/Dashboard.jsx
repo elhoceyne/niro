@@ -284,7 +284,6 @@ export function Dashboard() {
 								tone="primary"
 								size="lg"
 								aria-label={t("addStudent")}
-								title={t("addStudent")}
 								onClick={() => setShowStudentForm(true)}
 							>
 								<i className="fa-solid fa-plus" aria-hidden="true" />
@@ -339,7 +338,6 @@ export function Dashboard() {
 																	tone="neutral"
 																	size="md"
 																	aria-label={t("printStudentSummary")}
-																	title={t("printStudentSummary")}
 																>
 																	<i className="fa-solid fa-print" aria-hidden="true" />
 																</IconButton>
@@ -355,7 +353,6 @@ export function Dashboard() {
 																size="md"
 																className="rounded-full"
 																aria-label={t("payInscriptionFee")}
-																title={t("payInscriptionFee")}
 																data-title={t("payInscriptionFee")}
 																onClick={(event) => {
 																	event.stopPropagation();
@@ -423,7 +420,6 @@ export function Dashboard() {
 														tone="neutral"
 														size="md"
 														aria-label={t("deposit")}
-														title={t("deposit")}
 														onClick={(event) => {
 															event.preventDefault();
 															setOption("deposit");
@@ -435,7 +431,6 @@ export function Dashboard() {
 														tone="neutral"
 														size="md"
 														aria-label={t("withdraw")}
-														title={t("withdraw")}
 														onClick={(event) => {
 															event.preventDefault();
 															setOption("withdraw");

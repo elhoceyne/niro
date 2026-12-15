@@ -357,7 +357,6 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 						<IconButton
 							tone="primary"
 							size="sm"
-							title={t("recordSubscriptionPayment")}
 							aria-label={t("recordSubscriptionPayment")}
 							data-label={`record-sub-${s.id}`}
 							onClick={() => openSubscriptionModal(s)}
@@ -444,7 +443,6 @@ function SuperAdminGlobalHub({ onManagedSchool }) {
 							tone="neutral"
 							size="md"
 							aria-label={t("refreshLabel")}
-							title={t("refreshLabel")}
 							data-label="refresh-global-overview-btn"
 							onClick={loadOverview}
 						>

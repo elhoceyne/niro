@@ -784,7 +784,6 @@ export function PagesManager() {
                   tone={viewMode === "cards" ? "primary" : "neutral"}
                   aria-label={t("saasCardView")}
                   aria-pressed={viewMode === "cards"}
-                  title={t("saasCardView")}
                   onClick={() => setViewMode("cards")}
                 >
                   <i className="fa-solid fa-grip" aria-hidden="true" />
@@ -794,7 +793,6 @@ export function PagesManager() {
                   tone={viewMode === "table" ? "primary" : "neutral"}
                   aria-label={t("saasTableView")}
                   aria-pressed={viewMode === "table"}
-                  title={t("saasTableView")}
                   onClick={() => setViewMode("table")}
                 >
                   <i className="fa-solid fa-list" aria-hidden="true" />

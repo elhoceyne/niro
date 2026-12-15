@@ -6,13 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Expense;
 use App\Models\Group;
+use App\Models\NiroEmployeeSchool;
 use App\Models\Payout;
+use App\Models\Permission;
 use App\Models\Product;
 use App\Models\School;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\Wallet;
 use App\Services\PayoutService;
 use App\Services\TransactionLedgerService;
 use Illuminate\Http\JsonResponse;
@@ -30,9 +33,9 @@ class GlobalSaasController extends Controller
 
     public function overview(Request $request): JsonResponse
     {
-        $this->authorizeSuperAdmin($request);
+        $user = $this->authorizePlatformReader($request);
 
-        $data = $this->buildGlobalOverviewData();
+        $data = $this->buildGlobalOverviewData($this->assignedSchoolIdsFor($user));
 
         return response()->json($data, 200);
     }
@@ -45,17 +48,38 @@ class GlobalSaasController extends Controller
             'school_id' => ['required', 'uuid', 'exists:schools,id'],
             'amount' => ['required', 'numeric', 'gt:0'],
             'payment_method' => ['required', 'string', 'max:30'],
-            'plan' => ['nullable', 'string', 'in:starter,pro,enterprise'],
+            'plan' => ['nullable', 'string', 'in:starter,pro,elearn,enterprise'],
+            'billing_cycle' => ['nullable', 'string', 'in:monthly,yearly'],
+            'applied_discount_percent' => ['nullable', 'integer', 'min:0', 'max:90'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $school = School::findOrFail($validated['school_id']);
 
         $result = DB::transaction(function () use ($school, $validated, $actor) {
-            if (! empty($validated['plan']) && $school->plan !== $validated['plan']) {
+            $cycle = $validated['billing_cycle'] ?? ($school->billing_cycle ?: 'monthly');
+            $startsAt = now();
+            $endsAt = $cycle === 'yearly' ? $startsAt->copy()->addYear() : $startsAt->copy()->addMonth();
+
+            if (! empty($validated['plan'])) {
                 $school->plan = $validated['plan'];
-                $school->save();
             }
+            $school->billing_cycle = $cycle;
+            $school->subscription_starts_at = $startsAt;
+            $school->subscription_ends_at = $endsAt;
+            if (array_key_exists('applied_discount_percent', $validated)) {
+                $school->applied_discount_percent = (int) $validated['applied_discount_percent'];
+            }
+            $school->save();
+
+            // Credit Niro Platform Wallet (school_id = null on platform admin)
+            $platformWallet = Wallet::query()->firstOrCreate(
+                ['user_id' => $actor->id, 'school_id' => null],
+                ['balance' => 0, 'auto_checkout' => true]
+            );
+            $lockedPw = Wallet::query()->lockForUpdate()->findOrFail($platformWallet->id);
+            $lockedPw->balance = (int) $lockedPw->balance + (int) round((float) $validated['amount']);
+            $lockedPw->save();
 
             $tx = $this->ledger->record([
                 'school_id' => $school->id,
@@ -68,7 +92,7 @@ class GlobalSaasController extends Controller
                 'amount' => (float) $validated['amount'],
                 'reference_type' => 'school',
                 'reference_id' => $school->id,
-                'notes' => $validated['notes'] ?? ('Niro SaaS subscription (' . ($validated['plan'] ?? $school->plan) . ')'),
+                'notes' => $validated['notes'] ?? ('Niro SaaS ' . $cycle . ' subscription (' . $school->plan . ')'),
                 'occurred_at' => now(),
             ]);
 
@@ -82,6 +106,7 @@ class GlobalSaasController extends Controller
                     'actor:id,firstname,lastname,email',
                 ]),
                 'school' => $school->fresh(['owner:id,firstname,lastname,email']),
+                'platform_wallet' => $lockedPw->fresh(),
             ];
         });
 
@@ -89,14 +114,15 @@ class GlobalSaasController extends Controller
             'message' => 'Subscription payment recorded successfully.',
             'transaction' => $result['transaction'],
             'school' => $result['school'],
+            'platform_wallet' => $result['platform_wallet'],
         ], 201);
     }
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        $this->authorizeSuperAdmin($request);
+        $user = $this->authorizePlatformReader($request);
 
-        $data = $this->buildGlobalOverviewData();
+        $data = $this->buildGlobalOverviewData($this->assignedSchoolIdsFor($user));
         $schools = $data['schools'] ?? [];
 
         $filename = 'niro-global-schools-overview-' . now()->format('Y-m-d') . '.csv';
@@ -166,9 +192,10 @@ class GlobalSaasController extends Controller
         ]);
     }
 
-    private function buildGlobalOverviewData(): array
+    private function buildGlobalOverviewData(?array $assignedSchoolIds = null): array
     {
         $schools = School::query()
+            ->when(is_array($assignedSchoolIds), fn ($q) => $q->whereIn('id', $assignedSchoolIds))
             ->with(['owner:id,firstname,lastname,email'])
             ->orderBy('name')
             ->get();
@@ -351,6 +378,7 @@ class GlobalSaasController extends Controller
         $saasRevenue = (float) Transaction::query()
             ->where('type', 'saas_subscription')
             ->where('direction', 'in')
+            ->when(is_array($assignedSchoolIds), fn ($q) => $q->whereIn('school_id', $assignedSchoolIds))
             ->sum(DB::raw('ABS(amount)'));
 
         $saasTransactions = Transaction::query()
@@ -359,6 +387,7 @@ class GlobalSaasController extends Controller
                 'actor:id,firstname,lastname,email',
             ])
             ->where('type', 'saas_subscription')
+            ->when(is_array($assignedSchoolIds), fn ($q) => $q->whereIn('school_id', $assignedSchoolIds))
             ->orderByDesc('occurred_at')
             ->orderByDesc('created_at')
             ->limit(50)
@@ -404,5 +433,47 @@ class GlobalSaasController extends Controller
         }
 
         return $user;
+    }
+
+    private function authorizePlatformReader(Request $request): User
+    {
+        $user = auth('api')->user() ?? $request->user();
+        if (! $user instanceof User) {
+            abort(401, 'Unauthorized');
+        }
+
+        if ($user->role === 'admin') {
+            return $user;
+        }
+
+        $hasPlatformPerm = Permission::query()
+            ->where('user_id', $user->id)
+            ->whereNull('school_id')
+            ->where('name', 'like', 'saas_%')
+            ->exists();
+
+        $hasAssigned = NiroEmployeeSchool::query()
+            ->where('employee_user_id', $user->id)
+            ->exists();
+
+        if ($user->role === 'employee' && ($hasPlatformPerm || $hasAssigned)) {
+            return $user;
+        }
+
+        abort(403, 'Only Niro super-administrators or assigned platform staff can access global SaaS management.');
+    }
+
+    private function assignedSchoolIdsFor(User $user): ?array
+    {
+        if ($user->role === 'admin') {
+            return null;
+        }
+
+        return NiroEmployeeSchool::query()
+            ->where('employee_user_id', $user->id)
+            ->pluck('school_id')
+            ->map(fn ($id) => (string) $id)
+            ->values()
+            ->all();
     }
 }

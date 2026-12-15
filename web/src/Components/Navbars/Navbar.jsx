@@ -116,7 +116,6 @@ export function Navbar({
               size="md"
               onClick={onToggleCollapse}
               aria-label={t("collapseSidebar")}
-              title={t("collapseSidebar")}
               className="hidden lg:inline-flex"
             >
               {collapsed ? (

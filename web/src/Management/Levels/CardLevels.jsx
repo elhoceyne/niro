@@ -121,7 +121,6 @@ export function CardLevels() {
                 showForm("edit", lvl);
               }}
               aria-label={t("levelEdit")}
-              title={t("levelEdit")}
             >
               <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
             </IconButton>
@@ -135,7 +134,6 @@ export function CardLevels() {
                 deleteLevel(lvl.id);
               }}
               aria-label={t("levelDelete")}
-              title={t("levelDelete")}
             >
               <i className="fa-solid fa-trash" aria-hidden="true" />
             </IconButton>

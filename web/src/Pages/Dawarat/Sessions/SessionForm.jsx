@@ -180,7 +180,6 @@ export function SessionTeachersEditor({ rows = [], onChange, teachers = [] }) {
 									tone="danger"
 									size="md"
 									aria-label={t("remove")}
-									title={t("remove")}
 									dataLabel={`remove-session-teacher-${idx}`}
 									onClick={() => handleRemoveRow(idx)}
 								>

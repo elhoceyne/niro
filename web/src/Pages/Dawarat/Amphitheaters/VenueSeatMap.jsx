@@ -13,6 +13,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { StatusBadge } from "@/Components/UI/Primitives";
 import { computeBlockSeats } from "./venueLayoutUtils";
 
@@ -272,33 +273,39 @@ export function VenueSeatMap({
           ) : null}
 
           <div className="inline-flex items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-low p-0.5">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.15).toFixed(2)))}
-              aria-label={t("zoomOut", { defaultValue: "Zoom out" })}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-md-surface-high"
-            >
-              <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <ActionTooltip label={t("zoomOut", { defaultValue: "Zoom out" })}>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.15).toFixed(2)))}
+                aria-label={t("zoomOut", { defaultValue: "Zoom out" })}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-md-surface-high"
+              >
+                <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </ActionTooltip>
             <span className="font-mono-num min-w-[42px] text-center text-[11px] font-semibold text-foreground">
               {Math.round(zoom * 100)}%
             </span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.15).toFixed(2)))}
-              aria-label={t("zoomIn", { defaultValue: "Zoom in" })}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-md-surface-high"
-            >
-              <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoom(1)}
-              aria-label={t("resetZoom", { defaultValue: "Reset zoom" })}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-md-surface-high hover:text-foreground"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <ActionTooltip label={t("zoomIn", { defaultValue: "Zoom in" })}>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.15).toFixed(2)))}
+                aria-label={t("zoomIn", { defaultValue: "Zoom in" })}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-md-surface-high"
+              >
+                <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </ActionTooltip>
+            <ActionTooltip label={t("resetZoom", { defaultValue: "Reset zoom" })}>
+              <button
+                type="button"
+                onClick={() => setZoom(1)}
+                aria-label={t("resetZoom", { defaultValue: "Reset zoom" })}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-md-surface-high hover:text-foreground"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </ActionTooltip>
           </div>
         </div>
       </div>

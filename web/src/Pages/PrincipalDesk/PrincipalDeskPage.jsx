@@ -42,6 +42,7 @@ import { DeskGroupTablesPanel } from "./DeskGroupTablesPanel";
 import { DeskTeacherTablesPanel } from "./DeskTeacherTablesPanel";
 import { DeskDawaratPortal } from "./DeskDawaratPortal";
 import { DeskLibraryPortal } from "./DeskLibraryPortal";
+import { DeskELearnPortal } from "./DeskELearnPortal";
 
 const STAFF_ROLES = new Set(["admin", "owner", "employee"]);
 
@@ -343,6 +344,12 @@ function PrincipalDeskShell() {
             <DeskLibraryPortal activeDepartmentId={activeDepartmentId} />
           </SafeBoundary>
         </main>
+      ) : portal === "elearn" ? (
+        <main className="flex min-h-0 flex-1 flex-col lg:overflow-hidden">
+          <SafeBoundary variant="section">
+            <DeskELearnPortal activeDepartmentId={activeDepartmentId} />
+          </SafeBoundary>
+        </main>
       ) : (
         <main className="flex min-h-0 flex-1 flex-col gap-2 p-2.5 lg:overflow-hidden">
           {overviewError ? (
@@ -434,7 +441,6 @@ function PrincipalDeskShell() {
                     onClick={reloadStudentAndOverview}
                     dataLabel="desk-refresh-btn"
                     aria-label={t("refresh", { defaultValue: "Refresh" })}
-                    title={t("refresh", { defaultValue: "Refresh" })}
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   </IconButton>

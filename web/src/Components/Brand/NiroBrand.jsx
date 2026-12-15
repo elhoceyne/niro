@@ -350,8 +350,10 @@ export function BrandKitModal({ open, onClose }) {
                   variant="primary"
                   size="icon-sm"
                   onClick={() => downloadSvg("wordmark", "niro-wordmark.svg")}
-                  aria-label="Download niro-wordmark.svg"
-                  title="Download niro-wordmark.svg"
+                  aria-label={t("brandDownloadFile", {
+                    file: "niro-wordmark.svg",
+                    defaultValue: "Download {{file}}",
+                  })}
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 </ActionButton>
@@ -393,8 +395,10 @@ export function BrandKitModal({ open, onClose }) {
                   variant="primary"
                   size="icon-sm"
                   onClick={() => downloadSvg("lockup", "niro-lockup.svg")}
-                  aria-label="Download niro-lockup.svg"
-                  title="Download niro-lockup.svg"
+                  aria-label={t("brandDownloadFile", {
+                    file: "niro-lockup.svg",
+                    defaultValue: "Download {{file}}",
+                  })}
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 </ActionButton>
@@ -436,8 +440,10 @@ export function BrandKitModal({ open, onClose }) {
                   variant="primary"
                   size="icon-sm"
                   onClick={() => downloadSvg("icon", "niro-icon.svg")}
-                  aria-label="Download niro-icon.svg"
-                  title="Download niro-icon.svg"
+                  aria-label={t("brandDownloadFile", {
+                    file: "niro-icon.svg",
+                    defaultValue: "Download {{file}}",
+                  })}
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 </ActionButton>
@@ -479,8 +485,10 @@ export function BrandKitModal({ open, onClose }) {
                   variant="primary"
                   size="icon-sm"
                   onClick={() => downloadSvg("tile", "niro-app-icon.svg")}
-                  aria-label="Download niro-app-icon.svg"
-                  title="Download niro-app-icon.svg"
+                  aria-label={t("brandDownloadFile", {
+                    file: "niro-app-icon.svg",
+                    defaultValue: "Download {{file}}",
+                  })}
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 </ActionButton>

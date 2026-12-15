@@ -18,6 +18,7 @@ import {
   InlineSpinner,
   SafeBoundary,
 } from "@/Components/Resilience";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
@@ -36,14 +37,14 @@ const DEPARTMENT_TYPES = [
 const TYPE_META = Object.fromEntries(DEPARTMENT_TYPES.map((item) => [item.value, item]));
 
 const ICON_PRESETS = [
-  "fa-solid fa-school",
-  "fa-solid fa-graduation-cap",
-  "fa-solid fa-briefcase",
-  "fa-solid fa-chalkboard-user",
-  "fa-solid fa-book",
-  "fa-solid fa-flask",
-  "fa-solid fa-laptop-code",
-  "fa-solid fa-layer-group",
+  { icon: "fa-solid fa-school", labelKey: "saasIconSchool", defaultLabel: "School" },
+  { icon: "fa-solid fa-graduation-cap", labelKey: "saasIconAcademy", defaultLabel: "Graduation cap" },
+  { icon: "fa-solid fa-briefcase", labelKey: "saasIconBriefcase", defaultLabel: "Briefcase" },
+  { icon: "fa-solid fa-chalkboard-user", labelKey: "saasIconClassroom", defaultLabel: "Classroom" },
+  { icon: "fa-solid fa-book", labelKey: "saasIconBook", defaultLabel: "Book" },
+  { icon: "fa-solid fa-flask", labelKey: "saasIconFlask", defaultLabel: "Science flask" },
+  { icon: "fa-solid fa-laptop-code", labelKey: "saasIconLaptop", defaultLabel: "Laptop code" },
+  { icon: "fa-solid fa-layer-group", labelKey: "saasIconLayers", defaultLabel: "Layers" },
 ];
 
 function buildDepartmentFormSchema(t) {
@@ -72,6 +73,8 @@ function buildDepartmentFormSchema(t) {
         t("saasInvalidHexPrimary")
       ),
     is_active: z.boolean(),
+    location_type: z.enum(["physical", "virtual"]).default("physical"),
+    is_default: z.boolean().default(false),
     seed_landing_page: z.boolean().optional(),
   });
 }
@@ -87,6 +90,8 @@ function buildInitialValues(department, fallbackColor) {
       TYPE_META[department?.type || "school"]?.icon ||
       "fa-solid fa-school",
     accent_color: department?.accent_color || fallbackColor || "#1d4ed8",
+    location_type: department?.location_type || "physical",
+    is_default: Boolean(department?.is_default),
     is_active: department?.is_active !== undefined ? Boolean(department.is_active) : true,
     seed_landing_page: true,
   };
@@ -163,6 +168,8 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
       description: v.description || null,
       icon: v.icon || null,
       accent_color: v.accent_color || fallbackColor || "#1d4ed8",
+      location_type: v.location_type || "physical",
+      is_default: Boolean(v.is_default),
       is_active: Boolean(v.is_active),
       ...(isEdit ? {} : { seed_landing_page: Boolean(v.seed_landing_page) }),
     };
@@ -290,24 +297,56 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         <div className="sm:col-span-2">
           <p className="text-xs font-medium text-muted">{t("saasQuickIconPresets")}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {ICON_PRESETS.map((presetIcon) => {
-              const selected = form.icon === presetIcon;
+            {ICON_PRESETS.map((preset) => {
+              const selected = form.icon === preset.icon;
+              const presetLabel = t(preset.labelKey, { defaultValue: preset.defaultLabel });
               return (
                 <ActionButton
-                  key={presetIcon}
+                  key={preset.icon}
                   type="button"
                   size="icon"
                   variant={selected ? "primary" : "secondary"}
                   aria-pressed={selected}
-                  aria-label={t("saasSelectIconAria", { icon: presetIcon })}
-                  title={presetIcon}
-                  onClick={() => updateField("icon", presetIcon)}
+                  aria-label={t("saasSelectIconAria", { icon: presetLabel })}
+                  onClick={() => updateField("icon", preset.icon)}
                 >
-                  <i className={presetIcon} aria-hidden="true" />
+                  <i className={preset.icon} aria-hidden="true" />
                 </ActionButton>
               );
             })}
           </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="dept-location-type" className={labelClass}>
+            {t("saasDeptLocationType", { defaultValue: "Department Mode (Physical / Virtual)" })}
+          </label>
+          <select
+            id="dept-location-type"
+            data-label="dept-location-type-select"
+            value={form.location_type || "physical"}
+            onChange={(e) => updateField("location_type", e.target.value)}
+            className={inputClass}
+          >
+            <option value="physical">{t("deptPhysical", { defaultValue: "Physical Branch" })}</option>
+            <option value="virtual">{t("deptVirtual", { defaultValue: "Virtual Division" })}</option>
+          </select>
+        </div>
+        <div className="flex items-end">
+          <label className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 py-2.5">
+            <input
+              type="checkbox"
+              data-label="dept-is-default-toggle"
+              checked={Boolean(form.is_default)}
+              onChange={(e) => updateField("is_default", e.target.checked)}
+              className="h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
+            />
+            <span className="text-sm font-medium text-foreground">
+              {t("saasDefaultDepartment", { defaultValue: "Default Department" })}
+            </span>
+          </label>
         </div>
       </div>
 
@@ -509,7 +548,7 @@ export function DepartmentsManager() {
               disabled={!canMoveUp}
               onClick={() => handleMove(dept.id, -1)}
               aria-label={t("saasMoveDeptUp", { name: dept.name })}
-              title={isFiltered ? t("saasClearFiltersReorder") : t("saasMoveDeptUp", { name: dept.name })}
+              tooltip={isFiltered ? t("saasClearFiltersReorder") : t("saasMoveDeptUp", { name: dept.name })}
             >
               <i className="fa-solid fa-chevron-up text-xs" aria-hidden="true" />
             </IconButton>
@@ -522,7 +561,7 @@ export function DepartmentsManager() {
               disabled={!canMoveDown}
               onClick={() => handleMove(dept.id, 1)}
               aria-label={t("saasMoveDeptDown", { name: dept.name })}
-              title={isFiltered ? t("saasClearFiltersReorder") : t("saasMoveDeptDown", { name: dept.name })}
+              tooltip={isFiltered ? t("saasClearFiltersReorder") : t("saasMoveDeptDown", { name: dept.name })}
             >
               <i className="fa-solid fa-chevron-down text-xs" aria-hidden="true" />
             </IconButton>
@@ -640,23 +679,24 @@ export function DepartmentsManager() {
             </Link>
 
             {liveUrl ? (
-              <Link
-                to={liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t("saasViewDeptLiveAria", { name: dept.name })}
-                title={t("saasViewLive")}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-xs leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true" />
-              </Link>
+              <ActionTooltip label={t("saasViewLive")}>
+                <Link
+                  to={liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t("saasViewDeptLiveAria", { name: dept.name })}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-xs leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true" />
+                </Link>
+              </ActionTooltip>
             ) : null}
 
             <IconButton
               tone="warning"
               size="md"
               aria-label={t("saasEditItemAria", { name: dept.name })}
-              title={t("saasEdit")}
+              tooltip={t("saasEdit")}
               disabled={deletingId !== null}
               onClick={() => openEditModal(dept)}
             >
@@ -667,7 +707,7 @@ export function DepartmentsManager() {
               tone="danger"
               size="md"
               aria-label={t("saasDeleteItemAria", { name: dept.name })}
-              title={t("builderDelete")}
+              tooltip={t("builderDelete")}
               loading={isDeleting}
               disabled={deletingId !== null}
               onClick={() => deleteDepartment(dept.id)}

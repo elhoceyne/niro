@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { IconButton } from "@/Components/UI/Primitives";
 import { getFileUrl } from "@/services/files.js";
 
@@ -73,22 +74,26 @@ export const ProductPhotos = ({ product }) => {
           <div className="pointer-events-none absolute inset-x-0 bottom-2 flex items-center justify-center">
             <div className="pointer-events-auto flex items-center justify-center gap-1.5 rounded-full bg-slate-950/55 px-2.5 py-1.5">
               {pictures.map((_, i) => (
-                <button
+                <ActionTooltip
                   key={i}
-                  type="button"
-                  aria-label={t("viewPhotoNumber", { number: i + 1 })}
-                  aria-pressed={i === safeIndex}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    setCurrentImage(i);
-                  }}
-                  className={`h-2 rounded-full transition-[width] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                    i === safeIndex
-                      ? "w-6 bg-white"
-                      : "w-2 bg-white/60 hover:bg-white/90"
-                  }`}
-                />
+                  label={t("viewPhotoNumber", { number: i + 1 })}
+                >
+                  <button
+                    type="button"
+                    aria-label={t("viewPhotoNumber", { number: i + 1 })}
+                    aria-pressed={i === safeIndex}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setCurrentImage(i);
+                    }}
+                    className={`h-2 rounded-full transition-[width] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                      i === safeIndex
+                        ? "w-6 bg-white"
+                        : "w-2 bg-white/60 hover:bg-white/90"
+                    }`}
+                  />
+                </ActionTooltip>
               ))}
             </div>
           </div>

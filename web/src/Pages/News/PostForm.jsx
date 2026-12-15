@@ -258,7 +258,6 @@ export function PostForm({ action, data, hide, onSuccess }) {
 									tone="danger"
 									size="sm"
 									aria-label={t("removeImage")}
-									title={t("removeImage")}
 									className="absolute top-1.5 end-1.5 bg-md-surface-lowest/95"
 									onClick={(event) => handleRemoveExisting(event, photo.id)}
 								>
@@ -277,7 +276,6 @@ export function PostForm({ action, data, hide, onSuccess }) {
 									tone="danger"
 									size="sm"
 									aria-label={t("removeImage")}
-									title={t("removeImage")}
 									className="absolute top-1.5 end-1.5 bg-md-surface-lowest/95"
 									onClick={(event) => handleRemoveNew(event, index)}
 								>

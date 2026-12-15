@@ -48,4 +48,11 @@ return [
         'kill_switch' => filter_var(env('GOOGLE_GEMINI_KILL_SWITCH', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
+    'webrtc' => [
+        'ice_servers' => json_decode(
+            env('WEBRTC_ICE_SERVERS', '[{"urls":["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]'),
+            true
+        ) ?: [['urls' => ['stun:stun.l.google.com:19302']]],
+    ],
+
 ];

@@ -124,7 +124,6 @@ export function MyExams() {
 													size="md"
 													loading={pendingId === exam.id}
 													disabled={isRowBusy}
-													title={t("openExam")}
 													aria-label={t("openExam")}
 													onClick={(event) => {
 														event.stopPropagation();
@@ -139,7 +138,6 @@ export function MyExams() {
 													size="md"
 													loading={pendingId === exam.id}
 													disabled={isRowBusy}
-													title={t("closeExam")}
 													aria-label={t("closeExam")}
 													onClick={(event) => {
 														event.stopPropagation();
@@ -152,7 +150,6 @@ export function MyExams() {
 											<IconButton
 												tone="neutral"
 												size="md"
-												title={t("examDetails")}
 												aria-label={t("examDetails")}
 												onClick={(event) => {
 													event.stopPropagation();
@@ -166,7 +163,6 @@ export function MyExams() {
 												size="md"
 												loading={deletingId === exam.id}
 												disabled={isRowBusy}
-												title={t("deleteExam")}
 												aria-label={t("deleteExam")}
 												onClick={(event) => {
 													event.stopPropagation();

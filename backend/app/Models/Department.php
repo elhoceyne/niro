@@ -29,12 +29,15 @@ class Department extends Model
         'is_active',
         'sort_order',
         'settings',
+        'location_type',
+        'is_default',
     ];
 
     protected $casts = [
         'id' => 'string',
         'school_id' => 'string',
         'is_active' => 'boolean',
+        'is_default' => 'boolean',
         'sort_order' => 'integer',
         'settings' => 'array',
     ];

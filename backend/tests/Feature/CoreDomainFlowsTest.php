@@ -579,6 +579,7 @@ test('student group unenrolled lookup and re-enrollment handle cross-tenant admi
         'password' => bcrypt('password'),
         'school_id' => $atlas->id,
     ]);
+    $nullLevelUser->forceFill(['email_verified_at' => now()])->save();
     $nullLevelStudent = new Student();
     $nullLevelStudent->user_id = $nullLevelUser->id;
     $nullLevelStudent->level_id = null;

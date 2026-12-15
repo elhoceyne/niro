@@ -300,7 +300,7 @@ export function NotificationDropdown() {
                       loading={markingId === notification.id}
                       disabled={isItemBusy}
                       onClick={() => handleMarkSeen(notification.id)}
-                      title={t("notifMarkAsRead", { defaultValue: "Mark as read" })}
+                      tooltip={t("notifMarkAsRead", { defaultValue: "Mark as read" })}
                       aria-label={t("notifMarkAsReadAria", { defaultValue: "Mark notification as read" })}
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />

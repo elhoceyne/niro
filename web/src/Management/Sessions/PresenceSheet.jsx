@@ -174,7 +174,6 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
               disabled={isCanceling || pendingStudentId !== null}
               onClick={() => cancel_session(presence)}
               aria-label={t("sessionCancel")}
-              title={t("sessionCancel")}
             >
               <i className="fa-solid fa-xmark" aria-hidden="true" />
             </IconButton>
@@ -187,7 +186,6 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
                 cancel_presence(presence.id);
               }}
               aria-label={t("presenceSheetDismiss")}
-              title={t("presenceSheetDismiss")}
             >
               <i className="fa-solid fa-check" aria-hidden="true" />
             </IconButton>
@@ -216,7 +214,6 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
               tone="neutral"
               size="lg"
               aria-label={t("presenceSheetPrint")}
-              title={t("presenceSheetPrint")}
             >
               <i className="fa-solid fa-print" aria-hidden="true" />
             </IconButton>

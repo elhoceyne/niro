@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarCheck,
   LayoutGrid,
+  MonitorPlay,
   School,
   Ticket,
   TrendingDown,
@@ -92,6 +93,14 @@ export function DeskTopBar({
         permissions.includes("library") ||
         permissions.includes("library-management"));
 
+    const elearnFlag = school?.elearn_enabled ?? activeSchool?.elearn_enabled;
+    const canELearn =
+      (elearnFlag === undefined ? true : Boolean(elearnFlag)) &&
+      isModuleEnabled(moduleScopes, "elearn") &&
+      (isPrivileged ||
+        permissions.includes("elearn") ||
+        permissions.includes("elearn-management"));
+
     const tabs = [
       {
         id: "school",
@@ -116,8 +125,16 @@ export function DeskTopBar({
       });
     }
 
+    if (canELearn) {
+      tabs.push({
+        id: "elearn",
+        label: t("elearn", { defaultValue: "E-Learn" }),
+        icon: MonitorPlay,
+      });
+    }
+
     return tabs;
-  }, [role, permissions, school?.module_scopes, activeSchool?.module_scopes, t]);
+  }, [role, permissions, school?.module_scopes, activeSchool?.module_scopes, school?.elearn_enabled, activeSchool?.elearn_enabled, t]);
 
   const handleDepartmentChange = (event) => {
     const raw = event.target.value;
@@ -262,7 +279,6 @@ export function DeskTopBar({
           onClick={() => navigate("/dashboard")}
           data-label="close-principal-desk"
           aria-label={t("closePrincipalDesk", { defaultValue: "Close Principal Desk" })}
-          title={t("closePrincipalDesk", { defaultValue: "Close Principal Desk" })}
           className="border-md-outline-variant bg-md-surface-container text-foreground hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
         >
           <X className="h-4 w-4" aria-hidden="true" />

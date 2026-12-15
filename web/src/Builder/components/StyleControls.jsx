@@ -119,7 +119,6 @@ export function ResponsiveBreakpointToggle({ device = "desktop", onChange }) {
             size="sm"
             tone={active ? "primary" : "neutral"}
             onClick={() => onChange?.(opt.id)}
-            title={opt.label}
             aria-label={opt.label}
             aria-pressed={active}
             className={`h-5! w-6! rounded-sm! text-xs! ${
@@ -168,7 +167,6 @@ export function ColorPickerInput({ label, value = "", onChange, allowClear = tru
             size="sm"
             tone="neutral"
             onClick={() => onChange?.("")}
-            title={t("builderClearColor")}
             aria-label={t("builderClearColorTarget", { target: label || t("builderColorLower") })}
             className="h-6! w-6! border-transparent! bg-transparent! text-slate-400! hover:bg-[#2e323d]! hover:text-slate-200!"
           >
@@ -309,7 +307,6 @@ export function BoxModelControl({
             size="sm"
             tone={linked ? "primary" : "neutral"}
             onClick={() => setLinked((prev) => !prev)}
-            title={linked ? t("builderUnlinkSides") : t("builderLinkAllSides")}
             aria-label={linked ? t("builderUnlinkSides") : t("builderLinkAllSides")}
             aria-pressed={linked}
             className={`h-[26px]! w-full! text-xs! ${
@@ -470,7 +467,6 @@ export function TypographyControl({
                   tone={active ? "primary" : "neutral"}
                   aria-label={alignLabel}
                   aria-pressed={active}
-                  title={alignLabel}
                   onClick={() => updateStyle("textAlign", active ? "" : a.id)}
                   className={`h-7! w-full! text-xs! ${
                     active
@@ -822,7 +818,6 @@ export function BorderShadowControl({ styles = {}, onChange }) {
               size="sm"
               tone={radiusLinked ? "primary" : "neutral"}
               onClick={() => setRadiusLinked((prev) => !prev)}
-              title={radiusLinked ? t("builderUnlinkCorners") : t("builderLinkAllCorners")}
               aria-label={radiusLinked ? t("builderUnlinkCorners") : t("builderLinkAllCorners")}
               aria-pressed={radiusLinked}
               className={`h-[26px]! w-full! text-xs! ${
@@ -1139,7 +1134,6 @@ export function RepeaterControl({
                       onClick={() => handleMove(idx, -1)}
                       disabled={idx === 0}
                       className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
-                      title={t("builderMoveUp")}
                       aria-label={t("builderMoveUp")}
                     >
                       <i className="fa-solid fa-arrow-up" aria-hidden="true" />
@@ -1150,7 +1144,6 @@ export function RepeaterControl({
                       onClick={() => handleMove(idx, 1)}
                       disabled={idx === safeItems.length - 1}
                       className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-slate-400! hover:bg-[#262932]! hover:text-slate-200! disabled:opacity-30!"
-                      title={t("builderMoveDown")}
                       aria-label={t("builderMoveDown")}
                     >
                       <i className="fa-solid fa-arrow-down" aria-hidden="true" />
@@ -1160,7 +1153,6 @@ export function RepeaterControl({
                       tone="danger"
                       onClick={() => handleRemove(idx)}
                       className="h-5! w-5! border-transparent! bg-transparent! text-xs! text-rose-400! hover:bg-rose-500/10! hover:text-rose-300!"
-                      title={t("builderRemoveItem")}
                       aria-label={t("builderRemoveItem")}
                     >
                       <i className="fa-solid fa-trash" aria-hidden="true" />

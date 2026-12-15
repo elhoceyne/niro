@@ -5,11 +5,25 @@ import { z } from "zod";
 import { CheckoutReceipt } from "@/Components/Receipts/CheckoutReceipt";
 import { ActionButton, FieldError, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
+import { SessionPriceStepper } from "@/Components/UI/SessionPriceStepper";
 import { useCheckoutsForStudent } from "@/hooks/useStudents.js";
 import { usePayCheckouts } from "@/hooks/useUsers.js";
 import { nonNegativeNumberSchema, validateSchema } from "@/utils/validation.js";
 import { GroupRegister } from "./GroupRegister";
 import { StudentInscriptionFee } from "./StudentInscriptionFee";
+
+function getCheckoutSessionPrice(checkout) {
+	if (Number(checkout?.session_price) > 0) {
+		return Number(checkout.session_price);
+	}
+	if (Number(checkout?.nb_session) > 0 && Number(checkout?.price) > 0) {
+		return Number(checkout.price) / Number(checkout.nb_session);
+	}
+	return (
+		Number(checkout?.group?.price_per_month ?? checkout?.price ?? 0) /
+		Math.max(1, Number(checkout?.group?.nb_session || checkout?.nb_session || 1))
+	);
+}
 
 export function InfoStudent({ student, hide, step, setStep }) {
 	const { t, i18n } = useTranslation();
@@ -158,22 +172,21 @@ export function InfoStudent({ student, hide, step, setStep }) {
 			mono: true,
 			render: (checkout) =>
 				paid[checkout.id] ? (
-					<input
-						type="number"
-						aria-label={t("checkoutDiscount")}
-						onWheel={(event) => event.target.blur()}
-						max={checkout.price}
-						min={0}
+					<SessionPriceStepper
+						size="xs"
 						value={paid[checkout.id].discount ?? 0}
-						className="font-mono-num w-20 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-2 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-						onChange={(event) => {
-							const raw = event.target.value;
-							const numDiscount = raw === "" ? 0 : Number(raw);
+						min={0}
+						max={Number(checkout.price ?? 0)}
+						sessionPrice={getCheckoutSessionPrice(checkout)}
+						ariaLabel={t("checkoutDiscount")}
+						dataLabel={`info-student-checkout-discount-${checkout.id}`}
+						onChange={(rawDiscount) => {
+							const numDiscount = rawDiscount === "" ? 0 : Number(rawDiscount);
 							setPaid((prev) => ({
 								...prev,
 								[checkout.id]: {
 									...prev[checkout.id],
-									discount: raw === "" ? "" : numDiscount,
+									discount: rawDiscount === "" ? "" : numDiscount,
 									paid_price: Math.max(
 										0,
 										(checkout.price ?? 0) -
@@ -204,27 +217,27 @@ export function InfoStudent({ student, hide, step, setStep }) {
 					(checkout.discount ?? 0) -
 					(checkout.paid_price ?? 0);
 				if (paid[checkout.id]) {
+					const maxPaid = Math.max(
+						0,
+						(checkout.price ?? 0) -
+							Number(paid[checkout.id].discount ?? 0) -
+							(checkout.paid_price ?? 0)
+					);
 					return (
-						<input
-							type="number"
-							aria-label={t("paidPrice")}
-							onWheel={(event) => event.target.blur()}
-							max={Math.max(
-								0,
-								(checkout.price ?? 0) -
-									Number(paid[checkout.id].discount ?? 0) -
-									(checkout.paid_price ?? 0)
-							)}
-							min={0}
+						<SessionPriceStepper
+							size="xs"
 							value={paid[checkout.id].paid_price}
-							className="font-mono-num w-20 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-2 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-							onChange={(event) => {
-								const raw = event.target.value;
+							min={0}
+							max={maxPaid}
+							sessionPrice={getCheckoutSessionPrice(checkout)}
+							ariaLabel={t("paidPrice")}
+							dataLabel={`info-student-checkout-paid-${checkout.id}`}
+							onChange={(rawPaid) => {
 								setPaid((prev) => ({
 									...prev,
 									[checkout.id]: {
 										...prev[checkout.id],
-										paid_price: raw === "" ? "" : Number(raw),
+										paid_price: rawPaid === "" ? "" : Number(rawPaid),
 									},
 								}));
 							}}

@@ -443,7 +443,7 @@ export function TakeExam() {
                 onClick={() => setViewAll((prev) => !prev)}
                 aria-pressed={viewAll}
                 aria-label={viewAll ? t("examSwitchSingleView") : t("examSwitchAllView")}
-                title={viewAll ? t("examViewOneAtATime") : t("examViewAllQuestions")}
+                tooltip={viewAll ? t("examViewOneAtATime") : t("examViewAllQuestions")}
               >
                 {viewAll ? (
                   <FileText className="h-4 w-4" aria-hidden="true" />

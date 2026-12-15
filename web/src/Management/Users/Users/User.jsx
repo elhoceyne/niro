@@ -278,7 +278,6 @@ export function User({ userId }) {
 							tone="neutral"
 							size="sm"
 							aria-label={t("printReceipt")}
-							title={t("printReceipt")}
 							onMouseEnter={() => setReceipt(item)}
 							onFocus={() => setReceipt(item)}
 						>
@@ -456,7 +455,6 @@ export function User({ userId }) {
 														tone="neutral"
 														size="sm"
 														aria-label={t("printUserProfile")}
-														title={t("printUserProfile")}
 													>
 														<i className="fa-solid fa-print" aria-hidden="true" />
 													</IconButton>
@@ -659,7 +657,6 @@ export function User({ userId }) {
 											<IconButton
 												tone="success"
 												size="md"
-												title={t("payInscriptionFee")}
 												aria-label={t("payInscriptionFee")}
 												onClick={() => setInfo("fees")}
 											>

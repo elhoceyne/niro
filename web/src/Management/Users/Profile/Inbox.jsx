@@ -201,7 +201,6 @@ export function Inbox({ embedded = false } = {}) {
                       size="md"
                       loading={deletingId === notification.id}
                       disabled={busy}
-                      title={t("deleteNotification")}
                       aria-label={t("deleteNotification")}
                       onClick={() => deleteNotification(notification.id)}
                     >

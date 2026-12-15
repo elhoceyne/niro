@@ -134,7 +134,6 @@ export function MyGroups() {
 					<IconButton
 						tone="neutral"
 						size="md"
-						title={t("viewGroup")}
 						aria-label={t("viewGroup")}
 						onClick={(e) => {
 							e.stopPropagation();

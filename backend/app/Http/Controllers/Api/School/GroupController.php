@@ -17,6 +17,7 @@ use App\Models\Session;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\Transaction;
+use App\Services\ClassroomConflictService;
 use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -219,6 +220,8 @@ class GroupController extends Controller
                 'teacher_cut_type' => $cutType,
                 'teacher_fixed_cut' => $isFixed ? round((float) ($validated['teacher_fixed_cut'] ?? 0), 2) : null,
                 'teacher_fixed_scope' => $validated['teacher_fixed_scope'] ?? 'per_month',
+                'billing_interval' => $validated['billing_interval'] ?? 'monthly',
+                'billing_interval_count' => (int) ($validated['billing_interval_count'] ?? 1),
                 'name' => $validated['name'],
                 'current_month' => date('n'),
                 'current_nb_session' => 1,
@@ -267,6 +270,8 @@ class GroupController extends Controller
                 'teacher_cut_type' => $cutType,
                 'teacher_fixed_cut' => $isFixed ? round((float) ($validated['teacher_fixed_cut'] ?? 0), 2) : null,
                 'teacher_fixed_scope' => $validated['teacher_fixed_scope'] ?? ($group->teacher_fixed_scope ?: 'per_month'),
+                'billing_interval' => $validated['billing_interval'] ?? ($group->billing_interval ?: 'monthly'),
+                'billing_interval_count' => (int) ($validated['billing_interval_count'] ?? ($group->billing_interval_count ?: 1)),
                 'teacher_id' => $teacher->id,
                 'level_id' => $level->id,
             ]);
@@ -452,35 +457,52 @@ class GroupController extends Controller
         $validated = $request->validated();
 
         return DB::transaction(function () use ($validated, $id) {
-            $group = Group::findOrFail($id);
+            $group = Group::withoutGlobalScope('tenant')->findOrFail($id);
+            $schoolId = $group->school_id ?? app(TenantContext::class)->schoolId();
 
             $starts_at = Carbon::parse($validated['starts_at']);
             $ends_at = Carbon::parse($validated['ends_at']);
 
-            // Check for overlapping sessions
+            // Check for overlapping sessions within the same group
             $overlappingSessions = $group->sessions()
                 ->where(function ($query) use ($starts_at, $ends_at) {
-                    $query->where(function ($query) use ($starts_at) {
-                        $query->where('starts_at', '<', $starts_at)
-                            ->where('ends_at', '>', $starts_at);
-                    })->orWhere(function ($query) use ($ends_at) {
-                        $query->where('starts_at', '<', $ends_at)
-                            ->where('ends_at', '>', $ends_at);
-                    });
+                    $query->where('starts_at', '<', $ends_at)
+                        ->where('ends_at', '>', $starts_at);
                 })
                 ->exists();
 
             if ($overlappingSessions) {
-                return response()->json(['message' => 'The session times overlap with an existing session.'], 422);
+                return response()->json(['message' => 'The session times overlap with an existing session in this group.'], 422);
+            }
+
+            // Cross-department classroom conflict detection within the same school
+            if ($schoolId) {
+                $conflict = app(ClassroomConflictService::class)->findConflict(
+                    (string) $schoolId,
+                    (string) $validated['classroom'],
+                    $starts_at,
+                    $ends_at,
+                    (string) $validated['repeating']
+                );
+                if ($conflict) {
+                    return response()->json([
+                        'message' => 'Classroom is already booked at this time in another group or department.',
+                        'conflict' => $conflict,
+                    ], 409);
+                }
             }
 
             Room::updateOrCreate(['name' => $validated['classroom']]);
 
             $session = Session::create([
-                "classroom" => $validated['classroom'],
-                "starts_at" => $starts_at,
-                "ends_at" => $ends_at,
-                "repeating" => $validated['repeating'],
+                'classroom' => $validated['classroom'],
+                'starts_at' => $starts_at,
+                'ends_at' => $ends_at,
+                'repeating' => $validated['repeating'],
+                'session_category' => $validated['session_category'] ?? 'paid',
+                'original_date' => ! empty($validated['original_date']) ? Carbon::parse($validated['original_date'])->toDateString() : null,
+                'room_department_id' => $validated['room_department_id'] ?? $group->department_id,
+                'notes' => $validated['notes'] ?? null,
             ]);
             $group->sessions()->save($session);
 

@@ -153,7 +153,6 @@ export function Posts() {
                           size="sm"
                           onClick={() => showForm("edit", item)}
                           aria-label={t("editPost")}
-                          title={t("editPost")}
                         >
                           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         </IconButton>
@@ -164,7 +163,6 @@ export function Posts() {
                           disabled={deletingId === item.id}
                           onClick={() => deletePost(item.id)}
                           aria-label={t("deletePost")}
-                          title={t("deletePost")}
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </IconButton>

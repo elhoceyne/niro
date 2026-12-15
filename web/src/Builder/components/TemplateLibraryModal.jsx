@@ -465,7 +465,6 @@ export function TemplateLibraryModal({
                         size="icon"
                         loading={deletingId === tpl.id}
                         onClick={() => handleDeleteTemplate(tpl)}
-                        title={t("builderDeleteTemplateTitle")}
                         aria-label={t("builderDeleteTemplateTitle")}
                       >
                         <i className="fa-solid fa-trash text-xs" aria-hidden="true" />

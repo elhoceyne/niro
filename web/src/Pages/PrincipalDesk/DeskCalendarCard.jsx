@@ -106,7 +106,6 @@ export function DeskCalendarCard({
             onClick={handlePrevMonth}
             dataLabel="desk-cal-prev"
             aria-label={t("previous", { defaultValue: "Previous" })}
-            title={t("previous", { defaultValue: "Previous" })}
           >
             <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
           </IconButton>
@@ -116,7 +115,6 @@ export function DeskCalendarCard({
             onClick={handleNextMonth}
             dataLabel="desk-cal-next"
             aria-label={t("next", { defaultValue: "Next" })}
-            title={t("next", { defaultValue: "Next" })}
           >
             <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
           </IconButton>

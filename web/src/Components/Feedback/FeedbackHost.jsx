@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import {
   dismissToast,
   getFeedbackSnapshot,
@@ -202,15 +203,17 @@ function ToastItem({ toast }) {
           ) : null}
         </div>
 
-        <button
-          type="button"
-          onClick={() => dismissToast(toast.id)}
-          aria-label={t("close", { defaultValue: "Close" })}
-          data-label="niro-toast-close"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-md-surface-high hover:text-foreground"
-        >
-          <CloseIcon className="h-3.5 w-3.5" />
-        </button>
+        <ActionTooltip label={t("close", { defaultValue: "Close" })}>
+          <button
+            type="button"
+            onClick={() => dismissToast(toast.id)}
+            aria-label={t("close", { defaultValue: "Close" })}
+            data-label="niro-toast-close"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-md-surface-high hover:text-foreground"
+          >
+            <CloseIcon className="h-3.5 w-3.5" />
+          </button>
+        </ActionTooltip>
       </div>
 
       {toast.duration > 0 ? (
@@ -426,15 +429,17 @@ function AlertDialogViewport({ alert }) {
         className="niro-alert-enter relative w-full max-w-md overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-6 text-foreground shadow-2xl"
       >
         {alert.showCloseButton ? (
-          <button
-            type="button"
-            onClick={() => handleDismiss("close")}
-            aria-label={t("close", { defaultValue: "Close" })}
-            data-label="niro-alert-close"
-            className="absolute top-4 end-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-muted transition-colors hover:bg-md-surface-high hover:text-foreground"
-          >
-            <CloseIcon className="h-4 w-4" />
-          </button>
+          <ActionTooltip label={t("close", { defaultValue: "Close" })}>
+            <button
+              type="button"
+              onClick={() => handleDismiss("close")}
+              aria-label={t("close", { defaultValue: "Close" })}
+              data-label="niro-alert-close"
+              className="absolute top-4 end-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-muted transition-colors hover:bg-md-surface-high hover:text-foreground"
+            >
+              <CloseIcon className="h-4 w-4" />
+            </button>
+          </ActionTooltip>
         ) : null}
 
         <div className="flex flex-col items-center text-center">

@@ -162,6 +162,28 @@ const PrincipalDeskPage = lazyNamed(
   () => import("@/Pages/PrincipalDesk/PrincipalDeskPage"),
   "PrincipalDeskPage"
 );
+const NiroPlatformErp = lazyNamed(
+  () => import("@/Pages/Saas/NiroPlatformErp"),
+  "NiroPlatformErp"
+);
+const ParentPortal = lazyNamed(
+  () => import("@/Pages/Portals/ParentPortal"),
+  "ParentPortal"
+);
+const MyPortal = lazyNamed(
+  () => import("@/Pages/Portals/MyPortal"),
+  "MyPortal"
+);
+
+// E-Learn Portal & Studios
+const ELearnDashboard = lazyNamed(() => import("@/Pages/ELearn/ELearnDashboard"), "ELearnDashboard");
+const ELearnCourses = lazyNamed(() => import("@/Pages/ELearn/ELearnCourses"), "ELearnCourses");
+const CourseBuilder = lazyNamed(() => import("@/Pages/ELearn/CourseBuilder"), "CourseBuilder");
+const CoursePlayer = lazyNamed(() => import("@/Pages/ELearn/CoursePlayer"), "CoursePlayer");
+const ELearnWhiteboards = lazyNamed(() => import("@/Pages/ELearn/ELearnWhiteboards"), "ELearnWhiteboards");
+const WhiteboardStudio = lazyNamed(() => import("@/Pages/ELearn/WhiteboardStudio"), "WhiteboardStudio");
+const ELearnMeetings = lazyNamed(() => import("@/Pages/ELearn/ELearnMeetings"), "ELearnMeetings");
+const MeetingRoom = lazyNamed(() => import("@/Pages/ELearn/MeetingRoom"), "MeetingRoom");
 
 // Error pages
 const Error403 = lazyNamed(() => import("@/Pages/Errors/Error403"), "Error403");
@@ -218,6 +240,11 @@ const router = createBrowserRouter(
 
       {/* Fullscreen Focused Principal Daily Desk */}
       <Route path="/principal-desk" element={<PrincipalDeskPage />} />
+
+      {/* Fullscreen E-Learn Interactive Studios */}
+      <Route path="/elearn/whiteboards/:id" element={<WhiteboardStudio />} />
+      <Route path="/elearn/meetings/:id" element={<MeetingRoom />} />
+      <Route path="/elearn/learn/:courseId" element={<CoursePlayer />} />
 
       {/* Auth */}
       <Route path="/login/:annex?" element={<Login />} />
@@ -479,6 +506,48 @@ const router = createBrowserRouter(
           path="/saas/ai-agent"
           element={<AiAgentManager />}
           handle={{ navSection: "saas" }}
+        />
+        <Route
+          path="/saas/platform"
+          element={<NiroPlatformErp />}
+          handle={{ navSection: "saas" }}
+        />
+        <Route
+          path="/parent-portal"
+          element={<ParentPortal />}
+          handle={{ navSection: "portals" }}
+        />
+        <Route
+          path="/my-portal"
+          element={<MyPortal />}
+          handle={{ navSection: "portals" }}
+        />
+
+        {/* E-Learn Portal Management */}
+        <Route
+          path="/elearn/dashboard"
+          element={<ELearnDashboard />}
+          handle={{ navSection: "elearn" }}
+        />
+        <Route
+          path="/elearn/courses"
+          element={<ELearnCourses />}
+          handle={{ navSection: "elearn" }}
+        />
+        <Route
+          path="/elearn/courses/:courseId/edit"
+          element={<CourseBuilder />}
+          handle={{ navSection: "elearn" }}
+        />
+        <Route
+          path="/elearn/whiteboards"
+          element={<ELearnWhiteboards />}
+          handle={{ navSection: "elearn" }}
+        />
+        <Route
+          path="/elearn/meetings"
+          element={<ELearnMeetings />}
+          handle={{ navSection: "elearn" }}
         />
       </Route>
 

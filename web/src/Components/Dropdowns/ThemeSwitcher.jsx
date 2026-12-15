@@ -54,7 +54,6 @@ export function ThemeSwitcher({ className = "", showLabel = false }) {
       size={showLabel ? "sm" : "icon"}
       onClick={toggleTheme}
       aria-label={label}
-      title={label}
       className={`${showLabel ? "px-3" : ""} ${className}`.trim()}
     >
       {theme === "dark" ? (

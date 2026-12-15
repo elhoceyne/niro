@@ -156,7 +156,6 @@ export function Expenses() {
 								tone="warning"
 								size="md"
 								aria-label={t("editExpense")}
-								title={t("editExpense")}
 								disabled={deletingId !== null}
 								onClick={() => showForm("edit", exp)}
 							>
@@ -166,7 +165,6 @@ export function Expenses() {
 								tone="danger"
 								size="md"
 								aria-label={t("deleteExpense")}
-								title={t("deleteExpense")}
 								loading={isRowDeleting}
 								disabled={deletingId !== null}
 								onClick={() => deleteExpense(exp.id)}
@@ -241,7 +239,6 @@ export function Expenses() {
 										tone="neutral"
 										size="md"
 										aria-label={t("printExpenses")}
-										title={t("printExpenses")}
 									>
 										<i className="fa-solid fa-print" aria-hidden="true" />
 									</IconButton>

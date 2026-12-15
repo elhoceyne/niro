@@ -284,7 +284,6 @@ export function InfoGroup({ id }) {
                 setStep("groups");
               }}
               aria-label={t("groupPayDebt")}
-              title={t("groupPayDebt")}
             >
               <i className="fa-solid fa-check" aria-hidden="true" />
             </IconButton>
@@ -295,7 +294,6 @@ export function InfoGroup({ id }) {
               disabled={removingId !== null}
               onClick={() => removeMember(s.id)}
               aria-label={t("groupRemoveMemberLabel")}
-              title={t("groupRemoveMemberLabel")}
             >
               <i className="fa-solid fa-trash" aria-hidden="true" />
             </IconButton>

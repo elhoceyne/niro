@@ -110,9 +110,11 @@ export function Index() {
   const selectedPlanLabel =
     selectedPlanId === "starter"
       ? `${t("tier1Name")} (${cycleLabel})`
-      : selectedPlanId === "enterprise"
-        ? `${t("tier3Name")} (${t("customPriceLabel")})`
-        : `${t("tier2Name")} (${cycleLabel})`;
+      : selectedPlanId === "elearn"
+        ? `${t("tierELearnName", { defaultValue: "E-Learn Smart" })} (${cycleLabel})`
+        : selectedPlanId === "enterprise"
+          ? `${t("tier3Name")} (${t("customPriceLabel")})`
+          : `${t("tier2Name")} (${cycleLabel})`;
 
   const schoolTiers = useMemo(
     () => [
@@ -162,6 +164,31 @@ export function Index() {
           t("tier2Feature3"),
         ],
         cta: t("tier2Cta"),
+      },
+      {
+        id: "elearn",
+        name: t("tierELearnName", { defaultValue: "E-Learn Smart" }),
+        audience: t("tierELearnAudience", {
+          defaultValue: "Digital campus with Real-Time Whiteboard, WebRTC Conferencing & Step Courses",
+        }),
+        monthlyDzd: 44000,
+        annualDzd: 35200,
+        monthlyUsd: 249,
+        annualUsd: 199,
+        limits: {
+          scope: t("tier2Schools"),
+          departments: t("tier2Depts"),
+          students: t("tier2Students"),
+          groups: t("tier2Groups"),
+          library: t("tier2Library"),
+          dawarat: t("tierELearnAddonLabel", { defaultValue: "E-Learn Included" }),
+        },
+        included: [
+          t("tierELearnFeature1", { defaultValue: "Miro-style collaborative whiteboard + live cursors" }),
+          t("tierELearnFeature2", { defaultValue: "WebRTC live classrooms with screen share & host lock" }),
+          t("tierELearnFeature3", { defaultValue: "Udemy-style Markdown/Slides/Video courses + resume" }),
+        ],
+        cta: t("tierELearnCta", { defaultValue: "Request E-Learn Plan" }),
       },
       {
         id: "enterprise",
@@ -308,7 +335,7 @@ export function Index() {
   const pickPlan = (planId) => {
     setSelectedPlanId(planId);
     if (planId === "starter") setDeptCount("1");
-    else if (planId === "growth") setDeptCount("2-3");
+    else if (planId === "growth" || planId === "elearn") setDeptCount("2-3");
     else setDeptCount("4+");
     setSubmitted(false);
     document.getElementById("niro-contact")?.scrollIntoView({ behavior: "smooth" });
@@ -573,7 +600,7 @@ export function Index() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-4">
               {schoolTiers.map((tier) => {
                 const dzd = billing === "annual" ? tier.annualDzd : tier.monthlyDzd;
                 const usd = billing === "annual" ? tier.annualUsd : tier.monthlyUsd;
@@ -868,6 +895,7 @@ export function Index() {
                         >
                           <option value="starter">{t("tier1Name")}</option>
                           <option value="growth">{t("tier2Name")}</option>
+                          <option value="elearn">{t("tierELearnName", { defaultValue: "E-Learn Smart" })}</option>
                           <option value="enterprise">
                             {t("tier3Name")} ({t("customPriceLabel")})
                           </option>

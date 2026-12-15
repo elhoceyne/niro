@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/Components/Resilience";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { IconButton } from "@/Components/UI/Primitives";
 import { translateStatus } from "@/utils/i18nDynamic.js";
 
@@ -48,7 +49,7 @@ export function BuilderToolbar({
           variant="secondary"
           size="sm"
           onClick={onBack}
-          title={t("builderBackToPages")}
+          tooltip={t("builderBackToPages")}
           aria-label={t("builderBackToPages")}
           className="border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
@@ -108,7 +109,6 @@ export function BuilderToolbar({
                 size="sm"
                 tone={active ? "primary" : "neutral"}
                 onClick={() => onDeviceChange?.(d.id)}
-                title={d.label}
                 aria-label={d.label}
                 aria-pressed={active}
                 className={
@@ -129,7 +129,7 @@ export function BuilderToolbar({
             tone="neutral"
             disabled={!canUndo}
             onClick={onUndo}
-            title={t("builderUndoShortcut")}
+            tooltip={t("builderUndoShortcut")}
             aria-label={t("builderUndo")}
             className="border-transparent! bg-transparent! text-slate-200! hover:bg-[#262932]! disabled:opacity-35!"
           >
@@ -140,7 +140,7 @@ export function BuilderToolbar({
             tone="neutral"
             disabled={!canRedo}
             onClick={onRedo}
-            title={t("builderRedoShortcut")}
+            tooltip={t("builderRedoShortcut")}
             aria-label={t("builderRedo")}
             className="border-transparent! bg-transparent! text-slate-200! hover:bg-[#262932]! disabled:opacity-35!"
           >
@@ -155,7 +155,7 @@ export function BuilderToolbar({
           variant="secondary"
           size="sm"
           onClick={onToggleNavigator}
-          title={t("builderNavigatorTree")}
+          tooltip={t("builderNavigatorTree")}
           aria-label={t("builderNavigatorTree")}
           aria-pressed={showNavigator}
           className={
@@ -172,7 +172,7 @@ export function BuilderToolbar({
           variant="secondary"
           size="sm"
           onClick={onToggleRevisions}
-          title={t("builderHistoryRevisions")}
+          tooltip={t("builderHistoryRevisions")}
           aria-label={t("builderHistoryRevisions")}
           aria-pressed={showRevisions}
           className={
@@ -189,7 +189,7 @@ export function BuilderToolbar({
           variant="secondary"
           size="sm"
           onClick={onOpenTemplates}
-          title={t("builderTemplatesBlocks")}
+          tooltip={t("builderTemplatesBlocks")}
           aria-label={t("builderTemplatesBlocks")}
           className="border-[#353945]! bg-[#262932]! px-2.5! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
@@ -201,7 +201,7 @@ export function BuilderToolbar({
           variant="secondary"
           size="sm"
           onClick={onToggleGlobalSettings}
-          title={t("builderSiteSettingsSeo")}
+          tooltip={t("builderSiteSettingsSeo")}
           aria-label={t("builderSiteSettingsSeo")}
           aria-pressed={showGlobalSettings}
           className={
@@ -215,17 +215,18 @@ export function BuilderToolbar({
         </ActionButton>
 
         {liveUrl && (
-          <a
-            href={liveUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t("builderOpenLiveNewTab")}
-            aria-label={t("builderOpenLiveNewTab")}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-200 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <i className="fa-regular fa-eye text-xs text-indigo-400" aria-hidden="true" />
-            <span className="hidden md:inline">{t("builderPreview")}</span>
-          </a>
+          <ActionTooltip label={t("builderOpenLiveNewTab")}>
+            <a
+              href={liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t("builderOpenLiveNewTab")}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#353945] bg-[#262932] px-3 text-xs font-medium leading-none text-slate-200 transition-[border-radius,background-color,border-color] hover:border-slate-500 hover:bg-[#2d313d] active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <i className="fa-regular fa-eye text-xs text-indigo-400" aria-hidden="true" />
+              <span className="hidden md:inline">{t("builderPreview")}</span>
+            </a>
+          </ActionTooltip>
         )}
 
         <ActionButton
@@ -235,7 +236,7 @@ export function BuilderToolbar({
           disabled={isPublishing}
           onClick={onSaveDraft}
           loadingText={t("builderSaving")}
-          title={t("builderSaveDraftShortcut")}
+          tooltip={t("builderSaveDraftShortcut")}
           className="border-[#353945]! bg-[#262932]! text-slate-100! hover:border-slate-500! hover:bg-[#2d313d]!"
         >
           {t("builderSaveDraft")}

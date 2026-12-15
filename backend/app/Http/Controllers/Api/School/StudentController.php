@@ -158,7 +158,10 @@ class StudentController extends Controller
             $student = Student::with('user.wallet')->findOrFail($student_id);
             $this->assertCanAccessStudent($request, $student);
             $user = $student->user;
-            $wallet = $user ? $user->wallet()->firstOrCreate([], ['balance' => 0]) : null;
+            if (! $user || $user->email_verified_at === null) {
+                abort(422, 'Student account must be activated before enrolling in a group.');
+            }
+            $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
             $authUser = $request->user();
 
             foreach ($groups as $group) {
@@ -251,6 +254,42 @@ class StudentController extends Controller
             ]]);
 
             return response()->json(200);
+        });
+    }
+
+    public function activate(Request $request, string $student_id)
+    {
+        $authUser = auth('api')->user() ?? $request->user();
+        if (! $authUser || ! in_array($authUser->role, ['admin', 'owner', 'employee'], true)) {
+            abort(403, 'Forbidden');
+        }
+
+        return DB::transaction(function () use ($request, $student_id) {
+            $student = Student::with('user')->findOrFail($student_id);
+            $this->assertCanAccessStudent($request, $student);
+
+            $user = $student->user;
+            if (! $user) {
+                abort(422, 'Student account user record is missing.');
+            }
+
+            if (! $user->email_verified_at) {
+                $user->email_verified_at = now();
+                $user->save();
+            }
+
+            $schoolId = $this->currentTenantSchoolId() ?? $user->school_id;
+            if ($schoolId) {
+                $user->schools()->syncWithoutDetaching([
+                    $schoolId => ['role' => 'student'],
+                ]);
+            }
+
+            return response()->json([
+                'message' => 'Student account activated.',
+                'student_id' => $student->id,
+                'is_active' => true,
+            ], 200);
         });
     }
 

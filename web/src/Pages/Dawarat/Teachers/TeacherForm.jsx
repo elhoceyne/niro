@@ -380,7 +380,6 @@ export function TeacherForm({ action, data, hide }) {
 							size="lg"
 							onClick={generateEmail}
 							aria-label={t("generateNiroEmail")}
-							title={t("generateNiroEmail")}
 						>
 							<i className="fa-solid fa-gear" aria-hidden="true" />
 						</IconButton>
@@ -429,7 +428,6 @@ export function TeacherForm({ action, data, hide }) {
 									tone="danger"
 									size="lg"
 									aria-label={t("removePhoneNumber")}
-									title={t("remove")}
 									onClick={() => removePhoneNumber(index)}
 									disabled={phoneNumbers.length === 1}
 								>
@@ -484,7 +482,6 @@ export function TeacherForm({ action, data, hide }) {
 										tone="danger"
 										size="sm"
 										aria-label={t("removeItem", { item: educationLevelLabel(item) })}
-										title={t("removeItem", { item: educationLevelLabel(item) })}
 										onClick={() => setLevelList((prev) => prev.filter((level) => level !== item))}
 									>
 										<i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -518,7 +515,6 @@ export function TeacherForm({ action, data, hide }) {
 										tone="danger"
 										size="sm"
 										aria-label={t("removeItem", { item: subjectLabel(item) })}
-										title={t("removeItem", { item: subjectLabel(item) })}
 										onClick={() => setModuleList((prev) => prev.filter((mod) => mod !== item))}
 									>
 										<i className="fa-solid fa-xmark" aria-hidden="true" />

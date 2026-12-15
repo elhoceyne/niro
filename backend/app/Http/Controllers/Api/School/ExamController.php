@@ -27,6 +27,8 @@ class ExamController extends Controller
                 'nb_question' => $data['nb_question'],
                 'status' => "pending",
                 'date' => $data['date'],
+                'course_id' => $data['course_id'] ?? null,
+                'exam_format' => $data['exam_format'] ?? 'mixed',
             ]);
 
             foreach ($data['questions'] as $questionData) {
@@ -155,6 +157,8 @@ class ExamController extends Controller
                     'duration' => $data['duration'],
                     'nb_question' => $data['nb_question'],
                     'status' => $data['status'] ?? $exam->status,
+                    'course_id' => $data['course_id'] ?? $exam->course_id,
+                    'exam_format' => $data['exam_format'] ?? ($exam->exam_format ?: 'mixed'),
                 ]);
 
                 return response()->json($exam);

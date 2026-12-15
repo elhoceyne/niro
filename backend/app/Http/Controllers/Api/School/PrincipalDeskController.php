@@ -293,6 +293,9 @@ class PrincipalDeskController extends Controller
                 'earned_total' => (float) ($preview['earned_total'] ?? 0),
                 'already_paid' => (float) ($preview['already_paid'] ?? 0),
                 'planned_next_payout' => (float) ($preview['unpaid_balance'] ?? 0),
+                'passed_unpaid_balance' => (float) ($preview['passed_unpaid_balance'] ?? 0),
+                'in_progress_balance' => (float) ($preview['in_progress_balance'] ?? 0),
+                'case_breakdown' => $preview['case_breakdown'] ?? [],
                 'recipient_key' => $preview['recipient_key'] ?? ('teacher:' . $t->id),
                 'unpaid_items' => $preview['unpaid_items'] ?? [],
                 'sessions' => $sessionsList,
@@ -401,7 +404,7 @@ class PrincipalDeskController extends Controller
         $checkouts = Checkout::withoutGlobalScope('tenant')
             ->where('school_id', $school->id)
             ->where('student_id', $student->id)
-            ->with(['group' => fn ($q) => $q->withoutGlobalScope('tenant')->select(['id', 'name', 'module', 'type'])])
+            ->with(['group' => fn ($q) => $q->withoutGlobalScope('tenant')->select(['id', 'name', 'module', 'type', 'nb_session', 'price_per_month'])])
             ->orderByDesc('month')
             ->orderByDesc('created_at')
             ->get();
@@ -426,6 +429,8 @@ class PrincipalDeskController extends Controller
                 'name' => $g->name,
                 'module' => $g->module,
                 'type' => $g->type,
+                'billing_interval' => $g->billing_interval ?: 'monthly',
+                'billing_interval_count' => (int) ($g->billing_interval_count ?: 1),
                 'price_per_month' => (float) $g->price_per_month,
                 'nb_session' => (int) $g->nb_session,
                 'current_month' => (int) $g->current_month,
@@ -435,6 +440,7 @@ class PrincipalDeskController extends Controller
                 'status' => (string) ($g->pivot->status ?? 'active'),
                 'debt' => $debt,
                 'nb_session_left' => (int) ($g->pivot->nb_session ?? 0),
+                'nb_paid_session' => (int) ($g->pivot->nb_paid_session ?? 0),
                 'attendance_present' => $present,
                 'attendance_total' => $total,
                 'payment_status' => $debt > 0 ? 'in_debt' : 'paid',
@@ -474,6 +480,7 @@ class PrincipalDeskController extends Controller
                 'email' => $student->user->email,
                 'phone' => $student->user->phone_numbers->first()?->value,
                 'gender' => $student->user->gender,
+                'is_active' => $student->user->email_verified_at !== null,
                 'level_id' => $student->level_id,
                 'level_label' => trim(($student->level?->education ?? '') . ' ' . ($student->level?->year ?? '') . ' ' . ($student->level?->specialty ?? '')),
             ],
@@ -494,8 +501,18 @@ class PrincipalDeskController extends Controller
                 'month' => (int) $c->month,
                 'group_id' => $c->group_id,
                 'group_name' => $c->group?->name ?: ($c->group?->module ?: '—'),
+                'nb_session' => (int) ($c->nb_session ?: ($c->group?->nb_session ?: 1)),
+                'session_price' => round(
+                    ((int) $c->nb_session > 0 && (float) $c->price > 0)
+                        ? ((float) $c->price / (int) $c->nb_session)
+                        : (((float) ($c->group?->price_per_month ?? $c->price ?? 0)) / max(1, (int) ($c->group?->nb_session ?: 1))),
+                    2
+                ),
                 'price' => (float) $c->price,
                 'discount' => (float) $c->discount,
+                'discount_bearer' => $c->discount_bearer,
+                'discount_reason' => $c->discount_reason,
+                'exclusion_status' => $c->exclusion_status ?: 'none',
                 'paid_price' => (float) $c->paid_price,
                 'remaining' => round(max(0, (float) $c->price - (float) $c->discount - (float) $c->paid_price), 2),
                 'status' => $c->status,
@@ -546,6 +563,131 @@ class PrincipalDeskController extends Controller
             'message' => 'Teacher notification sent.',
             'notification' => $notification,
         ], 201);
+    }
+
+    public function stopGroupSubscription(Request $request, string $studentId, string $groupId): JsonResponse
+    {
+        $user = $this->authorizeDeskAccess($request);
+        $school = $this->resolveSchool($request, $user);
+        if (! $school) {
+            abort(422, 'A school context is required.');
+        }
+
+        $validated = $request->validate([
+            'stop_settlement_mode' => ['nullable', 'string', 'in:keep_debt,pay_full,pay_partial,waive_all'],
+            'payment_method' => ['nullable', 'string', 'in:cash,wallet,baridimob,ccp,bank_transfer,card,other'],
+            'partial_amount' => ['nullable', 'numeric', 'min:0'],
+            'discount_bearer' => ['nullable', 'string', 'in:school,teacher,both'],
+            'discount_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        return DB::transaction(function () use ($school, $studentId, $groupId, $validated, $user) {
+            $student = Student::with('user.wallet')->findOrFail($studentId);
+            $group = Group::withoutGlobalScope('tenant')->findOrFail($groupId);
+
+            if ((string) $group->school_id !== (string) $school->id) {
+                abort(403, 'Group does not belong to the active school.');
+            }
+            if (! $student->user || ! $student->user->belongsToSchool($school->id)) {
+                abort(403, 'Student does not belong to the active school.');
+            }
+
+            $mode = (string) ($validated['stop_settlement_mode'] ?? 'keep_debt');
+            $paymentMethod = (string) ($validated['payment_method'] ?? 'cash');
+            $bearer = $validated['discount_bearer'] ?? 'both';
+            $reason = $validated['discount_reason'] ?? 'Stopped subscription settlement';
+
+            $unpaidCheckouts = Checkout::withoutGlobalScope('tenant')
+                ->where('school_id', $school->id)
+                ->where('student_id', $student->id)
+                ->where('group_id', $group->id)
+                ->where('status', '!=', 'paid')
+                ->lockForUpdate()
+                ->orderBy('month')
+                ->get();
+
+            $existingEnrollment = $student->groups()->withoutGlobalScope('tenant')->where('group_id', $group->id)->first();
+            $currentDebt = (float) ($existingEnrollment?->pivot?->debt ?? 0);
+
+            if ($mode === 'pay_full' || $mode === 'pay_partial') {
+                $targetBudget = $mode === 'pay_full'
+                    ? (float) $unpaidCheckouts->sum(fn ($c) => max(0, (float) $c->price - (float) $c->discount - (float) $c->paid_price))
+                    : (float) ($validated['partial_amount'] ?? 0);
+
+                if ($paymentMethod === 'wallet' && $targetBudget > 0) {
+                    $wallet = $this->ledger->schoolWalletForUser($student->user, $school->id);
+                    $locked = \App\Models\Wallet::query()->lockForUpdate()->findOrFail($wallet->id);
+                    if ((int) $locked->balance < (int) round($targetBudget)) {
+                        abort(422, 'Insufficient wallet balance for stop settlement.');
+                    }
+                    $locked->balance = (int) $locked->balance - (int) round($targetBudget);
+                    $locked->save();
+                }
+
+                $remainingBudget = $targetBudget;
+                $totalPaidNow = 0.0;
+                foreach ($unpaidCheckouts as $c) {
+                    $due = max(0, round((float) $c->price - (float) $c->discount - (float) $c->paid_price, 2));
+                    $apply = min($due, $remainingBudget);
+                    $remainingBudget = round($remainingBudget - $apply, 2);
+
+                    if ($apply > 0) {
+                        $c->paid_price = round((float) $c->paid_price + $apply, 2);
+                        $c->pay_date = Carbon::now();
+                        $c->payment_method = $paymentMethod;
+                        $c->status = $c->paid_price >= ($c->price - $c->discount) ? 'paid' : 'paying';
+                        $c->notes = trim(($c->notes ? $c->notes . ' | ' : '') . $reason);
+                        $c->save();
+                        $totalPaidNow += $apply;
+                    }
+                }
+
+                if ($totalPaidNow > 0) {
+                    $this->ledger->record([
+                        'user_id' => $student->user->id,
+                        'school_id' => $school->id,
+                        'department_id' => $group->department_id,
+                        'actor_id' => $user->id,
+                        'direction' => 'in',
+                        'type' => 'group_checkout',
+                        'payment_method' => $paymentMethod,
+                        'amount' => $totalPaidNow,
+                        'reference_type' => 'group',
+                        'reference_id' => $group->id,
+                        'notes' => trim($group->name . ' — stop settlement (' . $mode . ')'),
+                    ]);
+                }
+
+                $currentDebt = max(0, round($currentDebt - $totalPaidNow, 2));
+            } elseif ($mode === 'waive_all') {
+                foreach ($unpaidCheckouts as $c) {
+                    $waiveAmount = max(0, round((float) $c->price - (float) $c->paid_price, 2));
+                    $c->discount = $waiveAmount;
+                    $c->discount_bearer = $bearer;
+                    $c->discount_reason = $reason;
+                    $c->exclusion_status = $bearer === 'teacher' ? 'teacher_excluded' : ($bearer === 'school' ? 'client_excluded' : 'both_excluded');
+                    $c->status = 'paid';
+                    $c->pay_date = Carbon::now();
+                    $c->save();
+                }
+                $currentDebt = 0.0;
+            }
+
+            $student->groups()->syncWithoutDetaching([
+                $group->id => [
+                    'last_session' => $group->current_nb_session,
+                    'last_month' => $group->current_month,
+                    'status' => 'stopped',
+                    'debt' => $currentDebt,
+                ],
+            ]);
+
+            return response()->json([
+                'message' => 'Group subscription stopped.',
+                'stop_settlement_mode' => $mode,
+                'remaining_debt' => $currentDebt,
+            ], 200);
+        });
     }
 
     /**

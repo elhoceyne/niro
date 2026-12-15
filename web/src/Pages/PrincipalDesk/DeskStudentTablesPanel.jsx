@@ -8,10 +8,13 @@ import {
   Receipt,
 } from "lucide-react";
 import { ActionButton, TableSkeleton } from "@/Components/Resilience";
+import { Dialog } from "@/Components/UI/Dialog";
 import { EmptyState, SegmentedTabs, StatusBadge } from "@/Components/UI/Primitives";
+import { SessionPriceStepper } from "@/Components/UI/SessionPriceStepper";
 import { extractApiErrors } from "@/config/axios.js";
-import { stopStudentGroupSubscription } from "@/services/principalDesk.js";
-import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
+import { GroupPayModal } from "@/Pages/PrincipalDesk/GroupPayModal";
+import { stopStudentGroupWithSettlement } from "@/services/principalDesk.js";
+import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import {
   formatCurrency,
   translateMonth,
@@ -48,8 +51,16 @@ export function DeskStudentTablesPanel({
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("monthly");
   const [stoppingGroupId, setStoppingGroupId] = useState(null);
+  const [payingGroup, setPayingGroup] = useState(null);
+  const [stopDialogGroup, setStopDialogGroup] = useState(null);
+  const [stopMode, setStopMode] = useState("keep_debt");
+  const [stopMethod, setStopMethod] = useState("cash");
+  const [stopPartialAmount, setStopPartialAmount] = useState("0");
+  const [stopReason, setStopReason] = useState("");
+  const [stopBearer, setStopBearer] = useState("both");
 
   const student = summary?.student || null;
+  const wallet = summary?.wallet || null;
   const groups = useMemo(() => summary?.groups ?? [], [summary?.groups]);
   const monthlyPayments = useMemo(
     () => summary?.monthly_payments ?? [],
@@ -69,28 +80,33 @@ export function DeskStudentTablesPanel({
     ]);
   };
 
-  const handleStopGroup = async (group) => {
-    if (!student?.id || !group?.id || stoppingGroupId) return;
-    const studentName = [student.firstname, student.lastname].filter(Boolean).join(" ");
-    const confirmed = await confirmAction({
-      title: t("deskStopGroupConfirmTitle", { defaultValue: "Stop subscription?" }),
-      text: t("deskStopGroupConfirmText", {
-        defaultValue:
-          "Stop {{student}}'s enrollment in {{group}}? Pending unpaid checkouts with zero paid amount will be cancelled.",
-        student: studentName,
-        group: group.name || group.module || "",
-      }),
-      confirmText: t("deskConfirmStopGroup", { defaultValue: "Stop Subscription" }),
-      cancelText: t("cancel"),
-    });
-    if (!confirmed) return;
+  const openStopDialog = (group) => {
+    setStopDialogGroup(group);
+    const groupDebt = Number(group?.debt ?? 0);
+    setStopMode(groupDebt > 0 ? "pay_full" : "keep_debt");
+    setStopMethod("cash");
+    setStopPartialAmount(String(groupDebt));
+    setStopReason("");
+    setStopBearer("both");
+  };
 
-    setStoppingGroupId(group.id);
+  const handleConfirmStop = async (e) => {
+    e.preventDefault();
+    if (!student?.id || !stopDialogGroup?.id || stoppingGroupId) return;
+
+    setStoppingGroupId(stopDialogGroup.id);
     try {
-      await stopStudentGroupSubscription(student.id, group.id);
+      await stopStudentGroupWithSettlement(student.id, stopDialogGroup.id, {
+        stop_settlement_mode: stopMode,
+        payment_method: stopMethod,
+        partial_amount: stopMode === "pay_partial" ? Number(stopPartialAmount || 0) : undefined,
+        discount_bearer: stopBearer,
+        discount_reason: stopReason.trim() || undefined,
+      });
       notifySuccess(
         t("deskGroupStoppedSuccess", { defaultValue: "Group subscription stopped." })
       );
+      setStopDialogGroup(null);
       await triggerRefresh();
     } catch (err) {
       notifyError(extractApiErrors(err).message);
@@ -193,11 +209,11 @@ export function DeskStudentTablesPanel({
               className="w-full table-fixed border-collapse text-start text-xs"
             >
               <colgroup>
-                <col className="w-[30%]" />
-                <col className="w-[20%]" />
+                <col className="w-[26%]" />
                 <col className="w-[18%]" />
+                <col className="w-[16%]" />
                 <col className="w-[20%]" />
-                <col className="w-[12%]" />
+                <col className="w-[20%]" />
               </colgroup>
               <thead className="sticky top-0 z-10 border-b border-md-outline-variant bg-md-surface-container text-[11px] font-medium text-muted">
                 <tr>
@@ -255,6 +271,12 @@ export function DeskStudentTablesPanel({
                           title={g.level_label || g.module}
                         >
                           {g.level_label || g.module || "—"}
+                          {g.billing_interval && g.billing_interval !== "monthly" ? (
+                            <span className="ms-1 rounded bg-md-surface-container px-1 py-0 text-[9px] text-primary">
+                              {g.billing_interval}
+                              {Number(g.billing_interval_count) > 1 ? ` x${g.billing_interval_count}` : ""}
+                            </span>
+                          ) : null}
                         </div>
                       </td>
                       <td className="px-3 py-2 align-middle">
@@ -296,24 +318,39 @@ export function DeskStudentTablesPanel({
                         </div>
                       </td>
                       <td className="px-3 py-2 text-end align-middle">
-                        {isStopped ? (
-                          <StatusBadge tone="neutral" className="px-1.5 py-0 text-[10px]">
-                            {translateStatus("stopped")}
-                          </StatusBadge>
-                        ) : (
-                          <ActionButton
-                            type="button"
-                            variant="danger-subtle"
-                            size="xs"
-                            loading={stoppingGroupId === g.id}
-                            dataLabel={`desk-stop-group-${g.id}`}
-                            onClick={() => handleStopGroup(g)}
-                            className="h-6 px-2 text-[11px]"
-                          >
-                            <Ban className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            <span>{t("deskStopShort", { defaultValue: "Stop" })}</span>
-                          </ActionButton>
-                        )}
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {(!isStopped || debt > 0) && (
+                            <ActionButton
+                              type="button"
+                              variant="primary"
+                              size="xs"
+                              dataLabel={`desk-pay-group-${g.id}`}
+                              onClick={() => setPayingGroup(g)}
+                              className="h-6 px-2 text-[11px]"
+                            >
+                              <CreditCard className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{t("pay", { defaultValue: "Pay" })}</span>
+                            </ActionButton>
+                          )}
+                          {isStopped ? (
+                            <StatusBadge tone="neutral" className="px-1.5 py-0 text-[10px]">
+                              {translateStatus("stopped")}
+                            </StatusBadge>
+                          ) : (
+                            <ActionButton
+                              type="button"
+                              variant="danger-subtle"
+                              size="xs"
+                              loading={stoppingGroupId === g.id}
+                              dataLabel={`desk-stop-group-${g.id}`}
+                              onClick={() => openStopDialog(g)}
+                              className="h-6 px-2 text-[11px]"
+                            >
+                              <Ban className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>{t("deskStopShort", { defaultValue: "Stop" })}</span>
+                            </ActionButton>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -589,6 +626,152 @@ export function DeskStudentTablesPanel({
           ) : null}
         </div>
       </section>
+
+      <GroupPayModal
+        open={Boolean(payingGroup)}
+        onClose={() => setPayingGroup(null)}
+        student={student}
+        group={payingGroup}
+        wallet={wallet}
+        checkouts={checkouts}
+        onSuccess={triggerRefresh}
+      />
+
+      <Dialog
+        open={Boolean(stopDialogGroup)}
+        onClose={() => setStopDialogGroup(null)}
+        size="md"
+        dataLabel="desk-stop-settlement-dialog"
+        title={t("deskStopGroupConfirmTitle", { defaultValue: "Stop Group Subscription" })}
+      >
+        <form onSubmit={handleConfirmStop} className="space-y-4 text-xs">
+          <div className="rounded-2xl border border-md-outline-variant bg-md-surface-low p-3">
+            <div className="font-semibold text-foreground">{stopDialogGroup?.name}</div>
+            <div className="text-muted">
+              {t("currentDebt", { defaultValue: "Current group debt" })}:{" "}
+              <span className="font-mono-num font-semibold text-danger">
+                {formatCurrency(stopDialogGroup?.debt ?? 0, "DZD")}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block font-medium text-muted">
+              {t("stopSettlementMode", { defaultValue: "Settlement Option" })}
+            </label>
+            <select
+              data-label="desk-stop-mode-select"
+              value={stopMode}
+              onChange={(e) => setStopMode(e.target.value)}
+              className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground"
+            >
+              <option value="keep_debt">
+                {t("stopModeKeepDebt", { defaultValue: "Keep debt recorded" })}
+              </option>
+              <option value="pay_full">
+                {t("stopModePayFull", { defaultValue: "Pay full remaining debt now" })}
+              </option>
+              <option value="pay_partial">
+                {t("stopModePayPartial", { defaultValue: "Pay partial amount now" })}
+              </option>
+              <option value="waive_all">
+                {t("stopModeWaiveAll", { defaultValue: "Waive / Exclude all remaining debt" })}
+              </option>
+            </select>
+          </div>
+
+          {(stopMode === "pay_full" || stopMode === "pay_partial") && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block font-medium text-muted">
+                  {t("paymentMethod", { defaultValue: "Payment Method" })}
+                </label>
+                <select
+                  value={stopMethod}
+                  onChange={(e) => setStopMethod(e.target.value)}
+                  className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground"
+                >
+                  {["cash", "wallet", "baridimob", "ccp", "bank_transfer", "card"].map((pm) => (
+                    <option key={pm} value={pm}>
+                      {pm.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {stopMode === "pay_partial" && (
+                <div>
+                  <label className="mb-1 block font-medium text-muted">
+                    {t("partialAmount", { defaultValue: "Partial Amount (DZD)" })}
+                  </label>
+                  <SessionPriceStepper
+                    dataLabel="desk-stop-partial-amount"
+                    ariaLabel={t("partialAmount", { defaultValue: "Partial Amount (DZD)" })}
+                    value={stopPartialAmount}
+                    min={0}
+                    max={Number(stopDialogGroup?.debt ?? 0)}
+                    sessionPrice={
+                      Number(stopDialogGroup?.price_per_month ?? 0) /
+                      Math.max(1, Number(stopDialogGroup?.nb_session ?? 4))
+                    }
+                    showHint
+                    onChange={(nextVal) => setStopPartialAmount(nextVal)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {stopMode === "waive_all" && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block font-medium text-muted">
+                  {t("discountBearer", { defaultValue: "Waiver Absorbed By" })}
+                </label>
+                <select
+                  value={stopBearer}
+                  onChange={(e) => setStopBearer(e.target.value)}
+                  className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground"
+                >
+                  <option value="both">{t("bearerBoth", { defaultValue: "Both" })}</option>
+                  <option value="school">{t("bearerSchool", { defaultValue: "School Only" })}</option>
+                  <option value="teacher">{t("bearerTeacher", { defaultValue: "Teacher Only" })}</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-muted">
+                  {t("discountReason", { defaultValue: "Reason" })}
+                </label>
+                <input
+                  type="text"
+                  value={stopReason}
+                  onChange={(e) => setStopReason(e.target.value)}
+                  className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 border-t border-md-outline-variant pt-3">
+            <ActionButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setStopDialogGroup(null)}
+            >
+              {t("cancel", { defaultValue: "Cancel" })}
+            </ActionButton>
+            <ActionButton
+              type="submit"
+              variant="danger"
+              size="sm"
+              loading={Boolean(stoppingGroupId)}
+              dataLabel="desk-stop-confirm-btn"
+            >
+              {t("deskConfirmStopGroup", { defaultValue: "Stop Subscription" })}
+            </ActionButton>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 }

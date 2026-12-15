@@ -21,6 +21,8 @@ class StoreDepartmentRequest extends FormRequest
             'icon' => ['nullable', 'string', 'max:100'],
             'accent_color' => ['nullable', 'string', 'max:32'],
             'annex_key' => ['nullable', 'string', 'max:100'],
+            'location_type' => ['nullable', 'string', 'in:physical,virtual'],
+            'is_default' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'seed_landing_page' => ['nullable', 'boolean'],

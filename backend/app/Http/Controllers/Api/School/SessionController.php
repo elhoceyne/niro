@@ -8,6 +8,8 @@ use App\Http\Requests\School\UpdateSessionRequest;
 use App\Models\ExceptionSession;
 use App\Models\Room;
 use App\Models\Session;
+use App\Services\ClassroomConflictService;
+use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -48,18 +50,45 @@ class SessionController extends Controller
         $validated = $request->validated();
 
         return DB::transaction(function () use ($validated, $id) {
-            $session = Session::findOrFail($id);
-            if (!empty($validated['classroom'])) {
+            $session = Session::with(['group' => fn ($q) => $q->withoutGlobalScope('tenant')])->findOrFail($id);
+            $schoolId = $session->group?->school_id ?? app(TenantContext::class)->schoolId();
+            $startsAt = Carbon::parse($validated['starts_at']);
+            $endsAt = Carbon::parse($validated['ends_at']);
+
+            if ($schoolId && ! empty($validated['classroom'])) {
+                $conflict = app(ClassroomConflictService::class)->findConflict(
+                    (string) $schoolId,
+                    (string) $validated['classroom'],
+                    $startsAt,
+                    $endsAt,
+                    (string) ($session->repeating ?: 'once'),
+                    $session->id
+                );
+                if ($conflict) {
+                    return response()->json([
+                        'message' => 'Classroom is already booked at this time in another group or department.',
+                        'conflict' => $conflict,
+                    ], 409);
+                }
+            }
+
+            if (! empty($validated['classroom'])) {
                 Room::updateOrCreate(['name' => $validated['classroom']]);
             }
             $session->update([
                 'classroom' => $validated['classroom'] ?? null,
-                'starts_at' => Carbon::parse($validated['starts_at']),
-                'ends_at' => Carbon::parse($validated['ends_at']),
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+                'session_category' => $validated['session_category'] ?? ($session->session_category ?: 'paid'),
+                'original_date' => array_key_exists('original_date', $validated)
+                    ? (! empty($validated['original_date']) ? Carbon::parse($validated['original_date'])->toDateString() : null)
+                    : $session->original_date,
+                'room_department_id' => $validated['room_department_id'] ?? $session->room_department_id,
+                'notes' => array_key_exists('notes', $validated) ? $validated['notes'] : $session->notes,
             ]);
             $session->save();
 
-            return response()->json(200);
+            return response()->json($session, 200);
         });
     }
 

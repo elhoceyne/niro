@@ -7,6 +7,7 @@ import { Orders } from "./Orders/Orders";
 import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
 import { Form } from "./Products/Form";
 import { ActionButton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { Dialog } from "@/Components/UI/Dialog";
 import {
 	EmptyState,
@@ -259,20 +260,20 @@ export function Library() {
                   </div>
 
                   <div className="flex items-center justify-end gap-1.5 border-t border-md-outline-variant px-4 py-2.5">
-                    <Link
-                      to={`/library/products/${p.id}`}
-                      aria-label={t("productDetails")}
-                      title={t("productDetails")}
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-info/30 bg-info/10 text-info leading-none transition-[border-radius,background-color] hover:border-info/50 hover:bg-info/20 active:rounded-lg"
-                    >
-                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
+                    <ActionTooltip label={t("productDetails")}>
+                      <Link
+                        to={`/library/products/${p.id}`}
+                        aria-label={t("productDetails")}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-info/30 bg-info/10 text-info leading-none transition-[border-radius,background-color] hover:border-info/50 hover:bg-info/20 active:rounded-lg"
+                      >
+                        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </ActionTooltip>
                     <IconButton
                       tone="warning"
                       size="sm"
                       onClick={() => showForm("edit", p)}
                       aria-label={t("editProduct")}
-                      title={t("editProduct")}
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>
@@ -283,7 +284,6 @@ export function Library() {
                       disabled={destroy.deletingId === p.id}
                       onClick={() => destroy(p.id)}
                       aria-label={t("deleteProduct")}
-                      title={t("deleteProduct")}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </IconButton>

@@ -8,6 +8,7 @@ import { sendContact } from "@/services/contacts.js";
 import { getFileUrl } from "@/services/files.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { Dialog } from "@/Components/UI/Dialog";
 import {
   validateSchema,
@@ -747,18 +748,21 @@ function AlertWidget({ settings, isEditor }) {
         ) : null}
       </div>
       {settings.dismissible && (
-        <button
-          type="button"
-          onClick={() => setDismissed((prev) => !prev)}
-          aria-label={dismissed ? t("widgetRestoreNotice") : t("widgetDismissNotice")}
-          title={dismissed ? t("widgetRestoreNotice") : t("widgetDismissNotice")}
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current/20 bg-white/60 text-current/80 leading-none transition-[border-radius,background-color,color] hover:bg-white hover:text-current active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        <ActionTooltip
+          label={dismissed ? t("widgetRestoreNotice") : t("widgetDismissNotice")}
         >
-          <i
-            className={`fa-solid ${dismissed ? "fa-rotate-left" : "fa-xmark"} text-sm`}
-            aria-hidden="true"
-          />
-        </button>
+          <button
+            type="button"
+            onClick={() => setDismissed((prev) => !prev)}
+            aria-label={dismissed ? t("widgetRestoreNotice") : t("widgetDismissNotice")}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current/20 bg-white/60 text-current/80 leading-none transition-[border-radius,background-color,color] hover:bg-white hover:text-current active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          >
+            <i
+              className={`fa-solid ${dismissed ? "fa-rotate-left" : "fa-xmark"} text-sm`}
+              aria-hidden="true"
+            />
+          </button>
+        </ActionTooltip>
       )}
     </div>
   );

@@ -84,6 +84,7 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
 
   // Settle Payout Dialog
   const [settleOpen, setSettleOpen] = useState(false);
+  const [onlyPassedPeriods, setOnlyPassedPeriods] = useState(true);
   const [selectedSourceIds, setSelectedSourceIds] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [payoutNotes, setPayoutNotes] = useState("");
@@ -103,6 +104,13 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
   const unpaidItems = useMemo(
     () => (Array.isArray(teacher?.unpaid_items) ? teacher.unpaid_items : []),
     [teacher?.unpaid_items]
+  );
+  const visibleUnpaidItems = useMemo(
+    () =>
+      onlyPassedPeriods
+        ? unpaidItems.filter((item) => item?.is_passed_period !== false)
+        : unpaidItems,
+    [onlyPassedPeriods, unpaidItems]
   );
   const sessions = useMemo(
     () => (Array.isArray(teacher?.sessions) ? teacher.sessions : []),
@@ -257,12 +265,15 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
   };
 
   const openSettleDialog = useCallback(() => {
-    setSelectedSourceIds(unpaidItems.map((i) => i.source_id));
+    const initialItems = onlyPassedPeriods
+      ? unpaidItems.filter((i) => i?.is_passed_period !== false)
+      : unpaidItems;
+    setSelectedSourceIds(initialItems.map((i) => i.source_id));
     setPaymentMethod("cash");
     setPayoutNotes("");
     setSettleError("");
     setSettleOpen(true);
-  }, [unpaidItems]);
+  }, [onlyPassedPeriods, unpaidItems]);
 
   const toggleItemSelection = (sourceId) => {
     setSelectedSourceIds((prev) =>
@@ -372,8 +383,14 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
     );
   }
 
-  const plannedAmount = Number(teacher.planned_next_payout ?? 0);
-  const canSettle = plannedAmount > 0 && unpaidItems.length > 0;
+  const plannedAmount = Number(
+    onlyPassedPeriods
+      ? teacher.passed_unpaid_balance ?? teacher.planned_next_payout ?? 0
+      : teacher.planned_next_payout ?? 0
+  );
+  const inProgressAmount = Number(teacher.in_progress_balance ?? 0);
+  const caseBreakdown = teacher.case_breakdown || null;
+  const canSettle = plannedAmount > 0 && visibleUnpaidItems.length > 0;
 
   return (
     <SafeBoundary
@@ -593,17 +610,36 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
           <FormErrorBanner message={settleError} />
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-foreground">
-                {t("deskUnpaidItemsLabel", {
-                  defaultValue: "Planned Payout Items ({{count}})",
-                  count: unpaidItems.length,
-                })}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-3">
+                <span className="font-semibold text-foreground">
+                  {t("deskUnpaidItemsLabel", {
+                    defaultValue: "Planned Payout Items ({{count}})",
+                    count: visibleUnpaidItems.length,
+                  })}
+                </span>
+                <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted">
+                  <input
+                    type="checkbox"
+                    checked={onlyPassedPeriods}
+                    data-label="desk-teacher-passed-periods-toggle"
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setOnlyPassedPeriods(next);
+                      const pool = next
+                        ? unpaidItems.filter((i) => i?.is_passed_period !== false)
+                        : unpaidItems;
+                      setSelectedSourceIds(pool.map((i) => i.source_id));
+                    }}
+                    className="h-3.5 w-3.5 rounded border-md-outline-variant text-primary"
+                  />
+                  <span>{t("passedPeriodsOnly", { defaultValue: "Passed periods only" })}</span>
+                </label>
+              </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedSourceIds(unpaidItems.map((i) => i.source_id))}
+                  onClick={() => setSelectedSourceIds(visibleUnpaidItems.map((i) => i.source_id))}
                   className="font-medium text-primary hover:underline"
                 >
                   {t("selectAllItems", { defaultValue: "Select all" })}
@@ -619,7 +655,7 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
             </div>
 
             <div className="max-h-56 divide-y divide-border overflow-y-auto rounded-[20px] border border-md-outline-variant bg-md-surface-lowest">
-              {unpaidItems.map((item) => {
+              {visibleUnpaidItems.map((item) => {
                 const checked = selectedSourceIds.includes(item.source_id);
                 return (
                   <label
@@ -634,9 +670,16 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
                         className="h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
                       />
                       <div className="min-w-0">
-                        <div className="truncate font-medium text-foreground">
-                          {item.group_name || t("group", { defaultValue: "Group" })}
-                          {item.student_name ? ` — ${item.student_name}` : ""}
+                        <div className="flex items-center gap-1.5 truncate font-medium text-foreground">
+                          <span className="truncate">
+                            {item.group_name || t("group", { defaultValue: "Group" })}
+                            {item.student_name ? ` — ${item.student_name}` : ""}
+                          </span>
+                          {item.is_passed_period === false && (
+                            <StatusBadge tone="neutral" className="text-[10px]">
+                              {t("deskUnpaidInProgressBadge", { defaultValue: "In progress" })}
+                            </StatusBadge>
+                          )}
                         </div>
                         <div className="text-[11px] text-muted">
                           {item.month ? translateMonth(item.month) : "—"} ·{" "}
@@ -892,7 +935,6 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
                               disabled={Boolean(sessionBusyId)}
                               dataLabel={`desk-approve-session-${s.session_id}`}
                               aria-label={t("deskApproveSession", { defaultValue: "Approve session" })}
-                              title={t("deskApproveSession", { defaultValue: "Approve session" })}
                               onClick={() => handleApproveSession(s)}
                             >
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -903,7 +945,6 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
                               disabled={Boolean(sessionBusyId)}
                               dataLabel={`desk-reject-session-${s.session_id}`}
                               aria-label={t("deskRejectSession", { defaultValue: "Reject session" })}
-                              title={t("deskRejectSession", { defaultValue: "Reject session" })}
                               onClick={() => {
                                 setRejectTarget(s);
                                 setRejectReason("");
@@ -918,7 +959,6 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
                               disabled={Boolean(sessionBusyId)}
                               dataLabel={`desk-exception-session-${s.session_id}`}
                               aria-label={t("deskAddExceptionAction", { defaultValue: "Add exception" })}
-                              title={t("deskAddExceptionAction", { defaultValue: "Add exception" })}
                               onClick={() => {
                                 setExceptionTarget(s);
                                 setExceptionDate(getTodayIsoDate());
@@ -950,10 +990,34 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
               <p className="font-mono-num truncate text-[11px] text-muted">
                 {t("deskPlannedSummaryLine", {
                   defaultValue: "{{count}} unpaid items · Planned: {{amount}}",
-                  count: unpaidItems.length,
+                  count: visibleUnpaidItems.length,
                   amount: formatCurrency(plannedAmount, "DZD"),
                 })}
+                {inProgressAmount > 0 && (
+                  <>
+                    {" · "}
+                    {t("inProgressBalance", { defaultValue: "In progress" })}:{" "}
+                    {formatCurrency(inProgressAmount, "DZD")}
+                  </>
+                )}
               </p>
+              {caseBreakdown && (
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted">
+                  <label className="inline-flex cursor-pointer items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={onlyPassedPeriods}
+                      data-label="desk-teacher-card-passed-only"
+                      onChange={(e) => setOnlyPassedPeriods(e.target.checked)}
+                      className="h-3 w-3 rounded border-md-outline-variant text-primary"
+                    />
+                    <span>{t("passedPeriodsOnly", { defaultValue: "Passed periods only" })}</span>
+                  </label>
+                  <span>· paid:{caseBreakdown.paid_full ?? 0}</span>
+                  <span>· partial:{caseBreakdown.partial ?? 0}</span>
+                  <span>· waived:{caseBreakdown.client_excluded ?? 0}</span>
+                </div>
+              )}
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">

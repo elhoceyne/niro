@@ -185,7 +185,6 @@ export function Exam() {
             setSelectedStudent(s);
           }}
           aria-label={t("viewStudentAnswers")}
-          title={t("viewStudentAnswers")}
         >
           <i className="fa-solid fa-info leading-none" aria-hidden="true" />
         </IconButton>

@@ -9,6 +9,13 @@ use App\Models\Choice;
 use App\Models\Client;
 use App\Models\Contact;
 use App\Models\Department;
+use App\Models\ELearnCourse;
+use App\Models\ELearnCourseLesson;
+use App\Models\ELearnCourseSection;
+use App\Models\ELearnCourseTeacher;
+use App\Models\ELearnMeeting;
+use App\Models\ELearnWhiteboard;
+use App\Models\ELearnWhiteboardElement;
 use App\Models\Exam;
 use App\Models\Expense;
 use App\Models\FeeInscription;
@@ -135,6 +142,7 @@ class DemoDataSeeder extends Seeder
                 'department-management', 'groups', 'levels', 'sessions', 'attendance', 'exams',
                 'library-management', 'library', 'clients', 'orders', 'products',
                 'dawarat-management', 'dawarat', 'amphis', 'dawarat-groups', 'dawarat-sessions', 'tickets', 'dawarat-attendance', 'waiting-list',
+                'elearn-management', 'elearn',
             ] as $perm) {
                 Permission::query()->firstOrCreate(['user_id' => $emp1->id, 'name' => $perm]);
             }
@@ -1070,6 +1078,106 @@ class DemoDataSeeder extends Seeder
                     ]
                 );
             }
+
+            // -----------------------------------------------------------------
+            // E-Learn Portal Sample (Course + Steps, Whiteboard + Shapes, Meeting)
+            // -----------------------------------------------------------------
+            $course = ELearnCourse::withoutTenantScope()->firstOrCreate(
+                ['school_id' => $school1->id, 'slug' => 'smart-stem-algorithms-mastery'],
+                [
+                    'department_id' => $depts1['school']->id,
+                    'created_by_user_id' => $superadmin->id,
+                    'title' => 'Smart STEM & Algorithms Mastery',
+                    'target_audience' => 'High school STEM students & Olympiad candidates building algorithmic intuition.',
+                    'description' => 'Step-by-step interactive curriculum combining reading guides, slide decks, live collaborative whiteboards, and video walkthroughs.',
+                    'price' => 4500,
+                    'discount_price' => 3500,
+                    'delivery_mode' => 'hybrid',
+                    'status' => 'published',
+                    'has_certificate' => true,
+                    'published_at' => now(),
+                ]
+            );
+            $course->levels()->syncWithoutDetaching([$levels['hs3-math']->id, $levels['hs3-sci']->id]);
+            ELearnCourseTeacher::firstOrCreate(
+                ['course_id' => $course->id, 'teacher_id' => $teachers['TCH-001']['teacher']->id],
+                ['cut_type' => 'percentage', 'cut_value' => 30, 'is_primary' => true]
+            );
+            $sec1 = ELearnCourseSection::firstOrCreate(
+                ['course_id' => $course->id, 'title' => 'Module 1: Algorithmic Foundations'],
+                ['sort_order' => 0]
+            );
+            ELearnCourseLesson::firstOrCreate(
+                ['course_id' => $course->id, 'title' => '1. Complexity & Big-O Reading Guide'],
+                [
+                    'section_id' => $sec1->id,
+                    'content_type' => 'markdown',
+                    'content_md' => "# Complexity & Big-O Notation\n\nUnderstanding time and space complexity lets us compare algorithms independently of hardware.\n\n| Pattern | Time | Example |\n| --- | --- | --- |\n| Hash Lookup | `O(1)` | Direct array index |\n| Binary Search | `O(log n)` | Sorted array split |\n| Merge Sort | `O(n log n)` | Divide & conquer |\n\n> Tip: Focus on dominant terms as **n** grows large.",
+                    'duration_seconds' => 300,
+                    'is_preview' => true,
+                    'sort_order' => 0,
+                ]
+            );
+            ELearnCourseLesson::firstOrCreate(
+                ['course_id' => $course->id, 'title' => '2. Graph Traversal Visual Slides'],
+                [
+                    'section_id' => $sec1->id,
+                    'content_type' => 'slides',
+                    'slides_json' => [
+                        ['index' => 1, 'type' => 'slide', 'title' => 'Breadth-First vs Depth-First Search', 'bullets' => ['BFS uses a Queue (FIFO) and finds shortest unweighted paths', 'DFS uses Recursion / Stack and explores deep branches first'], 'notes' => 'Draw a 5-node tree on the live whiteboard during this slide.', 'images' => []],
+                        ['index' => 2, 'type' => 'slide', 'title' => 'Complexity Summary', 'bullets' => ['Time Complexity: O(V + E)', 'Space Complexity: O(V) for visited set'], 'notes' => '', 'images' => []],
+                    ],
+                    'duration_seconds' => 480,
+                    'is_preview' => false,
+                    'sort_order' => 1,
+                ]
+            );
+
+            $wb = ELearnWhiteboard::withoutTenantScope()->firstOrCreate(
+                ['school_id' => $school1->id, 'title' => 'Interactive Math & STEM Canvas'],
+                [
+                    'department_id' => $depts1['school']->id,
+                    'host_user_id' => $superadmin->id,
+                    'description' => 'Open school whiteboard for live classroom diagrams and peer problem solving.',
+                    'access_mode' => 'independent_open',
+                    'delivery_mode' => 'in_class',
+                    'join_code' => 'WBNIRO01',
+                    'max_participants' => 40,
+                    'is_locked' => false,
+                    'status' => 'active',
+                    'version' => 1,
+                ]
+            );
+            if ($wb->elements()->count() === 0) {
+                ELearnWhiteboardElement::create([
+                    'whiteboard_id' => $wb->id,
+                    'created_by_user_id' => $superadmin->id,
+                    'type' => 'sticky',
+                    'x' => 140,
+                    'y' => 120,
+                    'width' => 220,
+                    'height' => 140,
+                    'z_index' => 1,
+                    'version' => 1,
+                    'props_json' => ['fill' => '#fef08a', 'stroke' => '#ca8a04', 'text' => 'Welcome to Niro E-Learn Whiteboard!\nSketch formulas, stickies, or arrows live.', 'fontSize' => 15],
+                ]);
+            }
+
+            ELearnMeeting::withoutTenantScope()->firstOrCreate(
+                ['school_id' => $school1->id, 'title' => 'STEM Weekly Office Hours & Live Class'],
+                [
+                    'department_id' => $depts1['school']->id,
+                    'host_user_id' => $superadmin->id,
+                    'whiteboard_id' => $wb->id,
+                    'description' => 'WebRTC classroom with shared interactive whiteboard.',
+                    'access_mode' => 'independent_open',
+                    'delivery_mode' => 'online',
+                    'room_mode' => 'interactive',
+                    'join_code' => 'MTNIRO01',
+                    'max_participants' => 25,
+                    'status' => 'scheduled',
+                ]
+            );
         });
     }
 
@@ -1096,6 +1204,7 @@ class DemoDataSeeder extends Seeder
                     'timezone' => 'Africa/Algiers',
                     'support_email' => 'admissions@niro.kodotiq.com',
                     'support_phone' => '+213 550 000 001',
+                    'elearn_enabled' => true,
                 ],
             ]
         );

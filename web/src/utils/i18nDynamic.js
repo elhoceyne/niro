@@ -53,6 +53,7 @@ const PLAN_LABELS = {
   starter: { en: "Starter", fr: "Starter", ar: "الأساسية" },
   pro: { en: "Growth", fr: "Croissance", ar: "النمو" },
   growth: { en: "Growth", fr: "Croissance", ar: "النمو" },
+  elearn: { en: "E-Learn", fr: "E-Learn", ar: "التعليم الإلكتروني" },
   enterprise: { en: "Enterprise", fr: "Entreprise", ar: "المؤسسات" },
 };
 

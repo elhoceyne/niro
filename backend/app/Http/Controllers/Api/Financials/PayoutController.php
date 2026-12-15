@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Financials;
 use App\Http\Controllers\Controller;
 use App\Models\Checkout;
 use App\Models\Department;
+use App\Models\ELearnCourseEnrollment;
 use App\Models\Group;
 use App\Models\Order;
 use App\Models\Payout;
@@ -26,7 +27,7 @@ class PayoutController extends Controller
     public function index(Request $request)
     {
         $validated = $request->validate([
-            'category' => ['nullable', 'string', 'in:group_teacher,dawarat_teacher,library_author'],
+            'category' => ['nullable', 'string', 'in:group_teacher,dawarat_teacher,library_author,elearn_course_teacher'],
             'month' => ['nullable', 'integer', 'between:1,12'],
             'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'status' => ['nullable', 'string', 'in:paid,voided'],
@@ -52,12 +53,13 @@ class PayoutController extends Controller
     public function preview(Request $request)
     {
         $validated = $request->validate([
-            'category' => ['nullable', 'string', 'in:group_teacher,dawarat_teacher,library_author'],
+            'category' => ['nullable', 'string', 'in:group_teacher,dawarat_teacher,library_author,elearn_course_teacher'],
             'teacher_id' => ['nullable', 'string'],
             'dawarat_id' => ['nullable', 'string'],
             'month' => ['nullable', 'integer', 'between:1,12'],
             'department_id' => ['nullable', 'string'],
             'recipient_key' => ['nullable', 'string', 'max:120'],
+            'only_passed_periods' => ['nullable', 'boolean'],
         ]);
 
         $this->authorizePayoutRead($request, $validated['teacher_id'] ?? null);
@@ -73,7 +75,8 @@ class PayoutController extends Controller
             $validated['dawarat_id'] ?? null,
             $month,
             $departmentId,
-            $validated['recipient_key'] ?? null
+            $validated['recipient_key'] ?? null,
+            (bool) ($validated['only_passed_periods'] ?? false)
         );
 
         return response()->json([
@@ -88,7 +91,7 @@ class PayoutController extends Controller
         $schoolId = $this->resolveSchoolId($request);
 
         $validated = $request->validate([
-            'category' => ['required', 'string', 'in:group_teacher,dawarat_teacher,library_author'],
+            'category' => ['required', 'string', 'in:group_teacher,dawarat_teacher,library_author,elearn_course_teacher'],
             'recipient_key' => ['required', 'string', 'max:120'],
             'recipient_type' => ['nullable', 'string', 'in:teacher,author'],
             'recipient_teacher_id' => ['nullable', 'string', 'exists:teachers,id'],
@@ -99,7 +102,7 @@ class PayoutController extends Controller
             'payment_method' => ['required', 'string', 'in:cash,bank_transfer,ccp,card,wallet,other'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.source_type' => ['required', 'string', 'in:checkout,dawarat_session_teacher,order_product'],
+            'items.*.source_type' => ['required', 'string', 'in:checkout,dawarat_session_teacher,order_product,course_enrollment_teacher'],
             'items.*.source_id' => ['required', 'string', 'max:120'],
             'items.*.recipient_key' => ['nullable', 'string', 'max:120'],
             'items.*.gross_amount' => ['nullable', 'numeric', 'min:0'],
@@ -166,7 +169,7 @@ class PayoutController extends Controller
     public function exportCsv(Request $request)
     {
         $validated = $request->validate([
-            'category' => ['nullable', 'string', 'in:group_teacher,dawarat_teacher,library_author'],
+            'category' => ['nullable', 'string', 'in:group_teacher,dawarat_teacher,library_author,elearn_course_teacher'],
             'month' => ['nullable', 'integer', 'between:1,12'],
             'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'status' => ['nullable', 'string', 'in:paid,voided'],
@@ -187,8 +190,8 @@ class PayoutController extends Controller
             $categories = ! empty($validated['category'])
                 ? [$validated['category']]
                 : (! empty($validated['teacher_id'])
-                    ? ['group_teacher', 'dawarat_teacher']
-                    : ['group_teacher', 'dawarat_teacher', 'library_author']);
+                    ? ['group_teacher', 'dawarat_teacher', 'elearn_course_teacher']
+                    : ['group_teacher', 'dawarat_teacher', 'library_author', 'elearn_course_teacher']);
 
             $departmentId = $validated['department_id'] ?? app(TenantContext::class)->departmentId();
             $month = isset($validated['month']) ? (int) $validated['month'] : null;
@@ -294,7 +297,7 @@ class PayoutController extends Controller
 
                 foreach ($row['unpaid_items'] ?? [] as $item) {
                     $detailParts = array_filter([
-                        $item['group_name'] ?? $item['dawarat_name'] ?? $item['product_name'] ?? null,
+                        $item['group_name'] ?? $item['dawarat_name'] ?? $item['course_title'] ?? $item['product_name'] ?? null,
                         $item['student_name'] ?? null,
                         isset($item['cut_type']) ? 'Cut: ' . $item['cut_type'] : null,
                     ]);
@@ -356,12 +359,14 @@ class PayoutController extends Controller
         ?string $dawaratId,
         ?int $month,
         ?string $departmentId,
-        ?string $recipientKey
+        ?string $recipientKey,
+        bool $onlyPassedPeriods = false
     ): array {
         $rows = match ($category) {
             'dawarat_teacher' => $this->payouts->previewDawaratTeachers($schoolId, $dawaratId, $teacherId),
             'library_author' => $this->payouts->previewLibraryAuthors($schoolId, $recipientKey),
-            default => $this->payouts->previewGroupTeachers($schoolId, $teacherId, $month, $departmentId),
+            'elearn_course_teacher' => $this->payouts->previewCourseTeachers($schoolId, $dawaratId, $teacherId, $departmentId),
+            default => $this->payouts->previewGroupTeachers($schoolId, $teacherId, $month, $departmentId, $onlyPassedPeriods),
         };
 
         if ($recipientKey && $category !== 'library_author') {
@@ -435,6 +440,18 @@ class PayoutController extends Controller
                     ->exists();
                 if (! $exists) {
                     abort(403, 'Selected order item does not belong to this school.');
+                }
+                continue;
+            }
+
+            if ($sourceType === 'course_enrollment_teacher') {
+                $enrollmentId = explode(':', $sourceId)[0] ?? '';
+                $exists = $enrollmentId !== '' && ELearnCourseEnrollment::withoutGlobalScope('tenant')
+                    ->whereKey($enrollmentId)
+                    ->where('school_id', $schoolId)
+                    ->exists();
+                if (! $exists) {
+                    abort(403, 'Selected course enrollment item does not belong to this school.');
                 }
             }
         }

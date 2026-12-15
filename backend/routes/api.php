@@ -33,12 +33,17 @@ use App\Http\Controllers\Api\Saas\SchoolController;
 use App\Http\Controllers\Api\Saas\DepartmentController;
 use App\Http\Controllers\Api\Saas\PublicCatalogController;
 use App\Http\Controllers\Api\Saas\GlobalSaasController;
+use App\Http\Controllers\Api\Saas\NiroPlatformController;
 use App\Http\Controllers\Api\Financials\TransactionLedgerController;
 use App\Http\Controllers\Api\Financials\PayoutController;
 use App\Http\Controllers\Api\Builder\LandingPageController;
 use App\Http\Controllers\Api\Builder\TemplateController;
 use App\Http\Controllers\Api\AiAgent\AiAgentController;
 use App\Http\Controllers\Api\AiAgent\AiKillSwitchController;
+use App\Http\Controllers\Api\ELearn\CourseController as ELearnCourseController;
+use App\Http\Controllers\Api\ELearn\ELearnDashboardController;
+use App\Http\Controllers\Api\ELearn\MeetingController as ELearnMeetingController;
+use App\Http\Controllers\Api\ELearn\WhiteboardController as ELearnWhiteboardController;
 
 
 /*
@@ -141,6 +146,7 @@ Route::prefix('public')->group(function () {
     Route::get('/schools', [SchoolController::class, 'publicIndex']);
     Route::get('/schools/{slug}', [SchoolController::class, 'publicShow']);
     Route::get('/schools/{slug}/catalog', [PublicCatalogController::class, 'catalog']);
+    Route::get('/schools/{slug}/elearn/courses', [ELearnCourseController::class, 'publicIndex']);
     Route::get('/schools/{slug}/ai-agent', [AiAgentController::class, 'publicConfig']);
     Route::post('/schools/{slug}/ai-agent/chat', [AiAgentController::class, 'publicChat']);
     Route::get('/schools/{schoolSlug}/departments/{departmentSlug}', [DepartmentController::class, 'publicShow']);
@@ -247,6 +253,7 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::get('/{id}/tickets', 'student_tickets');
             Route::get('/{id}/groups/unenrolled', 'group_notin_student');
             Route::get('/{id}/mark_sheet', 'student_mark_sheets');
+            Route::post('/{student_id}/activate', 'activate');
             Route::post('/{student_id}/groups', 'student_group_add');
             Route::delete('/{student_id}/groups/{group_id}', 'student_group_remove');
         });
@@ -274,6 +281,7 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::get('/{id}', 'show');
             Route::put('/{id}', 'update');
             Route::post('/pay', 'pay_debt');
+            Route::post('/pay-group', 'payForGroup');
             Route::post('/pay_by_sessions/{student_id}', 'pay_by_sessions');
         });
 
@@ -359,6 +367,7 @@ Route::middleware(['auth-api-token'])->group(function () {
         });
 
     Route::prefix('exams')
+        ->middleware('school.feature:online_exams')
         ->controller(ExamController::class)
         ->group(function () {
             Route::post('/', 'store');
@@ -376,6 +385,7 @@ Route::middleware(['auth-api-token'])->group(function () {
 
 
     Route::prefix('amphitheaters')
+        ->middleware('school.feature:dawarat')
         ->controller(AmphiController::class)
         ->group(function () {
             Route::get('/', 'index');
@@ -385,6 +395,7 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::delete('/{id}', 'delete');
         });
     Route::prefix('dawarat')
+        ->middleware('school.feature:dawarat')
         ->controller(DawaratController::class)
         ->group(function () {
             Route::get('/daily', 'groups_per_day');
@@ -417,6 +428,7 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::post('/remove/presence', 'remove_presence');
         });
     Route::prefix('tickets')
+        ->middleware('school.feature:dawarat')
         ->controller(TicketController::class)
         ->group(function () {
             Route::get('/', 'index');
@@ -432,6 +444,7 @@ Route::middleware(['auth-api-token'])->group(function () {
 
 
     Route::prefix('clients')
+        ->middleware('school.feature:library')
         ->controller(UserController::class)
         ->group(function () {
             Route::get('/', 'index');
@@ -443,6 +456,7 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::delete('/{id}', 'delete');
         });
     Route::prefix('orders')
+        ->middleware('school.feature:library')
         ->controller(OrderController::class)
         ->group(function () {
             Route::get('/', 'index');
@@ -455,6 +469,7 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::post('/',  'create_client');
         });
     Route::prefix('products')
+        ->middleware('school.feature:library')
         ->controller(ProductController::class)
         ->group(function () {
             Route::post('/', 'create_product');
@@ -492,8 +507,35 @@ Route::middleware(['auth-api-token'])->group(function () {
         ->group(function () {
             Route::get('/overview', 'overview');
             Route::get('/students/{studentId}/summary', 'studentSummary');
+            Route::post('/students/{studentId}/groups/{groupId}/stop', 'stopGroupSubscription');
             Route::post('/teachers/{teacherId}/notify', 'notifyTeacher');
         });
+
+    Route::prefix('saas/platform')
+        ->controller(NiroPlatformController::class)
+        ->group(function () {
+            Route::get('/plans', 'plans');
+            Route::post('/plans', 'storePlan');
+            Route::put('/plans/{id}', 'updatePlan');
+            Route::get('/employees', 'employees');
+            Route::post('/employees', 'createEmployee');
+            Route::put('/employees/{userId}/assignments', 'syncEmployeeAssignments');
+            Route::get('/expenses', 'expenses');
+            Route::post('/expenses', 'storeExpense');
+            Route::post('/expenses/{id}/pay', 'payExpense');
+            Route::get('/financials', 'financials');
+        });
+
+    Route::prefix('parent')
+        ->controller(ParentController::class)
+        ->group(function () {
+            Route::get('/portal', 'portal');
+            Route::post('/wallet/deposit', 'depositChildWallet');
+            Route::post('/wallet/allocate', 'allocateToChildSchool');
+            Route::post('/checkouts/pay', 'payChildCheckouts');
+        });
+
+    Route::get('/me/portal', [UserController::class, 'myCrossSchoolPortal']);
 
     Route::prefix('schools/{schoolId}/departments')
         ->controller(DepartmentController::class)
@@ -532,6 +574,7 @@ Route::middleware(['auth-api-token'])->group(function () {
 
     // Per-School AI Agent Configuration, Playground & Analytics
     Route::prefix('schools/{schoolId}/ai-agent')
+        ->middleware('school.feature:ai_agent')
         ->controller(AiAgentController::class)
         ->group(function () {
             Route::get('/', 'show');
@@ -551,4 +594,63 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::delete('/users/{switchId}', 'destroySwitch');
         });
 });
+
+// E-Learn Video & Media Byte-Range Streaming (supports Authorization header or ?token=)
+Route::middleware(['query-token-bearer', 'auth-api-token', 'elearn-enabled'])
+    ->get('/elearn/lessons/{lessonId}/stream', [ELearnCourseController::class, 'streamLessonMedia']);
+
+// E-Learn Portal APIs (Whiteboards, WebRTC Meetings, Courses & Progress)
+Route::middleware(['auth-api-token', 'elearn-enabled'])
+    ->prefix('elearn')
+    ->group(function () {
+        Route::get('/overview', [ELearnDashboardController::class, 'overview']);
+        Route::post('/media/upload', [ELearnCourseController::class, 'uploadMedia']);
+
+        Route::prefix('whiteboards')->controller(ELearnWhiteboardController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::post('/join/{code}', 'joinByCode');
+            Route::get('/{id}', 'show');
+            Route::put('/{id}', 'update');
+            Route::delete('/{id}', 'destroy');
+            Route::post('/{id}/elements/sync', 'syncElements');
+            Route::get('/{id}/sync', 'pollSync');
+            Route::post('/{id}/cursor', 'updateCursor');
+            Route::post('/{id}/assets', 'uploadAsset');
+        });
+
+        Route::prefix('meetings')->controller(ELearnMeetingController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::post('/join/{code}', 'joinByCode');
+            Route::get('/{id}', 'show');
+            Route::put('/{id}', 'update');
+            Route::delete('/{id}', 'destroy');
+            Route::post('/{id}/join', 'join');
+            Route::post('/{id}/leave', 'leave');
+            Route::post('/{id}/signals', 'sendSignal');
+            Route::get('/{id}/signals', 'pollSignals');
+            Route::post('/{id}/host-action', 'hostAction');
+        });
+
+        Route::prefix('courses')->controller(ELearnCourseController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::get('/{id}', 'show');
+            Route::put('/{id}', 'update');
+            Route::post('/{id}', 'update');
+            Route::delete('/{id}', 'destroy');
+            Route::post('/{id}/enroll', 'enroll');
+            Route::get('/{id}/enrollments', 'enrollments');
+            Route::post('/{id}/sections', 'storeSection');
+            Route::post('/{id}/lessons', 'storeLesson');
+        });
+
+        Route::put('/sections/{sectionId}', [ELearnCourseController::class, 'updateSection']);
+        Route::delete('/sections/{sectionId}', [ELearnCourseController::class, 'destroySection']);
+        Route::put('/lessons/{lessonId}', [ELearnCourseController::class, 'updateLesson']);
+        Route::post('/lessons/{lessonId}', [ELearnCourseController::class, 'updateLesson']);
+        Route::delete('/lessons/{lessonId}', [ELearnCourseController::class, 'destroyLesson']);
+        Route::post('/lessons/{lessonId}/progress', [ELearnCourseController::class, 'updateProgress']);
+    });
 

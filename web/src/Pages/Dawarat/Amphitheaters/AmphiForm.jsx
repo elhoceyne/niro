@@ -535,7 +535,14 @@ export function AmphiForm({ hide, data, action }) {
                   />
                 </div>
                 {layout.levels.length > 1 ? (
-                  <ActionButton type="button" size="xs" variant="danger-subtle" onClick={removeActiveLevel}>
+                  <ActionButton
+                    type="button"
+                    size="icon-sm"
+                    variant="danger-subtle"
+                    aria-label={t("venueRemoveLevel", { defaultValue: "Remove active level" })}
+                    tooltip={t("venueRemoveLevel", { defaultValue: "Remove active level" })}
+                    onClick={removeActiveLevel}
+                  >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </ActionButton>
                 ) : null}
@@ -551,7 +558,14 @@ export function AmphiForm({ hide, data, action }) {
                     <span>{t("venueBlockInspector", { defaultValue: "Section Properties" })}</span>
                   </span>
                   {activeLevel.blocks.length > 1 ? (
-                    <ActionButton type="button" size="xs" variant="danger-subtle" onClick={removeSelectedBlock}>
+                    <ActionButton
+                      type="button"
+                      size="icon-sm"
+                      variant="danger-subtle"
+                      aria-label={t("venueRemoveBlock", { defaultValue: "Remove selected block" })}
+                      tooltip={t("venueRemoveBlock", { defaultValue: "Remove selected block" })}
+                      onClick={removeSelectedBlock}
+                    >
                       <Trash2 className="h-3 w-3" aria-hidden="true" />
                     </ActionButton>
                   ) : null}
@@ -716,7 +730,14 @@ export function AmphiForm({ hide, data, action }) {
                   <span className="text-xs font-semibold text-foreground">
                     {t("venueElementInspector", { defaultValue: "Venue Element" })}
                   </span>
-                  <ActionButton type="button" size="xs" variant="danger-subtle" onClick={removeSelectedEl}>
+                  <ActionButton
+                    type="button"
+                    size="icon-sm"
+                    variant="danger-subtle"
+                    aria-label={t("venueRemoveElement", { defaultValue: "Remove venue element" })}
+                    tooltip={t("venueRemoveElement", { defaultValue: "Remove venue element" })}
+                    onClick={removeSelectedEl}
+                  >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />
                   </ActionButton>
                 </div>

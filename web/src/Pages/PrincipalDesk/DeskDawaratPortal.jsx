@@ -443,7 +443,6 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
                 loading={isLoading}
                 dataLabel="desk-dawarat-refresh"
                 aria-label={t("refresh")}
-                title={t("refresh")}
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               </IconButton>
@@ -663,7 +662,6 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
                                   disabled={Boolean(ticketBusyId)}
                                   dataLabel={`desk-cancel-ticket-${tk.id}`}
                                   aria-label={t("cancelTicket", { defaultValue: "Cancel ticket" })}
-                                  title={t("cancelTicket", { defaultValue: "Cancel ticket" })}
                                   onClick={() => handleCancelTicket(tk)}
                                 >
                                   <X className="h-3.5 w-3.5" aria-hidden="true" />

@@ -49,7 +49,6 @@ export function Parent({ user, getUser }) {
 					size="md"
 					aria-expanded={show}
 					aria-label={show ? t("collapseStudents") : t("expandStudents")}
-					title={show ? t("collapseStudents") : t("expandStudents")}
 					onClick={() => setShow((prev) => !prev)}
 				>
 					<i

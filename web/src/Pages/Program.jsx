@@ -323,7 +323,6 @@ export function Program() {
                   size="lg"
                   onClick={() => setSelectedDate(null)}
                   aria-label={t("programClearDate")}
-                  title={t("programClearDate")}
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </IconButton>

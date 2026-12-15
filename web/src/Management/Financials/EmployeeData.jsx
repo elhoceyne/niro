@@ -287,7 +287,6 @@ export function EmployeeData({ employee }) {
 								tone="neutral"
 								size="lg"
 								aria-label={t("printEmployeeSummary")}
-								title={t("printEmployeeSummary")}
 							>
 								<i className="fa-solid fa-print leading-none" aria-hidden="true" />
 							</IconButton>

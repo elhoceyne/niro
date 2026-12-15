@@ -22,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'auth-api-token' => \App\Http\Middleware\AuthApiToken::class,
+            'elearn-enabled' => \App\Http\Middleware\EnsureElearnEnabled::class,
+            'query-token-bearer' => \App\Http\Middleware\QueryTokenToBearer::class,
+            'school.feature' => \App\Http\Middleware\EnforceSchoolFeature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GraduationCap, Search, X } from "lucide-react";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { formatCurrency, translateRole } from "@/utils/i18nDynamic.js";
 
 function formatModules(raw) {
@@ -67,15 +68,17 @@ export function DeskTeachersListCard({
             className="w-full min-w-0 bg-transparent text-xs text-foreground placeholder:text-placeholder focus:outline-none"
           />
           {search ? (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label={t("clearSearchAria", { defaultValue: "Clear search" })}
-              data-label="desk-teachers-search-clear"
-              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-md-surface-high hover:text-foreground"
-            >
-              <X className="h-2.5 w-2.5" aria-hidden="true" />
-            </button>
+            <ActionTooltip label={t("clearSearchAria", { defaultValue: "Clear search" })}>
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label={t("clearSearchAria", { defaultValue: "Clear search" })}
+                data-label="desk-teachers-search-clear"
+                className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-md-surface-high hover:text-foreground"
+              >
+                <X className="h-2.5 w-2.5" aria-hidden="true" />
+              </button>
+            </ActionTooltip>
           ) : null}
         </div>
       </div>

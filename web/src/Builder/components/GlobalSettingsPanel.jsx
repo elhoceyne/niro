@@ -107,7 +107,6 @@ export function GlobalSettingsPanel({
             tone="neutral"
             onClick={onClose}
             aria-label={t("builderBackToElements")}
-            title={t("builderBackToElements")}
             className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
           >
             <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />

@@ -102,6 +102,8 @@ class ProductionSeeder extends Seeder
         'delete-waiting-list',
         'edit-waiting-list',
         'create-waiting-list',
+        'elearn-management',
+        'elearn',
     ];
 
     public const DEFAULT_ANNEXES = [

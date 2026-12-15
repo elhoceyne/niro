@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Checkout;
+use App\Models\ELearnCourseEnrollment;
 use App\Models\Group;
 use App\Models\Order;
 use App\Models\Payout;
@@ -26,6 +27,11 @@ class PayoutService
     public function computeCheckoutTeacherShare(Checkout $checkout, ?Group $group = null, ?string $schoolId = null): float
     {
         $group ??= $checkout->group;
+        $exclusionStatus = (string) ($checkout->exclusion_status ?? 'none');
+        if (in_array($exclusionStatus, ['teacher_excluded', 'both_excluded'], true)) {
+            return 0.0;
+        }
+
         $cutType = $checkout->teacher_cut_type ?: ($group?->teacher_cut_type ?: 'percentage');
 
         if ($cutType === 'fixed') {
@@ -34,6 +40,12 @@ class PayoutService
                 $sessionsCount = Presence::query()
                     ->where('group_id', $group->id)
                     ->where('month', $checkout->month)
+                    ->where('status', '!=', 'canceled')
+                    ->where('type', '!=', 'free')
+                    ->where(function ($q): void {
+                        $q->whereNull('session_category')
+                            ->orWhereIn('session_category', ['paid', 'early_reschedule', 'recovery_teacher_absence']);
+                    })
                     ->count();
                 // Apportion per-session fee cleanly on the first checkout row of that month or fallback to 1 share
                 $monthCheckoutCount = Checkout::withoutGlobalScope('tenant')
@@ -61,17 +73,34 @@ class PayoutService
         }
 
         $pct = (float) ($checkout->teacher_percentage ?? $group?->percentage ?? 0);
-        return round(((float) $checkout->paid_price) * $pct / 100, 2);
+        $gross = (float) $checkout->paid_price;
+        $discount = (float) ($checkout->discount ?? 0);
+        $bearer = (string) ($checkout->discount_bearer ?: 'both');
+
+        if ($exclusionStatus === 'client_excluded' || $bearer === 'school') {
+            return round((($gross + $discount) * $pct) / 100, 2);
+        }
+
+        if ($bearer === 'teacher') {
+            $baseShare = (($gross + $discount) * $pct) / 100;
+            return round(max(0.0, $baseShare - $discount), 2);
+        }
+
+        return round(($gross * $pct) / 100, 2);
     }
 
-    public function previewGroupTeachers(string $schoolId, ?string $teacherId = null, ?int $month = null, ?string $departmentId = null): array
-    {
-        $checkouts = Checkout::withoutGlobalScope('tenant')
+    public function previewGroupTeachers(
+        string $schoolId,
+        ?string $teacherId = null,
+        ?int $month = null,
+        ?string $departmentId = null,
+        bool $onlyPassedPeriods = false
+    ): array {
+        $allCheckouts = Checkout::withoutGlobalScope('tenant')
             ->with(['group.teacher.user', 'student.user'])
             ->where('school_id', $schoolId)
-            ->where('paid_price', '>', 0)
             ->when($month, fn ($q) => $q->where('month', $month))
-            ->whereHas('group', function ($q) use ($schoolId, $teacherId, $departmentId): void {
+            ->whereHas('group', function ($q) use ($schoolId, $teacherId, $departmentId, $onlyPassedPeriods): void {
                 $q->where('type', '!=', 'dawarat')
                     ->where('school_id', $schoolId);
                 if ($teacherId) {
@@ -82,9 +111,19 @@ class PayoutService
                         $d->where('department_id', $departmentId)->orWhereNull('department_id');
                     });
                 }
+                if ($onlyPassedPeriods) {
+                    $q->whereColumn('checkouts.month', '<', 'groups.current_month');
+                }
             })
             ->orderBy('created_at', 'desc')
             ->get();
+
+        // Map student enrollment status per (group_id, student_id)
+        $pivotStatuses = DB::table('group_student')
+            ->whereIn('group_id', $allCheckouts->pluck('group_id')->unique()->filter())
+            ->get(['group_id', 'student_id', 'status'])
+            ->mapWithKeys(fn ($row) => [$row->group_id . '|' . $row->student_id => (string) ($row->status ?: 'active')])
+            ->all();
 
         $settledIds = PayoutItem::query()
             ->where('school_id', $schoolId)
@@ -95,7 +134,7 @@ class PayoutService
         $recipients = [];
         $fixedBuckets = [];
 
-        foreach ($checkouts as $checkout) {
+        foreach ($allCheckouts as $checkout) {
             $group = $checkout->group;
             $teacher = $group?->teacher;
             if (! $teacher) {
@@ -112,22 +151,96 @@ class PayoutService
                     'earned_total' => 0.0,
                     'already_paid' => 0.0,
                     'unpaid_balance' => 0.0,
+                    'passed_unpaid_balance' => 0.0,
+                    'in_progress_balance' => 0.0,
                     'gross_collected' => 0.0,
+                    'case_breakdown' => [
+                        'paid_full' => 0,
+                        'partial' => 0,
+                        'discounted' => 0,
+                        'client_excluded' => 0,
+                        'teacher_excluded' => 0,
+                        'both_excluded' => 0,
+                        'stopped_full' => 0,
+                        'stopped_partial' => 0,
+                        'stopped_unpaid' => 0,
+                        'advance' => 0,
+                    ],
                     'unpaid_items' => [],
                 ];
             }
 
             $gross = (float) $checkout->paid_price;
+            $price = (float) $checkout->price;
+            $discount = (float) ($checkout->discount ?? 0);
+            $exclusionStatus = (string) ($checkout->exclusion_status ?: 'none');
+            $enrollmentStatus = $pivotStatuses[$checkout->group_id . '|' . $checkout->student_id] ?? 'active';
+
+            if ($exclusionStatus === 'client_excluded') {
+                $recipients[$recipientKey]['case_breakdown']['client_excluded']++;
+                $caseTag = 'client_excluded';
+            } elseif ($exclusionStatus === 'teacher_excluded') {
+                $recipients[$recipientKey]['case_breakdown']['teacher_excluded']++;
+                $caseTag = 'teacher_excluded';
+            } elseif ($exclusionStatus === 'both_excluded') {
+                $recipients[$recipientKey]['case_breakdown']['both_excluded']++;
+                $caseTag = 'both_excluded';
+            } elseif ($enrollmentStatus === 'stopped') {
+                if ($gross >= max(0, $price - $discount) && $gross > 0) {
+                    $recipients[$recipientKey]['case_breakdown']['stopped_full']++;
+                    $caseTag = 'stopped_full';
+                } elseif ($gross > 0) {
+                    $recipients[$recipientKey]['case_breakdown']['stopped_partial']++;
+                    $caseTag = 'stopped_partial';
+                } else {
+                    $recipients[$recipientKey]['case_breakdown']['stopped_unpaid']++;
+                    $caseTag = 'stopped_unpaid';
+                }
+            } elseif ((int) $checkout->month > (int) ($group->current_month ?? 0)) {
+                $recipients[$recipientKey]['case_breakdown']['advance']++;
+                $caseTag = 'advance';
+            } elseif ($discount > 0) {
+                $recipients[$recipientKey]['case_breakdown']['discounted']++;
+                $caseTag = 'discounted';
+            } elseif ($gross > 0 && $gross < max(0, $price - $discount)) {
+                $recipients[$recipientKey]['case_breakdown']['partial']++;
+                $caseTag = 'partial';
+            } elseif ($gross > 0) {
+                $recipients[$recipientKey]['case_breakdown']['paid_full']++;
+                $caseTag = 'paid_full';
+            } else {
+                $caseTag = 'pending';
+            }
+
+            $isSchoolAbsorbedZero = ($exclusionStatus === 'client_excluded')
+                || ($discount > 0 && $checkout->discount_bearer === 'school');
+
+            if ($gross <= 0 && ! $isSchoolAbsorbedZero) {
+                continue;
+            }
+
             $recipients[$recipientKey]['gross_collected'] += $gross;
 
             $cutType = $checkout->teacher_cut_type ?: ($group?->teacher_cut_type ?: 'percentage');
             if ($cutType === 'fixed') {
+                if (in_array($exclusionStatus, ['teacher_excluded', 'both_excluded'], true)) {
+                    continue;
+                }
                 $bucketKey = $recipientKey . '|group:' . $group->id . ':m:' . $checkout->month;
                 if (! isset($fixedBuckets[$bucketKey])) {
                     $fixedVal = (float) ($checkout->teacher_fixed_cut ?? $group->teacher_fixed_cut ?? 0);
                     $scope = $group->teacher_fixed_scope ?: 'per_month';
                     $due = $scope === 'per_session'
-                        ? round($fixedVal * max(1, Presence::query()->where('group_id', $group->id)->where('month', $checkout->month)->count()), 2)
+                        ? round($fixedVal * max(1, Presence::query()
+                            ->where('group_id', $group->id)
+                            ->where('month', $checkout->month)
+                            ->where('status', '!=', 'canceled')
+                            ->where('type', '!=', 'free')
+                            ->where(function ($q): void {
+                                $q->whereNull('session_category')
+                                    ->orWhereIn('session_category', ['paid', 'early_reschedule', 'recovery_teacher_absence']);
+                            })
+                            ->count()), 2)
                         : round($fixedVal, 2);
 
                     $fixedBuckets[$bucketKey] = [
@@ -135,6 +248,7 @@ class PayoutService
                         'source_id' => 'group:' . $group->id . ':m:' . $checkout->month,
                         'group_name' => $group->name,
                         'month' => $checkout->month,
+                        'current_month' => (int) ($group->current_month ?? 0),
                         'fixed_scope' => $scope,
                         'gross_amount' => 0.0,
                         'payout_amount' => $due,
@@ -144,13 +258,19 @@ class PayoutService
                 continue;
             }
 
-            $pct = (float) ($checkout->teacher_percentage ?? $group?->percentage ?? 0);
-            $share = round($gross * $pct / 100, 2);
+            $share = $this->computeCheckoutTeacherShare($checkout, $group, $schoolId);
             $recipients[$recipientKey]['earned_total'] += $share;
+
+            $isPassedPeriod = (int) $checkout->month < (int) ($group->current_month ?? 0);
 
             if (array_key_exists($checkout->id, $settledIds)) {
                 $recipients[$recipientKey]['already_paid'] += (float) $settledIds[$checkout->id];
             } elseif ($share > 0) {
+                if ($isPassedPeriod) {
+                    $recipients[$recipientKey]['passed_unpaid_balance'] += $share;
+                } else {
+                    $recipients[$recipientKey]['in_progress_balance'] += $share;
+                }
                 $recipients[$recipientKey]['unpaid_balance'] += $share;
                 $recipients[$recipientKey]['unpaid_items'][] = [
                     'source_type' => 'checkout',
@@ -159,9 +279,14 @@ class PayoutService
                     'group_name' => $group?->name,
                     'student_name' => trim(($checkout->student?->user?->firstname ?? '') . ' ' . ($checkout->student?->user?->lastname ?? '')),
                     'month' => $checkout->month,
+                    'is_passed_period' => $isPassedPeriod,
                     'cut_type' => 'percentage',
                     'gross_amount' => round($gross, 2),
                     'payout_amount' => $share,
+                    'case_tag' => $caseTag,
+                    'discount_bearer' => $checkout->discount_bearer,
+                    'discount_reason' => $checkout->discount_reason,
+                    'exclusion_status' => $exclusionStatus,
                 ];
             }
         }
@@ -175,6 +300,12 @@ class PayoutService
             if (array_key_exists($sourceId, $settledIds)) {
                 $recipients[$rk]['already_paid'] += (float) $settledIds[$sourceId];
             } elseif ($due > 0) {
+                $isPassedBucket = (int) $bucket['month'] < (int) ($bucket['current_month'] ?? 0);
+                if ($isPassedBucket) {
+                    $recipients[$rk]['passed_unpaid_balance'] += $due;
+                } else {
+                    $recipients[$rk]['in_progress_balance'] += $due;
+                }
                 $recipients[$rk]['unpaid_balance'] += $due;
                 $recipients[$rk]['unpaid_items'][] = [
                     'source_type' => 'checkout',
@@ -183,6 +314,7 @@ class PayoutService
                     'group_name' => $bucket['group_name'],
                     'student_name' => ucfirst(str_replace('_', ' ', $bucket['fixed_scope'])),
                     'month' => $bucket['month'],
+                    'is_passed_period' => $isPassedBucket,
                     'cut_type' => 'fixed',
                     'gross_amount' => round($bucket['gross_amount'], 2),
                     'payout_amount' => $due,
@@ -194,6 +326,8 @@ class PayoutService
             $row['earned_total'] = round($row['earned_total'], 2);
             $row['already_paid'] = round($row['already_paid'], 2);
             $row['unpaid_balance'] = round($row['unpaid_balance'], 2);
+            $row['passed_unpaid_balance'] = round($row['passed_unpaid_balance'], 2);
+            $row['in_progress_balance'] = round($row['in_progress_balance'], 2);
             $row['gross_collected'] = round($row['gross_collected'], 2);
             return $row;
         }, $recipients));
@@ -434,6 +568,113 @@ class PayoutService
         }, $recipients));
     }
 
+    public function previewCourseTeachers(
+        string $schoolId,
+        ?string $courseId = null,
+        ?string $teacherId = null,
+        ?string $departmentId = null
+    ): array {
+        $enrollments = ELearnCourseEnrollment::withoutGlobalScope('tenant')
+            ->with(['course.courseTeachers.teacher.user', 'student.user', 'user'])
+            ->where('school_id', $schoolId)
+            ->where('status', 'active')
+            ->where('paid_price', '>', 0)
+            ->when($courseId, fn ($q) => $q->where('course_id', $courseId))
+            ->when($departmentId, function ($q) use ($departmentId): void {
+                $q->whereHas('course', function ($c) use ($departmentId): void {
+                    $c->where('department_id', $departmentId)->orWhereNull('department_id');
+                });
+            })
+            ->orderByDesc('enrolled_at')
+            ->get();
+
+        $settledMap = PayoutItem::query()
+            ->where('school_id', $schoolId)
+            ->where('source_type', 'course_enrollment_teacher')
+            ->get()
+            ->mapWithKeys(fn (PayoutItem $item) => [$item->source_id . '|' . $item->recipient_key => (float) $item->payout_amount])
+            ->all();
+
+        $recipients = [];
+
+        foreach ($enrollments as $enrollment) {
+            $course = $enrollment->course;
+            if (! $course) {
+                continue;
+            }
+
+            $studentUser = $enrollment->student?->user ?? $enrollment->user;
+            $studentName = trim(($studentUser?->firstname ?? '') . ' ' . ($studentUser?->lastname ?? ''))
+                ?: ($studentUser?->email ?? 'Student');
+            $gross = round((float) $enrollment->paid_price, 2);
+
+            foreach ($course->courseTeachers as $courseTeacher) {
+                if ($teacherId && $courseTeacher->teacher_id !== $teacherId) {
+                    continue;
+                }
+                $teacher = $courseTeacher->teacher;
+                if (! $teacher) {
+                    continue;
+                }
+
+                $recipientKey = 'teacher:' . $teacher->id;
+                $tUser = $teacher->user;
+                $teacherName = trim(($tUser?->firstname ?? '') . ' ' . ($tUser?->lastname ?? '')) ?: 'Teacher';
+
+                if (! isset($recipients[$recipientKey])) {
+                    $recipients[$recipientKey] = [
+                        'recipient_key' => $recipientKey,
+                        'recipient_type' => 'teacher',
+                        'recipient_teacher_id' => $teacher->id,
+                        'recipient_name' => $teacherName,
+                        'department_id' => $course->department_id,
+                        'earned_total' => 0.0,
+                        'already_paid' => 0.0,
+                        'unpaid_balance' => 0.0,
+                        'gross_collected' => 0.0,
+                        'unpaid_items' => [],
+                    ];
+                }
+
+                $cutType = $courseTeacher->cut_type ?: 'percentage';
+                $cutVal = (float) ($courseTeacher->cut_value ?? 0);
+                $share = $cutType === 'fixed'
+                    ? round($cutVal, 2)
+                    : round($gross * $cutVal / 100, 2);
+
+                $sourceId = $enrollment->id . ':' . $courseTeacher->id;
+                $mapKey = $sourceId . '|' . $recipientKey;
+
+                $recipients[$recipientKey]['gross_collected'] += $gross;
+                $recipients[$recipientKey]['earned_total'] += $share;
+
+                if (array_key_exists($mapKey, $settledMap)) {
+                    $recipients[$recipientKey]['already_paid'] += $settledMap[$mapKey];
+                } elseif ($share > 0) {
+                    $recipients[$recipientKey]['unpaid_balance'] += $share;
+                    $recipients[$recipientKey]['unpaid_items'][] = [
+                        'source_type' => 'course_enrollment_teacher',
+                        'source_id' => $sourceId,
+                        'recipient_key' => $recipientKey,
+                        'course_title' => $course->title,
+                        'student_name' => $studentName,
+                        'cut_type' => $cutType,
+                        'gross_amount' => $gross,
+                        'payout_amount' => $share,
+                    ];
+                }
+            }
+        }
+
+        return array_values(array_map(function (array $row): array {
+            $row['earned_total'] = round($row['earned_total'], 2);
+            $row['already_paid'] = round($row['already_paid'], 2);
+            $row['unpaid_balance'] = round($row['unpaid_balance'], 2);
+            $row['gross_collected'] = round($row['gross_collected'], 2);
+            return $row;
+        }, $recipients));
+    }
+
     public function settle(array $payload, User $actor): Payout
     {
         $schoolId = (string) $payload['school_id'];
@@ -504,6 +745,7 @@ class PayoutService
             $txType = match ($category) {
                 'dawarat_teacher' => 'dawarat_payout',
                 'library_author' => 'author_payout',
+                'elearn_course_teacher' => 'course_teacher_payout',
                 default => 'teacher_payout',
             };
 

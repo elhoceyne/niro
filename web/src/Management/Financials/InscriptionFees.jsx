@@ -229,7 +229,6 @@ export function InscriptionFees() {
 										tone="neutral"
 										size="md"
 										aria-label={t("printInscriptionFees")}
-										title={t("printInscriptionFees")}
 									>
 										<Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
 									</IconButton>

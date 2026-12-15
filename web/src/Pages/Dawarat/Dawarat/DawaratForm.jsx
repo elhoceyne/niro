@@ -601,7 +601,6 @@ export function DawaratForm({ action, data, hide }) {
 										tone="danger"
 										size="sm"
 										aria-label={t("removeExistingPhoto")}
-										title={t("remove")}
 										className="absolute top-1.5 end-1.5 rounded-full bg-md-surface-lowest/95"
 										onClick={(e) => handleRemoveExistingPhoto(e, photo.id)}
 									>
@@ -620,7 +619,6 @@ export function DawaratForm({ action, data, hide }) {
 										tone="danger"
 										size="sm"
 										aria-label={t("removeUploadedImage")}
-										title={t("remove")}
 										className="absolute top-1.5 end-1.5 rounded-full bg-md-surface-lowest/95"
 										onClick={(e) => handleRemoveNewImage(e, index)}
 									>

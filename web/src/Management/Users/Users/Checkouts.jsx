@@ -13,6 +13,7 @@ import {
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
+import { SessionPriceStepper } from "@/Components/UI/SessionPriceStepper";
 import { extractApiErrors } from "@/config/axios.js";
 import { useStudentCheckouts, usePayCheckouts, usePayBySession } from "@/hooks/useUsers.js";
 import {
@@ -26,6 +27,19 @@ import { nonNegativeNumberSchema, validateSchema } from "@/utils/validation.js";
 
 const PAYMENT_METHODS = ["cash", "bank_transfer", "card", "ccp", "baridimob"];
 const QUICK_AMOUNTS = [1000, 2000, 5000, 10000];
+
+function getCheckoutSessionPrice(checkout, groupObj) {
+  if (Number(checkout?.nb_session) > 0 && Number(checkout?.price) > 0) {
+    return Math.round((Number(checkout.price) / Number(checkout.nb_session)) * 100) / 100;
+  }
+  return (
+    Math.round(
+      (Number(groupObj?.price_per_month ?? checkout?.price ?? 0) /
+        Math.max(1, Number(groupObj?.nb_session || 1))) *
+        100
+    ) / 100
+  );
+}
 
 function enrichCheckouts(rawCheckouts, studentGroups, groupId) {
   const groupsById = new Map((studentGroups ?? []).map((g) => [String(g.id), g]));
@@ -232,11 +246,18 @@ export function Checkouts({
             (d) => d <= maxPrice,
             t("discountCannotExceed", { max: maxPrice })
           ),
-          paid_price: nonNegativeNumberSchema("Paid price").refine(
-            (p) => p > 0,
-            t("paidPriceGtZero")
-          ),
+          paid_price: nonNegativeNumberSchema("Paid price"),
         })
+        .refine(
+          (vals) => {
+            const rem = Math.max(0, maxPrice - vals.discount - alreadyPaid);
+            return vals.paid_price > 0 || rem <= 0.001;
+          },
+          {
+            path: ["paid_price"],
+            message: t("paidPriceGtZero"),
+          }
+        )
         .refine(
           (vals) => vals.paid_price <= Math.max(0, maxPrice - vals.discount - alreadyPaid),
           {
@@ -376,98 +397,66 @@ export function Checkouts({
         const remaining =
           (checkout.price ?? 0) - (checkout.discount ?? 0) - (checkout.paid_price ?? 0);
         const groupObj = checkout.group;
+        const sessionPrice = getCheckoutSessionPrice(checkout, groupObj);
 
         if (paid[checkout.id]) {
+          const maxAllowed = Math.max(
+            0,
+            (checkout.price ?? 0) -
+              Number(paid[checkout.id].discount ?? 0) -
+              (checkout.paid_price ?? 0)
+          );
           return (
-            <div className="inline-flex items-center gap-1.5">
-              <IconButton
-                tone="neutral"
-                size="sm"
-                aria-label={t("decreaseAmount")}
-                onClick={() => {
-                  const stepAmt = (checkout.price ?? 0) / (groupObj?.nb_session || 1);
-                  setPaid((prev) => {
-                    const next = { ...prev };
-                    const current = Number(next[checkout.id]?.paid_price ?? 0);
-                    next[checkout.id] = {
-                      ...next[checkout.id],
-                      paid_price: Math.max(0, current - stepAmt),
-                    };
-                    return next;
-                  });
-                }}
-              >
-                <i className="fa-solid fa-minus" aria-hidden="true" />
-              </IconButton>
-              <input
-                type="number"
-                aria-label={t("paidPrice")}
-                onWheel={(event) => event.target.blur()}
-                max={Math.max(
-                  0,
-                  (checkout.price ?? 0) -
-                    Number(paid[checkout.id].discount ?? 0) -
-                    (checkout.paid_price ?? 0)
-                )}
-                min={0}
-                value={paid[checkout.id].paid_price}
-                className="font-mono-num w-20 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-2 py-1 text-center text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                onChange={(event) => {
-                  const val = event.target.value;
-                  setPaid((prev) => ({
-                    ...prev,
-                    [checkout.id]: {
-                      ...prev[checkout.id],
-                      paid_price: val === "" ? "" : Number(val),
-                    },
-                  }));
-                }}
-              />
-              <IconButton
-                tone="neutral"
-                size="sm"
-                aria-label={t("increaseAmount")}
-                onClick={() => {
-                  const stepAmt = (checkout.price ?? 0) / (groupObj?.nb_session || 1);
-                  setPaid((prev) => {
-                    const next = { ...prev };
-                    const maxAllowed = Math.max(
-                      0,
-                      (checkout.price ?? 0) -
-                        Number(next[checkout.id]?.discount ?? 0) -
-                        (checkout.paid_price ?? 0)
-                    );
-                    const current = Number(next[checkout.id]?.paid_price ?? 0);
-                    next[checkout.id] = {
-                      ...next[checkout.id],
-                      paid_price: Math.min(maxAllowed, current + stepAmt),
-                    };
-                    return next;
-                  });
-                }}
-              >
-                <i className="fa-solid fa-plus" aria-hidden="true" />
-              </IconButton>
-            </div>
+            <SessionPriceStepper
+              size="xs"
+              value={paid[checkout.id].paid_price ?? 0}
+              min={0}
+              max={maxAllowed}
+              sessionPrice={sessionPrice}
+              ariaLabel={t("paidPrice")}
+              dataLabel={`checkout-paid-${checkout.id}`}
+              onChange={(val) => {
+                setPaid((prev) => ({
+                  ...prev,
+                  [checkout.id]: {
+                    ...prev[checkout.id],
+                    paid_price: val === "" ? "" : Number(val),
+                  },
+                }));
+              }}
+            />
           );
         }
 
         if (groupObj?.id && groups[groupObj.id]) {
+          const packStep =
+            Math.round(
+              (Number(groupObj.price_per_month ?? 0) / Math.max(1, Number(groupObj.nb_session || 1))) *
+                100
+            ) / 100;
           return (
             <div className="inline-flex items-center gap-1.5">
               <IconButton
                 tone="neutral"
                 size="sm"
-                aria-label={t("decreaseSession")}
+                aria-label={t("checkoutStepMinusSession", {
+                  defaultValue: "Remove 1 session (−{{amount}})",
+                  amount: formatCurrency(packStep, "DZD"),
+                })}
+                tooltip={t("checkoutStepMinusSession", {
+                  defaultValue: "Remove 1 session (−{{amount}})",
+                  amount: formatCurrency(packStep, "DZD"),
+                })}
                 onClick={() => {
-                  const stepAmt =
-                    (groupObj.price_per_month ?? 0) / (groupObj.nb_session || 1);
                   setGroups((prev) => {
                     const current = prev[groupObj.id];
                     return {
                       ...prev,
                       [groupObj.id]: {
-                        paid_price: Math.max(0, current.paid_price - stepAmt),
+                        paid_price: Math.max(
+                          0,
+                          Math.round((current.paid_price - packStep) * 100) / 100
+                        ),
                         nb_paid_session: Math.max(0, current.nb_paid_session - 1),
                       },
                     };
@@ -480,16 +469,24 @@ export function Checkouts({
               <IconButton
                 tone="neutral"
                 size="sm"
-                aria-label={t("increaseSession")}
+                aria-label={t("checkoutStepPlusSession", {
+                  defaultValue: "Add 1 session (+{{amount}})",
+                  amount: formatCurrency(packStep, "DZD"),
+                })}
+                tooltip={t("checkoutStepPlusSession", {
+                  defaultValue: "Add 1 session (+{{amount}})",
+                  amount: formatCurrency(packStep, "DZD"),
+                })}
                 onClick={() => {
-                  const stepAmt =
-                    (groupObj.price_per_month ?? 0) / (groupObj.nb_session || 1);
                   setGroups((prev) => {
                     const current = prev[groupObj.id];
                     return {
                       ...prev,
                       [groupObj.id]: {
-                        paid_price: Math.max(0, current.paid_price + stepAmt),
+                        paid_price: Math.max(
+                          0,
+                          Math.round((current.paid_price + packStep) * 100) / 100
+                        ),
                         nb_paid_session: Math.max(0, current.nb_paid_session + 1),
                       },
                     };
@@ -509,35 +506,40 @@ export function Checkouts({
       key: "discount",
       header: t("discount"),
       mono: true,
-      render: (checkout) =>
-        paid[checkout.id] ? (
-          <input
-            type="number"
-            aria-label={t("discount")}
-            onWheel={(event) => event.target.blur()}
-            max={checkout.price}
-            min={0}
+      render: (checkout) => {
+        if (!paid[checkout.id]) {
+          return checkout.discount;
+        }
+        const groupObj = checkout.group;
+        const sessionPrice = getCheckoutSessionPrice(checkout, groupObj);
+        const applyDiscount = (rawVal) => {
+          const numDiscount = rawVal === "" ? 0 : Number(rawVal);
+          setPaid((prev) => ({
+            ...prev,
+            [checkout.id]: {
+              ...prev[checkout.id],
+              discount: rawVal === "" ? "" : numDiscount,
+              paid_price: Math.max(
+                0,
+                Math.round(((checkout.price ?? 0) - numDiscount - (checkout.paid_price ?? 0)) * 100) /
+                  100
+              ),
+            },
+          }));
+        };
+        return (
+          <SessionPriceStepper
+            size="xs"
             value={paid[checkout.id].discount ?? 0}
-            className="font-mono-num w-20 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-2 py-1 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            onChange={(event) => {
-              const val = event.target.value;
-              const numDiscount = val === "" ? 0 : Number(val);
-              setPaid((prev) => ({
-                ...prev,
-                [checkout.id]: {
-                  ...prev[checkout.id],
-                  discount: val === "" ? "" : numDiscount,
-                  paid_price: Math.max(
-                    0,
-                    (checkout.price ?? 0) - numDiscount - (checkout.paid_price ?? 0)
-                  ),
-                },
-              }));
-            }}
+            min={0}
+            max={Number(checkout.price ?? 0)}
+            sessionPrice={sessionPrice}
+            ariaLabel={t("discount")}
+            dataLabel={`checkout-discount-${checkout.id}`}
+            onChange={applyDiscount}
           />
-        ) : (
-          checkout.discount
-        ),
+        );
+      },
     },
     {
       key: "balance",

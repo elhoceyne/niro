@@ -8,14 +8,19 @@ use App\Http\Requests\Auth\GuestOrderUserRequest;
 use App\Http\Requests\Auth\StoreUserRequest;
 use App\Http\Requests\Auth\UpdateUserRequest;
 use App\Mail\WelcomeEmail;
+use App\Models\Checkout;
 use App\Models\Client;
+use App\Models\ELearnCourseEnrollment;
 use App\Models\Level;
+use App\Models\Order;
 use App\Models\School;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\Teacher;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Services\TenantContext;
+use App\Services\TransactionLedgerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -700,5 +705,185 @@ class UserController extends Controller
         }
 
         abort(403, 'You are not authorized to manage user accounts.');
+    }
+
+    /**
+     * Unified privacy-isolated personal portal across ALL schools for the authenticated user:
+     * student enrollments & wallets, library orders, dawarat tickets, and e-learn courses.
+     */
+    public function myCrossSchoolPortal(Request $request)
+    {
+        $authUser = auth('api')->user() ?? $request->user();
+        if (! $authUser instanceof User) {
+            abort(401, 'Unauthorized');
+        }
+
+        $ledger = app(TransactionLedgerService::class);
+        $student = $authUser->student()->with(['level'])->first();
+        $client = $authUser->client;
+
+        $schoolGroups = [];
+        $checkouts = [];
+        $wallets = [];
+
+        if ($student) {
+            $enrolledGroups = $student->groups()
+                ->withoutGlobalScope('tenant')
+                ->with([
+                    'school:id,name,slug,logo_url',
+                    'teacher.user:id,firstname,lastname',
+                    'level' => fn ($q) => $q->withoutGlobalScope('tenant'),
+                ])
+                ->get();
+
+            $schoolCheckouts = Checkout::withoutGlobalScope('tenant')
+                ->where('student_id', $student->id)
+                ->with([
+                    'school:id,name,slug',
+                    'group' => fn ($q) => $q->withoutGlobalScope('tenant')->select(['id', 'name', 'module', 'type']),
+                ])
+                ->orderByDesc('month')
+                ->orderByDesc('created_at')
+                ->get();
+
+            $schoolIds = collect()
+                ->merge($enrolledGroups->pluck('school_id'))
+                ->merge($schoolCheckouts->pluck('school_id'))
+                ->when($authUser->school_id, fn ($c) => $c->push($authUser->school_id))
+                ->filter()
+                ->unique()
+                ->values();
+
+            $schoolsById = School::query()
+                ->whereIn('id', $schoolIds)
+                ->get(['id', 'name', 'slug', 'logo_url'])
+                ->keyBy('id');
+
+            foreach ($schoolIds as $sid) {
+                $w = $ledger->schoolWalletForUser($authUser, (string) $sid);
+                $s = $schoolsById->get($sid);
+                $wallets[] = [
+                    'school_id' => (string) $sid,
+                    'school_name' => $s?->name ?? 'School',
+                    'school_slug' => $s?->slug,
+                    'balance' => (int) $w->balance,
+                    'auto_checkout' => (bool) $w->auto_checkout,
+                ];
+            }
+
+            $schoolGroups = $enrolledGroups->map(fn ($g): array => [
+                'id' => $g->id,
+                'school_id' => $g->school_id,
+                'school_name' => $g->school?->name ?? 'School',
+                'school_slug' => $g->school?->slug,
+                'name' => $g->name,
+                'module' => $g->module,
+                'type' => $g->type,
+                'teacher_name' => trim(($g->teacher?->user?->firstname ?? '') . ' ' . ($g->teacher?->user?->lastname ?? '')),
+                'status' => $g->pivot->status ?? 'active',
+                'debt' => (float) ($g->pivot->debt ?? 0),
+                'nb_session_left' => (int) ($g->pivot->nb_session ?? 0),
+            ])->values()->all();
+
+            $checkouts = $schoolCheckouts->map(fn ($c): array => [
+                'id' => $c->id,
+                'school_id' => $c->school_id,
+                'school_name' => $c->school?->name ?? 'School',
+                'group_id' => $c->group_id,
+                'group_name' => $c->group?->name ?: ($c->group?->module ?: '—'),
+                'month' => (int) $c->month,
+                'price' => (float) $c->price,
+                'discount' => (float) $c->discount,
+                'paid_price' => (float) $c->paid_price,
+                'remaining' => round(max(0, (float) $c->price - (float) $c->discount - (float) $c->paid_price), 2),
+                'status' => $c->status,
+                'payment_method' => $c->payment_method,
+            ])->values()->all();
+        }
+
+        $libraryOrders = [];
+        if ($client) {
+            $libraryOrders = Order::withoutGlobalScope('tenant')
+                ->where('client_id', $client->id)
+                ->with(['products:id,name,price', 'receipt'])
+                ->orderByDesc('created_at')
+                ->get()
+                ->map(function (Order $o): array {
+                    $s = $o->school_id ? School::find($o->school_id) : null;
+                    return [
+                        'id' => $o->id,
+                        'school_id' => $o->school_id,
+                        'school_name' => $s?->name ?? 'Library',
+                        'status' => $o->status,
+                        'total' => (float) $o->total,
+                        'created_at' => optional($o->created_at)->toIso8601String(),
+                        'items_count' => $o->products->sum(fn ($p) => (int) ($p->pivot->qte ?? 1)),
+                    ];
+                })->values()->all();
+        }
+
+        $dawaratTickets = [];
+        if ($student) {
+            $dawaratTickets = Ticket::withoutGlobalScope('tenant')
+                ->where('student_id', $student->id)
+                ->with(['dawarat' => fn ($q) => $q->withoutGlobalScope('tenant')->select(['id', 'name', 'school_id'])])
+                ->orderByDesc('created_at')
+                ->get()
+                ->map(function (Ticket $t): array {
+                    $sid = $t->school_id ?? $t->dawarat?->school_id;
+                    $s = $sid ? School::find($sid) : null;
+                    return [
+                        'id' => $t->id,
+                        'school_id' => $sid,
+                        'school_name' => $s?->name ?? 'Dawarat',
+                        'dawarat_name' => $t->dawarat?->name ?: $t->title,
+                        'seat_label' => $t->seat_label ?: ($t->row . '-' . $t->seat),
+                        'section_name' => $t->section_name,
+                        'price' => (float) $t->price,
+                        'status' => $t->status,
+                        'date' => $t->date,
+                    ];
+                })->values()->all();
+        }
+
+        $elearnCourses = ELearnCourseEnrollment::withoutGlobalScope('tenant')
+            ->where('user_id', $authUser->id)
+            ->with([
+                'course' => fn ($q) => $q->withoutGlobalScope('tenant')->select(['id', 'title', 'school_id', 'cover_url', 'level_label']),
+            ])
+            ->orderByDesc('enrolled_at')
+            ->get()
+            ->map(function (ELearnCourseEnrollment $e): array {
+                $sid = $e->school_id ?? $e->course?->school_id;
+                $s = $sid ? School::find($sid) : null;
+                return [
+                    'id' => $e->id,
+                    'course_id' => $e->course_id,
+                    'school_id' => $sid,
+                    'school_name' => $s?->name ?? 'Academy',
+                    'course_title' => $e->course?->title ?? 'Course',
+                    'level_label' => $e->course?->level_label,
+                    'progress_percent' => (float) $e->progress_percent,
+                    'paid_price' => (float) $e->paid_price,
+                    'status' => $e->status,
+                    'enrolled_at' => optional($e->enrolled_at)->toIso8601String(),
+                ];
+            })->values()->all();
+
+        return response()->json([
+            'user' => [
+                'id' => $authUser->id,
+                'firstname' => $authUser->firstname,
+                'lastname' => $authUser->lastname,
+                'email' => $authUser->email,
+                'role' => $authUser->role,
+            ],
+            'wallets' => $wallets,
+            'groups' => $schoolGroups,
+            'checkouts' => $checkouts,
+            'library_orders' => $libraryOrders,
+            'dawarat_tickets' => $dawaratTickets,
+            'elearn_courses' => $elearnCourses,
+        ], 200);
     }
 }

@@ -118,7 +118,6 @@ export function Amphitheaters() {
 								tone="primary"
 								size="md"
 								aria-label={t("previewSeatMap", { defaultValue: "Preview seat map" })}
-								title={t("previewSeatMap", { defaultValue: "Preview seat map" })}
 								dataLabel={`amphi-preview-${amphi.id}`}
 								onClick={() => setPreviewAmphi(amphi)}
 							>
@@ -128,7 +127,6 @@ export function Amphitheaters() {
 								tone="warning"
 								size="md"
 								aria-label={t("editAmphitheater")}
-								title={t("edit")}
 								disabled={deletingId !== null}
 								onClick={() => showForm("edit", amphi)}
 							>
@@ -138,7 +136,6 @@ export function Amphitheaters() {
 								tone="danger"
 								size="md"
 								aria-label={t("deleteAmphitheater")}
-								title={t("delete")}
 								loading={isDeleting}
 								disabled={deletingId !== null}
 								onClick={() => deleteAmphitheater(amphi.id)}

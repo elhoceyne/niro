@@ -139,7 +139,7 @@ class SchoolController extends Controller
         $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'in:active,suspended,trial'],
-            'plan' => ['nullable', 'string', 'in:starter,pro,enterprise'],
+            'plan' => ['nullable', 'string', 'in:starter,pro,elearn,enterprise'],
             'sortBy' => ['nullable', 'string'],
             'sortDirection' => ['nullable', 'string'],
             'perPage' => ['nullable'],
@@ -204,6 +204,18 @@ class SchoolController extends Controller
             $settings = is_array($validated['settings'] ?? null) ? $validated['settings'] : [];
             $scopeInput = $validated['module_scopes'] ?? ($settings['module_scopes'] ?? null);
             $settings['module_scopes'] = School::normalizeModuleScopes(is_array($scopeInput) ? $scopeInput : null);
+            $plan = $validated['plan'] ?? 'starter';
+            if (array_key_exists('elearn_enabled', $validated) && $validated['elearn_enabled'] !== null) {
+                $settings['elearn_enabled'] = (bool) $validated['elearn_enabled'];
+            } elseif (! array_key_exists('elearn_enabled', $settings)) {
+                $settings['elearn_enabled'] = in_array(strtolower((string) $plan), ['elearn', 'enterprise'], true);
+            }
+            if (is_array($validated['feature_flags'] ?? null)) {
+                $flags = array_merge(School::DEFAULT_FEATURE_FLAGS, $settings['feature_flags'] ?? [], $validated['feature_flags']);
+                $flags['elearn'] = (bool) ($validated['feature_flags']['elearn'] ?? $settings['elearn_enabled']);
+                $settings['feature_flags'] = array_map('boolval', $flags);
+                $settings['elearn_enabled'] = (bool) $flags['elearn'];
+            }
 
             $attributes = [
                 'owner_id' => $user->id,
@@ -285,16 +297,31 @@ class SchoolController extends Controller
             }
         }
 
-        if (array_key_exists('settings', $validated) || array_key_exists('module_scopes', $validated)) {
+        if (
+            array_key_exists('settings', $validated)
+            || array_key_exists('module_scopes', $validated)
+            || array_key_exists('elearn_enabled', $validated)
+            || array_key_exists('feature_flags', $validated)
+        ) {
             $existingSettings = is_array($school->settings) ? $school->settings : [];
             $incomingSettings = is_array($validated['settings'] ?? null) ? $validated['settings'] : [];
             $mergedSettings = array_merge($existingSettings, $incomingSettings);
             $scopeInput = $validated['module_scopes']
                 ?? ($incomingSettings['module_scopes'] ?? ($existingSettings['module_scopes'] ?? null));
             $mergedSettings['module_scopes'] = School::normalizeModuleScopes(is_array($scopeInput) ? $scopeInput : null);
+            if (array_key_exists('elearn_enabled', $validated) && $validated['elearn_enabled'] !== null) {
+                $mergedSettings['elearn_enabled'] = (bool) $validated['elearn_enabled'];
+            }
+            if (is_array($validated['feature_flags'] ?? null)) {
+                $flags = array_merge($school->featureFlags(), $validated['feature_flags']);
+                $mergedSettings['feature_flags'] = array_map('boolval', $flags);
+                if (array_key_exists('elearn', $validated['feature_flags'])) {
+                    $mergedSettings['elearn_enabled'] = (bool) $validated['feature_flags']['elearn'];
+                }
+            }
             $validated['settings'] = $mergedSettings;
         }
-        unset($validated['module_scopes']);
+        unset($validated['module_scopes'], $validated['elearn_enabled'], $validated['feature_flags']);
 
         $school->update($validated);
 
@@ -464,7 +491,22 @@ class SchoolController extends Controller
                 DB::table('amphis')->where('school_id', $schoolId)->delete();
             }
 
-            foreach (['fee_inscriptions', 'receipts', 'expenses', 'products', 'posts', 'exams', 'contacts'] as $tableName) {
+            foreach ([
+                'elearn_lesson_progress',
+                'elearn_course_enrollments',
+                'elearn_courses',
+                'elearn_meeting_participants',
+                'elearn_meeting_signals',
+                'elearn_meetings',
+                'elearn_whiteboards',
+                'fee_inscriptions',
+                'receipts',
+                'expenses',
+                'products',
+                'posts',
+                'exams',
+                'contacts',
+            ] as $tableName) {
                 if (Schema::hasTable($tableName)) {
                     DB::table($tableName)->where('school_id', $schoolId)->delete();
                 }
@@ -741,6 +783,16 @@ class SchoolController extends Controller
         $targetUser = User::findOrFail($userId);
         if (! $targetUser->belongsToSchool($school->id)) {
             abort(403, 'Staff member does not belong to this school.');
+        }
+
+        $isSchoolOwner = (string) $targetUser->id === (string) $school->owner_id
+            || DB::table('school_user')
+                ->where('school_id', $school->id)
+                ->where('user_id', $targetUser->id)
+                ->where('role', 'owner')
+                ->exists();
+        if ($isSchoolOwner) {
+            abort(403, 'School owner permissions are full and cannot be modified.');
         }
 
         if ($actor->role !== 'admin' && $targetUser->role === 'admin') {

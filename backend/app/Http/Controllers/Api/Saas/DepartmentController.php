@@ -108,6 +108,11 @@ class DepartmentController extends Controller
                 ? (int) $validated['sort_order']
                 : (($school->departments()->max('sort_order') ?? -1) + 1);
 
+            $isDefault = (bool) ($validated['is_default'] ?? false);
+            if ($isDefault) {
+                $school->departments()->update(['is_default' => false]);
+            }
+
             $department = Department::create([
                 'school_id' => $school->id,
                 'name' => $validated['name'],
@@ -117,6 +122,8 @@ class DepartmentController extends Controller
                 'icon' => $validated['icon'] ?? null,
                 'accent_color' => $validated['accent_color'] ?? $school->primary_color,
                 'annex_key' => $validated['annex_key'] ?? null,
+                'location_type' => $validated['location_type'] ?? 'physical',
+                'is_default' => $isDefault,
                 'is_active' => array_key_exists('is_active', $validated) && $validated['is_active'] !== null
                     ? (bool) $validated['is_active']
                     : true,
@@ -181,10 +188,14 @@ class DepartmentController extends Controller
             }
         }
 
-        foreach (['type', 'is_active', 'sort_order'] as $nonNullableField) {
+        foreach (['type', 'is_active', 'sort_order', 'location_type', 'is_default'] as $nonNullableField) {
             if (array_key_exists($nonNullableField, $validated) && $validated[$nonNullableField] === null) {
                 unset($validated[$nonNullableField]);
             }
+        }
+
+        if (! empty($validated['is_default'])) {
+            $school->departments()->where('id', '!=', $department->id)->update(['is_default' => false]);
         }
 
         $department->update($validated);

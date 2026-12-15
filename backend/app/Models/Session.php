@@ -19,6 +19,10 @@ class Session extends Model
         'ends_at',
         'repeating',
         'type',
+        'session_category',
+        'original_date',
+        'room_department_id',
+        'notes',
         'group_id',
     ];
 

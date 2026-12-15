@@ -13,6 +13,7 @@ import {
   LogIn,
   MapPin,
   Menu,
+  MonitorPlay,
   Paintbrush,
   Plus,
   ShoppingCart,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import { fetchPublicPage } from "@/services/landingPages.js";
 import { fetchPublicSchoolCatalog } from "@/services/schools.js";
+import { listPublicSchoolCourses, resolveELearnAssetUrl } from "@/services/elearn.js";
 import { getFileUrl } from "@/services/files.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { PageRenderer } from "@/Builder/renderer/PageRenderer";
@@ -159,6 +161,7 @@ export function TenantLandingPage() {
 
   const [payload, setPayload] = useState(null);
   const [catalog, setCatalog] = useState(null);
+  const [elearnCourses, setElearnCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -184,7 +187,7 @@ export function TenantLandingPage() {
     setErrorMessage("");
 
     try {
-      const [pageResult, catalogResult] = await Promise.allSettled([
+      const [pageResult, catalogResult, elearnResult] = await Promise.allSettled([
         fetchPublicPage(schoolSlug, departmentSlug || null, pageSlug || null, {
           silent404: true,
           silentAuth: true,
@@ -195,6 +198,7 @@ export function TenantLandingPage() {
           silentAuth: true,
           silent: true,
         }),
+        listPublicSchoolCourses(schoolSlug),
       ]);
 
       if (pageResult.status === "rejected") {
@@ -214,6 +218,11 @@ export function TenantLandingPage() {
         setCatalog(catalogResult.value || null);
       } else {
         setCatalog(null);
+      }
+      if (elearnResult.status === "fulfilled" && elearnResult.value?.elearn_enabled) {
+        setElearnCourses(elearnResult.value?.data || []);
+      } else {
+        setElearnCourses([]);
       }
     } finally {
       setLoading(false);
@@ -422,7 +431,7 @@ export function TenantLandingPage() {
   const studentRegisterUrl = `/register?school=${encodeURIComponent(school.slug)}&role=student`;
   const parentRegisterUrl = `/register?school=${encodeURIComponent(school.slug)}&role=supervisor`;
   const hasCatalogItems =
-    rawGroups.length > 0 || dawarats.length > 0 || products.length > 0;
+    rawGroups.length > 0 || dawarats.length > 0 || products.length > 0 || elearnCourses.length > 0;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
@@ -727,6 +736,17 @@ export function TenantLandingPage() {
                     <BookOpen className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                     <span>{t("library")}</span>
                     <span className="font-mono-num text-muted">({products.length})</span>
+                  </a>
+                ) : null}
+                {elearnCourses.length > 0 ? (
+                  <a
+                    href="#school-elearn"
+                    data-label="Jump to E-Learn Courses"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-md-surface-high"
+                  >
+                    <MonitorPlay className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span>{t("elearn", { defaultValue: "E-Learn" })}</span>
+                    <span className="font-mono-num text-muted">({elearnCourses.length})</span>
                   </a>
                 ) : null}
               </div>
@@ -1306,6 +1326,81 @@ export function TenantLandingPage() {
                 </div>
               )}
             </div>
+
+            {/* d) School E-Learn Courses */}
+            {elearnCourses.length > 0 ? (
+              <div id="school-elearn" className="space-y-6 scroll-mt-24">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-md-primary-container text-md-on-primary-container">
+                        <MonitorPlay className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+                        {t("elearnCourses", { defaultValue: "E-Learn Online Courses" })}
+                      </h2>
+                    </div>
+                    <p className="text-sm text-muted">
+                      {t("portalELearnSub", {
+                        defaultValue: "Self-paced interactive courses, live whiteboards, and streaming video tracks.",
+                      })}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {elearnCourses.map((course) => (
+                    <article
+                      key={course.id}
+                      className="flex flex-col justify-between overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest transition-colors hover:border-primary/40"
+                    >
+                      <div>
+                        {course.cover_image ? (
+                          <img
+                            src={resolveELearnAssetUrl(course.cover_image)}
+                            alt={course.title}
+                            className="h-40 w-full border-b border-md-outline-variant object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-32 items-center justify-center border-b border-md-outline-variant bg-md-primary-container/30 text-primary">
+                            <MonitorPlay className="h-9 w-9" aria-hidden="true" />
+                          </div>
+                        )}
+                        <div className="space-y-2 p-5">
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="font-display text-base font-bold text-foreground line-clamp-2">
+                              {course.title}
+                            </h3>
+                            <span className="font-mono-num shrink-0 text-sm font-bold text-primary">
+                              {Number(course.effective_price) === 0
+                                ? t("free", { defaultValue: "Free" })
+                                : formatCurrency(course.effective_price ?? course.price ?? 0, "DZD")}
+                            </span>
+                          </div>
+                          {course.target_audience && (
+                            <p className="line-clamp-2 text-xs text-muted">{course.target_audience}</p>
+                          )}
+                          <div className="text-xs text-muted">
+                            {course.lessons_count ?? 0} {t("lessons", { defaultValue: "steps" })} ·{" "}
+                            {course.delivery_mode}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="border-t border-md-outline-variant bg-md-surface-low/40 p-4">
+                        <Link
+                          to={isAuthenticated ? `/elearn/learn/${course.id}` : `/register?school=${encodeURIComponent(school.slug)}&role=student`}
+                          className="inline-flex h-9 w-full items-center justify-center rounded-full bg-primary px-4 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+                        >
+                          {isAuthenticated
+                            ? t("elearnOpenCourse", { defaultValue: "Open Course" })
+                            : t("enrollNow", { defaultValue: "Register & Enroll" })}
+                        </Link>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </section>
       </main>

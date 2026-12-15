@@ -232,7 +232,6 @@ export function CardGroups({ minimal }) {
                 setInfoCard(true);
               }}
               aria-label={t("groupInfo")}
-              title={t("groupInfo")}
             >
               <i className="fa-solid fa-info" aria-hidden="true" />
             </IconButton>
@@ -246,7 +245,6 @@ export function CardGroups({ minimal }) {
                 openEditForm(grp.id);
               }}
               aria-label={t("groupEdit")}
-              title={t("groupEdit")}
             >
               <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
             </IconButton>
@@ -260,7 +258,6 @@ export function CardGroups({ minimal }) {
                 deleteGroup(grp.id);
               }}
               aria-label={t("groupDelete")}
-              title={t("groupDelete")}
             >
               <i className="fa-solid fa-trash" aria-hidden="true" />
             </IconButton>

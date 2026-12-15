@@ -33,6 +33,7 @@ import { validateSchema } from "@/utils/validation.js";
 const PLAN_TONES = {
   starter: "neutral",
   pro: "primary",
+  elearn: "info",
   enterprise: "warning",
 };
 
@@ -47,6 +48,7 @@ const MODULE_SCOPE_OPTIONS = [
   { key: "teachers", labelKey: "teachers", shortKey: "teachers", helpKey: "saasScopeTeachersHelp" },
   { key: "library", labelKey: "navLibraryStore", shortKey: "library", helpKey: "saasScopeLibraryHelp" },
   { key: "dawarat", labelKey: "dawarat", shortKey: "dawarat", helpKey: "saasScopeDawaratHelp" },
+  { key: "elearn", labelKey: "elearn", shortKey: "elearn", helpKey: "saasScopeELearnHelp" },
 ];
 
 function buildSchoolFormSchema(t) {
@@ -81,7 +83,8 @@ function buildSchoolFormSchema(t) {
         (val) => val === "" || /^#[0-9A-Fa-f]{3,8}$/.test(val),
         t("saasInvalidHexSecondary")
       ),
-    plan: z.enum(["starter", "pro", "enterprise"]),
+    plan: z.enum(["starter", "pro", "elearn", "enterprise"]),
+    elearn_enabled: z.boolean().optional(),
     max_departments: z
       .string()
       .trim()
@@ -96,6 +99,7 @@ function buildSchoolFormSchema(t) {
         teachers: z.enum(["department", "global"]),
         library: z.enum(["department", "global"]),
         dawarat: z.enum(["department", "global"]),
+        elearn: z.enum(["department", "global"]).optional(),
       })
       .optional(),
   });
@@ -108,10 +112,13 @@ function resolveModuleScopes(school) {
     teachers: src.teachers === "global" ? "global" : "department",
     library: src.library === "department" ? "department" : "global",
     dawarat: src.dawarat === "department" ? "department" : "global",
+    elearn: src.elearn === "department" ? "department" : "global",
   };
 }
 
 function buildInitialValues(school) {
+  const initialPlan = school?.plan || "pro";
+  const srcFlags = school?.feature_flags || school?.settings?.feature_flags || {};
   return {
     name: school?.name || "",
     slug: school?.slug || "",
@@ -120,7 +127,19 @@ function buildInitialValues(school) {
     description: school?.description || "",
     primary_color: school?.primary_color || "#1d4ed8",
     secondary_color: school?.secondary_color || "#f59e0b",
-    plan: school?.plan || "pro",
+    plan: initialPlan,
+    elearn_enabled:
+      school?.elearn_enabled !== undefined
+        ? Boolean(school.elearn_enabled)
+        : initialPlan === "elearn" || initialPlan === "enterprise",
+    feature_flags: {
+      online_exams: srcFlags.online_exams !== undefined ? Boolean(srcFlags.online_exams) : true,
+      elearn: srcFlags.elearn !== undefined ? Boolean(srcFlags.elearn) : (initialPlan === "elearn" || initialPlan === "enterprise"),
+      library: srcFlags.library !== undefined ? Boolean(srcFlags.library) : true,
+      dawarat: srcFlags.dawarat !== undefined ? Boolean(srcFlags.dawarat) : true,
+      ai_agent: srcFlags.ai_agent !== undefined ? Boolean(srcFlags.ai_agent) : true,
+      parent_portal: srcFlags.parent_portal !== undefined ? Boolean(srcFlags.parent_portal) : true,
+    },
     max_departments:
       school?.max_departments !== undefined && school?.max_departments !== null
         ? String(school.max_departments)
@@ -190,6 +209,11 @@ function SchoolForm({ action, school, onClose }) {
       primary_color: v.primary_color || "#1d4ed8",
       secondary_color: v.secondary_color || "#f59e0b",
       plan: v.plan,
+      elearn_enabled: Boolean(v.elearn_enabled),
+      feature_flags: {
+        ...(form.feature_flags || {}),
+        elearn: Boolean(v.elearn_enabled),
+      },
       max_departments: v.max_departments ? Number(v.max_departments) : null,
       module_scopes: v.module_scopes || resolveModuleScopes(school),
       ...(isEdit ? {} : { seed_defaults: Boolean(v.seed_defaults) }),
@@ -337,11 +361,19 @@ function SchoolForm({ action, school, onClose }) {
           <select
             id="school-plan"
             value={form.plan}
-            onChange={(e) => updateField("plan", e.target.value)}
+            onChange={(e) => {
+              const nextPlan = e.target.value;
+              setForm((prev) => ({
+                ...prev,
+                plan: nextPlan,
+                elearn_enabled: nextPlan === "elearn" || nextPlan === "enterprise" ? true : prev.elearn_enabled,
+              }));
+            }}
             className={inputClass}
           >
             <option value="starter">{t("tier1Name")}</option>
             <option value="pro">{t("saasPlanPro")}</option>
+            <option value="elearn">{t("tierELearnName", { defaultValue: "E-Learn Smart Campus" })}</option>
             <option value="enterprise">{t("tier3Name")}</option>
           </select>
           <FieldError error={mergedFieldErrors.plan} />
@@ -422,6 +454,60 @@ function SchoolForm({ action, school, onClose }) {
               </div>
             );
           })}
+        </div>
+      </div>
+
+      <label className="flex cursor-pointer items-start gap-2.5 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3.5">
+        <input
+          type="checkbox"
+          checked={Boolean(form.elearn_enabled)}
+          onChange={(e) => updateField("elearn_enabled", e.target.checked)}
+          data-label="school-elearn-enabled-toggle"
+          className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary"
+        />
+        <div>
+          <span className="block text-sm font-medium text-foreground">
+            {t("saasActivateELearnLabel", { defaultValue: "Activate E-Learn Portal (Whiteboards, WebRTC & Courses)" })}
+          </span>
+          <span className="block text-xs text-muted">
+            {t("saasActivateELearnDesc", {
+              defaultValue: "Enables Miro-style collaborative whiteboards, WebRTC meetings, and step-by-step courses for this school.",
+            })}
+          </span>
+        </div>
+      </label>
+
+      <div className="space-y-2 border-t border-border pt-3">
+        <span className="block text-xs font-semibold text-foreground">
+          {t("saasOptionalModules", { defaultValue: "Enabled Portals & Optional Features" })}
+        </span>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {[
+            { key: "online_exams", label: t("exams", { defaultValue: "Online Exams" }) },
+            { key: "library", label: t("library", { defaultValue: "Library" }) },
+            { key: "dawarat", label: t("dawarat", { defaultValue: "Dawarat" }) },
+            { key: "ai_agent", label: t("aiAgent", { defaultValue: "AI Assistant" }) },
+            { key: "parent_portal", label: t("parentPortal", { defaultValue: "Parent Portal" }) },
+          ].map((feat) => (
+            <label
+              key={feat.key}
+              className="flex cursor-pointer items-center gap-2 rounded-xl border border-md-outline-variant bg-md-surface-low px-3 py-2 text-xs text-foreground"
+            >
+              <input
+                type="checkbox"
+                data-label={`school-flag-${feat.key}`}
+                checked={Boolean(form.feature_flags?.[feat.key])}
+                onChange={(e) =>
+                  updateField("feature_flags", {
+                    ...(form.feature_flags || {}),
+                    [feat.key]: e.target.checked,
+                  })
+                }
+                className="h-4 w-4 rounded border-border text-primary"
+              />
+              <span className="truncate">{feat.label}</span>
+            </label>
+          ))}
         </div>
       </div>
 
@@ -676,6 +762,9 @@ export function SchoolsManager() {
                         >
                           {translateStatus(school.status || "active")}
                         </StatusBadge>
+                        {school.elearn_enabled ? (
+                          <StatusBadge tone="info">E-Learn</StatusBadge>
+                        ) : null}
                       </div>
                     </div>
 

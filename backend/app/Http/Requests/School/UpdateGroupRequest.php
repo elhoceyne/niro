@@ -27,6 +27,8 @@ class UpdateGroupRequest extends FormRequest
             'teacher_cut_type' => ['nullable', 'string', 'in:percentage,fixed'],
             'teacher_fixed_cut' => ['nullable', 'required_if:teacher_cut_type,fixed', 'numeric', 'min:0'],
             'teacher_fixed_scope' => ['nullable', 'string', 'in:per_month,per_session'],
+            'billing_interval' => ['nullable', 'string', 'in:monthly,weekly,custom_weeks,custom_months,yearly'],
+            'billing_interval_count' => ['nullable', 'integer', 'min:1', 'max:52'],
         ];
     }
 }

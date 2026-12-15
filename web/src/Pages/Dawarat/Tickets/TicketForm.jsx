@@ -4,6 +4,7 @@ import { z } from "zod";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { Dialog } from "@/Components/UI/Dialog";
 import { StatusBadge } from "@/Components/UI/Primitives";
+import { SessionPriceStepper } from "@/Components/UI/SessionPriceStepper";
 import { StudentForm } from "@/Management/Users/Students/StudentForm";
 import { VenueSeatMap } from "../Amphitheaters/VenueSeatMap";
 import { normalizeVenueLayout } from "../Amphitheaters/venueLayoutUtils";
@@ -161,6 +162,15 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 		return normalizeVenueLayout(targetAmphi);
 	}, [amphiDetails, dawarat?.amphi]);
 
+	const ticketSessionPrice = useMemo(() => {
+		if (Number(dawarat?.session_price) > 0) {
+			return Number(dawarat.session_price);
+		}
+		const price = Number(dawarat?.price_per_month ?? 0);
+		if (price <= 0) return 0;
+		return price / Math.max(1, Number(dawarat?.nb_session || 1));
+	}, [dawarat?.nb_session, dawarat?.price_per_month, dawarat?.session_price]);
+
 	const hasClientErrors = Object.keys(clientErrors).length > 0;
 	const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors ?? {};
 	const bannerError = clientBanner || (!hasClientErrors ? serverError : "");
@@ -277,7 +287,7 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 				</div>
 
 				<div>
-					<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="ticket-discount">
+					<label className="mb-1.5 block text-xs font-medium text-foreground">
 						{t("discount")}
 						{dawarat?.price_per_month ? (
 							<span className="ms-1.5 font-normal text-muted">
@@ -285,18 +295,18 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 							</span>
 						) : null}
 					</label>
-					<input
-						id="ticket-discount"
-						placeholder={t("discount")}
-						className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+					<SessionPriceStepper
+						dataLabel="ticket-discount"
+						ariaLabel={t("discount")}
 						value={discount}
-						onChange={(e) => {
-							setDiscount(e.target.value);
+						min={0}
+						max={Number(dawarat?.price_per_month) > 0 ? Number(dawarat.price_per_month) : undefined}
+						sessionPrice={ticketSessionPrice}
+						showHint={Number(dawarat?.price_per_month ?? 0) > 0}
+						onChange={(nextDiscount) => {
+							setDiscount(nextDiscount);
 							clearFieldError("discount");
 						}}
-						type="number"
-						min="0"
-						onWheel={(e) => e.target.blur()}
 					/>
 					<FieldError error={fieldErrors.discount} />
 				</div>

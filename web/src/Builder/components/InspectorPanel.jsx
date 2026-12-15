@@ -142,7 +142,6 @@ function DynamicWidgetControl({ control, value, allSettings, onChange }) {
                 tone={active ? "primary" : "neutral"}
                 aria-label={alignLbl}
                 aria-pressed={active}
-                title={alignLbl}
                 onClick={() => onChange(key, optVal)}
                 className={`w-full! ${
                   active
@@ -378,7 +377,6 @@ export function InspectorPanel({
               size="sm"
               tone="neutral"
               onClick={onBackToElements}
-              title={t("builderBackToElements")}
               aria-label={t("builderBackToElements")}
               className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
             >
@@ -393,7 +391,6 @@ export function InspectorPanel({
             size="sm"
             tone="neutral"
             onClick={() => onDuplicate?.(selectedNode.id, selectedType)}
-            title={t("builderDuplicate")}
             aria-label={t("builderDuplicate")}
             className="border-transparent! bg-transparent! text-xs! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
           >
@@ -403,7 +400,6 @@ export function InspectorPanel({
             size="sm"
             tone="danger"
             onClick={() => onDelete?.(selectedNode.id, selectedType)}
-            title={t("builderDelete")}
             aria-label={t("builderDelete")}
             className="border-transparent! bg-transparent! text-xs! text-rose-400! hover:border-rose-500/30! hover:bg-rose-500/15! hover:text-rose-300!"
           >
@@ -483,7 +479,7 @@ export function InspectorPanel({
                           key={preset.id}
                           variant="secondary"
                           size="sm"
-                          title={presetLabel}
+                          tooltip={presetLabel}
                           aria-label={t("builderColumnLayoutAria", { label: presetLabel })}
                           onClick={() =>
                             onApplyColumnPreset?.(selectedNode.id, preset.widths)

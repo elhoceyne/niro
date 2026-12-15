@@ -7,6 +7,7 @@ import { extractApiErrors } from "@/config/axios.js";
 import { fetchStudents } from "@/services/students.js";
 import { StudentForm } from "@/Management/Users/Students/StudentForm";
 import { ActionButton, FormErrorBanner, InlineSpinner } from "@/Components/Resilience";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton } from "@/Components/UI/Primitives";
 import { formatCurrency, translateRole, translateStatus } from "@/utils/i18nDynamic.js";
@@ -212,7 +213,6 @@ export function DeskStudentsListCard({
         <IconButton
           tone="primary"
           size="sm"
-          title={t("deskQuickAddStudent")}
           aria-label={t("deskQuickAddStudent")}
           dataLabel="desk-students-add"
           onClick={() => setAddDialogOpen(true)}
@@ -235,15 +235,17 @@ export function DeskStudentsListCard({
             className="w-full min-w-0 bg-transparent text-xs text-foreground placeholder:text-placeholder focus:outline-none"
           />
           {search ? (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label={t("clearSearchAria", { defaultValue: "Clear search" })}
-              data-label="desk-students-search-clear"
-              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-md-surface-high hover:text-foreground"
-            >
-              <X className="h-2.5 w-2.5" aria-hidden="true" />
-            </button>
+            <ActionTooltip label={t("clearSearchAria", { defaultValue: "Clear search" })}>
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label={t("clearSearchAria", { defaultValue: "Clear search" })}
+                data-label="desk-students-search-clear"
+                className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-md-surface-high hover:text-foreground"
+              >
+                <X className="h-2.5 w-2.5" aria-hidden="true" />
+              </button>
+            </ActionTooltip>
           ) : null}
         </div>
 

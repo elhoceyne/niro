@@ -18,6 +18,8 @@ class UpdateExamRequest extends FormRequest
             'duration' => ['required', 'integer', 'min:0'],
             'nb_question' => ['required', 'integer', 'min:1'],
             'status' => ['sometimes', 'string', 'in:pending,opened,closed'],
+            'course_id' => ['sometimes', 'nullable', 'uuid', 'exists:elearn_courses,id'],
+            'exam_format' => ['sometimes', 'nullable', 'string', 'in:qcm,qcs,mixed'],
         ];
     }
 }

@@ -4,9 +4,14 @@ WORKDIR /app
 
 RUN install-php-extensions pdo_mysql pdo_pgsql gd intl zip opcache mbstring bcmath exif pcntl
 RUN { \
-      echo "memory_limit=512M"; \
-      echo "upload_max_filesize=50M"; \
-      echo "post_max_size=55M"; \
+      echo "memory_limit=256M"; \
+      echo "upload_max_filesize=250M"; \
+      echo "post_max_size=260M"; \
+      echo "opcache.enable=1"; \
+      echo "opcache.memory_consumption=64"; \
+      echo "opcache.interned_strings_buffer=8"; \
+      echo "opcache.max_accelerated_files=8000"; \
+      echo "opcache.validate_timestamps=0"; \
     } > /usr/local/etc/php/conf.d/niro.ini
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

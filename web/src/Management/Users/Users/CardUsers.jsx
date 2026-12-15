@@ -109,7 +109,6 @@ export function CardUsers() {
 						<IconButton
 							tone="neutral"
 							size="md"
-							title={t("viewUser")}
 							aria-label={t("viewUser")}
 							onClick={() => navigate(`/users/${u.id}`)}
 						>
@@ -118,7 +117,6 @@ export function CardUsers() {
 						<IconButton
 							tone="warning"
 							size="md"
-							title={t("editUser")}
 							aria-label={t("editUser")}
 							disabled={deletingId !== null}
 							onClick={() => showForm("edit", u)}
@@ -129,7 +127,6 @@ export function CardUsers() {
 							<IconButton
 								tone="danger"
 								size="md"
-								title={t("deleteUser")}
 								aria-label={t("deleteUser")}
 								loading={isDeleting}
 								disabled={deletingId !== null}

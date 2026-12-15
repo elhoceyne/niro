@@ -14,7 +14,7 @@ export const TicketChair = ({ onClick, row, col, chairs }) => {
 			aria-pressed={Boolean(cell.selecting)}
 			dataLabel={`seat-r${row + 1}-c${col + 1}`}
 			data-available={cell.selected ? "true" : "false"}
-			title={t("rowSeatTitle", { row: row + 1, seat: col + 1 })}
+			tooltip={t("rowSeatTitle", { row: row + 1, seat: col + 1 })}
 			disabled={!cell.selected}
 			onClick={() => onClick(row, col)}
 			style={

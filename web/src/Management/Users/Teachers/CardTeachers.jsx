@@ -107,7 +107,6 @@ export function CardTeachers() {
 						<IconButton
 							tone="neutral"
 							size="md"
-							title={t("viewTeacher")}
 							aria-label={t("viewTeacher")}
 							onClick={() => navigate(`/users/${item.user_id}`)}
 						>
@@ -116,7 +115,6 @@ export function CardTeachers() {
 						<IconButton
 							tone="warning"
 							size="md"
-							title={t("editTeacher")}
 							aria-label={t("editTeacher")}
 							onClick={() => showForm("edit", item)}
 						>
@@ -125,7 +123,6 @@ export function CardTeachers() {
 						<IconButton
 							tone="danger"
 							size="md"
-							title={t("deleteTeacher")}
 							aria-label={t("deleteTeacher")}
 							loading={isDeleting}
 							disabled={isDeleting}

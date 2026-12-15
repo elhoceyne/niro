@@ -245,7 +245,6 @@ export function Post() {
 										tone="neutral"
 										size="md"
 										aria-label={t("editPost")}
-										title={t("editPost")}
 										onClick={() => setForm(true)}
 									>
 										<Pencil className="h-4 w-4" aria-hidden="true" />
@@ -254,7 +253,6 @@ export function Post() {
 										tone="danger"
 										size="md"
 										aria-label={t("deletePost")}
-										title={t("deletePost")}
 										loading={isDeleting}
 										disabled={isDeleting}
 										onClick={handleDelete}

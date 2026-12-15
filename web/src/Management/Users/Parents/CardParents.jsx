@@ -105,7 +105,6 @@ export function CardParents() {
 						<IconButton
 							tone="neutral"
 							size="md"
-							title={t("viewParent")}
 							aria-label={t("viewParent")}
 							onClick={() => navigate(`/users/${item.user_id}`)}
 						>
@@ -114,7 +113,6 @@ export function CardParents() {
 						<IconButton
 							tone="warning"
 							size="md"
-							title={t("editParent")}
 							aria-label={t("editParent")}
 							onClick={() => showForm("edit", item)}
 						>
@@ -123,7 +121,6 @@ export function CardParents() {
 						<IconButton
 							tone="danger"
 							size="md"
-							title={t("deleteParent")}
 							aria-label={t("deleteParent")}
 							loading={isDeleting}
 							disabled={isDeleting}

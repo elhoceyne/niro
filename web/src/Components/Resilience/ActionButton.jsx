@@ -1,4 +1,5 @@
 import React from "react";
+import { ActionTooltip } from "@/Components/UI/ActionTooltip";
 import { InlineSpinner } from "./Skeletons";
 
 const VARIANT_CLASSES = {
@@ -39,6 +40,9 @@ export function ActionButton({
   size = "md",
   className = "",
   loadingText,
+  tooltip,
+  tooltipDescription,
+  tooltipPlacement = "top",
   dataLabel,
   "data-label": dataLabelAttr,
   onClick,
@@ -48,12 +52,16 @@ export function ActionButton({
   const variantCls = VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary;
   const sizeCls = SIZE_CLASSES[size] || SIZE_CLASSES.md;
   const isIconSize = String(size).startsWith("icon");
+  const { title: nativeTitle, ...spreadRest } = rest;
+  const resolvedTooltip =
+    tooltip ?? (isIconSize ? (spreadRest["aria-label"] || nativeTitle) : undefined);
   const resolvedDataLabel =
     dataLabelAttr ||
     dataLabel ||
     (typeof children === "string" && children.trim() ? children.trim() : undefined) ||
-    rest["aria-label"] ||
-    rest.title ||
+    spreadRest["aria-label"] ||
+    nativeTitle ||
+    tooltip ||
     undefined;
 
   const handleClick = (event) => {
@@ -64,15 +72,16 @@ export function ActionButton({
     onClick?.(event);
   };
 
-  return (
+  const buttonEl = (
     <button
       type={type}
       disabled={isDisabled}
       aria-busy={loading ? "true" : undefined}
       data-label={resolvedDataLabel}
+      title={resolvedTooltip ? undefined : nativeTitle}
       onClick={handleClick}
       className={`inline-flex items-center justify-center leading-none font-medium whitespace-nowrap transition-[border-radius,background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-55 ${sizeCls} ${variantCls} ${className}`}
-      {...rest}
+      {...spreadRest}
     >
       {isIconSize ? (
         loading ? (
@@ -87,6 +96,20 @@ export function ActionButton({
         </>
       )}
     </button>
+  );
+
+  if (!resolvedTooltip) {
+    return buttonEl;
+  }
+
+  return (
+    <ActionTooltip
+      label={resolvedTooltip}
+      description={tooltipDescription}
+      placement={tooltipPlacement}
+    >
+      {buttonEl}
+    </ActionTooltip>
   );
 }
 

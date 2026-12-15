@@ -47,6 +47,11 @@ function createSessionSchema(t) {
     classroom: requiredString(t("classroomSingle")),
     starts_at: requiredString(t("sessionStartTime")),
     ends_at: requiredString(t("sessionEndTime")),
+    session_category: z
+      .enum(["paid", "recovery_teacher_absence", "free_extra", "early_reschedule"])
+      .default("paid"),
+    original_date: z.string().optional().default(""),
+    notes: z.string().optional().default(""),
   });
 }
 
@@ -79,6 +84,9 @@ function formatSlotWindow(startStr, endStr, language) {
 export function SessionForm({ selectedInfo, classroom, setForm, getSessions, defaultGroup }) {
   const { t, i18n } = useTranslation();
   const [repeating, setRepeating] = useState("");
+  const [sessionCategory, setSessionCategory] = useState("paid");
+  const [originalDate, setOriginalDate] = useState("");
+  const [notes, setNotes] = useState("");
   const [group, setGroup] = useState(defaultGroup ?? {});
   const [clientErrors, setClientErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -158,6 +166,9 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
       ends_at: selectedInfo?.endStr ?? "",
       repeating,
       group_id: group?.id ?? "",
+      session_category: sessionCategory || "paid",
+      original_date: originalDate || undefined,
+      notes: notes.trim() || undefined,
     };
 
     const validation = validateSchema(sessionSchema, payload);
@@ -226,6 +237,63 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
             <option value="once">{t("sessionOneTime")}</option>
           </select>
           <FieldError error={fieldErrors.repeating} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="session-category"
+              className="mb-1.5 block text-xs font-medium text-foreground"
+            >
+              {t("sessionCategoryLabel", { defaultValue: "Session Category" })}
+            </label>
+            <select
+              id="session-category"
+              data-label="session-category-select"
+              value={sessionCategory}
+              onChange={(e) => setSessionCategory(e.target.value)}
+              className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="paid">{t("sessionCatPaid", { defaultValue: "Paid Session (Regular)" })}</option>
+              <option value="recovery_teacher_absence">{t("sessionCatRecovery", { defaultValue: "Recovery (Teacher Absence)" })}</option>
+              <option value="free_extra">{t("sessionCatFreeExtra", { defaultValue: "Free Extra Session" })}</option>
+              <option value="early_reschedule">{t("sessionCatEarly", { defaultValue: "Early Rescheduled Session" })}</option>
+            </select>
+          </div>
+          {(sessionCategory === "recovery_teacher_absence" || sessionCategory === "early_reschedule") && (
+            <div>
+              <label
+                htmlFor="session-original-date"
+                className="mb-1.5 block text-xs font-medium text-foreground"
+              >
+                {t("sessionOriginalDate", { defaultValue: "Original Session Date" })}
+              </label>
+              <input
+                id="session-original-date"
+                data-label="session-original-date"
+                type="date"
+                value={originalDate}
+                onChange={(e) => setOriginalDate(e.target.value)}
+                className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground"
+              />
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="session-notes"
+            className="mb-1.5 block text-xs font-medium text-foreground"
+          >
+            {t("notes", { defaultValue: "Notes" })}
+          </label>
+          <input
+            id="session-notes"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground"
+          />
         </div>
       </div>
 
