@@ -331,13 +331,32 @@ class SchoolController extends Controller
             $orderIds = Schema::hasTable('orders')
                 ? DB::table('orders')->where('school_id', $schoolId)->pluck('id')->all()
                 : [];
-            $tenantUserIds = Schema::hasTable('users')
+            $directUserIds = Schema::hasTable('users')
                 ? DB::table('users')
                     ->where('school_id', $schoolId)
                     ->where('role', '!=', 'admin')
                     ->pluck('id')
                     ->all()
                 : [];
+            $pivotUserIds = Schema::hasTable('school_user')
+                ? DB::table('school_user')
+                    ->join('users', 'users.id', '=', 'school_user.user_id')
+                    ->where('school_user.school_id', $schoolId)
+                    ->where('users.role', '!=', 'admin')
+                    ->pluck('users.id')
+                    ->all()
+                : [];
+            $allSchoolUserIds = array_values(array_unique(array_merge($directUserIds, $pivotUserIds)));
+
+            if (Schema::hasTable('school_user')) {
+                DB::table('school_user')->where('school_id', $schoolId)->delete();
+            }
+
+            $sharedUserIds = (!empty($allSchoolUserIds) && Schema::hasTable('school_user'))
+                ? DB::table('school_user')->whereIn('user_id', $allSchoolUserIds)->pluck('user_id')->unique()->all()
+                : [];
+            $tenantUserIds = array_values(array_diff($allSchoolUserIds, $sharedUserIds));
+
             $studentIds = (!empty($tenantUserIds) && Schema::hasTable('students'))
                 ? DB::table('students')->whereIn('user_id', $tenantUserIds)->pluck('id')->all()
                 : [];
@@ -471,6 +490,21 @@ class SchoolController extends Controller
 
             if (Schema::hasTable('levels')) {
                 DB::table('levels')->where('school_id', $schoolId)->delete();
+            }
+
+            if (!empty($sharedUserIds) && Schema::hasTable('users')) {
+                foreach ($sharedUserIds as $sharedUserId) {
+                    $fallbackPivot = Schema::hasTable('school_user')
+                        ? DB::table('school_user')->where('user_id', $sharedUserId)->first()
+                        : null;
+                    DB::table('users')
+                        ->where('id', $sharedUserId)
+                        ->where('school_id', $schoolId)
+                        ->update([
+                            'school_id' => $fallbackPivot?->school_id,
+                            'department_id' => $fallbackPivot?->department_id,
+                        ]);
+                }
             }
 
             if (Schema::hasTable('users')) {

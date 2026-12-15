@@ -1,63 +1,53 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Compass, Layers, UserCheck } from "lucide-react";
+import { ArrowRight, Compass, Layers, ShieldCheck, UserCheck } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { SafeImage } from "@/Components/UI/Primitives";
+import { fetchPublicSchools } from "@/services/schools.js";
 import { campusHero } from "@/assets/images";
 
 const PILLARS = [
   {
     icon: Compass,
-    title: "Multi-tenant school isolation",
+    title: "Strict per-school tenant isolation",
     description:
-      "Every subscribing institution runs inside its own strict X-School-Id tenant boundary with custom branding, domains, staff roles, and 81 RBAC permissions.",
+      "Niro does not own students, teachers, or library inventory. Every subscribing institution runs inside its own isolated X-School-Id boundary with custom branding and domains.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Zero-duplicate global identity",
+    description:
+      "A student, teacher, or parent studying or teaching at multiple subscribing schools shares one global account record while keeping cohorts, checkouts, receipts, and scores isolated per school.",
   },
   {
     icon: Layers,
-    title: "Flexible department & module scope",
+    title: "Per-department or global module scope",
     description:
-      "Configure unlimited departments per school and decide per module whether Library, Dawarat ticketing, Teachers, or Groups are isolated by department or shared globally.",
-  },
-  {
-    icon: UserCheck,
-    title: "Unified operations & financial control",
-    description:
-      "Connect student enrollments, attendance flags, auto-scored MCQ exams, bookstore POS, teacher payout splits, expenses, printable receipts, and an AI concierge in one workspace.",
-  },
-];
-
-const BRANCH_OVERVIEW = [
-  {
-    titleKey: "branchSchoolTitle",
-    descKey: "branchSchoolDesc",
-    to: "/school",
-  },
-  {
-    titleKey: "branchAcademyTitle",
-    descKey: "branchAcademyDesc",
-    to: "/academy",
-  },
-  {
-    titleKey: "branchProfessionTitle",
-    descKey: "branchProfessionDesc",
-    to: "/profession",
-  },
-  {
-    titleKey: "branchLibraryTitle",
-    descKey: "branchLibraryDesc",
-    to: "/library",
-  },
-  {
-    titleKey: "branchDawaratTitle",
-    descKey: "branchDawaratDesc",
-    to: "/dawarat",
+      "Configure unlimited departments per school and decide per module whether Library, Dawarat ticketing, Teachers, or Groups are isolated by department or shared within that school.",
   },
 ];
 
 export function AboutUs() {
   const { t } = useTranslation();
+  const [schools, setSchools] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicSchools({ perPage: 6 })
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+        setSchools(rows);
+      })
+      .catch(() => {
+        if (active) setSchools([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas text-foreground">
@@ -146,29 +136,50 @@ export function AboutUs() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {BRANCH_OVERVIEW.map((branch) => (
+            {schools.length > 0 ? (
+              schools.map((school) => (
+                <Link
+                  key={school.id || school.slug}
+                  to={`/s/${school.slug}`}
+                  className="group flex flex-col justify-between rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-start transition-colors hover:border-primary/45 hover:bg-md-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <div className="space-y-1.5">
+                    <h3 className="font-display text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+                      {school.name}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted">
+                      {school.tagline || school.description || t("departmentsText")}
+                    </p>
+                  </div>
+                  <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium leading-none text-primary">
+                    <span>{t("exploreBranch")}</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Link>
+              ))
+            ) : (
               <Link
-                key={branch.to}
-                to={branch.to}
-                className="group flex flex-col justify-between rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-start transition-colors hover:border-primary/45 hover:bg-md-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                to="/#niro-contact"
+                className="group flex flex-col justify-between rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-start transition-colors hover:border-primary/45 hover:bg-md-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:col-span-2 lg:col-span-3"
               >
                 <div className="space-y-1.5">
                   <h3 className="font-display text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-                    {t(branch.titleKey)}
+                    {t("walkthroughFormTitle")}
                   </h3>
-                  <p className="text-sm leading-relaxed text-muted">
-                    {t(branch.descKey)}
-                  </p>
+                  <p className="text-sm leading-relaxed text-muted">{t("walkthroughBody")}</p>
                 </div>
                 <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium leading-none text-primary">
-                  <span>{t("exploreBranch")}</span>
+                  <span>{t("heroPrimaryCta")}</span>
                   <ArrowRight
                     className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
                     aria-hidden="true"
                   />
                 </div>
               </Link>
-            ))}
+            )}
           </div>
         </section>
       </main>

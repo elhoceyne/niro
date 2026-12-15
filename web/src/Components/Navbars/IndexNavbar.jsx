@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { LayoutDashboard, Menu, Search } from "lucide-react";
+import { LayoutDashboard, Menu } from "lucide-react";
 import { clearAuthStorage } from "@/config/axios.js";
 import { verifyToken } from "@/services/auth.js";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
@@ -14,17 +14,16 @@ import { IconButton } from "@/Components/UI/Primitives";
 
 export function IndexNavbar() {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const [authStatus, setAuthStatus] = useState("loading");
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const navItems = [
     { to: "/", label: t("home") },
+    { to: "/#niro-capabilities", label: t("navFeatures") },
+    { to: "/#niro-plans", label: t("navPlans") },
+    { to: "/#niro-proof", label: t("navLiveSchools") },
     { to: "/about", label: t("about") },
-    { to: "/program", label: t("programs") },
-    { to: "/our-teachers", label: t("teachers") },
-    { to: "/library", label: t("library") },
-    { to: "/dawarat", label: t("dawarat") },
     { to: "/contact", label: t("contact") },
   ];
 
@@ -59,10 +58,17 @@ export function IndexNavbar() {
 
   useEffect(() => {
     setDrawerOpen(false);
-  }, [pathname]);
+  }, [pathname, hash]);
 
-  const isActive = (to) =>
-    to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
+  const isActive = (to) => {
+    if (to.startsWith("/#")) {
+      return pathname === "/" && hash === to.slice(1);
+    }
+    if (to === "/") {
+      return pathname === "/" && !hash;
+    }
+    return pathname === to || pathname.startsWith(`${to}/`);
+  };
 
   return (
     <>
@@ -113,17 +119,8 @@ export function IndexNavbar() {
             })}
           </ul>
 
-          {/* Zone 3: Search, Locale, Theme & Auth */}
+          {/* Zone 3: Locale, Theme & Auth */}
           <div className="flex shrink-0 items-center gap-2">
-            <Link
-              to="/library"
-              aria-label={t("searchAlt")}
-              title={t("library")}
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-foreground leading-none transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
-            >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-
             <div className="hidden items-center gap-2 sm:flex">
               <Translate />
               <ThemeSwitcher />

@@ -8,6 +8,7 @@ use App\Http\Requests\Library\StoreProductRequest;
 use App\Http\Requests\Library\UpdateProductRequest;
 use App\Models\File;
 use App\Models\Product;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -33,6 +34,9 @@ class ProductController extends Controller
         $search = $request->query('search', '');
 
         $productsQuery = Product::query();
+        if (! $request->user() && ! app(TenantContext::class)->hasSchool()) {
+            $productsQuery->whereRaw('1 = 0');
+        }
 
         $productsQuery->when($search, function ($query) use ($search) {
             return $query->where(function ($subQuery) use ($search) {

@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -162,8 +163,39 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(School::class, 'school_user')
             ->using(SchoolUser::class)
-            ->withPivot(['department_id', 'role', 'is_default'])
+            ->withPivot(['department_id', 'level_id', 'role', 'percentage', 'is_default'])
             ->withTimestamps();
+    }
+
+    public function scopeForSchool(Builder $query, string $schoolId, ?string $departmentId = null): Builder
+    {
+        return $query->where(function (Builder $sub) use ($schoolId, $departmentId): void {
+            $sub->where('users.school_id', $schoolId);
+            if ($departmentId !== null) {
+                $sub->where(function (Builder $d) use ($departmentId): void {
+                    $d->where('users.department_id', $departmentId)->orWhereNull('users.department_id');
+                });
+            }
+        })->orWhereExists(function ($pivot) use ($schoolId, $departmentId): void {
+            $pivot->selectRaw('1')
+                ->from('school_user')
+                ->whereColumn('school_user.user_id', 'users.id')
+                ->where('school_user.school_id', $schoolId);
+            if ($departmentId !== null) {
+                $pivot->where(function ($d) use ($departmentId): void {
+                    $d->where('school_user.department_id', $departmentId)->orWhereNull('school_user.department_id');
+                });
+            }
+        });
+    }
+
+    public function belongsToSchool(string $schoolId): bool
+    {
+        if ((string) $this->school_id === (string) $schoolId) {
+            return true;
+        }
+
+        return $this->schools()->where('schools.id', $schoolId)->exists();
     }
 
     public function ownedSchools()

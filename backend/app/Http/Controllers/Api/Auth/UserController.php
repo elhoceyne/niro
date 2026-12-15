@@ -98,19 +98,21 @@ class UserController extends Controller
         }
 
         if ($user->role === 'student') {
+            $schoolScopeId = app(TenantContext::class)->schoolId()
+                ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
             $relations = array_merge($relations, [
-                'student.groups',
+                'student.groups' => fn ($q) => $schoolScopeId ? $q->where('groups.school_id', $schoolScopeId) : $q,
                 'student.groups.teacher.user',
                 'student.level',
-                'student.checkouts',
-                'student.fee_inscription',
+                'student.checkouts' => fn ($q) => $schoolScopeId ? $q->where('checkouts.school_id', $schoolScopeId) : $q,
+                'student.fee_inscription' => fn ($q) => $schoolScopeId ? $q->where('fee_inscriptions.school_id', $schoolScopeId) : $q,
                 'student.supervisor.user',
                 'student.user',
                 'student.presences' => fn ($query) => $query->where('presences.status', 'ended'),
             ]);
             if ($isFull) {
                 $relations = array_merge($relations, [
-                    'student.tickets',
+                    'student.tickets' => fn ($q) => $schoolScopeId ? $q->where('tickets.school_id', $schoolScopeId) : $q,
                     'student.checkouts.group.level',
                     'student.groups.level',
                 ]);
@@ -124,7 +126,10 @@ class UserController extends Controller
                 }
             }
         } elseif ($user->role === 'teacher') {
+            $schoolScopeId = app(TenantContext::class)->schoolId()
+                ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
             $relations = array_merge($relations, [
+                'teacher.groups' => fn ($q) => $schoolScopeId ? $q->where('groups.school_id', $schoolScopeId) : $q,
                 'teacher.groups.level',
                 'teacher.groups.presences.students.user',
                 'teacher.groups.students.user',
@@ -364,94 +369,132 @@ class UserController extends Controller
     private function createAccountWithRole(array $validated, bool $allowTeacherAndPermissions, int $statusCode)
     {
         return DB::transaction(function () use ($validated, $allowTeacherAndPermissions, $statusCode) {
-            $password = Str::upper(Str::random(6));
             $authUser = auth('api')->user() ?? request()->user();
             $activeSchoolId = app(TenantContext::class)->schoolId() ?? $authUser?->school_id;
             $activeDepartmentId = app(TenantContext::class)->departmentId();
+            $normalizedEmail = strtolower(trim((string) $validated['email']));
 
-            $user = User::create([
-                'email' => $validated['email'],
-                'firstname' => $validated['firstname'],
-                'lastname' => $validated['lastname'],
-                'address' => $validated['address'],
-                'birthplace' => $validated['birthplace'],
-                'birthdate' => $validated['birthdate'],
-                'role' => $validated['role'],
-                'gender' => $validated['gender'],
-                'school_id' => $activeSchoolId,
-                'department_id' => $activeDepartmentId,
-                'password' => Hash::make($password),
-            ]);
+            $existingUser = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
+            $isNewUser = ! $existingUser;
 
-            if ($activeSchoolId) {
-                $user->schools()->syncWithoutDetaching([
-                    $activeSchoolId => [
-                        'department_id' => $activeDepartmentId,
-                        'role' => $validated['role'],
-                        'is_default' => true,
-                    ],
-                ]);
-            }
-
-            $user->phone_numbers()->delete();
-            $user->phone_numbers()->createMany(
-                collect($validated['phone_numbers'] ?? [])
-                    ->map(fn ($phone) => ['value' => $phone])
-                    ->toArray()
-            );
-
-            if ($allowTeacherAndPermissions && !empty($validated['permissions'])) {
-                $user->permissions()->createMany(
-                    collect($validated['permissions'])
-                        ->map(fn ($name) => ['name' => $name])
-                        ->toArray()
-                );
-            }
-
-            $content = Storage::get('default-profile-picture.jpeg');
-            if ($content !== null) {
-                $file_name = substr(bin2hex(random_bytes(32)), 0, 64);
-                $file_url = '/avatars/' . $file_name . '.jpeg';
-                Storage::put($file_url, $content);
-                $user->profile_picture()->updateOrCreate([], ['url' => $file_url]);
-            }
-
-            try {
-                $mailData = [
-                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
+            if ($existingUser) {
+                $user = $existingUser;
+                $pivotData = [
+                    'department_id' => $activeDepartmentId,
+                    'role' => $validated['role'],
+                    'is_default' => false,
+                ];
+                if (! empty($validated['level_id'])) {
+                    $pivotData['level_id'] = $validated['level_id'];
+                }
+                if (isset($validated['percentage'])) {
+                    $pivotData['percentage'] = $validated['percentage'];
+                }
+                if ($activeSchoolId) {
+                    $user->schools()->syncWithoutDetaching([
+                        $activeSchoolId => $pivotData,
+                    ]);
+                }
+            } else {
+                $password = Str::upper(Str::random(6));
+                $user = User::create([
+                    'email' => $validated['email'],
                     'firstname' => $validated['firstname'],
                     'lastname' => $validated['lastname'],
+                    'address' => $validated['address'],
                     'birthplace' => $validated['birthplace'],
                     'birthdate' => $validated['birthdate'],
-                    'email' => $user->email,
-                    'code' => $password,
+                    'role' => $validated['role'],
                     'gender' => $validated['gender'],
-                ];
-                $user->save();
-                Mail::to($user)->queue(new WelcomeEmail($mailData));
-            } catch (\Throwable $th) {
+                    'school_id' => $activeSchoolId,
+                    'department_id' => $activeDepartmentId,
+                    'password' => Hash::make($password),
+                ]);
+
+                if ($activeSchoolId) {
+                    $user->schools()->syncWithoutDetaching([
+                        $activeSchoolId => [
+                            'department_id' => $activeDepartmentId,
+                            'level_id' => $validated['level_id'] ?? null,
+                            'role' => $validated['role'],
+                            'percentage' => $validated['percentage'] ?? null,
+                            'is_default' => true,
+                        ],
+                    ]);
+                }
+
+                $user->phone_numbers()->delete();
+                $user->phone_numbers()->createMany(
+                    collect($validated['phone_numbers'] ?? [])
+                        ->map(fn ($phone) => ['value' => $phone])
+                        ->toArray()
+                );
+
+                if ($allowTeacherAndPermissions && ! empty($validated['permissions'])) {
+                    $user->permissions()->createMany(
+                        collect($validated['permissions'])
+                            ->map(fn ($name) => ['name' => $name])
+                            ->toArray()
+                    );
+                }
+
+                $content = Storage::get('default-profile-picture.jpeg');
+                if ($content !== null) {
+                    $file_name = substr(bin2hex(random_bytes(32)), 0, 64);
+                    $file_url = '/avatars/' . $file_name . '.jpeg';
+                    Storage::put($file_url, $content);
+                    $user->profile_picture()->updateOrCreate([], ['url' => $file_url]);
+                }
+
+                try {
+                    $mailData = [
+                        'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
+                        'firstname' => $validated['firstname'],
+                        'lastname' => $validated['lastname'],
+                        'birthplace' => $validated['birthplace'],
+                        'birthdate' => $validated['birthdate'],
+                        'email' => $user->email,
+                        'code' => $password,
+                        'gender' => $validated['gender'],
+                    ];
+                    $user->save();
+                    Mail::to($user)->queue(new WelcomeEmail($mailData));
+                } catch (\Throwable $th) {
+                }
             }
 
-            if ($allowTeacherAndPermissions && $user->role === 'teacher') {
-                $user->teacher()->save(new Teacher([
-                    'modules' => implode('|', $validated['modules'] ?? []),
-                    'levels' => implode('|', $validated['levels'] ?? []),
-                    'percentage' => $validated['percentage'] ?? 0,
-                ]));
-            } elseif ($user->role === 'student') {
+            if ($allowTeacherAndPermissions && $validated['role'] === 'teacher') {
+                $teacher = $user->teacher;
+                if (! $teacher) {
+                    $teacher = new Teacher([
+                        'modules' => implode('|', $validated['modules'] ?? []),
+                        'levels' => implode('|', $validated['levels'] ?? []),
+                        'percentage' => $validated['percentage'] ?? 0,
+                    ]);
+                    $user->teacher()->save($teacher);
+                }
+            } elseif ($validated['role'] === 'student') {
                 $level = Level::findOrFail($validated['level_id']);
-                $student = new Student();
-                $user->student()->save($student);
-                $level->students()->save($student);
+                $student = $user->student;
+                if (! $student) {
+                    $student = new Student();
+                    $student->user_id = $user->id;
+                    $student->level_id = $level->id;
+                    $student->save();
+                }
 
                 return Student::with(['user', 'level'])->find($student->id);
-            } elseif (in_array($user->role, ['supervisor', 'parent'], true)) {
-                $user->supervisor()->save(new Supervisor());
-            } elseif ($user->role === 'client') {
-                $user->client()->save(new Client());
+            } elseif (in_array($validated['role'], ['supervisor', 'parent'], true)) {
+                if (! $user->supervisor) {
+                    $user->supervisor()->save(new Supervisor());
+                }
+            } elseif ($validated['role'] === 'client') {
+                if (! $user->client) {
+                    $user->client()->save(new Client());
+                }
             }
 
-            return response()->json($user->load(['profile_picture', 'phone_numbers']), $statusCode);
+            return response()->json($user->load(['profile_picture', 'phone_numbers']), $isNewUser ? $statusCode : 200);
         });
     }
 

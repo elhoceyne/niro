@@ -9,6 +9,7 @@ use App\Mail\WelcomeEmail;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\User;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -37,8 +38,22 @@ class ParentController extends Controller
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
 
+        $schoolScopeId = app(TenantContext::class)->schoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+
         $parentsQuery = Supervisor::join('users', 'supervisors.user_id', '=', 'users.id')
             ->select('supervisors.*', "users.$sortBy as sorted_column")
+            ->when($schoolScopeId, function ($q) use ($schoolScopeId) {
+                $q->where(function ($sub) use ($schoolScopeId) {
+                    $sub->where('users.school_id', $schoolScopeId)
+                        ->orWhereExists(function ($pivot) use ($schoolScopeId) {
+                            $pivot->selectRaw('1')
+                                ->from('school_user')
+                                ->whereColumn('school_user.user_id', 'users.id')
+                                ->where('school_user.school_id', $schoolScopeId);
+                        });
+                });
+            })
             ->when($search, function ($query) use ($search) {
                 return $query->where(function ($subQuery) use ($search) {
                     $subQuery->where('firstname', 'like', "%$search%")
@@ -69,7 +84,29 @@ class ParentController extends Controller
     {
         $validated = $request->validated();
 
-        return DB::transaction(function () use ($validated) {
+        return DB::transaction(function () use ($request, $validated) {
+            $authUser = auth('api')->user() ?? $request->user();
+            $activeSchoolId = app(TenantContext::class)->schoolId() ?? $authUser?->school_id;
+            $activeDepartmentId = app(TenantContext::class)->departmentId();
+            $normalizedEmail = strtolower(trim((string) $validated['email']));
+            $user = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
+
+            if ($user) {
+                if ($activeSchoolId) {
+                    $user->schools()->syncWithoutDetaching([
+                        $activeSchoolId => [
+                            'department_id' => $activeDepartmentId,
+                            'role' => 'student',
+                            'is_default' => false,
+                        ],
+                    ]);
+                }
+                if (! $user->student) {
+                    $user->student()->save(new Student());
+                }
+                return response()->json(200);
+            }
+
             $password = Str::upper(Str::random(6));
             $user = User::create([
                 'email' => $validated['email'],
@@ -80,8 +117,19 @@ class ParentController extends Controller
                 'birthdate' => $validated['birthdate'],
                 'role' => "student",
                 'gender' => $validated['gender'],
+                'school_id' => $activeSchoolId,
+                'department_id' => $activeDepartmentId,
                 'password' => Hash::make($password),
             ]);
+            if ($activeSchoolId) {
+                $user->schools()->syncWithoutDetaching([
+                    $activeSchoolId => [
+                        'department_id' => $activeDepartmentId,
+                        'role' => 'student',
+                        'is_default' => true,
+                    ],
+                ]);
+            }
             $user->student()->save(new Student());
 
             $user->phone_numbers()->delete();

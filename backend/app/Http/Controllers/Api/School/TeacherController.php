@@ -41,11 +41,27 @@ class TeacherController extends Controller
 
         $teachersQuery = Teacher::join('users', 'teachers.user_id', '=', 'users.id')
             ->select('teachers.*', "users.$sortBy as sorted_column")
-            ->when($schoolScopeId, fn ($q) => $q->where('users.school_id', $schoolScopeId))
-            ->when($departmentScopeId, function ($q) use ($departmentScopeId) {
-                $q->where(function ($sub) use ($departmentScopeId) {
-                    $sub->where('users.department_id', $departmentScopeId)
-                        ->orWhereNull('users.department_id');
+            ->when(! $request->user() && ! $schoolScopeId, fn ($q) => $q->whereRaw('1 = 0'))
+            ->when($schoolScopeId, function ($q) use ($schoolScopeId, $departmentScopeId) {
+                $q->where(function ($sub) use ($schoolScopeId, $departmentScopeId) {
+                    $sub->where(function ($direct) use ($schoolScopeId, $departmentScopeId) {
+                        $direct->where('users.school_id', $schoolScopeId);
+                        if ($departmentScopeId) {
+                            $direct->where(function ($d) use ($departmentScopeId) {
+                                $d->where('users.department_id', $departmentScopeId)->orWhereNull('users.department_id');
+                            });
+                        }
+                    })->orWhereExists(function ($pivot) use ($schoolScopeId, $departmentScopeId) {
+                        $pivot->selectRaw('1')
+                            ->from('school_user')
+                            ->whereColumn('school_user.user_id', 'users.id')
+                            ->where('school_user.school_id', $schoolScopeId);
+                        if ($departmentScopeId) {
+                            $pivot->where(function ($d) use ($departmentScopeId) {
+                                $d->where('school_user.department_id', $departmentScopeId)->orWhereNull('school_user.department_id');
+                            });
+                        }
+                    });
                 });
             })
             ->when($search, function ($query) use ($search) {
@@ -71,13 +87,19 @@ class TeacherController extends Controller
     {
         $month = $request->query('month', 1);
         $teacher = Teacher::findOrFail($id);
-        $teacher->load(['user', 'groups.level', 'groups.presences' => function ($query) use ($month) {
-            $query->where('presences.month', $month);
-        }, 'groups.students.checkouts' => function ($query) use ($month) {
-            $query->where('checkouts.month', $month);
-        }, 'groups.presences.students.user', 'groups.students.user', 'groups.students.presences' => function ($query) use ($month) {
-            $query->where('presences.month', $month);
-        }]);
+        $schoolScopeId = app(TenantContext::class)->schoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+        $teacher->load([
+            'user',
+            'groups' => fn ($query) => $schoolScopeId ? $query->where('groups.school_id', $schoolScopeId) : $query,
+            'groups.level',
+            'groups.presences' => fn ($query) => $query->where('presences.month', $month),
+            'groups.students.checkouts' => fn ($query) => $query->where('checkouts.month', $month)
+                ->when($schoolScopeId, fn ($c) => $c->where('checkouts.school_id', $schoolScopeId)),
+            'groups.presences.students.user',
+            'groups.students.user',
+            'groups.students.presences' => fn ($query) => $query->where('presences.month', $month),
+        ]);
         return response()->json($teacher, 200);
     }
 
@@ -114,11 +136,27 @@ class TeacherController extends Controller
             : null;
 
         $users = User::where('role', 'teacher')
-            ->when($schoolScopeId, fn ($q) => $q->where('school_id', $schoolScopeId))
-            ->when($departmentScopeId, function ($q) use ($departmentScopeId) {
-                $q->where(function ($sub) use ($departmentScopeId) {
-                    $sub->where('department_id', $departmentScopeId)
-                        ->orWhereNull('department_id');
+            ->when(! $request->user() && ! $schoolScopeId, fn ($q) => $q->whereRaw('1 = 0'))
+            ->when($schoolScopeId, function ($q) use ($schoolScopeId, $departmentScopeId) {
+                $q->where(function ($sub) use ($schoolScopeId, $departmentScopeId) {
+                    $sub->where(function ($direct) use ($schoolScopeId, $departmentScopeId) {
+                        $direct->where('users.school_id', $schoolScopeId);
+                        if ($departmentScopeId) {
+                            $direct->where(function ($d) use ($departmentScopeId) {
+                                $d->where('users.department_id', $departmentScopeId)->orWhereNull('users.department_id');
+                            });
+                        }
+                    })->orWhereExists(function ($pivot) use ($schoolScopeId, $departmentScopeId) {
+                        $pivot->selectRaw('1')
+                            ->from('school_user')
+                            ->whereColumn('school_user.user_id', 'users.id')
+                            ->where('school_user.school_id', $schoolScopeId);
+                        if ($departmentScopeId) {
+                            $pivot->where(function ($d) use ($departmentScopeId) {
+                                $d->where('school_user.department_id', $departmentScopeId)->orWhereNull('school_user.department_id');
+                            });
+                        }
+                    });
                 });
             })
             ->when($gender, function ($query) use ($gender) {
@@ -131,10 +169,11 @@ class TeacherController extends Controller
                         ->orWhere('email', 'like', '%' . $search . '%');
                 });
             })
-            ->with(['teacher.groups' => function ($query) use ($levelId) {
-                $query->when($levelId, function ($q) use ($levelId) {
-                    $q->where('level_id', 'like', "%$levelId%");
-                })->with(["sessions.exceptions", "level"]);
+            ->with(['teacher.groups' => function ($query) use ($levelId, $schoolScopeId) {
+                $query->when($schoolScopeId, fn ($q) => $q->where('groups.school_id', $schoolScopeId))
+                    ->when($levelId, function ($q) use ($levelId) {
+                        $q->where('level_id', 'like', "%$levelId%");
+                    })->with(["sessions.exceptions", "level"]);
             }])
             ->paginate($perPage);
         return $users;

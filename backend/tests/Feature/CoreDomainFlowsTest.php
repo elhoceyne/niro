@@ -119,7 +119,7 @@ test('public guest-ticket and guest-order persist users, tickets, and wallets an
         ->assertJsonPath('role', 'client');
 });
 
-test('public catalog endpoints return schools, teachers, groups, dawarat, and products cleanly', function () {
+test('public catalog endpoints return schools cleanly and isolate teachers, groups, dawarat, and products per school', function () {
     $this->seed(DemoDataSeeder::class);
 
     $this->getJson('/api/public/schools?perPage=all')
@@ -135,24 +135,50 @@ test('public catalog endpoints return schools, teachers, groups, dawarat, and pr
     $this->getJson('/api/public/schools/non-existent-slug')
         ->assertNotFound();
 
+    // Without a tenant school header/slug, Niro SaaS itself exposes zero teachers/groups/dawarat/products.
     $this->getJson('/api/teachers/all-details')
         ->assertOk()
-        ->assertJsonStructure(['data']);
+        ->assertJsonCount(0, 'data');
 
     $this->getJson('/api/groups/all-details')
         ->assertOk()
-        ->assertJsonStructure(['data']);
+        ->assertJsonCount(0, 'data');
 
     $this->getJson('/api/dawarat/all-details')
         ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    $this->getJson('/api/products')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    // With X-School-Slug, the subscribing school's own catalog is returned.
+    $schoolHeaders = ['X-School-Slug' => 'niro-complex'];
+
+    $this->withHeaders($schoolHeaders)
+        ->getJson('/api/teachers/all-details')
+        ->assertOk()
         ->assertJsonStructure(['data']);
 
-    $product = Product::withoutTenantScope()->firstOrFail();
-    $this->getJson('/api/products')
+    $this->withHeaders($schoolHeaders)
+        ->getJson('/api/groups/all-details')
+        ->assertOk()
+        ->assertJsonStructure(['data']);
+
+    $this->withHeaders($schoolHeaders)
+        ->getJson('/api/dawarat/all-details')
+        ->assertOk()
+        ->assertJsonStructure(['data']);
+
+    $school = School::where('slug', 'niro-complex')->firstOrFail();
+    $product = Product::withoutTenantScope()->where('school_id', $school->id)->firstOrFail();
+    $this->withHeaders($schoolHeaders)
+        ->getJson('/api/products')
         ->assertOk()
         ->assertJsonFragment(['name' => $product->name]);
 
-    $this->getJson("/api/products/{$product->id}")
+    $this->withHeaders($schoolHeaders)
+        ->getJson("/api/products/{$product->id}")
         ->assertOk()
         ->assertJsonPath('id', $product->id);
 });

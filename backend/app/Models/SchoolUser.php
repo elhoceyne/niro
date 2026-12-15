@@ -14,4 +14,14 @@ class SchoolUser extends Pivot
     protected $keyType = 'string';
 
     public $incrementing = false;
+
+    protected $fillable = [
+        'school_id',
+        'user_id',
+        'department_id',
+        'level_id',
+        'role',
+        'percentage',
+        'is_default',
+    ];
 }

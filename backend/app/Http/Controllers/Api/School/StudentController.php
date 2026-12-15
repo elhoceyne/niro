@@ -31,8 +31,7 @@ class StudentController extends Controller
         }
 
         $allowedSchoolId = $this->currentTenantSchoolId() ?? $authUser->school_id;
-        $studentSchoolId = $student->user?->school_id;
-        if ($allowedSchoolId && $studentSchoolId && (string) $studentSchoolId !== (string) $allowedSchoolId) {
+        if ($allowedSchoolId && $student->user && ! $student->user->belongsToSchool((string) $allowedSchoolId)) {
             abort(403, 'Forbidden');
         }
     }
@@ -67,7 +66,17 @@ class StudentController extends Controller
 
         $students = $query->join('users', 'students.user_id', '=', 'users.id')
             ->select('students.*', "users.$sortBy as sorted_column")
-            ->when($schoolScopeId, fn ($q) => $q->where('users.school_id', $schoolScopeId))
+            ->when($schoolScopeId, function ($q) use ($schoolScopeId) {
+                $q->where(function ($sub) use ($schoolScopeId) {
+                    $sub->where('users.school_id', $schoolScopeId)
+                        ->orWhereExists(function ($pivot) use ($schoolScopeId) {
+                            $pivot->selectRaw('1')
+                                ->from('school_user')
+                                ->whereColumn('school_user.user_id', 'users.id')
+                                ->where('school_user.school_id', $schoolScopeId);
+                        });
+                });
+            })
             ->where(function ($query) use ($gender, $search) {
                 $query->where('users.gender', 'like', "%$gender%")
                     ->where(function ($subQuery) use ($search) {
@@ -90,23 +99,39 @@ class StudentController extends Controller
     public function show(Request $request, $id)
     {
         $includes = array_filter(array_map('trim', explode(',', (string) $request->query('include', ''))));
+        $schoolScopeId = $this->currentTenantSchoolId()
+            ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+
+        $student = Student::with('user')->findOrFail($id);
+        $this->assertCanAccessStudent($request, $student);
 
         $relations = in_array('full', $includes, true)
             ? [
                 'level',
                 'user',
+                'user.receipts' => fn ($q) => $schoolScopeId ? $q->where('receipts.school_id', $schoolScopeId) : $q,
                 'user.receipts.employee',
+                'groups' => fn ($q) => $schoolScopeId ? $q->where('groups.school_id', $schoolScopeId) : $q,
                 'groups.teacher.user',
                 'groups.level',
+                'checkouts' => fn ($q) => $schoolScopeId ? $q->where('checkouts.school_id', $schoolScopeId) : $q,
                 'checkouts.group',
-                'fee_inscription',
+                'fee_inscription' => fn ($q) => $schoolScopeId ? $q->where('fee_inscriptions.school_id', $schoolScopeId) : $q,
+                'tickets' => fn ($q) => $schoolScopeId ? $q->where('tickets.school_id', $schoolScopeId) : $q,
                 'tickets.dawarat',
                 'mark_sheets.marks',
                 'supervisor.user',
             ]
-            : ['level', 'user', 'user.receipts.employee', 'groups.teacher.user'];
+            : [
+                'level',
+                'user',
+                'user.receipts' => fn ($q) => $schoolScopeId ? $q->where('receipts.school_id', $schoolScopeId) : $q,
+                'user.receipts.employee',
+                'groups' => fn ($q) => $schoolScopeId ? $q->where('groups.school_id', $schoolScopeId) : $q,
+                'groups.teacher.user',
+            ];
 
-        $student = Student::with($relations)->findOrFail($id);
+        $student->load($relations);
         return $student;
     }
 
@@ -244,9 +269,19 @@ class StudentController extends Controller
         $student = Student::with('user')->findOrFail($id);
         $this->assertCanAccessStudent($request, $student);
 
-        $studentSchoolId = $student->user?->school_id ?? $this->currentTenantSchoolId();
-        $level = $student->level_id
-            ? Level::withoutGlobalScope('tenant')->find($student->level_id)
+        $tenantSchoolId = $this->currentTenantSchoolId();
+        $studentSchoolId = ($tenantSchoolId && $student->user?->belongsToSchool((string) $tenantSchoolId))
+            ? $tenantSchoolId
+            : ($student->user?->school_id ?? $tenantSchoolId);
+        $pivotLevelId = $studentSchoolId
+            ? DB::table('school_user')
+                ->where('school_id', $studentSchoolId)
+                ->where('user_id', $student->user_id)
+                ->value('level_id')
+            : null;
+        $effectiveLevelId = $pivotLevelId ?: $student->level_id;
+        $level = $effectiveLevelId
+            ? Level::withoutGlobalScope('tenant')->find($effectiveLevelId)
             : null;
 
         $enrolledIds = $student->groups()

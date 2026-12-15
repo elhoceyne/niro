@@ -51,7 +51,7 @@ class ResolveTenant
             }
         }
 
-        $schoolSlug = trim((string) $request->header('X-School-Slug', ''));
+        $schoolSlug = trim((string) ($request->header('X-School-Slug', '') ?: $request->query('school_slug', '')));
         if ($schoolSlug !== '') {
             $school = School::query()->where('slug', $schoolSlug)->first();
             if ($school !== null) {

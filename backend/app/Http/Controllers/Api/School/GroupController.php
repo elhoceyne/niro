@@ -102,6 +102,7 @@ class GroupController extends Controller
         $teacherId = $request->query('teacher_id');
 
         $groupsQuery = Group::with(['level', 'teacher.user', 'sessions.exceptions'])
+            ->when(! $request->user() && ! app(TenantContext::class)->hasSchool(), fn ($q) => $q->whereRaw('1 = 0'))
             ->when($levelId, function ($q) use ($levelId) {
                 $q->where('level_id', $levelId);
             })
@@ -138,17 +139,29 @@ class GroupController extends Controller
         $schoolScopeId = app(TenantContext::class)->schoolId()
             ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
 
-        $teachersQuery = Teacher::with(['groups' => function ($query) use ($levelId, $search, $sortBy, $sortDirection) {
-            $query->when($levelId, function ($q) use ($levelId) {
-                $q->where('level_id', $levelId);
-            })
+        $teachersQuery = Teacher::with(['groups' => function ($query) use ($levelId, $search, $sortBy, $sortDirection, $schoolScopeId) {
+            $query->when($schoolScopeId, fn ($q) => $q->where('groups.school_id', $schoolScopeId))
+                ->when($levelId, function ($q) use ($levelId) {
+                    $q->where('level_id', $levelId);
+                })
                 ->whereNot('type', 'dawarat')
                 ->whereRaw('LOWER(module) LIKE ?', ["%$search%"])
                 ->orderBy($sortBy, $sortDirection)
                 ->withCount('students')
                 ->with(['level']);
         }, 'user'])
-            ->when($schoolScopeId, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('school_id', $schoolScopeId)))
+            ->when(! $request->user() && ! $schoolScopeId, fn ($q) => $q->whereRaw('1 = 0'))
+            ->when($schoolScopeId, function ($q) use ($schoolScopeId) {
+                $q->whereHas('user', function ($u) use ($schoolScopeId) {
+                    $u->where('users.school_id', $schoolScopeId)
+                        ->orWhereExists(function ($pivot) use ($schoolScopeId) {
+                            $pivot->selectRaw('1')
+                                ->from('school_user')
+                                ->whereColumn('school_user.user_id', 'users.id')
+                                ->where('school_user.school_id', $schoolScopeId);
+                        });
+                });
+            })
             ->has('groups');
 
         if ($teacherId) {

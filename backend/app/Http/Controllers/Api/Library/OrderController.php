@@ -20,6 +20,7 @@ use App\Models\Supervisor;
 use App\Models\Teacher;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -169,13 +170,30 @@ class OrderController extends Controller
     {
         $validated = $request->validated();
 
-        return DB::transaction(function () use ($validated) {
-            $user = User::where('email', $validated['email'])->first();
+        return DB::transaction(function () use ($request, $validated) {
+            $authUser = auth('api')->user() ?? $request->user();
+            $activeSchoolId = app(TenantContext::class)->schoolId() ?? $authUser?->school_id;
+            $activeDepartmentId = app(TenantContext::class)->departmentId();
+            $normalizedEmail = strtolower(trim((string) $validated['email']));
+            $user = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
+
             if ($user) {
+                if ($activeSchoolId) {
+                    $user->schools()->syncWithoutDetaching([
+                        $activeSchoolId => [
+                            'department_id' => $activeDepartmentId,
+                            'role' => $validated['role'] ?? $user->role ?? 'client',
+                            'is_default' => false,
+                        ],
+                    ]);
+                }
+                if (! $user->client) {
+                    $user->client()->save(new Client());
+                }
                 return response()->json($user, 201);
             }
 
-            $client = Client::create([]);
+            $client = new Client();
             $password = Str::upper(Str::random(6));
             $user = User::create([
                 'email' => $validated['email'],
@@ -185,8 +203,19 @@ class OrderController extends Controller
                 'birthdate' => $validated['birthdate'],
                 'role' => $validated['role'] ?? 'client',
                 'gender' => $validated['gender'] ?? 'male',
+                'school_id' => $activeSchoolId,
+                'department_id' => $activeDepartmentId,
                 'password' => Hash::make($password),
             ]);
+            if ($activeSchoolId) {
+                $user->schools()->syncWithoutDetaching([
+                    $activeSchoolId => [
+                        'department_id' => $activeDepartmentId,
+                        'role' => $user->role,
+                        'is_default' => true,
+                    ],
+                ]);
+            }
             $user->client()->save($client);
 
             $user->phone_numbers()->delete();

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
+use App\Services\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,7 +36,28 @@ class StoreUserRequest extends FormRequest
             'phone_numbers' => ['required', 'array', 'min:1'],
             'phone_numbers.*' => ['required', 'string', 'max:20'],
             'gender' => ['required', 'in:male,female'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $email = strtolower(trim((string) $value));
+                    if ($email === '') {
+                        return;
+                    }
+                    $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
+                    if (! $existing) {
+                        return;
+                    }
+                    $authUser = auth('api')->user() ?? $this->user();
+                    $activeSchoolId = app(TenantContext::class)->schoolId()
+                        ?? ($authUser && $authUser->role !== 'admin' ? $authUser->school_id : null);
+                    if (! $activeSchoolId || $existing->belongsToSchool((string) $activeSchoolId)) {
+                        $fail('The email has already been taken in this school.');
+                    }
+                },
+            ],
             'level_id' => ['required_if:role,student', 'nullable', 'exists:levels,id'],
             'modules' => ['nullable', 'array'],
             'modules.*' => ['string'],

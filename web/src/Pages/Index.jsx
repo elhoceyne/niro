@@ -8,6 +8,7 @@ import { ActionButton, FormErrorBanner } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { SafeImage, StatusBadge } from "@/Components/UI/Primitives";
 import { sendContact } from "@/services/contacts.js";
+import { fetchPublicSchools } from "@/services/schools.js";
 import { extractApiErrors } from "@/config/axios.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import {
@@ -96,6 +97,23 @@ export function Index() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [publicSchools, setPublicSchools] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicSchools({ perPage: 6 })
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+        setPublicSchools(rows);
+      })
+      .catch(() => {
+        if (active) setPublicSchools([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!hash) return;
@@ -205,52 +223,48 @@ export function Index() {
     [t, isAr]
   );
 
-  const branches = useMemo(
-    () => [
+  const portalCards = useMemo(() => {
+    if (publicSchools.length > 0) {
+      return publicSchools.map((school, idx) => ({
+        key: school.id || school.slug,
+        title: school.name,
+        lead: school.plan ? `${String(school.plan).toUpperCase()} · /s/${school.slug}` : `/s/${school.slug}`,
+        desc:
+          school.tagline ||
+          school.description ||
+          t("departmentsText"),
+        to: `/s/${school.slug}`,
+        image: idx % 2 === 0 ? campusHero : languageLab,
+        wide: publicSchools.length === 1 || (idx === 0 && publicSchools.length === 4),
+      }));
+    }
+    return [
       {
-        key: "school",
+        key: "school-portal-sample",
         title: t("branchSchoolTitle"),
         lead: t("branchSchoolLead"),
         desc: t("branchSchoolDesc"),
-        to: "/school",
+        to: "/#niro-contact",
         image: campusHero,
       },
       {
-        key: "academy",
+        key: "academy-portal-sample",
         title: t("branchAcademyTitle"),
         lead: t("branchAcademyLead"),
         desc: t("branchAcademyDesc"),
-        to: "/academy",
+        to: "/#niro-contact",
         image: languageLab,
       },
       {
-        key: "profession",
-        title: t("branchProfessionTitle"),
-        lead: t("branchProfessionLead"),
-        desc: t("branchProfessionDesc"),
-        to: "/profession",
-        image: amphiWorkshop,
-      },
-      {
-        key: "library",
+        key: "library-portal-sample",
         title: t("branchLibraryTitle"),
         lead: t("branchLibraryLead"),
         desc: t("branchLibraryDesc"),
-        to: "/library",
+        to: "/#niro-contact",
         image: libraryBooks,
       },
-      {
-        key: "dawarat",
-        title: t("branchDawaratTitle"),
-        lead: t("branchDawaratLead"),
-        desc: t("branchDawaratDesc"),
-        to: "/dawarat",
-        image: amphiWorkshop,
-        wide: true,
-      },
-    ],
-    [t]
-  );
+    ];
+  }, [publicSchools, t]);
 
   const comparisonRows = isAr ? COMPARISON_ROWS_AR : COMPARISON_ROWS_EN;
 
@@ -476,7 +490,7 @@ export function Index() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-md-outline-variant pt-4 text-xs">
                   <span className="text-muted">{t("cap1Foot")}</span>
                   <Link
-                    to={isAuthenticated ? "/saas/pages" : "/program"}
+                    to={isAuthenticated ? "/saas/schools" : "/#niro-plans"}
                     className="inline-flex items-center gap-1 rounded-full bg-md-secondary-container px-3.5 py-1.5 font-medium text-md-on-secondary-container whitespace-nowrap transition-colors hover:bg-md-surface-highest"
                   >
                     <span>{t("cap1Cta")}</span>
@@ -524,7 +538,7 @@ export function Index() {
                     <p className="text-sm text-muted">{t("cap3Body")}</p>
                   </div>
                   <Link
-                    to="/dawarat"
+                    to={isAuthenticated ? "/dawarat/dashboard" : "/#niro-contact"}
                     className="inline-flex items-center gap-1 rounded-full bg-md-secondary-container px-3.5 py-1.5 text-xs font-medium text-md-on-secondary-container transition-colors hover:bg-md-surface-highest"
                   >
                     <span>{t("cap3Cta")}</span>
@@ -543,15 +557,15 @@ export function Index() {
                     <p className="text-sm leading-relaxed text-muted">{t("cap4Body")}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 border-t border-md-outline-variant pt-3 text-xs">
-                    <Link to="/program" className="rounded-full bg-md-surface-lowest px-3 py-1 font-medium text-primary hover:bg-md-surface-high">
+                    <a href="#niro-proof" className="rounded-full bg-md-surface-lowest px-3 py-1 font-medium text-primary hover:bg-md-surface-high">
                       {t("cap4LinkSchedule")}
-                    </Link>
-                    <Link to="/library" className="rounded-full bg-md-surface-lowest px-3 py-1 font-medium text-primary hover:bg-md-surface-high">
+                    </a>
+                    <a href="#niro-capabilities" className="rounded-full bg-md-surface-lowest px-3 py-1 font-medium text-primary hover:bg-md-surface-high">
                       {t("cap4LinkLibrary")}
-                    </Link>
-                    <Link to="/our-teachers" className="rounded-full bg-md-surface-lowest px-3 py-1 font-medium text-primary hover:bg-md-surface-high">
+                    </a>
+                    <a href="#niro-plans" className="rounded-full bg-md-surface-lowest px-3 py-1 font-medium text-primary hover:bg-md-surface-high">
                       {t("cap4LinkFaculty")}
-                    </Link>
+                    </a>
                   </div>
                 </div>
                 <div className="md:col-span-5">
@@ -737,17 +751,17 @@ export function Index() {
                 </h2>
                 <p className="text-sm leading-relaxed text-muted">{t("branchesSubtitle")}</p>
               </div>
-              <Link
-                to="/program"
+              <a
+                href="#niro-contact"
                 className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl"
               >
                 <span>{t("branchesCta")}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-              </Link>
+              </a>
             </div>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {branches.map((branch) => (
+              {portalCards.map((branch) => (
                 <Link
                   key={branch.key}
                   to={branch.to}

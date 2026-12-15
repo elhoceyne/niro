@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\School;
 
+use App\Models\User;
+use App\Services\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AddParentStudentRequest extends FormRequest
@@ -22,7 +24,28 @@ class AddParentStudentRequest extends FormRequest
             'phone_numbers' => ['nullable', 'array'],
             'phone_numbers.*' => ['string'],
             'gender' => ['required', 'in:male,female'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $email = strtolower(trim((string) $value));
+                    if ($email === '') {
+                        return;
+                    }
+                    $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
+                    if (! $existing) {
+                        return;
+                    }
+                    $authUser = auth('api')->user() ?? $this->user();
+                    $activeSchoolId = app(TenantContext::class)->schoolId()
+                        ?? ($authUser && $authUser->role !== 'admin' ? $authUser->school_id : null);
+                    if (! $activeSchoolId || $existing->belongsToSchool((string) $activeSchoolId)) {
+                        $fail('The email has already been taken in this school.');
+                    }
+                },
+            ],
         ];
     }
 }

@@ -49,7 +49,7 @@ export function Footer() {
               </div>
             </div>
 
-            {/* Platform */}
+            {/* Platform Links */}
             <div className="space-y-3">
               <h2 className="text-sm font-medium text-foreground">
                 {t("platform")}
@@ -73,67 +73,67 @@ export function Footer() {
                 </li>
                 <li>
                   <Link
-                    to="/our-teachers"
+                    to="/#niro-plans"
                     className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    {t("teachers")}
+                    {t("navPlans")}
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/program"
+                    to="/login"
                     className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    {t("program")}
+                    {t("login")}
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Branches */}
+            {/* SaaS Capabilities */}
             <div className="space-y-3">
               <h2 className="text-sm font-medium text-foreground">
-                {t("programs")}
+                {t("navFeatures")}
               </h2>
               <ul className="flex flex-col gap-2 text-xs text-muted">
                 <li>
                   <Link
-                    to="/school"
+                    to="/#niro-capabilities"
                     className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    {t("branchSchoolTitle")}
+                    {t("cap1Title")}
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/academy"
+                    to="/#niro-capabilities"
                     className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    {t("branchAcademyTitle")}
+                    {t("cap2Title")}
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/profession"
+                    to="/#niro-capabilities"
                     className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    {t("branchProfessionTitle")}
+                    {t("cap3Title")}
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/dawarat"
+                    to="/#niro-proof"
                     className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    {t("branchDawaratTitle")}
+                    {t("navLiveSchools")}
                   </Link>
                 </li>
                 <li>
                   <Link
-                    to="/library"
+                    to="/#niro-contact"
                     className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
-                    {t("branchLibraryTitle")}
+                    {t("locationEnroll")}
                   </Link>
                 </li>
               </ul>
