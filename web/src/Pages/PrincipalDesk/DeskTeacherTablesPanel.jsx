@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Percent,
   Phone,
+  RotateCcw,
   Send,
   X,
 } from "lucide-react";
@@ -28,11 +29,11 @@ import {
   TableRow,
 } from "@/Components/UI/Primitives";
 import api, { extractApiErrors } from "@/config/axios.js";
-import { exportPayoutsCsv, settlePayout } from "@/services/payouts.js";
+import { exportPayoutsCsv, settlePayout, voidPayout } from "@/services/payouts.js";
 import { notifyDeskTeacher } from "@/services/principalDesk.js";
 import { createException } from "@/services/sessions.js";
 import { downloadCsvRows } from "@/utils/exportCsv.js";
-import { notifyError, notifySuccess } from "@/utils/feedback.js";
+import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import { formatCurrency, translateMonth, translateStatus } from "@/utils/i18nDynamic.js";
 
 const PAYMENT_METHODS = ["cash", "bank_transfer", "ccp", "card"];
@@ -91,6 +92,7 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
   const [settleError, setSettleError] = useState("");
   const [isSettling, setIsSettling] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [voidingPayoutId, setVoidingPayoutId] = useState(null);
 
   const settlingRef = useRef(false);
 
@@ -360,6 +362,30 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
       notifySuccess(t("deskPayoutsExported", { defaultValue: "Teacher payouts CSV exported." }));
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const handleVoidPayout = async (payout) => {
+    if (!payout?.id || payout.status === "voided" || voidingPayoutId) return;
+    const confirmed = await confirmAction({
+      title: t("voidPayoutConfirmTitle"),
+      text: t("voidPayoutConfirmText"),
+      confirmText: t("voidPayout"),
+      cancelText: t("cancel"),
+      tone: "danger",
+    });
+    if (!confirmed) return;
+
+    setVoidingPayoutId(payout.id);
+    try {
+      await voidPayout(payout.id);
+      notifySuccess(t("payoutVoidedSuccess"));
+      await onRefresh?.();
+    } catch (err) {
+      const { message } = extractApiErrors(err, t("unexpectedError"));
+      notifyError(message);
+    } finally {
+      setVoidingPayoutId(null);
     }
   };
 
@@ -666,6 +692,7 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
                       <input
                         type="checkbox"
                         checked={checked}
+                        data-label={`desk-payout-item-${item.source_id}`}
                         onChange={() => toggleItemSelection(item.source_id)}
                         className="h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
                       />
@@ -1050,26 +1077,29 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
             <Table className="w-full table-fixed" data-label="desk-teacher-payouts-table">
               <TableHead className="sticky top-0 z-10">
                 <TableRow tone="group">
-                  <TableHeaderCell className="w-[24%] px-3 py-2">
+                  <TableHeaderCell className="w-[22%] px-3 py-2">
                     {t("referenceCode")}
                   </TableHeaderCell>
-                  <TableHeaderCell className="w-[22%] px-3 py-2">
+                  <TableHeaderCell className="w-[20%] px-3 py-2">
                     {t("payoutAmount")}
                   </TableHeaderCell>
-                  <TableHeaderCell className="w-[18%] px-3 py-2">
+                  <TableHeaderCell className="w-[16%] px-3 py-2">
                     {t("paymentMethod")}
                   </TableHeaderCell>
-                  <TableHeaderCell className="w-[16%] px-3 py-2">
+                  <TableHeaderCell className="w-[14%] px-3 py-2">
                     {t("status")}
                   </TableHeaderCell>
-                  <TableHeaderCell align="end" className="w-[20%] px-3 py-2">
+                  <TableHeaderCell className="w-[16%] px-3 py-2">
                     {t("paidAt")}
+                  </TableHeaderCell>
+                  <TableHeaderCell align="end" className="w-[12%] px-3 py-2">
+                    {t("commonActions")}
                   </TableHeaderCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {recentPayouts.length === 0 ? (
-                  <TableEmptyRow colSpan={5}>
+                  <TableEmptyRow colSpan={6}>
                     {canSettle
                       ? t("deskNoSettledPayoutsYetPending", {
                           defaultValue:
@@ -1105,8 +1135,25 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
                           <span>{translateStatus(payout.status || "paid")}</span>
                         </StatusBadge>
                       </TableCell>
-                      <TableCell align="end" className="font-mono-num px-3 py-2 text-[11px] text-muted">
+                      <TableCell className="font-mono-num px-3 py-2 text-[11px] text-muted">
                         {formatDateTimeShort(payout.paid_at, dateLocale)}
+                      </TableCell>
+                      <TableCell align="end" className="px-3 py-2">
+                        {payout.id && payout.status !== "voided" ? (
+                          <IconButton
+                            tone="danger"
+                            size="sm"
+                            aria-label={t("voidPayout")}
+                            dataLabel={`desk-void-teacher-payout-${payout.id}`}
+                            loading={voidingPayoutId === payout.id}
+                            disabled={voidingPayoutId !== null}
+                            onClick={() => handleVoidPayout(payout)}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          </IconButton>
+                        ) : (
+                          <span className="text-[11px] text-muted">—</span>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))

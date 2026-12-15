@@ -6,7 +6,7 @@ export async function fetchPrincipalDeskOverview(params = {}) {
 }
 
 export async function fetchDeskStudentSummary(studentId) {
-  const { data } = await api.get(`/principal-desk/students/${studentId}/summary`);
+  const { data } = await api.get(`/principal-desk/students/${studentId}/summary`, { silent: true });
   return data;
 }
 

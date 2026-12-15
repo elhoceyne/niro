@@ -156,6 +156,7 @@ export function Expenses() {
 								tone="warning"
 								size="md"
 								aria-label={t("editExpense")}
+								dataLabel={`edit-expense-${exp.id}`}
 								disabled={deletingId !== null}
 								onClick={() => showForm("edit", exp)}
 							>
@@ -165,6 +166,7 @@ export function Expenses() {
 								tone="danger"
 								size="md"
 								aria-label={t("deleteExpense")}
+								dataLabel={`delete-expense-${exp.id}`}
 								loading={isRowDeleting}
 								disabled={deletingId !== null}
 								onClick={() => deleteExpense(exp.id)}
@@ -184,6 +186,7 @@ export function Expenses() {
 			<Dialog
 				open={form}
 				onClose={hide}
+				dataLabel="expense-form-dialog"
 				title={method === "edit" ? t("editExpense") : t("addExpense")}
 				subtitle={t("expenseFormSubtitle")}
 				closeLabel={t("close")}
@@ -228,6 +231,7 @@ export function Expenses() {
 
 			<SafeBoundary variant="section" title={t("expensesRenderError")}>
 				<DataTable
+					dataLabel="expenses-table"
 					title={t("expensesTitle")}
 					subtitle={t("expensesSubtitle")}
 					retryLabel={t("retry")}
@@ -239,6 +243,7 @@ export function Expenses() {
 										tone="neutral"
 										size="md"
 										aria-label={t("printExpenses")}
+										dataLabel="print-expenses-btn"
 									>
 										<i className="fa-solid fa-print" aria-hidden="true" />
 									</IconButton>
@@ -250,6 +255,7 @@ export function Expenses() {
 								type="button"
 								variant="primary"
 								size="sm"
+								dataLabel="add-expense-btn"
 								onClick={() => showForm("add")}
 							>
 								<i className="fa-solid fa-plus text-xs" aria-hidden="true" />

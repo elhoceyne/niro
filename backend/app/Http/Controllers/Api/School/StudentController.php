@@ -70,6 +70,7 @@ class StudentController extends Controller
             ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
 
         $students = $query->join('users', 'students.user_id', '=', 'users.id')
+            ->whereNull('users.deleted_at')
             ->select('students.*', "users.$sortBy as sorted_column")
             ->when($schoolScopeId, function ($q) use ($schoolScopeId) {
                 $q->where(function ($sub) use ($schoolScopeId) {

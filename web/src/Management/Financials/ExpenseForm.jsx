@@ -165,6 +165,7 @@ export function ExpenseForm({ action, data, hide }) {
 							type="number"
 							min="0"
 							step="any"
+							data-label="expense-total-input"
 							aria-invalid={Boolean(mergedFieldErrors.total) || undefined}
 							onWheel={(e) => e.target.blur()}
 							className={`font-mono-num ${inputCls} ${fieldStateCls(mergedFieldErrors.total)}`}
@@ -185,6 +186,7 @@ export function ExpenseForm({ action, data, hide }) {
 						<input
 							id="expense-type"
 							type="text"
+							data-label="expense-type-input"
 							aria-invalid={Boolean(mergedFieldErrors.type) || undefined}
 							className={`${inputCls} ${fieldStateCls(mergedFieldErrors.type)}`}
 							placeholder={t("expenseTypePlaceholder")}
@@ -251,6 +253,7 @@ export function ExpenseForm({ action, data, hide }) {
 					<textarea
 						id="expense-description"
 						rows={3}
+						data-label="expense-description-input"
 						aria-invalid={Boolean(mergedFieldErrors.description) || undefined}
 						className={`${inputCls} ${fieldStateCls(mergedFieldErrors.description)}`}
 						placeholder={t("expenseDescriptionPlaceholder")}
@@ -279,6 +282,7 @@ export function ExpenseForm({ action, data, hide }) {
 						type="submit"
 						variant="primary"
 						size="md"
+						dataLabel="expense-form-submit-btn"
 						loading={isPending}
 						loadingText={t("saving")}
 					>
