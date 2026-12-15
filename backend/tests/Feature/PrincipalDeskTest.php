@@ -350,4 +350,11 @@ test('principal desk ignores negative legacy inflows in cash_in_today and studen
     expect($studentRow['groups'])->toHaveCount(1);
     expect((float) $studentRow['groups'][0]['pivot']['debt'])->toBe(1500.0);
     expect($studentRow['checkouts'])->toHaveCount(1);
+
+    // Superadmin requesting /api/students with ?school_id=... (without X-School-Id header) still isolates cleanly
+    $scopedRes = $this->getJson("/api/students?perPage=50&school_id={$ctx['school']->id}");
+    $scopedRes->assertStatus(200);
+    $scopedIds = collect($scopedRes->json('data'))->pluck('id')->all();
+    expect($scopedIds)->toContain($ctx['student']->id);
+    expect($scopedIds)->not->toContain($ctx['otherStudent']->id);
 });

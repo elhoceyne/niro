@@ -44,6 +44,7 @@ class StudentController extends Controller
             'sortDirection' => ['nullable', 'string'],
             'search' => ['nullable', 'string'],
             'level_id' => ['nullable'],
+            'school_id' => ['nullable', 'string'],
             'gender' => ['nullable', 'string', 'in:male,female'],
         ]);
         $perPage = $request->query('perPage', 10);
@@ -61,7 +62,11 @@ class StudentController extends Controller
             $query = $level->students();
         }
 
+        $requestedSchoolId = $request->user()?->role === 'admin'
+            ? $request->query('school_id')
+            : null;
         $schoolScopeId = $this->currentTenantSchoolId()
+            ?? ($requestedSchoolId ? (string) $requestedSchoolId : null)
             ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
 
         $students = $query->join('users', 'students.user_id', '=', 'users.id')
@@ -105,7 +110,11 @@ class StudentController extends Controller
     public function show(Request $request, $id)
     {
         $includes = array_filter(array_map('trim', explode(',', (string) $request->query('include', ''))));
+        $requestedSchoolId = $request->user()?->role === 'admin'
+            ? $request->query('school_id')
+            : null;
         $schoolScopeId = $this->currentTenantSchoolId()
+            ?? ($requestedSchoolId ? (string) $requestedSchoolId : null)
             ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
 
         $student = Student::with('user')->findOrFail($id);

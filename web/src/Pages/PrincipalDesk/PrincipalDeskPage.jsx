@@ -14,6 +14,7 @@ import {
   activeDepartmentIdAtom,
   activeSchoolIdAtom,
   schoolsAtom,
+  setStoredSchoolId,
 } from "@/config/tenantAtoms.js";
 import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { extractApiErrors } from "@/config/axios.js";
@@ -59,6 +60,7 @@ function PrincipalDeskShell() {
     useBootstrap();
   const storedUser = useAtomValue(userAtom);
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+  const setActiveSchoolId = useSetAtom(activeSchoolIdAtom);
   const activeDepartmentId = useAtomValue(activeDepartmentIdAtom);
   const schools = useAtomValue(schoolsAtom);
   const setNotifications = useSetAtom(notificationsAtom);
@@ -114,6 +116,11 @@ function PrincipalDeskShell() {
       });
       if (reqId !== overviewReqIdRef.current) return null;
       setOverview(data);
+      if (data?.school?.id && !activeSchoolId) {
+        const resolvedId = String(data.school.id);
+        setStoredSchoolId(resolvedId);
+        setActiveSchoolId(resolvedId);
+      }
 
       const daySessions = Array.isArray(data?.day_sessions)
         ? data.day_sessions
@@ -146,7 +153,7 @@ function PrincipalDeskShell() {
         setOverviewLoading(false);
       }
     }
-  }, [isStaff, selectedDate, currentMonth, levelFilter, activeDepartmentId]);
+  }, [isStaff, selectedDate, currentMonth, levelFilter, activeDepartmentId, activeSchoolId, setActiveSchoolId]);
 
   useEffect(() => {
     if (!isStaff) return undefined;
@@ -187,6 +194,25 @@ function PrincipalDeskShell() {
       studentReqIdRef.current += 1;
     };
   }, [isStaff, activeSchoolId, reloadStudent]);
+
+  const effectiveSchoolId =
+    overview?.school?.id ||
+    activeSchoolId ||
+    bootstrapUser?.school_id ||
+    storedUser?.school_id ||
+    null;
+
+  const prevSchoolIdRef = useRef(effectiveSchoolId);
+  useEffect(() => {
+    if (
+      prevSchoolIdRef.current &&
+      effectiveSchoolId &&
+      String(prevSchoolIdRef.current) !== String(effectiveSchoolId)
+    ) {
+      setSelectedStudentId(null);
+    }
+    prevSchoolIdRef.current = effectiveSchoolId;
+  }, [effectiveSchoolId]);
 
   const reloadStudentAndOverview = useCallback(async () => {
     await Promise.all([
@@ -345,6 +371,7 @@ function PrincipalDeskShell() {
             <aside className="flex min-h-0 flex-col gap-2.5 lg:col-span-3">
               <SafeBoundary variant="section">
                 <DeskStudentsListCard
+                  schoolId={effectiveSchoolId}
                   selectedStudentId={selectedStudentId}
                   onSelectStudent={(id) => {
                     setSelectedStudentId(id);

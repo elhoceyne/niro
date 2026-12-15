@@ -66,6 +66,7 @@ function resolveGroupsCount(student) {
 }
 
 export function DeskStudentsListCard({
+  schoolId,
   selectedStudentId,
   onSelectStudent,
   onRefreshParent,
@@ -73,6 +74,7 @@ export function DeskStudentsListCard({
   const { t } = useTranslation();
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
   const activeDepartmentId = useAtomValue(activeDepartmentIdAtom);
+  const effectiveSchoolId = schoolId || activeSchoolId || null;
 
   const [students, setStudents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -97,11 +99,17 @@ export function DeskStudentsListCard({
 
   const loadStudents = useCallback(async () => {
     const reqId = ++requestIdRef.current;
+    if (!effectiveSchoolId) {
+      setStudents([]);
+      setIsLoading(false);
+      return [];
+    }
     setIsLoading(true);
     setError("");
     try {
       const res = await fetchStudents({
         perPage: 30,
+        school_id: effectiveSchoolId,
         search: debouncedSearch || undefined,
         sortBy: "created_at",
         sortDirection: "desc",
@@ -109,8 +117,15 @@ export function DeskStudentsListCard({
       if (reqId !== requestIdRef.current) return [];
       const rows = Array.isArray(res) ? res : res?.data ?? [];
       setStudents(rows);
-      if (!selectedIdRef.current && rows.length > 0) {
-        onSelectRef.current?.(rows[0].id);
+      if (!debouncedSearch) {
+        if (rows.length === 0) {
+          onSelectRef.current?.(null);
+        } else if (
+          !selectedIdRef.current ||
+          !rows.some((s) => String(s.id) === String(selectedIdRef.current))
+        ) {
+          onSelectRef.current?.(rows[0].id);
+        }
       }
       return rows;
     } catch (err) {
@@ -122,16 +137,16 @@ export function DeskStudentsListCard({
         setIsLoading(false);
       }
     }
-  }, [debouncedSearch]);
+  }, [debouncedSearch, effectiveSchoolId]);
 
   useEffect(() => {
-    void activeSchoolId;
+    void effectiveSchoolId;
     void activeDepartmentId;
     loadStudents();
     return () => {
       requestIdRef.current += 1;
     };
-  }, [loadStudents, activeSchoolId, activeDepartmentId]);
+  }, [loadStudents, effectiveSchoolId, activeDepartmentId]);
 
   const filteredStudents = useMemo(() => {
     if (filterMode === "debt") {
