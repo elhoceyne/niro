@@ -81,6 +81,7 @@ export function Library() {
         open={form}
         onClose={hide}
         size="md"
+        dataLabel="library-product-form-dialog"
         title={method === "edit" ? t("editProduct") : t("addProduct")}
         closeLabel={t("close")}
       >
@@ -91,7 +92,11 @@ export function Library() {
         title={t("navLibraryStore")}
         subtitle={t("libraryDetail")}
         action={
-          <ActionButton type="button" onClick={() => showForm("add", {})}>
+          <ActionButton
+            type="button"
+            dataLabel="library-add-product-btn"
+            onClick={() => showForm("add", {})}
+          >
             <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{t("addProduct")}</span>
           </ActionButton>

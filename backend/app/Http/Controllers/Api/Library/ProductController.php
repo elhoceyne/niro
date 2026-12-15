@@ -87,7 +87,11 @@ class ProductController extends Controller
                 }
             }
 
-            return response()->json(['message' => 'Product added successfully'], 201);
+            return response()->json([
+                'message' => 'Product added successfully',
+                'id' => $product->id,
+                'product' => $product->load(['pictures', 'authorTeacher.user']),
+            ], 201);
         });
     }
 
@@ -203,8 +207,10 @@ class ProductController extends Controller
     {
         $product = Product::with(['pictures'])->findOrFail($id);
 
-        if (!$product) {
-            return response()->json(['message' => 'Product not found'], 404);
+        if ($product->orders()->exists()) {
+            return response()->json([
+                'message' => 'Cannot delete a product that is referenced by existing orders.',
+            ], 422);
         }
 
         foreach ($product->pictures as $picture) {

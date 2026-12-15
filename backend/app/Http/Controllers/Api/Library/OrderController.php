@@ -45,7 +45,7 @@ class OrderController extends Controller
             ['id', 'status', 'total', 'client_id', 'user_id', 'receipt_id', 'created_at', 'updated_at']
         );
 
-        $orders = Order::with(['products.pictures', 'products.authorTeacher.user', 'client.user'])
+        $orders = Order::with(['products.pictures', 'products.authorTeacher.user', 'client.user.phone_numbers'])
             ->orderBy($sortBy, $sortDirection)
             ->get();
 
@@ -63,8 +63,9 @@ class OrderController extends Controller
                 'status' => 'pending',
             ]);
 
-            if ($user && $user['role'] == 'client' && $user->client) {
-                $user->client->orders()->save($order);
+            if ($user) {
+                $client = $user->client ?: $user->client()->create([]);
+                $client->orders()->save($order);
             }
             $total = 0;
 
@@ -89,7 +90,11 @@ class OrderController extends Controller
             $order->total = $total;
             $order->save();
 
-            return response()->json(['message' => 'Order created successfully'], 201);
+            return response()->json([
+                'message' => 'Order created successfully',
+                'id' => $order->id,
+                'order' => $order->load(['products', 'client.user']),
+            ], 201);
         });
     }
 

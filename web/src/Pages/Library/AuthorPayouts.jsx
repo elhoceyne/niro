@@ -527,6 +527,7 @@ export function AuthorPayouts() {
             <IconButton
               tone="danger"
               size="sm"
+              dataLabel={`void-author-payout-${row.id}`}
               loading={voidingId === row.id}
               disabled={Boolean(voidingId)}
               onClick={() => handleVoid(row)}
@@ -620,6 +621,7 @@ export function AuthorPayouts() {
                         <input
                           type="checkbox"
                           checked={checked}
+                          data-label={`royalty-item-${item.source_id}`}
                           onChange={() => toggleItemSelection(item.source_id)}
                           className="h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
                         />

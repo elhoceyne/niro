@@ -194,6 +194,7 @@ export function Products() {
 							<IconButton
 								tone="primary"
 								size="sm"
+								dataLabel={`product-buy-link-${p.id}`}
 								onClick={() => navigate(`/library/buy/products/${p.id}`)}
 								aria-label={t("buyLink")}
 								title={t("buyLink")}
@@ -203,6 +204,7 @@ export function Products() {
 							<IconButton
 								tone="info"
 								size="sm"
+								dataLabel={`product-details-${p.id}`}
 								onClick={() => navigate(`/library/products/${p.id}`)}
 								aria-label={t("productDetails")}
 								title={t("productDetails")}
@@ -212,6 +214,7 @@ export function Products() {
 							<IconButton
 								tone="warning"
 								size="sm"
+								dataLabel={`edit-product-${p.id}`}
 								onClick={() => showForm("edit", p)}
 								aria-label={t("editProduct")}
 								title={t("editProduct")}
@@ -221,6 +224,7 @@ export function Products() {
 							<IconButton
 								tone="danger"
 								size="sm"
+								dataLabel={`delete-product-${p.id}`}
 								loading={isDeleting}
 								disabled={isDeleting}
 								onClick={() => destroy(p.id)}
@@ -243,6 +247,7 @@ export function Products() {
 				open={form}
 				onClose={hide}
 				size="md"
+				dataLabel="product-form-dialog"
 				title={method === "edit" ? t("editProduct") : t("addProduct")}
 				closeLabel={t("close")}
 			>
@@ -250,6 +255,7 @@ export function Products() {
 			</Dialog>
 			<SafeBoundary title={t("unableToDisplayProductsTable")} onReset={productsQuery.reload}>
 				<DataTable
+					dataLabel="library-products-table"
 					title={t("products")}
 					subtitle={t("productsSubtitle")}
 					headerActions={
@@ -268,6 +274,7 @@ export function Products() {
 								type="button"
 								variant="primary"
 								size="sm"
+								dataLabel="add-product-btn"
 								onClick={() => showForm("add")}
 							>
 								<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

@@ -232,6 +232,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 							<IconButton
 								tone="info"
 								size="sm"
+								dataLabel={`order-details-${o.id}`}
 								onClick={() => navigate("/library/orders/" + o.id)}
 								aria-label={t("orderDetails")}
 								title={t("orderDetails")}
@@ -242,6 +243,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 								<IconButton
 									tone="success"
 									size="sm"
+									dataLabel={`pay-order-${o.id}`}
 									loading={isRowBusy}
 									disabled={isRowBusy}
 									onClick={() => pay(o)}
@@ -255,6 +257,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 								<IconButton
 									tone="primary"
 									size="sm"
+									dataLabel={`order-receipt-${o.id}`}
 									loading={isRowBusy}
 									disabled={isRowBusy}
 									onClick={() => print(o)}
@@ -269,6 +272,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 									<IconButton
 										tone="warning"
 										size="sm"
+										dataLabel={`cancel-order-${o.id}`}
 										disabled={isRowBusy}
 										onClick={() => cancelOrder(o.id)}
 										aria-label={t("cancelOrder")}
@@ -279,6 +283,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 									<IconButton
 										tone="danger"
 										size="sm"
+										dataLabel={`delete-order-${o.id}`}
 										disabled={isRowBusy}
 										onClick={() => destroy(o.id)}
 										aria-label={t("deleteOrder")}
@@ -302,6 +307,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				open={form}
 				onClose={() => setForm(false)}
 				size="lg"
+				dataLabel="order-form-dialog"
 				title={t("newOrder")}
 				closeLabel={t("close")}
 			>
@@ -311,6 +317,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				open={receiptForm}
 				onClose={() => setReceiptForm(false)}
 				size="md"
+				dataLabel="order-receipt-dialog"
 				title={t("orderReceipt")}
 				closeLabel={t("close")}
 			>
@@ -320,6 +327,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 			</Dialog>
 			<SafeBoundary title={t("unableToDisplayOrdersTable")} onReset={onReload}>
 				<DataTable
+					dataLabel="library-orders-table"
 					title={t("orders")}
 					headerActions={
 						<div className="flex flex-wrap items-center gap-2">
@@ -337,6 +345,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 								type="button"
 								variant="primary"
 								size="sm"
+								dataLabel="add-order-btn"
 								aria-label={t("addOrder")}
 								onClick={() => setForm(true)}
 							>
