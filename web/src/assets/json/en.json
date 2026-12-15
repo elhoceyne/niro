@@ -3853,5 +3853,14 @@
   "ownerPermissionsLocked": "Owner (Locked)",
   "staffDepartmentCol": "Department",
   "staffDepartmentScopeLabel": "Assigned Department Scope",
-  "staffSchoolRoleLabel": "School Role"
+  "staffSchoolRoleLabel": "School Role",
+  "teacherDefaultCutCol": "Default Cut",
+  "groupCutCol": "Teacher Cut",
+  "scheduleSessionBtn": "Schedule Session",
+  "sessionRoomDepartmentLabel": "Room Department (Optional)",
+  "sessionRoomOwnDepartment": "Group's Department",
+  "sessionDateLabel": "Date",
+  "sessionEndAfterStart": "End time must be after start time.",
+  "sessionConflictTitle": "Classroom Conflict Detected",
+  "sessionConflictDetail": "Room {{classroom}} is already booked by {{group}} ({{department}})."
 }

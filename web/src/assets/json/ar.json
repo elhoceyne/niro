@@ -3853,5 +3853,14 @@
   "ownerPermissionsLocked": "المالك (مغلق)",
   "staffDepartmentCol": "القسم",
   "staffDepartmentScopeLabel": "نطاق القسم المعيّن",
-  "staffSchoolRoleLabel": "الدور في المدرسة"
+  "staffSchoolRoleLabel": "الدور في المدرسة",
+  "teacherDefaultCutCol": "النسبة الافتراضية",
+  "groupCutCol": "حصة الأستاذ",
+  "scheduleSessionBtn": "جدولة حصة",
+  "sessionRoomDepartmentLabel": "قسم القاعة (اختياري)",
+  "sessionRoomOwnDepartment": "قسم الفوج",
+  "sessionDateLabel": "التاريخ",
+  "sessionEndAfterStart": "يجب أن يكون وقت النهاية بعد وقت البداية.",
+  "sessionConflictTitle": "تعارض في حجز القاعة",
+  "sessionConflictDetail": "القاعة {{classroom}} محجوزة بالفعل للفوج {{group}} ({{department}})."
 }

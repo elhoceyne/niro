@@ -12,8 +12,8 @@ export function Sessions() {
 
   const sessionTabs = useMemo(
     () => [
-      { id: "view", label: t("sessionsTabView"), icon: Calendar },
-      { id: "edit", label: t("sessionsTabEdit"), icon: SquarePen },
+      { id: "view", dataLabel: "sessions-tab-view", label: t("sessionsTabView"), icon: Calendar },
+      { id: "edit", dataLabel: "sessions-tab-edit", label: t("sessionsTabEdit"), icon: SquarePen },
     ],
     [t],
   );

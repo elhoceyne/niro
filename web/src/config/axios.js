@@ -150,7 +150,7 @@ api.interceptors.response.use(
             icon: "error",
           });
         }
-      } else if (status === 422) {
+      } else if (status === 422 || status === 409) {
         const { message, fieldErrors } = extractApiErrors(error);
         error.fieldErrors = fieldErrors;
         error.userMessage = message;

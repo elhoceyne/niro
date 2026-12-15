@@ -8,7 +8,7 @@ import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
-import { IconButton } from "@/Components/UI/Primitives";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import {
   groupsAtom,
   groupsTotalPagesAtom,
@@ -207,8 +207,50 @@ export function CardGroups({ minimal }) {
       key: "price_per_month",
       header: t("groupPrice"),
       mono: true,
-      render: (grp) =>
-        grp.price_per_month != null ? formatCurrency(grp.price_per_month, "DZD") : "—",
+      render: (grp) => {
+        const interval = grp.billing_interval || "monthly";
+        const count = Number(grp.billing_interval_count || 1);
+        const intervalLabel =
+          interval === "custom_weeks"
+            ? `${count}w`
+            : interval === "custom_months"
+              ? `${count}m`
+              : t(`interval${interval.charAt(0).toUpperCase()}${interval.slice(1)}`, {
+                  defaultValue: interval,
+                });
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span>
+              {grp.price_per_month != null ? formatCurrency(grp.price_per_month, "DZD") : "—"}
+            </span>
+            <StatusBadge tone="neutral" data-label={`group-interval-badge-${grp.id}`}>
+              {intervalLabel}
+            </StatusBadge>
+          </div>
+        );
+      },
+    },
+    {
+      key: "teacher_cut",
+      header: t("groupCutCol", { defaultValue: "Teacher Cut" }),
+      hidden: Boolean(minimal),
+      mono: true,
+      render: (grp) => {
+        const isFixed = grp.teacher_cut_type === "fixed";
+        if (isFixed) {
+          const scopeLabel = grp.teacher_fixed_scope === "per_session" ? "/sess" : "/mo";
+          return (
+            <StatusBadge tone="warning" data-label={`group-cut-badge-${grp.id}`}>
+              {formatCurrency(grp.teacher_fixed_cut ?? 0, "DZD")} {scopeLabel}
+            </StatusBadge>
+          );
+        }
+        return (
+          <StatusBadge tone="info" data-label={`group-cut-badge-${grp.id}`}>
+            {grp.percentage ?? 0}%
+          </StatusBadge>
+        );
+      },
     },
     {
       key: "actions",
@@ -225,6 +267,7 @@ export function CardGroups({ minimal }) {
             <IconButton
               tone="neutral"
               size="md"
+              data-label={`info-group-${grp.id}`}
               disabled={rowBusy}
               onClick={(e) => {
                 e.stopPropagation();
@@ -238,6 +281,7 @@ export function CardGroups({ minimal }) {
             <IconButton
               tone="warning"
               size="md"
+              data-label={`edit-group-${grp.id}`}
               loading={isEditingRow}
               disabled={rowBusy}
               onClick={(e) => {
@@ -251,6 +295,7 @@ export function CardGroups({ minimal }) {
             <IconButton
               tone="danger"
               size="md"
+              data-label={`delete-group-${grp.id}`}
               loading={isDeletingRow}
               disabled={rowBusy}
               onClick={(e) => {
@@ -269,7 +314,14 @@ export function CardGroups({ minimal }) {
 
   return (
     <SafeBoundary title={t("groupsRenderError")} onReset={reload}>
-      <Dialog open={form} onClose={hide} title={t("groupFormTitle")} closeLabel={t("close")} size="md">
+      <Dialog
+        open={form}
+        onClose={hide}
+        dataLabel="group-form-dialog"
+        title={t("groupFormTitle")}
+        closeLabel={t("close")}
+        size="md"
+      >
         <GroupForm
           action={method}
           hide={hide}
@@ -280,11 +332,20 @@ export function CardGroups({ minimal }) {
         />
       </Dialog>
 
-      <Dialog open={infoCard} onClose={hide} title={t("groupInfoTitle")} closeLabel={t("close")} size="xl" fixedHeight>
+      <Dialog
+        open={infoCard}
+        onClose={hide}
+        dataLabel="group-info-dialog"
+        title={t("groupInfoTitle")}
+        closeLabel={t("close")}
+        size="xl"
+        fixedHeight
+      >
         <InfoGroup id={group.id} hide={hide} />
       </Dialog>
 
       <DataTable
+        dataLabel="groups-table"
         title={
           minimal ? (
             <h6 className="font-display text-base font-semibold text-foreground">
@@ -301,6 +362,7 @@ export function CardGroups({ minimal }) {
             <ActionButton
               variant="primary"
               size="sm"
+              data-label="add-group-btn"
               onClick={() => {
                 setMethod("add");
                 setGroup({});

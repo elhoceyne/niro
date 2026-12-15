@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\School;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\ExceptionSessionRequest;
 use App\Http\Requests\School\UpdateSessionRequest;
+use App\Models\Department;
 use App\Models\ExceptionSession;
 use App\Models\Room;
 use App\Models\Session;
@@ -52,6 +53,19 @@ class SessionController extends Controller
         return DB::transaction(function () use ($validated, $id) {
             $session = Session::with(['group' => fn ($q) => $q->withoutGlobalScope('tenant')])->findOrFail($id);
             $schoolId = $session->group?->school_id ?? app(TenantContext::class)->schoolId();
+
+            if (! empty($validated['room_department_id']) && $schoolId) {
+                $roomDeptExists = Department::query()
+                    ->where('id', $validated['room_department_id'])
+                    ->where('school_id', $schoolId)
+                    ->exists();
+                if (! $roomDeptExists) {
+                    return response()->json([
+                        'message' => 'The selected room department does not belong to this school.',
+                    ], 422);
+                }
+            }
+
             $startsAt = Carbon::parse($validated['starts_at']);
             $endsAt = Carbon::parse($validated['ends_at']);
 

@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import moment from "moment/moment";
+import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
+import { useDepartments } from "@/hooks/useDepartments.js";
 import { useCreateSession } from "@/hooks/useSessions.js";
 import { useSchoolOptions } from "@/hooks/useSchoolOptions.js";
 import { translateApiMessage } from "@/utils/i18nDynamic.js";
 import { requiredString, validateSchema } from "@/utils/validation.js";
+
+const CLASSROOM_OPTIONS = ["A1", "A2", "S1", "S2", "CC", "OPTIONAL"];
 
 const EDUCATION_KEYS = {
   preschool: "levelEduPreschool",
@@ -83,10 +88,19 @@ function formatSlotWindow(startStr, endStr, language) {
 
 export function SessionForm({ selectedInfo, classroom, setForm, getSessions, defaultGroup }) {
   const { t, i18n } = useTranslation();
+  const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+  const { departments } = useDepartments(activeSchoolId);
+  const isManualSlot = !selectedInfo?.startStr || !selectedInfo?.endStr;
+
   const [repeating, setRepeating] = useState("");
   const [sessionCategory, setSessionCategory] = useState("paid");
   const [originalDate, setOriginalDate] = useState("");
   const [notes, setNotes] = useState("");
+  const [roomDepartmentId, setRoomDepartmentId] = useState("");
+  const [manualClassroom, setManualClassroom] = useState(classroom || "A1");
+  const [manualDate, setManualDate] = useState(() => moment().format("YYYY-MM-DD"));
+  const [manualStartTime, setManualStartTime] = useState("10:00");
+  const [manualEndTime, setManualEndTime] = useState("11:30");
   const [group, setGroup] = useState(defaultGroup ?? {});
   const [clientErrors, setClientErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -109,6 +123,7 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
         return {
           ...item,
           label: [
+            item.name,
             item.teacher?.user?.firstname,
             item.module,
             typeKey ? t(typeKey) : item.type,
@@ -128,6 +143,7 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
     isPending,
     error: serverError,
     fieldErrors: serverFieldErrors,
+    conflict,
     reset,
   } = useCreateSession(() => {
     setForm(false);
@@ -140,10 +156,12 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
     } else {
       setGroup({});
     }
+    setManualClassroom(classroom || "A1");
+    setRoomDepartmentId("");
     setClientErrors({});
     setFormError("");
     reset();
-  }, [defaultGroup, reset]);
+  }, [defaultGroup, classroom, selectedInfo, reset]);
 
   const fieldErrors = Object.keys(clientErrors).length > 0 ? clientErrors : serverFieldErrors;
   const bannerError = formError || (!Object.keys(fieldErrors).length ? serverError : "");
@@ -158,16 +176,32 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
     setFormError("");
   };
 
+  const resolvedClassroom = isManualSlot ? manualClassroom : (classroom ?? "");
+  const resolvedStartStr = isManualSlot
+    ? (manualDate && manualStartTime ? `${manualDate}T${manualStartTime}:00` : "")
+    : (selectedInfo?.startStr ?? "");
+  const resolvedEndStr = isManualSlot
+    ? (manualDate && manualEndTime ? `${manualDate}T${manualEndTime}:00` : "")
+    : (selectedInfo?.endStr ?? "");
+
   const addEvent = async (event) => {
     event.preventDefault();
+    if (isManualSlot && manualStartTime && manualEndTime && manualEndTime <= manualStartTime) {
+      const msg = t("sessionEndAfterStart", { defaultValue: "End time must be after start time." });
+      setClientErrors((prev) => ({ ...prev, ends_at: msg }));
+      setFormError(msg);
+      return;
+    }
+
     const payload = {
-      classroom: classroom ?? "",
-      starts_at: selectedInfo?.startStr ?? "",
-      ends_at: selectedInfo?.endStr ?? "",
+      classroom: resolvedClassroom,
+      starts_at: resolvedStartStr,
+      ends_at: resolvedEndStr,
       repeating,
       group_id: group?.id ?? "",
       session_category: sessionCategory || "paid",
       original_date: originalDate || undefined,
+      room_department_id: roomDepartmentId || undefined,
       notes: notes.trim() || undefined,
     };
 
@@ -191,19 +225,129 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
       <div className="flex items-center justify-between rounded-[20px] border border-md-outline-variant bg-md-surface-low px-4 py-3">
         <span className="text-xs font-medium text-muted">{t("sessionTimeSlot")}</span>
         <span className="font-mono-num text-sm font-semibold text-foreground">
-          {formatSlotWindow(selectedInfo?.startStr, selectedInfo?.endStr, i18n.language)}
+          {formatSlotWindow(resolvedStartStr, resolvedEndStr, i18n.language)}
         </span>
       </div>
 
-      <FormErrorBanner message={translateApiMessage(bannerError)} className="w-full" />
+      {conflict ? (
+        <div
+          data-label="session-conflict-banner"
+          role="alert"
+          className="rounded-[20px] border border-danger/35 bg-danger/10 px-4 py-3 text-xs text-danger"
+        >
+          <div className="font-semibold">
+            {t("sessionConflictTitle", { defaultValue: "Classroom Conflict Detected" })}
+          </div>
+          <div className="mt-1">
+            {t("sessionConflictDetail", {
+              classroom: conflict.classroom,
+              group: conflict.group_name,
+              department: conflict.department_name,
+              defaultValue: `Room ${conflict.classroom} is already booked by ${conflict.group_name} (${conflict.department_name}).`,
+            })}
+          </div>
+        </div>
+      ) : (
+        <FormErrorBanner message={translateApiMessage(bannerError)} className="w-full" />
+      )}
 
       <div className="space-y-4">
+        {isManualSlot && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="session-classroom"
+                className="mb-1.5 block text-xs font-medium text-foreground"
+              >
+                {t("classroomSingle")}
+              </label>
+              <select
+                id="session-classroom"
+                data-label="session-classroom-select"
+                value={manualClassroom}
+                onChange={(e) => {
+                  setManualClassroom(e.target.value);
+                  clearFieldError("classroom");
+                }}
+                className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground"
+              >
+                {CLASSROOM_OPTIONS.map((roomId) => (
+                  <option key={roomId} value={roomId}>
+                    {roomId === "OPTIONAL" ? t("classroomOptional") : roomId}
+                  </option>
+                ))}
+              </select>
+              <FieldError error={fieldErrors.classroom} />
+            </div>
+            <div>
+              <label
+                htmlFor="session-date"
+                className="mb-1.5 block text-xs font-medium text-foreground"
+              >
+                {t("sessionDateLabel", { defaultValue: "Date" })}
+              </label>
+              <input
+                id="session-date"
+                data-label="session-date-input"
+                type="date"
+                value={manualDate}
+                onChange={(e) => {
+                  setManualDate(e.target.value);
+                  clearFieldError("starts_at");
+                }}
+                className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground"
+              />
+              <FieldError error={fieldErrors.starts_at} />
+            </div>
+            <div>
+              <label
+                htmlFor="session-start-time"
+                className="mb-1.5 block text-xs font-medium text-foreground"
+              >
+                {t("sessionStartTime")}
+              </label>
+              <input
+                id="session-start-time"
+                data-label="session-start-time-input"
+                type="time"
+                value={manualStartTime}
+                onChange={(e) => {
+                  setManualStartTime(e.target.value);
+                  clearFieldError("starts_at");
+                }}
+                className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="session-end-time"
+                className="mb-1.5 block text-xs font-medium text-foreground"
+              >
+                {t("sessionEndTime")}
+              </label>
+              <input
+                id="session-end-time"
+                data-label="session-end-time-input"
+                type="time"
+                value={manualEndTime}
+                onChange={(e) => {
+                  setManualEndTime(e.target.value);
+                  clearFieldError("ends_at");
+                }}
+                className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground"
+              />
+              <FieldError error={fieldErrors.ends_at} />
+            </div>
+          </div>
+        )}
+
         {!defaultGroup && (
           <div>
             <label className="mb-1.5 block text-xs font-medium text-foreground">
               {t("groupSingle")}
             </label>
             <SelectOption
+              dataLabel="session-group"
               placeholder={t("selectPlaceholder")}
               value={group}
               onChange={(option) => {
@@ -215,28 +359,55 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
             <FieldError error={fieldErrors.group_id} />
           </div>
         )}
-        <div>
-          <label
-            htmlFor="session-repeating"
-            className="mb-1.5 block text-xs font-medium text-foreground"
-          >
-            {t("sessionRepeating")}
-          </label>
-          <select
-            id="session-repeating"
-            className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            onChange={(e) => {
-              setRepeating(e.target.value);
-              clearFieldError("repeating");
-            }}
-            value={repeating}
-          >
-            <option value="">{t("sessionSelectType")}</option>
-            <option value="weekly">{t("weekly")}</option>
-            <option value="monthly">{t("monthly")}</option>
-            <option value="once">{t("sessionOneTime")}</option>
-          </select>
-          <FieldError error={fieldErrors.repeating} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="session-repeating"
+              className="mb-1.5 block text-xs font-medium text-foreground"
+            >
+              {t("sessionRepeating")}
+            </label>
+            <select
+              id="session-repeating"
+              data-label="session-repeating-select"
+              className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              onChange={(e) => {
+                setRepeating(e.target.value);
+                clearFieldError("repeating");
+              }}
+              value={repeating}
+            >
+              <option value="">{t("sessionSelectType")}</option>
+              <option value="weekly">{t("weekly")}</option>
+              <option value="monthly">{t("monthly")}</option>
+              <option value="once">{t("sessionOneTime")}</option>
+            </select>
+            <FieldError error={fieldErrors.repeating} />
+          </div>
+          <div>
+            <label
+              htmlFor="session-room-department"
+              className="mb-1.5 block text-xs font-medium text-foreground"
+            >
+              {t("sessionRoomDepartmentLabel", { defaultValue: "Room Department (Optional)" })}
+            </label>
+            <select
+              id="session-room-department"
+              data-label="session-room-department-select"
+              value={roomDepartmentId}
+              onChange={(e) => setRoomDepartmentId(e.target.value)}
+              className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="">
+                {t("sessionRoomOwnDepartment", { defaultValue: "Group's Department" })}
+              </option>
+              {(Array.isArray(departments) ? departments : []).map((dept) => (
+                <option key={dept.id} value={dept.id}>
+                  {dept.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -289,6 +460,7 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
           </label>
           <input
             id="session-notes"
+            data-label="session-notes-input"
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -300,6 +472,7 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
       <div className="flex w-full justify-end pt-2">
         <ActionButton
           type="submit"
+          data-label="session-submit-btn"
           loading={isPending}
           loadingText={t("sessionAdding")}
           className="w-full"

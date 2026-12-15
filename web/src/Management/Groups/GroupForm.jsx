@@ -381,6 +381,7 @@ export function GroupForm({
                 </label>
                 <input
                   id="group-name"
+                  data-label="group-name-input"
                   type="text"
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("name", e.target.value)}
@@ -395,6 +396,7 @@ export function GroupForm({
                 </label>
                 <input
                   id="group-annex"
+                  data-label="group-annex-input"
                   list="annexOptions"
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("annex", e.target.value)}
@@ -470,6 +472,7 @@ export function GroupForm({
                 </label>
                 <select
                   id="group-type"
+                  data-label="group-type-select"
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("type", e.target.value)}
                   value={formData.type}
@@ -581,6 +584,7 @@ export function GroupForm({
                 </label>
                 <input
                   id="group-nb-session"
+                  data-label="group-nb-session-input"
                   type="number"
                   onWheel={(e) => e.target.blur()}
                   className={INPUT_CLASS}
@@ -596,6 +600,7 @@ export function GroupForm({
                 </label>
                 <input
                   id="group-capacity"
+                  data-label="group-capacity-input"
                   type="number"
                   onWheel={(e) => e.target.blur()}
                   className={INPUT_CLASS}
@@ -611,6 +616,7 @@ export function GroupForm({
                 </label>
                 <input
                   id="group-price"
+                  data-label="group-price-input"
                   type="number"
                   onWheel={(e) => e.target.blur()}
                   className={INPUT_CLASS}

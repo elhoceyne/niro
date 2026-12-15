@@ -112,6 +112,7 @@ export function LevelForm({ action, data, getLevels, hide }) {
           </label>
           <select
             id="level-education"
+            data-label="level-education-select"
             className={SELECT_CLASS}
             onChange={(e) => {
               const nextEdu = e.target.value;
@@ -145,6 +146,7 @@ export function LevelForm({ action, data, getLevels, hide }) {
           </label>
           <select
             id="level-year"
+            data-label="level-year-select"
             className={SELECT_CLASS}
             onChange={(e) => {
               setYear(e.target.value);
@@ -173,6 +175,7 @@ export function LevelForm({ action, data, getLevels, hide }) {
             </label>
             <select
               id="level-specialty"
+              data-label="level-specialty-select"
               className={SELECT_CLASS}
               value={specialty}
               onChange={(e) => {
@@ -198,6 +201,7 @@ export function LevelForm({ action, data, getLevels, hide }) {
       <div className="flex w-full justify-end pt-2">
         <ActionButton
           type="submit"
+          data-label="level-form-submit-btn"
           loading={isPending}
           loadingText={t("savingDots")}
           className="w-full"

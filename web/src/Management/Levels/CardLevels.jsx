@@ -115,6 +115,7 @@ export function CardLevels() {
             <IconButton
               tone="warning"
               size="md"
+              data-label={`edit-level-${lvl.id}`}
               disabled={isDeletingRow}
               onClick={(e) => {
                 e.stopPropagation();
@@ -127,6 +128,7 @@ export function CardLevels() {
             <IconButton
               tone="danger"
               size="md"
+              data-label={`delete-level-${lvl.id}`}
               loading={isDeletingRow}
               disabled={deletingId !== null}
               onClick={(e) => {
@@ -145,16 +147,25 @@ export function CardLevels() {
 
   return (
     <SafeBoundary title={t("levelsRenderError")} onReset={reload}>
-      <Dialog open={form} onClose={hide} title={t("levelFormTitle")} closeLabel={t("close")} size="md">
+      <Dialog
+        open={form}
+        onClose={hide}
+        dataLabel="level-form-dialog"
+        title={t("levelFormTitle")}
+        closeLabel={t("close")}
+        size="md"
+      >
         <LevelForm action={method} data={level} hide={hide} getLevels={reload} />
       </Dialog>
 
       <DataTable
         title={<h4 className="font-display text-lg font-semibold text-foreground">{t("levelsTitle")}</h4>}
+        dataLabel="levels-table"
         headerActions={
           <ActionButton
             variant="primary"
             size="sm"
+            data-label="add-level-btn"
             onClick={() => showForm("add")}
           >
             <i className="fa-solid fa-plus" aria-hidden="true" />
@@ -168,6 +179,7 @@ export function CardLevels() {
             </label>
             <select
               id="levels-per-page"
+              data-label="levels-per-page-select"
               className="h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               value={perPage}
               onChange={(e) => {

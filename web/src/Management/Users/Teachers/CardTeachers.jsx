@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
-import { IconButton } from "@/Components/UI/Primitives";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useDeleteTeacher, useTeachers } from "@/hooks/useTeachers.js";
 import { TeacherForm } from "./TeacherForm";
 
@@ -94,6 +94,19 @@ export function CardTeachers() {
 			render: (item) => formatModules(item.modules),
 		},
 		{
+			key: "percentage",
+			header: t("teacherDefaultCutCol", { defaultValue: "Default Cut" }),
+			mono: true,
+			render: (item) => {
+				const targetId = item.user?.id ?? item.user_id ?? item.id;
+				return (
+					<StatusBadge tone="info" data-label={`teacher-cut-badge-${targetId}`}>
+						{item.percentage != null ? `${item.percentage}%` : "—"}
+					</StatusBadge>
+				);
+			},
+		},
+		{
 			key: "actions",
 			header: t("commonActions"),
 			type: "actions",
@@ -107,6 +120,7 @@ export function CardTeachers() {
 						<IconButton
 							tone="neutral"
 							size="md"
+							data-label={`view-teacher-${targetId}`}
 							aria-label={t("viewTeacher")}
 							onClick={() => navigate(`/users/${item.user_id}`)}
 						>
@@ -115,6 +129,7 @@ export function CardTeachers() {
 						<IconButton
 							tone="warning"
 							size="md"
+							data-label={`edit-teacher-${targetId}`}
 							aria-label={t("editTeacher")}
 							onClick={() => showForm("edit", item)}
 						>
@@ -123,6 +138,7 @@ export function CardTeachers() {
 						<IconButton
 							tone="danger"
 							size="md"
+							data-label={`delete-teacher-${targetId}`}
 							aria-label={t("deleteTeacher")}
 							loading={isDeleting}
 							disabled={isDeleting}
@@ -142,6 +158,7 @@ export function CardTeachers() {
 				open={form}
 				onClose={hide}
 				size="md"
+				dataLabel="teacher-form-dialog"
 				title={method === "edit" ? t("editTeacher") : t("addTeacher")}
 				closeLabel={t("close")}
 			>
@@ -150,11 +167,13 @@ export function CardTeachers() {
 
 			<DataTable
 				title={t("teachers")}
+				dataLabel="teachers-table"
 				headerActions={
 					<ActionButton
 						type="button"
 						variant="primary"
 						size="sm"
+						data-label="add-teacher-btn"
 						onClick={() => showForm("add", {})}
 					>
 						<i className="fa-solid fa-plus" aria-hidden="true" />

@@ -10,6 +10,7 @@ use App\Http\Requests\School\StoreGroupRequest;
 use App\Http\Requests\School\UpdateGroupRequest;
 use App\Models\Annex;
 use App\Models\Checkout;
+use App\Models\Department;
 use App\Models\Group;
 use App\Models\Level;
 use App\Models\Room;
@@ -142,14 +143,24 @@ class GroupController extends Controller
         $schoolScopeId = app(TenantContext::class)->schoolId()
             ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
 
-        $teachersQuery = Teacher::with(['groups' => function ($query) use ($levelId, $search, $sortBy, $sortDirection, $schoolScopeId) {
+        $applyGroupFilters = function ($query) use ($levelId, $search, $schoolScopeId) {
             $query->when($schoolScopeId, fn ($q) => $q->where('groups.school_id', $schoolScopeId))
                 ->when($levelId, function ($q) use ($levelId) {
                     $q->where('level_id', $levelId);
                 })
                 ->whereNot('type', 'dawarat')
-                ->whereRaw('LOWER(module) LIKE ?', ["%$search%"])
-                ->orderBy($sortBy, $sortDirection)
+                ->when(trim((string) $search) !== '', function ($q) use ($search) {
+                    $like = '%' . mb_strtolower(trim((string) $search)) . '%';
+                    $q->where(function ($sub) use ($like) {
+                        $sub->whereRaw('LOWER(module) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(name) LIKE ?', [$like]);
+                    });
+                });
+        };
+
+        $teachersQuery = Teacher::with(['groups' => function ($query) use ($applyGroupFilters, $sortBy, $sortDirection) {
+            $applyGroupFilters($query);
+            $query->orderBy($sortBy, $sortDirection)
                 ->withCount('students')
                 ->with(['level']);
         }, 'user'])
@@ -165,7 +176,7 @@ class GroupController extends Controller
                         });
                 });
             })
-            ->has('groups');
+            ->whereHas('groups', $applyGroupFilters);
 
         if ($teacherId) {
             $teachersQuery->where('id', $teacherId);
@@ -459,6 +470,18 @@ class GroupController extends Controller
         return DB::transaction(function () use ($validated, $id) {
             $group = Group::withoutGlobalScope('tenant')->findOrFail($id);
             $schoolId = $group->school_id ?? app(TenantContext::class)->schoolId();
+
+            if (! empty($validated['room_department_id']) && $schoolId) {
+                $roomDeptExists = Department::query()
+                    ->where('id', $validated['room_department_id'])
+                    ->where('school_id', $schoolId)
+                    ->exists();
+                if (! $roomDeptExists) {
+                    return response()->json([
+                        'message' => 'The selected room department does not belong to this school.',
+                    ], 422);
+                }
+            }
 
             $starts_at = Carbon::parse($validated['starts_at']);
             $ends_at = Carbon::parse($validated['ends_at']);

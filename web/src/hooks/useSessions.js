@@ -151,16 +151,17 @@ export function useSessionMutation(onSuccess) {
     success: false,
     error: null,
     fieldErrors: {},
+    conflict: null,
     data: null,
   });
 
   const reset = useCallback(() => {
-    setState({ success: false, error: null, fieldErrors: {}, data: null });
+    setState({ success: false, error: null, fieldErrors: {}, conflict: null, data: null });
   }, []);
 
   const dispatch = useCallback(async ({ id, groupId, sessionData }) => {
     if (inFlightRef.current) {
-      return { blocked: true, success: false, error: null, fieldErrors: {} };
+      return { blocked: true, success: false, error: null, fieldErrors: {}, conflict: null };
     }
     inFlightRef.current = true;
     setIsPending(true);
@@ -174,17 +175,20 @@ export function useSessionMutation(onSuccess) {
         success: true,
         error: null,
         fieldErrors: {},
+        conflict: null,
         data,
       };
       setState(nextState);
       return nextState;
     } catch (err) {
       const { message, fieldErrors } = extractApiErrors(err);
+      const conflict = err?.response?.data?.conflict ?? null;
       notifyError(message);
       const nextState = {
         success: false,
         error: message,
         fieldErrors,
+        conflict,
         data: null,
       };
       setState(nextState);
@@ -202,6 +206,7 @@ export function useSessionMutation(onSuccess) {
     isPending,
     error: state.error,
     fieldErrors: state.fieldErrors,
+    conflict: state.conflict,
     reset,
   };
 }

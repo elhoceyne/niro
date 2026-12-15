@@ -285,6 +285,7 @@ export function ProgramEditing({ defaultGroup }) {
       <Dialog
         open={form}
         onClose={() => setForm(false)}
+        dataLabel="session-form-dialog"
         title={t("sessionAddTitle")}
         subtitle={classroom ? t("classroomLabel", { classroom }) : undefined}
         closeLabel={t("close")}
@@ -299,6 +300,22 @@ export function ProgramEditing({ defaultGroup }) {
         />
       </Dialog>
       <div className="flex w-full flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <ActionButton
+            type="button"
+            variant="primary"
+            size="sm"
+            data-label="schedule-session-btn"
+            onClick={() => {
+              setClassroom("A1");
+              setSelectedInfo(null);
+              setForm(true);
+            }}
+          >
+            <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+            <span>{t("scheduleSessionBtn", { defaultValue: "Schedule Session" })}</span>
+          </ActionButton>
+        </div>
         {error && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/25 bg-danger/10 px-4 py-3">
             <FormErrorBanner

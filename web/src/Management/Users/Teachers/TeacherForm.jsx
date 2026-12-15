@@ -269,6 +269,7 @@ export function TeacherForm({ action, data, hide }) {
 						</label>
 						<input
 							id="teacher-lastname"
+							data-label="teacher-lastname-input"
 							type="text"
 							className={inputCls}
 							placeholder={t("lastName")}
@@ -287,6 +288,7 @@ export function TeacherForm({ action, data, hide }) {
 						</label>
 						<input
 							id="teacher-firstname"
+							data-label="teacher-firstname-input"
 							type="text"
 							className={inputCls}
 							placeholder={t("firstName")}
@@ -305,6 +307,7 @@ export function TeacherForm({ action, data, hide }) {
 						</label>
 						<input
 							id="teacher-birthdate"
+							data-label="teacher-birthdate-input"
 							type="date"
 							className={inputCls}
 							onChange={(event) => {
@@ -322,6 +325,7 @@ export function TeacherForm({ action, data, hide }) {
 						</label>
 						<input
 							id="teacher-birthplace"
+							data-label="teacher-birthplace-input"
 							type="text"
 							className={inputCls}
 							placeholder={t("birthplace")}
@@ -340,6 +344,7 @@ export function TeacherForm({ action, data, hide }) {
 						</label>
 						<input
 							id="teacher-address"
+							data-label="teacher-address-input"
 							type="text"
 							className={inputCls}
 							placeholder={t("addressLabel")}
@@ -358,6 +363,7 @@ export function TeacherForm({ action, data, hide }) {
 						</label>
 						<select
 							id="teacher-gender"
+							data-label="teacher-gender-select"
 							className={inputCls}
 							value={gender}
 							onChange={(event) => setGender(event.target.value)}
@@ -374,6 +380,7 @@ export function TeacherForm({ action, data, hide }) {
 						</label>
 						<input
 							id="teacher-percentage"
+							data-label="teacher-percentage-input"
 							type="number"
 							min={0}
 							max={100}
@@ -438,6 +445,7 @@ export function TeacherForm({ action, data, hide }) {
 						<div className="mt-1.5 flex items-center gap-2">
 							<input
 								id="teacher-email"
+								data-label="teacher-email-input"
 								type="email"
 								className={inlineInputCls}
 								placeholder={t("colEmail")}
@@ -452,6 +460,7 @@ export function TeacherForm({ action, data, hide }) {
 								<IconButton
 									tone="neutral"
 									size="lg"
+									data-label="teacher-generate-email-btn"
 									aria-label={t("generateEmail")}
 									onClick={generateEmail}
 									className="h-[38px] w-[38px]"
@@ -469,6 +478,7 @@ export function TeacherForm({ action, data, hide }) {
 						</label>
 						<select
 							id="teacher-levels"
+							data-label="teacher-levels-select"
 							className={inputCls}
 							value=""
 							onChange={(event) => {
@@ -549,6 +559,7 @@ export function TeacherForm({ action, data, hide }) {
 				<div className="pt-2">
 					<ActionButton
 						type="submit"
+						data-label="teacher-form-submit-btn"
 						loading={isPending}
 						className="w-full"
 					>

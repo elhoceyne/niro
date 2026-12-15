@@ -3853,5 +3853,14 @@
   "ownerPermissionsLocked": "Propriétaire (Verrouillé)",
   "staffDepartmentCol": "Département",
   "staffDepartmentScopeLabel": "Périmètre du département",
-  "staffSchoolRoleLabel": "Rôle dans l'école"
+  "staffSchoolRoleLabel": "Rôle dans l'école",
+  "teacherDefaultCutCol": "Part par défaut",
+  "groupCutCol": "Part enseignant",
+  "scheduleSessionBtn": "Planifier une séance",
+  "sessionRoomDepartmentLabel": "Département de la salle (optionnel)",
+  "sessionRoomOwnDepartment": "Département du groupe",
+  "sessionDateLabel": "Date",
+  "sessionEndAfterStart": "L'heure de fin doit être postérieure à l'heure de début.",
+  "sessionConflictTitle": "Conflit de salle détecté",
+  "sessionConflictDetail": "La salle {{classroom}} est déjà réservée par {{group}} ({{department}})."
 }
