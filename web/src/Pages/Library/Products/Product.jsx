@@ -119,6 +119,24 @@ export function Product() {
 					: { tone: "success", label: t("inStockCount", { count: quantity }) };
 
 	const formattedPurchaseDate = formatDateOnly(product?.purchase_date, dateLocale);
+	const ownershipType = product?.ownership_type || "school";
+	const teacherUser = product?.author_teacher?.user ?? product?.authorTeacher?.user;
+	const authorDisplayName =
+		ownershipType === "teacher"
+			? [teacherUser?.firstname, teacherUser?.lastname].filter(Boolean).join(" ") ||
+				t("ownershipSchoolTeacher", { defaultValue: "School Teacher Author" })
+			: ownershipType === "author"
+				? product?.author_name || t("ownershipExternalAuthor", { defaultValue: "External Author" })
+				: t("ownershipSchoolOwned", { defaultValue: "School-Owned" });
+	const authorCutDisplay =
+		ownershipType !== "school" &&
+		product?.author_cut_value !== null &&
+		product?.author_cut_value !== undefined &&
+		product?.author_cut_value !== ""
+			? product?.author_cut_type === "fixed"
+				? `${formatCurrency(product.author_cut_value, "DZD")} / ${t("unitShort", { defaultValue: "unit" })}`
+				: `${Number(product.author_cut_value)}%`
+			: null;
 
 	return (
 		<div className="space-y-6">
@@ -206,6 +224,22 @@ export function Product() {
 													{stockBadge.label}
 												</StatusBadge>
 											) : null}
+											<StatusBadge
+												tone={
+													ownershipType === "teacher"
+														? "primary"
+														: ownershipType === "author"
+															? "warning"
+															: "neutral"
+												}
+											>
+												{authorDisplayName}
+											</StatusBadge>
+											{authorCutDisplay ? (
+												<StatusBadge tone="info" className="font-mono-num">
+													{authorCutDisplay}
+												</StatusBadge>
+											) : null}
 										</div>
 									</div>
 
@@ -262,6 +296,15 @@ export function Product() {
 										<dt className="text-xs font-medium text-muted">{t("purchaseDate")}</dt>
 										<dd className="font-mono-num text-sm font-medium text-foreground">
 											{formattedPurchaseDate}
+										</dd>
+									</div>
+									<div className="space-y-1">
+										<dt className="text-xs font-medium text-muted">
+											{t("ownershipCol", { defaultValue: "Ownership & Cut" })}
+										</dt>
+										<dd className="text-sm font-medium text-foreground">
+											{authorDisplayName}
+											{authorCutDisplay ? ` (${authorCutDisplay})` : ""}
 										</dd>
 									</div>
 								</dl>

@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAtomValue } from "jotai";
 import moment from "moment";
 import { useTranslation } from "react-i18next";
 import { ReactToPrint } from "@/Components/ReactToPrint";
@@ -6,6 +7,8 @@ import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
+import { activeSchoolIdAtom, schoolsAtom } from "@/config/tenantAtoms.js";
+import { useDepartments } from "@/hooks/useDepartments.js";
 import { ExpenseForm } from "./ExpenseForm";
 import { useExpenses, useDeleteExpense } from "@/hooks/useFinancials.js";
 import { notifySuccess } from "@/utils/feedback.js";
@@ -26,15 +29,54 @@ function formatDateTime(value, locale, fallback = "—") {
 export function Expenses() {
 	const { t, i18n } = useTranslation();
 	const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
+	const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+	const schools = useAtomValue(schoolsAtom);
+	const { departments: fetchedDepartments } = useDepartments(activeSchoolId);
+	const activeSchool = useMemo(
+		() => (schools || []).find((s) => String(s.id) === String(activeSchoolId)) || null,
+		[schools, activeSchoolId]
+	);
+	const departmentOptions = useMemo(() => {
+		if (Array.isArray(fetchedDepartments) && fetchedDepartments.length > 0) {
+			return fetchedDepartments;
+		}
+		return Array.isArray(activeSchool?.departments) ? activeSchool.departments : [];
+	}, [fetchedDepartments, activeSchool]);
+
 	const [expense, setExpense] = useState({});
 	const [search, setSearch] = useState("");
+	const [departmentFilter, setDepartmentFilter] = useState("all");
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 	const [method, setMethod] = useState("add");
 	const [form, setForm] = useState(false);
 
-	const { isLoading, error, reload } = useExpenses({ sortBy, sortDirection, search });
+	const { isLoading, error, reload } = useExpenses({
+		sortBy,
+		sortDirection,
+		search,
+		department_id: departmentFilter === "all" ? undefined : departmentFilter,
+	});
 	const { optimisticExpenses, deleteExpense, deletingId } = useDeleteExpense();
+
+	const didMountRef = useRef(false);
+	useEffect(() => {
+		if (!didMountRef.current) {
+			didMountRef.current = true;
+			return;
+		}
+		reload();
+	}, [departmentFilter, activeSchoolId, reload]);
+
+	const filteredExpenses = useMemo(() => {
+		if (departmentFilter === "all") return optimisticExpenses;
+		if (departmentFilter === "school_wide") {
+			return optimisticExpenses.filter((exp) => !exp.department_id);
+		}
+		return optimisticExpenses.filter(
+			(exp) => String(exp.department_id || "") === String(departmentFilter)
+		);
+	}, [optimisticExpenses, departmentFilter]);
 
 	const ComponentRef = useRef(null);
 
@@ -69,6 +111,16 @@ export function Expenses() {
 						<StatusBadge tone="neutral">{exp.type}</StatusBadge>
 					) : (
 						<span className="text-muted">—</span>
+					),
+			},
+			{
+				key: "department",
+				header: t("colDepartmentScope"),
+				render: (exp) =>
+					exp.department?.name ? (
+						<StatusBadge tone="primary">{exp.department.name}</StatusBadge>
+					) : (
+						<StatusBadge tone="neutral">{t("expenseScopeSchoolWide")}</StatusBadge>
 					),
 			},
 			{
@@ -150,18 +202,22 @@ export function Expenses() {
 							<tr className="border-b border-slate-300">
 								<th className="py-2 text-start font-semibold text-slate-700">{t("colDate")}</th>
 								<th className="py-2 text-start font-semibold text-slate-700">{t("colType")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">{t("colDepartmentScope")}</th>
 								<th className="py-2 text-start font-semibold text-slate-700">{t("colDescription")}</th>
 								<th className="py-2 text-start font-semibold text-slate-700">{t("amount")}</th>
 								<th className="py-2 text-start font-semibold text-slate-700">{t("colUser")}</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-slate-200">
-							{optimisticExpenses.map((exp, idx) => (
+							{filteredExpenses.map((exp, idx) => (
 								<tr key={exp.id ?? idx}>
 									<td className="whitespace-nowrap py-2 font-semibold">
 										{formatDateTime(exp.date, dateLocale)}
 									</td>
 									<td className="whitespace-nowrap py-2">{exp.type || "—"}</td>
+									<td className="whitespace-nowrap py-2">
+										{exp.department?.name || t("expenseScopeSchoolWide")}
+									</td>
 									<td className="py-2">{exp.description || "—"}</td>
 									<td className="whitespace-nowrap py-2">{formatCurrency(exp.total, "DZD")}</td>
 									<td className="whitespace-nowrap py-2">{exp.user?.firstname || "—"}</td>
@@ -204,6 +260,31 @@ export function Expenses() {
 							</ActionButton>
 						</>
 					}
+					toolbar={
+						<div className="flex items-center gap-2">
+							<label
+								className="text-xs font-medium text-muted"
+								htmlFor="expenses-department-filter"
+							>
+								{t("expenseScopeLabel")}
+							</label>
+							<select
+								id="expenses-department-filter"
+								data-label="expenses-department-filter"
+								value={departmentFilter}
+								onChange={(e) => setDepartmentFilter(e.target.value)}
+								className="h-9 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3.5 text-xs font-medium text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+							>
+								<option value="all">{t("allDepartments")}</option>
+								<option value="school_wide">{t("expenseScopeSchoolWide")}</option>
+								{departmentOptions.map((dept) => (
+									<option key={dept.id} value={dept.id}>
+										{dept.name}
+									</option>
+								))}
+							</select>
+						</div>
+					}
 					search={search}
 					onSearchChange={setSearch}
 					searchPlaceholder={t("searchExpensesPlaceholder")}
@@ -213,19 +294,26 @@ export function Expenses() {
 					loading={isLoading}
 					skeletonRows={6}
 					columns={columns}
-					data={optimisticExpenses}
+					data={filteredExpenses}
 					rowKey={(exp, idx) => exp.id ?? idx}
 					sortBy={sortBy === "created_at" ? "date" : sortBy}
 					sortDirection={sortDirection}
 					onSort={handleSort}
-					emptyTitle={search ? t("noMatchingExpenses") : t("noExpensesRecorded")}
+					emptyTitle={search || departmentFilter !== "all" ? t("noMatchingExpenses") : t("noExpensesRecorded")}
 					emptyDescription={
-						search
+						search || departmentFilter !== "all"
 							? t("tryAdjustingSearch")
 							: t("noExpensesEmptyDesc")
 					}
-					emptyActionLabel={search ? t("clearSearch") : t("addExpense")}
-					onEmptyAction={search ? () => setSearch("") : () => showForm("add")}
+					emptyActionLabel={search || departmentFilter !== "all" ? t("clearSearch") : t("addExpense")}
+					onEmptyAction={
+						search || departmentFilter !== "all"
+							? () => {
+									setSearch("");
+									setDepartmentFilter("all");
+								}
+							: () => showForm("add")
+					}
 				/>
 			</SafeBoundary>
 		</div>

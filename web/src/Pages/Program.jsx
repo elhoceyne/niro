@@ -1,12 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { Building2, Calendar as CalendarIcon, Users, X } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  Calendar as CalendarIcon,
+  GraduationCap,
+  Users,
+  X,
+} from "lucide-react";
 import api, { extractApiErrors } from "@/config/axios.js";
 import { getFileUrl } from "@/services/files.js";
+import { fetchPublicSchoolCatalog } from "@/services/schools.js";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { NiroProgram } from "@/Components/Carousels/NiroProgram";
@@ -19,7 +27,7 @@ import {
   SearchInput,
   StatusBadge,
 } from "@/Components/UI/Primitives";
-import { translateDay } from "@/utils/i18nDynamic.js";
+import { formatCurrency, translateDay } from "@/utils/i18nDynamic.js";
 
 function formatLevel(level, generalLabel) {
   if (!level) return generalLabel;
@@ -30,7 +38,7 @@ function formatLevel(level, generalLabel) {
 function getTeacherName(teacher, fallbackName) {
   const user = teacher?.user ?? teacher;
   const full = [user?.firstname, user?.lastname].filter(Boolean).join(" ").trim();
-  return full || teacher?.name || fallbackName;
+  return full || user?.name || teacher?.name || fallbackName;
 }
 
 function translateGroupType(type, t) {
@@ -77,8 +85,11 @@ function formatSessionRow(session, t) {
 
 export function Program() {
   const { t, i18n } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const schoolSlug = (searchParams.get("school") || "").trim();
   const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
   const [groups, setGroups] = useState([]);
+  const [schoolInfo, setSchoolInfo] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("all");
@@ -90,20 +101,30 @@ export function Program() {
     setIsLoading(true);
     setError("");
     try {
-      const { data } = await api.get("/groups/all-details", {
-        params: { perPage: 50 },
-        silentAuth: true,
-        silent: true,
-      });
-      const list = Array.isArray(data) ? data : (data?.data ?? []);
-      setGroups(list);
+      if (schoolSlug) {
+        const catalogData = await fetchPublicSchoolCatalog(schoolSlug, {
+          silentAuth: true,
+          silent: true,
+        });
+        setSchoolInfo(catalogData?.school ?? null);
+        setGroups(Array.isArray(catalogData?.groups) ? catalogData.groups : []);
+      } else {
+        setSchoolInfo(null);
+        const { data } = await api.get("/groups/all-details", {
+          params: { perPage: 50 },
+          silentAuth: true,
+          silent: true,
+        });
+        const list = Array.isArray(data) ? data : (data?.data ?? []);
+        setGroups(list);
+      }
     } catch (err) {
       const { message } = extractApiErrors(err);
       setError(message || t("programLoadErrorDesc"));
     } finally {
       setIsLoading(false);
     }
-  }, [t]);
+  }, [schoolSlug, t]);
 
   useEffect(() => {
     loadGroups();
@@ -195,6 +216,12 @@ export function Program() {
   }, [groups, selectedLevel, teacherSearch, selectedDate, selectedIso, selectedWeekday, t]);
 
   const hasActiveFilters = Boolean(teacherSearch || selectedLevel !== "all" || selectedDate);
+  const registerStudentHref = schoolSlug
+    ? `/register?school=${encodeURIComponent(schoolSlug)}&role=student`
+    : "/register?role=student";
+  const registerParentHref = schoolSlug
+    ? `/register?school=${encodeURIComponent(schoolSlug)}&role=supervisor`
+    : "/register?role=supervisor";
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
@@ -205,6 +232,43 @@ export function Program() {
       </SafeBoundary>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
+        {schoolInfo ? (
+          <div className="mb-6 flex flex-col gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-md-primary-container text-md-on-primary-container">
+                <GraduationCap className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-display text-sm font-bold text-foreground">
+                  {schoolInfo.name}
+                </p>
+                <p className="text-xs text-muted">
+                  {t("portalProgramSchoolHint", {
+                    defaultValue: "Per-group monthly tuition and live seat counts for this school.",
+                  })}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={registerStudentHref}
+                data-label="Program Register as Student"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl"
+              >
+                <span>{t("portalRegisterStudentCta", { defaultValue: "Register as Student" })}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+              </Link>
+              <Link
+                to={registerParentHref}
+                data-label="Program Register as Parent"
+                className="inline-flex h-9 items-center justify-center rounded-full border border-md-outline-variant bg-md-secondary-container px-4 text-xs font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color] hover:bg-md-surface-high active:rounded-xl"
+              >
+                {t("portalRegisterParentCta", { defaultValue: "Register as Parent" })}
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
         {/* Filter bar */}
         <div className="mb-8 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
@@ -213,12 +277,14 @@ export function Program() {
                 value={teacherSearch}
                 onChange={setTeacherSearch}
                 placeholder={t("programSearchPlaceholder")}
+                data-label="Program search input"
               />
             </div>
 
             <div className="md:col-span-4">
               <select
                 aria-label={t("filterByAcademicLevel")}
+                data-label="Filter by academic level"
                 value={selectedLevel}
                 onChange={(e) => setSelectedLevel(e.target.value)}
                 className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -236,6 +302,7 @@ export function Program() {
               <ActionButton
                 variant="outline"
                 size="md"
+                data-label="Program filter by date"
                 onClick={() => setIsDatePickerVisible(true)}
                 className="min-w-0 flex-1 justify-between font-normal"
               >
@@ -348,6 +415,25 @@ export function Program() {
                   };
                 });
 
+                const price = Number(group.price_per_month ?? 0);
+                const sessionCount = Number(group.nb_session || sessions.length || 0);
+                const capacity = Number(group.capacity ?? 0);
+                const enrolledCount =
+                  group.enrolled_count ??
+                  group.students_count ??
+                  (Array.isArray(group.students) ? group.students.length : null);
+                const remainingSeats =
+                  group.remaining_seats !== undefined && group.remaining_seats !== null
+                    ? Number(group.remaining_seats)
+                    : enrolledCount !== null && capacity > 0
+                      ? Math.max(0, capacity - Number(enrolledCount))
+                      : null;
+                const isFull = capacity > 0 && remainingSeats !== null && remainingSeats <= 0;
+
+                const detailHref = schoolSlug
+                  ? `/group/${group.id}?school=${encodeURIComponent(schoolSlug)}`
+                  : `/group/${group.id}`;
+
                 return (
                   <article
                     key={group.id}
@@ -376,13 +462,66 @@ export function Program() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge tone="primary">
+                            {t("monthlyRecurringBadge", { defaultValue: "Monthly" })}
+                          </StatusBadge>
                           <StatusBadge tone="neutral">
                             {formatLevel(group.level, t("generalLevel"))}
                           </StatusBadge>
                           {group.type ? (
-                            <StatusBadge tone="primary" className="capitalize">
+                            <StatusBadge tone="neutral" className="capitalize">
                               {translateGroupType(group.type, t)}
                             </StatusBadge>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {/* Per-group monthly pricing, sessions count & live seat availability */}
+                      <div className="mt-4 grid grid-cols-3 gap-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3.5">
+                        <div>
+                          <span className="block text-xs text-muted">{t("tuitionLabel")}</span>
+                          <span className="font-mono-num mt-0.5 block text-sm font-semibold text-foreground">
+                            {price > 0
+                              ? `${formatCurrency(price, "DZD")} / ${t("perMonthShort", { defaultValue: "mo" })}`
+                              : t("onInquiry")}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-xs text-muted">
+                            {t("sessionsPerCycleLabel")}
+                          </span>
+                          <span className="font-mono-num mt-0.5 block text-sm font-semibold text-foreground">
+                            {t("widgetSessionsCount", { count: sessionCount })}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-xs text-muted">
+                            {t("portalSeatsHeader", { defaultValue: "Seats" })}
+                          </span>
+                          <span
+                            className={`font-mono-num mt-0.5 block text-sm font-semibold ${
+                              isFull ? "text-danger" : "text-foreground"
+                            }`}
+                          >
+                            {capacity > 0 && remainingSeats !== null
+                              ? isFull
+                                ? t("groupFullBadge", { defaultValue: "Full" })
+                                : t("seatsRemainingShort", {
+                                    defaultValue: "{{remaining}} / {{capacity}} left",
+                                    remaining: remainingSeats,
+                                    capacity,
+                                  })
+                              : capacity > 0
+                                ? t("programSeatsCount", { count: capacity })
+                                : t("openCapacity")}
+                          </span>
+                          {enrolledCount !== null && capacity > 0 ? (
+                            <span className="font-mono-num block text-xs text-muted">
+                              {t("enrolledCountShort", {
+                                defaultValue: "{{count}} enrolled",
+                                count: Number(enrolledCount),
+                              })}
+                            </span>
                           ) : null}
                         </div>
                       </div>
@@ -421,13 +560,22 @@ export function Program() {
                         {group.capacity ? (
                           <span className="font-mono-num inline-flex items-center gap-1.5">
                             <Users className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                            <span>{t("programSeatsCount", { count: group.capacity })}</span>
+                            <span>
+                              {enrolledCount !== null
+                                ? t("enrolledOfCapacity", {
+                                    defaultValue: "{{enrolled}}/{{capacity}} members",
+                                    enrolled: Number(enrolledCount),
+                                    capacity,
+                                  })
+                                : t("programSeatsCount", { count: group.capacity })}
+                            </span>
                           </span>
                         ) : null}
                       </div>
                       <Link
-                        to={`/group/${group.id}`}
-                        state={{ group, teacher: group.teacher }}
+                        to={detailHref}
+                        state={{ group, teacher: group.teacher, school: schoolInfo }}
+                        data-label={`View group details ${group.module || group.name}`}
                         className="inline-flex h-8 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none whitespace-nowrap text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         {t("commonViewDetails")}

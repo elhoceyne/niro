@@ -664,6 +664,185 @@ class SchoolController extends Controller
         return response()->json(['message' => 'Member removed successfully.'], 200);
     }
 
+    public function staff(Request $request, string $id): JsonResponse
+    {
+        $school = School::findOrFail($id);
+        $this->authorizeStaffManagement($request->user(), $school);
+
+        $search = trim((string) $request->query('search', ''));
+        $schoolId = $school->id;
+
+        $staffUsers = User::query()
+            ->where(function ($q) use ($schoolId) {
+                $q->where('users.school_id', $schoolId)
+                    ->orWhereHas('schools', fn ($s) => $s->where('schools.id', $schoolId));
+            })
+            ->where(function ($q) use ($schoolId) {
+                $q->whereIn('users.role', ['employee', 'sub-admin', 'admin'])
+                    ->orWhereHas('schools', function ($s) use ($schoolId) {
+                        $s->where('schools.id', $schoolId)
+                            ->whereIn('school_user.role', ['owner', 'admin', 'employee']);
+                    });
+            })
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%' . strtolower($search) . '%';
+                $q->where(function ($sub) use ($like) {
+                    $sub->whereRaw('LOWER(firstname) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(lastname) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
+                });
+            })
+            ->with([
+                'phone_numbers',
+                'permissions' => fn ($q) => $this->scopePermissionsForSchool($q, $schoolId),
+                'schools' => fn ($q) => $q->where('schools.id', $schoolId),
+            ])
+            ->orderBy('firstname')
+            ->orderBy('lastname')
+            ->get()
+            ->map(function (User $staffUser) use ($school) {
+                $membership = $staffUser->schools->first();
+                $schoolRole = $school->owner_id === $staffUser->id
+                    ? 'owner'
+                    : ($membership?->pivot?->role ?? ($staffUser->role === 'admin' ? 'admin' : 'employee'));
+
+                $staffUser->setAttribute('school_role', $schoolRole);
+                $staffUser->setAttribute(
+                    'school_permissions',
+                    $staffUser->permissions->pluck('name')->unique()->values()->all()
+                );
+
+                return $staffUser;
+            })
+            ->values();
+
+        return response()->json([
+            'data' => $staffUsers,
+            'school' => [
+                'id' => $school->id,
+                'name' => $school->name,
+                'slug' => $school->slug,
+            ],
+        ], 200);
+    }
+
+    public function syncStaffPermissions(Request $request, string $id, string $userId): JsonResponse
+    {
+        $school = School::findOrFail($id);
+        $actor = $request->user();
+        $this->authorizeStaffManagement($actor, $school);
+
+        $validated = $request->validate([
+            'permissions' => ['required', 'array'],
+            'permissions.*' => ['string', 'max:100'],
+            'school_role' => ['nullable', 'string', 'in:owner,admin,employee,member'],
+        ]);
+
+        $targetUser = User::findOrFail($userId);
+        if (! $targetUser->belongsToSchool($school->id)) {
+            abort(403, 'Staff member does not belong to this school.');
+        }
+
+        if ($actor->role !== 'admin' && $targetUser->role === 'admin') {
+            abort(403, 'Only super-administrators can modify platform administrators.');
+        }
+
+        $permissionNames = collect($validated['permissions'])
+            ->map(fn ($name) => trim((string) $name))
+            ->filter()
+            ->unique()
+            ->values();
+
+        DB::transaction(function () use ($school, $actor, $targetUser, $permissionNames, $validated) {
+            $targetUser->permissions()
+                ->where(function ($q) use ($school, $targetUser) {
+                    $q->where('school_id', $school->id);
+                    if ((string) $targetUser->school_id === (string) $school->id) {
+                        $q->orWhereNull('school_id');
+                    }
+                })
+                ->delete();
+
+            if ($permissionNames->isNotEmpty()) {
+                $targetUser->permissions()->createMany(
+                    $permissionNames->map(fn ($name) => [
+                        'name' => $name,
+                        'school_id' => $school->id,
+                    ])->all()
+                );
+            }
+
+            if (
+                ! empty($validated['school_role'])
+                && $targetUser->id !== $school->owner_id
+                && ($actor->role === 'admin' || $school->owner_id === $actor->id)
+            ) {
+                $school->members()->syncWithoutDetaching([
+                    $targetUser->id => [
+                        'role' => $validated['school_role'],
+                    ],
+                ]);
+            }
+        });
+
+        $targetUser->load([
+            'permissions' => fn ($q) => $this->scopePermissionsForSchool($q, $school->id),
+            'phone_numbers',
+        ]);
+
+        return response()->json([
+            'message' => 'Staff permissions updated successfully.',
+            'user' => $targetUser,
+            'permissions' => $permissionNames->all(),
+            'school_id' => $school->id,
+        ], 200);
+    }
+
+    private function scopePermissionsForSchool($query, string $schoolId)
+    {
+        return $query->where(function ($q) use ($schoolId) {
+            $q->where('permissions.school_id', $schoolId)
+                ->orWhere(function ($legacy) use ($schoolId) {
+                    $legacy->whereNull('permissions.school_id')
+                        ->whereExists(function ($u) use ($schoolId) {
+                            $u->selectRaw('1')
+                                ->from('users')
+                                ->whereColumn('users.id', 'permissions.user_id')
+                                ->where('users.school_id', $schoolId);
+                        });
+                });
+        });
+    }
+
+    private function authorizeStaffManagement(User $user, School $school): void
+    {
+        if ($user->role === 'admin' || $school->owner_id === $user->id) {
+            return;
+        }
+
+        $isSchoolManager = $school->members()
+            ->where('users.id', $user->id)
+            ->whereIn('school_user.role', ['owner', 'admin'])
+            ->exists();
+
+        if ($isSchoolManager) {
+            return;
+        }
+
+        if ($user->role === 'employee' && $user->belongsToSchool($school->id)) {
+            $hasStaffPerm = $this->scopePermissionsForSchool(
+                $user->permissions()->whereIn('name', ['users', 'user-management', 'edit-users']),
+                $school->id
+            )->exists();
+
+            if ($hasStaffPerm) {
+                return;
+            }
+        }
+
+        abort(403, 'You are not authorized to manage staff permissions for this school.');
+    }
+
     private function authorizeSchoolAccess(User $user, School $school): void
     {
         if ($user->role === 'admin' || $school->owner_id === $user->id) {

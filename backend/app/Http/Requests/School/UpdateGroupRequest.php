@@ -23,7 +23,10 @@ class UpdateGroupRequest extends FormRequest
             'capacity' => ['required', 'integer', 'min:0'],
             'nb_session' => ['required', 'integer', 'min:1'],
             'price_per_month' => ['required', 'integer', 'min:0'],
-            'percentage' => ['required', 'integer', 'between:0,100'],
+            'percentage' => ['nullable', 'required_unless:teacher_cut_type,fixed', 'integer', 'between:0,100'],
+            'teacher_cut_type' => ['nullable', 'string', 'in:percentage,fixed'],
+            'teacher_fixed_cut' => ['nullable', 'required_if:teacher_cut_type,fixed', 'numeric', 'min:0'],
+            'teacher_fixed_scope' => ['nullable', 'string', 'in:per_month,per_session'],
         ];
     }
 }

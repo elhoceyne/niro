@@ -146,7 +146,21 @@ class User extends Authenticatable
 
     public function wallet()
     {
-        return $this->hasOne(Wallet::class)->withDefault(['balance' => 0]);
+        return $this->hasOne(Wallet::class)->withDefault(['balance' => 0, 'auto_checkout' => true]);
+    }
+
+    public function wallets()
+    {
+        return $this->hasMany(Wallet::class);
+    }
+
+    public function walletForSchool(?string $schoolId): ?Wallet
+    {
+        if (! $schoolId) {
+            return $this->wallets()->first();
+        }
+
+        return $this->wallets()->where('school_id', $schoolId)->first();
     }
 
     public function school()

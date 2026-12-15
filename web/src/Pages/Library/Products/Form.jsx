@@ -2,8 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import imageCompression from "browser-image-compression";
 import moment from "moment";
-import { Plus, X } from "lucide-react";
+import { Building2, GraduationCap, Plus, User, X } from "lucide-react";
 import { z } from "zod";
+import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import {
 	ActionButton,
 	FieldError,
@@ -12,7 +13,9 @@ import {
 } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import { useProductMutation } from "@/hooks/useProducts.js";
+import { useTeachers } from "@/hooks/useTeachers.js";
 import { getFileUrl } from "@/services/files.js";
+import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { validateSchema } from "@/utils/validation.js";
 
 function buildProductSchema(t) {
@@ -59,12 +62,18 @@ export function Form({ action, data, hide, onSuccess }) {
 	const [purchase_date, setPurchaseDate] = useState("");
 	const [level, setLevel] = useState("");
 	const [tags, setTags] = useState("");
+	const [ownershipType, setOwnershipType] = useState("school");
+	const [authorTeacherId, setAuthorTeacherId] = useState("");
+	const [authorName, setAuthorName] = useState("");
+	const [authorCutType, setAuthorCutType] = useState("percentage");
+	const [authorCutValue, setAuthorCutValue] = useState("");
 	const [existingPhotos, setExistingPhotos] = useState([]);
 	const [newImages, setNewImages] = useState([]);
 	const [clientErrors, setClientErrors] = useState({});
 	const [clientBanner, setClientBanner] = useState("");
 	const newImagesRef = useRef([]);
 	const formId = useId();
+	const { teachers } = useTeachers({ perPage: 100 });
 
 	const handleSuccess = () => {
 		onSuccess?.();
@@ -100,6 +109,15 @@ export function Form({ action, data, hide, onSuccess }) {
 			setPurchaseDate(data.purchase_date ?? "");
 			setLevel(data.level ?? "");
 			setTags(data.tags ?? "");
+			setOwnershipType(data.ownership_type || "school");
+			setAuthorTeacherId(data.author_teacher_id ?? "");
+			setAuthorName(data.author_name ?? "");
+			setAuthorCutType(data.author_cut_type || "percentage");
+			setAuthorCutValue(
+				data.author_cut_value !== null && data.author_cut_value !== undefined
+					? String(data.author_cut_value)
+					: ""
+			);
 			setExistingPhotos(Array.isArray(data.pictures) ? data.pictures : []);
 		} else {
 			setName("");
@@ -110,6 +128,11 @@ export function Form({ action, data, hide, onSuccess }) {
 			setPurchaseDate(moment().format("YYYY-MM-DD"));
 			setLevel("");
 			setTags("");
+			setOwnershipType("school");
+			setAuthorTeacherId("");
+			setAuthorName("");
+			setAuthorCutType("percentage");
+			setAuthorCutValue("");
 			setExistingPhotos([]);
 		}
 		setNewImages((prev) => {
@@ -177,9 +200,42 @@ export function Form({ action, data, hide, onSuccess }) {
 			qte,
 			purchase_price: purchase_price === "" ? "" : purchase_price,
 		});
-		if (!validation.success) {
-			setClientErrors(validation.fieldErrors);
-			setClientBanner(validation.message);
+		const extraErrors = {};
+		if (ownershipType === "teacher" && !authorTeacherId) {
+			extraErrors.author_teacher_id = t("valFieldRequired", {
+				field: t("authorTeacherLabel", { defaultValue: "Teacher author" }),
+			});
+		}
+		if (ownershipType === "author" && !authorName.trim()) {
+			extraErrors.author_name = t("valFieldRequired", {
+				field: t("externalAuthorName", { defaultValue: "Author name" }),
+			});
+		}
+		if (ownershipType !== "school") {
+			const cutNum = Number(authorCutValue);
+			if (authorCutValue === "" || !Number.isFinite(cutNum)) {
+				extraErrors.author_cut_value = t("valMustBeNumber", {
+					field: t("authorCutValueLabel", { defaultValue: "Author cut" }),
+				});
+			} else if (cutNum < 0) {
+				extraErrors.author_cut_value = t("valCannotBeNegative", {
+					field: t("authorCutValueLabel", { defaultValue: "Author cut" }),
+				});
+			} else if (authorCutType === "percentage" && cutNum > 100) {
+				extraErrors.author_cut_value = t("valPercentageMax100");
+			}
+		}
+
+		if (!validation.success || Object.keys(extraErrors).length > 0) {
+			setClientErrors({
+				...(validation.success ? {} : validation.fieldErrors),
+				...extraErrors,
+			});
+			setClientBanner(
+				validation.success
+					? Object.values(extraErrors)[0] || t("checkHighlightedFields", { defaultValue: "Please check the highlighted fields." })
+					: validation.message
+			);
 			return;
 		}
 
@@ -197,6 +253,16 @@ export function Form({ action, data, hide, onSuccess }) {
 		}
 		formData.append("tags", tags ?? "");
 		formData.append("level", level ?? "");
+		formData.append("ownership_type", ownershipType);
+		if (ownershipType === "teacher") {
+			formData.append("author_teacher_id", authorTeacherId);
+			formData.append("author_cut_type", authorCutType);
+			formData.append("author_cut_value", String(authorCutValue));
+		} else if (ownershipType === "author") {
+			formData.append("author_name", authorName.trim());
+			formData.append("author_cut_type", authorCutType);
+			formData.append("author_cut_value", String(authorCutValue));
+		}
 
 		if (action === "edit") {
 			for (const photo of existingPhotos) {
@@ -364,6 +430,194 @@ export function Form({ action, data, hide, onSuccess }) {
 							onChange={(e) => setDescription(e.target.value)}
 							value={description}
 						/>
+					</div>
+					<div className="sm:col-span-2 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-4 space-y-4">
+						<div className="space-y-1">
+							<span className="block text-xs font-semibold text-foreground">
+								{t("productOwnership", { defaultValue: "Product Ownership & Author Royalty" })}
+							</span>
+							<p className="text-xs text-muted">
+								{t("productOwnershipHint", {
+									defaultValue: "Choose whether this item belongs to the school or earns an author royalty per paid sale.",
+								})}
+							</p>
+						</div>
+
+						<div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+							{[
+								{
+									id: "school",
+									label: t("ownershipSchoolOwned", { defaultValue: "School-Owned" }),
+									icon: Building2,
+									dataLabel: "ownership-school",
+								},
+								{
+									id: "teacher",
+									label: t("ownershipSchoolTeacher", { defaultValue: "School Teacher Author" }),
+									icon: GraduationCap,
+									dataLabel: "ownership-teacher",
+								},
+								{
+									id: "author",
+									label: t("ownershipExternalAuthor", { defaultValue: "External Author" }),
+									icon: User,
+									dataLabel: "ownership-author",
+								},
+							].map((opt) => {
+								const Icon = opt.icon;
+								const active = ownershipType === opt.id;
+								return (
+									<button
+										key={opt.id}
+										type="button"
+										data-label={opt.dataLabel}
+										aria-pressed={active}
+										onClick={() => {
+											setOwnershipType(opt.id);
+											clearFieldError("author_teacher_id");
+											clearFieldError("author_name");
+											clearFieldError("author_cut_value");
+										}}
+										className={`inline-flex items-center justify-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium leading-none transition-[border-radius,background-color,border-color,color] active:rounded-xl ${
+											active
+												? "border-primary/40 bg-md-secondary-container text-md-on-secondary-container"
+												: "border-md-outline-variant bg-md-surface-lowest text-muted hover:bg-md-surface-high hover:text-foreground"
+										}`}
+									>
+										<Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+										<span>{opt.label}</span>
+									</button>
+								);
+							})}
+						</div>
+
+						{ownershipType === "teacher" ? (
+							<div>
+								<label className={labelCls}>
+									{t("authorTeacherLabel", { defaultValue: "Teacher Author" })}
+								</label>
+								<SelectOption
+									dataLabel="product-author-teacher"
+									placeholder={t("selectAuthorTeacher", { defaultValue: "Select teacher author..." })}
+									value={authorTeacherId}
+									onChange={(option) => {
+										setAuthorTeacherId(option?.id ?? "");
+										clearFieldError("author_teacher_id");
+									}}
+									data={teachers}
+								/>
+								<FieldError error={fieldErrors.author_teacher_id} />
+							</div>
+						) : null}
+
+						{ownershipType === "author" ? (
+							<div>
+								<label htmlFor={`${formId}-author-name`} className={labelCls}>
+									{t("externalAuthorName", { defaultValue: "External Author Name" })}
+								</label>
+								<input
+									id={`${formId}-author-name`}
+									data-label="product-author-name"
+									type="text"
+									aria-invalid={fieldErrors.author_name ? "true" : undefined}
+									className={getInputCls(fieldErrors.author_name)}
+									placeholder={t("externalAuthorPlaceholder", { defaultValue: "Enter author full name" })}
+									value={authorName}
+									onChange={(e) => {
+										setAuthorName(e.target.value);
+										clearFieldError("author_name");
+									}}
+								/>
+								<FieldError error={fieldErrors.author_name} />
+							</div>
+						) : null}
+
+						{ownershipType !== "school" ? (
+							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+								<div>
+									<span className={labelCls}>
+										{t("authorCutTypeLabel", { defaultValue: "Author Cut Mode" })}
+									</span>
+									<div className="grid grid-cols-2 gap-2">
+										<button
+											type="button"
+											data-label="author-cut-type-percentage"
+											aria-pressed={authorCutType === "percentage"}
+											onClick={() => {
+												setAuthorCutType("percentage");
+												clearFieldError("author_cut_value");
+											}}
+											className={`inline-flex items-center justify-center rounded-full border px-3 py-2 text-xs font-medium leading-none transition-[border-radius,background-color] active:rounded-xl ${
+												authorCutType === "percentage"
+													? "border-primary/40 bg-md-primary-container text-md-on-primary-container"
+													: "border-md-outline-variant bg-md-surface-lowest text-muted hover:text-foreground"
+											}`}
+										>
+											{t("cutTypePercentage", { defaultValue: "Percentage % per sale" })}
+										</button>
+										<button
+											type="button"
+											data-label="author-cut-type-fixed"
+											aria-pressed={authorCutType === "fixed"}
+											onClick={() => {
+												setAuthorCutType("fixed");
+												clearFieldError("author_cut_value");
+											}}
+											className={`inline-flex items-center justify-center rounded-full border px-3 py-2 text-xs font-medium leading-none transition-[border-radius,background-color] active:rounded-xl ${
+												authorCutType === "fixed"
+													? "border-primary/40 bg-md-primary-container text-md-on-primary-container"
+													: "border-md-outline-variant bg-md-surface-lowest text-muted hover:text-foreground"
+											}`}
+										>
+											{t("cutTypeFixed", { defaultValue: "Fixed per unit" })}
+										</button>
+									</div>
+								</div>
+								<div>
+									<label htmlFor={`${formId}-author-cut-value`} className={labelCls}>
+										{authorCutType === "percentage"
+											? t("authorCutPercentageValue", { defaultValue: "Royalty Percentage (%)" })
+											: t("authorCutFixedValue", { defaultValue: "Royalty Amount per Unit (DZD)" })}
+									</label>
+									<div className="relative">
+										<input
+											id={`${formId}-author-cut-value`}
+											data-label="product-author-cut-value"
+											type="number"
+											min={0}
+											max={authorCutType === "percentage" ? 100 : undefined}
+											step="0.01"
+											aria-invalid={fieldErrors.author_cut_value ? "true" : undefined}
+											onWheel={(e) => e.target.blur()}
+											className={`${getInputCls(fieldErrors.author_cut_value)} pe-14`}
+											placeholder={authorCutType === "percentage" ? "20" : "250"}
+											value={authorCutValue}
+											onChange={(e) => {
+												setAuthorCutValue(e.target.value);
+												clearFieldError("author_cut_value");
+											}}
+										/>
+										<span className="pointer-events-none absolute inset-y-0 end-3.5 flex items-center text-xs font-semibold text-muted">
+											{authorCutType === "percentage" ? "%" : "DZD"}
+										</span>
+									</div>
+									<FieldError error={fieldErrors.author_cut_value} />
+									{Number(price) > 0 && authorCutValue !== "" && Number.isFinite(Number(authorCutValue)) ? (
+										<p className="mt-1.5 text-xs text-muted">
+											{t("estimatedRoyaltyPerUnit", {
+												defaultValue: "Estimated royalty per unit: {{amount}}",
+												amount: formatCurrency(
+													authorCutType === "fixed"
+														? Number(authorCutValue)
+														: (Number(price) * Number(authorCutValue)) / 100,
+													"DZD"
+												),
+											})}
+										</p>
+									) : null}
+								</div>
+							</div>
+						) : null}
 					</div>
 				</div>
 				<div>

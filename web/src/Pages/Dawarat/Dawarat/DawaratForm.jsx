@@ -10,7 +10,7 @@ import { fetchAmphitheaters } from "@/services/amphitheaters.js";
 import { fetchTeachers } from "@/services/teachers.js";
 import { getFileUrl } from "@/services/files.js";
 import { ActionButton, FieldError, FormErrorBanner, InlineSpinner } from "@/Components/Resilience";
-import { IconButton } from "@/Components/UI/Primitives";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { validateSchema } from "@/utils/validation.js";
 
 function buildDawaratSchema(t) {
@@ -35,13 +35,15 @@ function buildDawaratSchema(t) {
 		level_id: idField(t("level")),
 		teacher_id: idField(t("roleTeacher")),
 		module: req(t("module")),
-		nb_session: nonNegNum(t("numberOfSessions")),
-		capacity: nonNegNum(t("capacity")),
-		price_per_month: nonNegNum(t("pricePerMonth")),
+		nb_session: nonNegNum(t("fixedSessionsCount")),
+		capacity: nonNegNum(t("memberCapacity")),
+		price_per_month: nonNegNum(t("workshopTicketPrice")),
+		teacher_cut_type: z.enum(["percentage", "fixed"]).default("percentage"),
 		percentage: nonNegNum(t("percentage")).refine(
 			(n) => n <= 100,
 			t("valPercentageMax100")
 		),
+		teacher_fixed_cut: nonNegNum(t("fixedTeacherCut")),
 	});
 }
 
@@ -66,6 +68,8 @@ export function DawaratForm({ action, data, hide }) {
 		level: {},
 		price_per_month: "",
 		percentage: 0,
+		teacher_cut_type: "percentage",
+		teacher_fixed_cut: "",
 	});
 	const [steps, setSteps] = useState("1");
 	const [dawarat, setDawarat] = useState({});
@@ -244,6 +248,8 @@ export function DawaratForm({ action, data, hide }) {
 				level: data.level ?? {},
 				price_per_month: data.price_per_month ?? "",
 				percentage: data.percentage ?? 0,
+				teacher_cut_type: data.teacher_cut_type ?? "percentage",
+				teacher_fixed_cut: data.teacher_fixed_cut ?? "",
 			});
 			setExistingPhotos(Array.isArray(data.photos) ? data.photos : []);
 			setNewImages([]);
@@ -256,6 +262,7 @@ export function DawaratForm({ action, data, hide }) {
 
 	const handleSubmit = async (event) => {
 		event.preventDefault();
+		const isFixedCut = formData.teacher_cut_type === "fixed";
 		const validation = validateSchema(dawaratSchema, {
 			name: formData.name,
 			annex: formData.annex,
@@ -265,7 +272,9 @@ export function DawaratForm({ action, data, hide }) {
 			nb_session: formData.nb_session,
 			capacity: formData.capacity,
 			price_per_month: formData.price_per_month,
-			percentage: formData.percentage,
+			teacher_cut_type: formData.teacher_cut_type || "percentage",
+			percentage: isFixedCut ? 0 : formData.percentage,
+			teacher_fixed_cut: isFixedCut ? formData.teacher_fixed_cut || 0 : 0,
 		});
 
 		if (!validation.success) {
@@ -288,7 +297,11 @@ export function DawaratForm({ action, data, hide }) {
 			price_per_month: validation.data.price_per_month,
 			nb_session: validation.data.nb_session,
 			type: formData.type,
+			teacher_cut_type: validation.data.teacher_cut_type,
 			percentage: validation.data.percentage,
+			...(validation.data.teacher_cut_type === "fixed"
+				? { teacher_fixed_cut: validation.data.teacher_fixed_cut }
+				: {}),
 			uploaded_images: newImages.map((item) => item.file),
 		};
 
@@ -299,11 +312,37 @@ export function DawaratForm({ action, data, hide }) {
 		await dispatch(payload);
 	};
 
+	const editCap = Number(formData.capacity || data?.capacity || 0);
+	const editTaken =
+		data?.tickets_count != null
+			? Number(data.tickets_count)
+			: (data?.tickets?.filter((tk) => tk.status !== "canceled").length ?? 0);
+	const editRemaining =
+		data?.remaining_places != null
+			? Number(data.remaining_places)
+			: Math.max(0, editCap - editTaken);
+
 	return (
 		<>
 			{steps === "1" ? (
 				<form onSubmit={handleSubmit} noValidate className="w-full space-y-4">
 					<FormErrorBanner message={bannerError} />
+
+					<div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-4 py-3">
+						<div className="min-w-0 space-y-1">
+							<StatusBadge tone="primary">{t("oneTimeWorkshopEvent")}</StatusBadge>
+							<p className="text-xs text-muted">{t("oneTimeWorkshopHint")}</p>
+						</div>
+						{action === "edit" && data?.id ? (
+							<StatusBadge
+								tone={editRemaining > 5 ? "success" : editRemaining > 0 ? "warning" : "danger"}
+							>
+								<span className="font-mono-num">
+									{t("availablePlaces")}: {editRemaining} / {editCap}
+								</span>
+							</StatusBadge>
+						) : null}
+					</div>
 
 					<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
 						<div>
@@ -418,29 +457,69 @@ export function DawaratForm({ action, data, hide }) {
 							<FieldError error={fieldErrors.module} />
 						</div>
 
-						<div>
-							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-percentage">
-								{t("percentage")}
-							</label>
-							<input
-								id="dawarat-percentage"
-								type="number"
-								min="0"
-								max="100"
-								onWheel={(e) => e.target.blur()}
-								className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-								onChange={(e) => handleInputChange("percentage", e.target.value)}
-								value={formData.percentage}
-								placeholder={t("percentageGroupPlaceholder")}
-							/>
-							<FieldError error={fieldErrors.percentage} />
+						<div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
+							<div>
+								<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-cut-type">
+									{t("teacherCutMode")}
+								</label>
+								<select
+									id="dawarat-cut-type"
+									data-label="dawarat-cut-type"
+									className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+									value={formData.teacher_cut_type}
+									onChange={(e) => handleInputChange("teacher_cut_type", e.target.value)}
+								>
+									<option value="percentage">{t("cutTypePercentage")}</option>
+									<option value="fixed">{t("cutTypeFixed")}</option>
+								</select>
+								<FieldError error={fieldErrors.teacher_cut_type} />
+							</div>
+
+							{formData.teacher_cut_type === "fixed" ? (
+								<div>
+									<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-fixed-cut">
+										{t("fixedTeacherCut")}
+									</label>
+									<input
+										id="dawarat-fixed-cut"
+										data-label="dawarat-fixed-cut"
+										type="number"
+										min="0"
+										onWheel={(e) => e.target.blur()}
+										className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+										onChange={(e) => handleInputChange("teacher_fixed_cut", e.target.value)}
+										value={formData.teacher_fixed_cut}
+										placeholder={t("fixedTeacherCut")}
+									/>
+									<FieldError error={fieldErrors.teacher_fixed_cut} />
+								</div>
+							) : (
+								<div>
+									<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-percentage">
+										{t("percentage")}
+									</label>
+									<input
+										id="dawarat-percentage"
+										data-label="dawarat-percentage"
+										type="number"
+										min="0"
+										max="100"
+										onWheel={(e) => e.target.blur()}
+										className="font-mono-num w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+										onChange={(e) => handleInputChange("percentage", e.target.value)}
+										value={formData.percentage}
+										placeholder={t("percentageGroupPlaceholder")}
+									/>
+									<FieldError error={fieldErrors.percentage} />
+								</div>
+							)}
 						</div>
 					</div>
 
 					<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-sessions">
-								{t("numberOfSessions")}
+								{t("fixedSessionsCount")}
 							</label>
 							<input
 								id="dawarat-sessions"
@@ -457,7 +536,7 @@ export function DawaratForm({ action, data, hide }) {
 
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-capacity">
-								{t("capacity")}
+								{t("memberCapacity")}
 							</label>
 							<input
 								id="dawarat-capacity"
@@ -474,7 +553,7 @@ export function DawaratForm({ action, data, hide }) {
 
 						<div>
 							<label className="mb-1.5 block text-xs font-medium text-foreground" htmlFor="dawarat-price">
-								{t("pricePerMonth")}
+								{t("workshopTicketPrice")}
 							</label>
 							<input
 								id="dawarat-price"

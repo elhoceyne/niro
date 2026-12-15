@@ -10,6 +10,7 @@ use App\Http\Requests\Auth\UpdateUserRequest;
 use App\Mail\WelcomeEmail;
 use App\Models\Client;
 use App\Models\Level;
+use App\Models\School;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\Teacher;
@@ -48,12 +49,12 @@ class UserController extends Controller
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
         $currentUserId = $this->currentUserId($request);
-        $authUser = $request->user();
-        $activeSchoolId = app(TenantContext::class)->schoolId()
-            ?? ($authUser && $authUser->role !== 'admin' ? $authUser->school_id : null);
+        $authUser = auth('api')->user() ?? $request->user();
+        $activeSchoolId = $this->resolveSchoolScopeId($request, $authUser);
 
         $usersQuery = User::query()
             ->when($currentUserId, fn ($query) => $query->where('id', '<>', $currentUserId))
+            ->when($authUser && $authUser->role !== 'admin' && ! $activeSchoolId, fn ($query) => $query->whereRaw('1 = 0'))
             ->when($activeSchoolId, function ($query) use ($activeSchoolId) {
                 $query->where(function ($sub) use ($activeSchoolId) {
                     $sub->where('school_id', $activeSchoolId)
@@ -76,13 +77,18 @@ class UserController extends Controller
             return $query->where('role', $role);
         });
 
-        return $usersQuery->with(['phone_numbers'])->orderBy($sortBy, $sortDirection)->paginate($perPage);
+        return $usersQuery->with([
+            'phone_numbers',
+            'permissions' => fn ($q) => $this->scopePermissionsQuery($q, $activeSchoolId),
+        ])->orderBy($sortBy, $sortDirection)->paginate($perPage);
     }
 
     public function show(Request $request, $id = null)
     {
         $isFull = $request->query('include') === 'full';
         $targetId = $id ?: $this->currentUserId($request);
+        $authUser = auth('api')->user() ?? $request->user();
+        $schoolScopeId = $this->resolveSchoolScopeId($request, $authUser);
 
         if (!$id && !$isFull) {
             $user = User::with(['activities', 'profile_picture'])->findOrFail($targetId);
@@ -91,10 +97,25 @@ class UserController extends Controller
         }
 
         $user = User::findOrFail($targetId);
+        if (
+            $authUser instanceof User
+            && $authUser->role !== 'admin'
+            && (string) $user->id !== (string) $authUser->id
+        ) {
+            if (! $schoolScopeId || ! $user->belongsToSchool($schoolScopeId)) {
+                abort(403, 'You do not have access to this user.');
+            }
+        }
+
         $relations = ['receipts.services', 'profile_picture', 'wallet'];
 
         if ($isFull) {
-            $relations = array_merge($relations, ['transactions', 'activities', 'permissions', 'phone_numbers']);
+            $relations = array_merge($relations, [
+                'transactions',
+                'activities',
+                'phone_numbers',
+            ]);
+            $relations['permissions'] = fn ($q) => $this->scopePermissionsQuery($q, $schoolScopeId);
         }
 
         if ($user->role === 'student') {
@@ -205,12 +226,25 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, $id = null)
     {
         $validated = $request->validated();
+        $authUser = auth('api')->user() ?? $request->user();
+        $targetId = $id ?: $this->currentUserId($request);
+        $isSelfUpdate = $targetId && $authUser && (string) $targetId === (string) $authUser->id;
 
-        return DB::transaction(function () use ($request, $validated, $id) {
-            $targetId = $id ?: $this->currentUserId($request);
+        if (! $isSelfUpdate) {
+            $this->authorizeUserManagement($request);
+        }
+
+        return DB::transaction(function () use ($request, $validated, $authUser, $targetId, $isSelfUpdate) {
             $user = $targetId ? User::find($targetId) : null;
             if (!$user) {
                 return response()->json(['message' => 'User not found'], 404);
+            }
+
+            $schoolScopeId = $this->resolveSchoolScopeId($request, $authUser);
+            if (! $isSelfUpdate && $authUser instanceof User && $authUser->role !== 'admin') {
+                if (! $schoolScopeId || ! $user->belongsToSchool($schoolScopeId)) {
+                    abort(403, 'You are not authorized to manage users outside your school.');
+                }
             }
 
             $user->update([
@@ -232,12 +266,11 @@ class UserController extends Controller
             }
 
             if (array_key_exists('permissions', $validated)) {
-                $user->permissions()->delete();
-                $user->permissions()->createMany(
-                    collect($validated['permissions'] ?? [])
-                        ->map(fn ($name) => ['name' => $name])
-                        ->toArray()
-                );
+                $permSchoolId = $schoolScopeId ?? $user->school_id;
+                if (! $this->canManagePermissions($authUser, $permSchoolId)) {
+                    abort(403, 'You are not authorized to manage staff permissions.');
+                }
+                $this->syncUserPermissionsForSchool($user, $validated['permissions'] ?? [], $permSchoolId);
             }
 
             if ($user->role === 'teacher' && $user->teacher) {
@@ -271,7 +304,16 @@ class UserController extends Controller
     public function delete(Request $request, $id)
     {
         $this->authorizeUserManagement($request);
+        $authUser = auth('api')->user() ?? $request->user();
         $user = User::findOrFail($id);
+
+        if ($authUser instanceof User && $authUser->role !== 'admin') {
+            $schoolScopeId = $this->resolveSchoolScopeId($request, $authUser);
+            if (! $schoolScopeId || ! $user->belongsToSchool($schoolScopeId) || $user->role === 'admin') {
+                abort(403, 'You are not authorized to delete users outside your school.');
+            }
+        }
+
         $user->delete();
 
         return response()->json(['message' => 'User deleted successfully'], 200);
@@ -395,6 +437,9 @@ class UserController extends Controller
                         $activeSchoolId => $pivotData,
                     ]);
                 }
+                if ($allowTeacherAndPermissions && ! empty($validated['permissions']) && $activeSchoolId) {
+                    $this->syncUserPermissionsForSchool($user, $validated['permissions'], $activeSchoolId);
+                }
             } else {
                 $password = Str::upper(Str::random(6));
                 $user = User::create([
@@ -431,11 +476,7 @@ class UserController extends Controller
                 );
 
                 if ($allowTeacherAndPermissions && ! empty($validated['permissions'])) {
-                    $user->permissions()->createMany(
-                        collect($validated['permissions'])
-                            ->map(fn ($name) => ['name' => $name])
-                            ->toArray()
-                    );
+                    $this->syncUserPermissionsForSchool($user, $validated['permissions'], $activeSchoolId);
                 }
 
                 $content = Storage::get('default-profile-picture.jpeg');
@@ -503,6 +544,105 @@ class UserController extends Controller
         return $request->user()?->id ?? ($request->user['id'] ?? null);
     }
 
+    private function resolveSchoolScopeId(Request $request, ?User $authUser = null): ?string
+    {
+        $authUser ??= auth('api')->user() ?? $request->user();
+
+        return app(TenantContext::class)->schoolId()
+            ?? ($authUser && $authUser->role !== 'admin' ? $authUser->school_id : null);
+    }
+
+    private function scopePermissionsQuery($query, ?string $schoolScopeId)
+    {
+        if (! $schoolScopeId) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($schoolScopeId) {
+            $q->where('permissions.school_id', $schoolScopeId)
+                ->orWhere(function ($legacy) use ($schoolScopeId) {
+                    $legacy->whereNull('permissions.school_id')
+                        ->whereExists(function ($u) use ($schoolScopeId) {
+                            $u->selectRaw('1')
+                                ->from('users')
+                                ->whereColumn('users.id', 'permissions.user_id')
+                                ->where('users.school_id', $schoolScopeId);
+                        });
+                });
+        });
+    }
+
+    private function syncUserPermissionsForSchool(User $user, array $permissions, ?string $schoolScopeId): void
+    {
+        $names = collect($permissions)
+            ->map(fn ($name) => trim((string) $name))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($schoolScopeId) {
+            $user->permissions()
+                ->where(function ($q) use ($schoolScopeId, $user) {
+                    $q->where('school_id', $schoolScopeId);
+                    if ((string) $user->school_id === (string) $schoolScopeId) {
+                        $q->orWhereNull('school_id');
+                    }
+                })
+                ->delete();
+        } else {
+            $user->permissions()->whereNull('school_id')->delete();
+        }
+
+        if ($names->isNotEmpty()) {
+            $user->permissions()->createMany(
+                $names->map(fn ($name) => [
+                    'name' => $name,
+                    'school_id' => $schoolScopeId,
+                ])->all()
+            );
+        }
+    }
+
+    private function isSchoolOwnerOrAdmin(User $user, ?string $schoolId): bool
+    {
+        if (! $schoolId) {
+            return false;
+        }
+
+        return School::query()
+            ->whereKey($schoolId)
+            ->where(function ($q) use ($user) {
+                $q->where('owner_id', $user->id)
+                    ->orWhereHas('members', function ($m) use ($user) {
+                        $m->where('users.id', $user->id)
+                            ->whereIn('school_user.role', ['owner', 'admin']);
+                    });
+            })
+            ->exists();
+    }
+
+    private function canManagePermissions(?User $authUser, ?string $schoolId): bool
+    {
+        if (! $authUser instanceof User) {
+            return false;
+        }
+        if ($authUser->role === 'admin') {
+            return true;
+        }
+        if ($this->isSchoolOwnerOrAdmin($authUser, $schoolId)) {
+            return true;
+        }
+
+        if ($authUser->role === 'employee' && $schoolId && $authUser->belongsToSchool($schoolId)) {
+            return $this->scopePermissionsQuery(
+                $authUser->permissions()->whereIn('name', ['users', 'user-management', 'edit-users', 'create-users']),
+                $schoolId
+            )->exists();
+        }
+
+        return false;
+    }
+
     private function authorizeUserManagement(Request $request): void
     {
         $user = auth('api')->user() ?? $request->user();
@@ -514,25 +654,41 @@ class UserController extends Controller
             return;
         }
 
-        if (
-            $user->role === 'employee'
-            && $user->permissions()->whereIn('name', [
-                'users',
-                'user-management',
-                'students',
-                'teachers',
-                'parents',
-                'create-users',
-                'delete-users',
-                'create-students',
-                'create-teachers',
-                'create-parents',
-                'delete-students',
-                'delete-teachers',
-                'delete-parents',
-            ])->exists()
-        ) {
+        $schoolId = $this->resolveSchoolScopeId($request, $user);
+        if ($this->isSchoolOwnerOrAdmin($user, $schoolId)) {
             return;
+        }
+
+        $allowedPermNames = [
+            'users',
+            'user-management',
+            'students',
+            'teachers',
+            'parents',
+            'create-users',
+            'edit-users',
+            'delete-users',
+            'create-students',
+            'create-teachers',
+            'create-parents',
+            'delete-students',
+            'delete-teachers',
+            'delete-parents',
+        ];
+
+        if ($user->role === 'employee') {
+            if ($schoolId && ! $user->belongsToSchool($schoolId)) {
+                abort(403, 'You are not authorized to manage users outside your school.');
+            }
+
+            $permQuery = $user->permissions()->whereIn('name', $allowedPermNames);
+            if ($schoolId) {
+                $this->scopePermissionsQuery($permQuery, $schoolId);
+            }
+
+            if ($permQuery->exists()) {
+                return;
+            }
         }
 
         abort(403, 'You are not authorized to manage user accounts.');

@@ -1,8 +1,10 @@
-import { startTransition, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { startTransition, useEffect, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
+import api from "@/config/axios.js";
+import { fetchPublicSchool } from "@/services/schools.js";
 import { AuthLayout } from "@/Auth/AuthLayout";
 import { GoogleSignInButton } from "@/Auth/GoogleSignInButton";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
@@ -62,16 +64,34 @@ const inputClass = (hasError) =>
       : "border-md-outline-variant focus:border-primary focus:ring-primary/20"
   }`;
 
+function resolveInitialRole(roleParam) {
+  const normalized = String(roleParam || "").trim().toLowerCase();
+  return normalized === "supervisor" || normalized === "parent" ? "supervisor" : "student";
+}
+
+function formatSlugLabel(slug) {
+  return String(slug || "")
+    .split("-")
+    .filter(Boolean)
+    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
+    .join(" ");
+}
+
 export function Register() {
   const { t } = useTranslation();
   const { annex } = useParams();
+  const [searchParams] = useSearchParams();
+  const schoolSlug = (searchParams.get("school") || "").trim();
+  const roleParam = (searchParams.get("role") || "").trim().toLowerCase();
+
   const [step, setStep] = useState(1);
   const [page, setPage] = useState(1);
   const [levelSearch, setLevelSearch] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [schoolInfo, setSchoolInfo] = useState(null);
 
-  const [form, setForm] = useState({
-    role: "student",
+  const [form, setForm] = useState(() => ({
+    role: resolveInitialRole(roleParam),
     level_id: "",
     firstname: "",
     lastname: "",
@@ -83,10 +103,48 @@ export function Register() {
     email: "",
     password: "",
     password_confirmation: "",
-  });
+  }));
 
   const [clientErrors, setClientErrors] = useState({});
   const [clientErrorMessage, setClientErrorMessage] = useState("");
+
+  useEffect(() => {
+    if (!roleParam) return;
+    const resolved = resolveInitialRole(roleParam);
+    setForm((prev) => ({
+      ...prev,
+      role: resolved,
+      level_id: resolved === "student" ? prev.level_id : "",
+    }));
+  }, [roleParam]);
+
+  useEffect(() => {
+    if (!schoolSlug || !api?.defaults?.headers?.common) return undefined;
+    api.defaults.headers.common["X-School-Slug"] = schoolSlug;
+    return () => {
+      if (api.defaults.headers.common["X-School-Slug"] === schoolSlug) {
+        delete api.defaults.headers.common["X-School-Slug"];
+      }
+    };
+  }, [schoolSlug]);
+
+  useEffect(() => {
+    if (!schoolSlug) {
+      setSchoolInfo(null);
+      return undefined;
+    }
+    let cancelled = false;
+    fetchPublicSchool(schoolSlug)
+      .then((data) => {
+        if (!cancelled) setSchoolInfo(data || null);
+      })
+      .catch(() => {
+        if (!cancelled) setSchoolInfo(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [schoolSlug]);
 
   const { action, isPending, error: serverError, fieldErrors: serverFieldErrors } = useRegister();
   const { signInWithGoogle, isPending: isGooglePending, error: googleError } = useGoogleLogin();
@@ -198,16 +256,34 @@ export function Register() {
         email: form.email.trim(),
         password: form.password,
         password_confirmation: form.password_confirmation,
+        ...(schoolSlug ? { headers: { "X-School-Slug": schoolSlug } } : {}),
       });
     });
   };
 
-  const branchLabel = annex
+  const portalName = schoolInfo?.name || (schoolSlug ? formatSlugLabel(schoolSlug) : "");
+  const branchLabel = schoolSlug
     ? t("authSchoolPortalBranch", {
         defaultValue: "School Portal — {{branch}}",
-        branch: `${annex.charAt(0).toUpperCase()}${annex.slice(1)}`,
+        branch: portalName,
       })
-    : "";
+    : annex
+      ? t("authSchoolPortalBranch", {
+          defaultValue: "School Portal — {{branch}}",
+          branch: `${annex.charAt(0).toUpperCase()}${annex.slice(1)}`,
+        })
+      : "";
+
+  const loginLink = annex
+    ? `/login/${annex}`
+    : schoolSlug
+      ? `/login?school=${encodeURIComponent(schoolSlug)}`
+      : "/login";
+  const registerLink = annex
+    ? `/register/${annex}`
+    : schoolSlug
+      ? `/register?school=${encodeURIComponent(schoolSlug)}${roleParam ? `&role=${encodeURIComponent(roleParam)}` : ""}`
+      : "/register";
 
   return (
     <AuthLayout
@@ -215,7 +291,43 @@ export function Register() {
       subtitle={t("authCreateSub")}
       branchLabel={branchLabel}
     >
-      {!annex ? (
+      {schoolSlug ? (
+        <div
+          role="status"
+          data-label="School portal registration banner"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-primary/25 bg-md-primary-container/45 p-4 text-xs"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-md-primary-container text-md-on-primary-container">
+              <Building2 className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-semibold text-foreground">
+                {t("regSchoolPortalBannerTitle", {
+                  defaultValue: "Registering under {{school}}",
+                  school: portalName,
+                })}
+              </p>
+              <p className="mt-0.5 text-muted">
+                {form.role === "supervisor"
+                  ? t("regSchoolPortalParentSub", {
+                      defaultValue: "Parent account linked directly to this school portal.",
+                    })
+                  : t("regSchoolPortalStudentSub", {
+                      defaultValue: "Student account linked directly to this school portal.",
+                    })}
+              </p>
+            </div>
+          </div>
+          <Link
+            to={`/s/${encodeURIComponent(schoolSlug)}`}
+            data-label="Back to school portal"
+            className="shrink-0 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-md-surface-high"
+          >
+            {t("backToSchoolPortal", { defaultValue: "View portal" })}
+          </Link>
+        </div>
+      ) : !annex ? (
         <div className="mb-5 rounded-[20px] border border-md-outline-variant bg-md-surface-container p-4 text-xs leading-relaxed text-muted">
           {t("regTenantNotice", {
             defaultValue:
@@ -232,15 +344,16 @@ export function Register() {
           .
         </div>
       ) : null}
+
       <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1">
         <Link
-          to={annex ? `/login/${annex}` : "/login"}
+          to={loginLink}
           className="rounded-full py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-md-surface-high hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("login")}
         </Link>
         <Link
-          to={annex ? `/register/${annex}` : "/register"}
+          to={registerLink}
           aria-current="page"
           className="rounded-full border border-md-outline-variant/60 bg-md-secondary-container py-2 text-center text-sm font-semibold text-md-on-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
@@ -622,7 +735,12 @@ export function Register() {
           label={t("authSignUpWithGoogle", { defaultValue: "Sign up with Google" })}
           loading={isGooglePending}
           disabled={isPending || isGooglePending}
-          onClick={() => signInWithGoogle({ role: form.role })}
+          onClick={() =>
+            signInWithGoogle({
+              role: form.role,
+              ...(schoolSlug ? { headers: { "X-School-Slug": schoolSlug } } : {}),
+            })
+          }
         />
 
         <p className="pt-2 text-center text-xs leading-relaxed text-muted">

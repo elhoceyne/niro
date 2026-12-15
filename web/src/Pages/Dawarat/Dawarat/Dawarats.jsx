@@ -155,14 +155,45 @@ export function Dawarats({ minimal = false }) {
 				[dawarat.module, dawarat.name].filter(Boolean).join(" ") || "—",
 		},
 		{
+			key: "nb_session",
+			header: t("fixedSessionsCount"),
+			sortable: true,
+			sortKey: "nb_session",
+			hidden: Boolean(minimal),
+			mono: true,
+			cellClassName: "font-medium",
+			render: (dawarat) => (
+				<span className="font-mono-num">
+					{t("sessionsUnit", { count: Number(dawarat.nb_session ?? 0) })}
+				</span>
+			),
+		},
+		{
 			key: "capacity",
-			header: t("capacity"),
+			header: t("availablePlaces"),
 			sortable: true,
 			sortKey: "capacity",
 			hidden: Boolean(minimal),
 			mono: true,
-			cellClassName: "font-medium",
-			accessor: "capacity",
+			render: (dawarat) => {
+				const cap = Number(dawarat.capacity ?? 0);
+				const activeCount =
+					dawarat.tickets_count != null
+						? Number(dawarat.tickets_count)
+						: (dawarat.tickets?.filter((tk) => tk.status !== "canceled").length ?? 0);
+				const remaining =
+					dawarat.remaining_places != null
+						? Number(dawarat.remaining_places)
+						: Math.max(0, cap - activeCount);
+				const tone = remaining > 5 ? "success" : remaining > 0 ? "warning" : "danger";
+				return (
+					<StatusBadge tone={tone}>
+						<span className="font-mono-num">
+							{remaining} / {cap}
+						</span>
+					</StatusBadge>
+				);
+			},
 		},
 		{
 			key: "type",
@@ -171,8 +202,8 @@ export function Dawarats({ minimal = false }) {
 			sortKey: "type",
 			hidden: Boolean(minimal),
 			render: (dawarat) => (
-				<StatusBadge tone="neutral">
-					{dawarat.type === "dawarat" ? t("dawarat") : translateStatus(dawarat.type)}
+				<StatusBadge tone="primary">
+					{dawarat.type === "dawarat" ? t("oneTimeWorkshopBadge") : translateStatus(dawarat.type)}
 				</StatusBadge>
 			),
 		},
@@ -186,7 +217,7 @@ export function Dawarats({ minimal = false }) {
 		},
 		{
 			key: "price_per_month",
-			header: t("price"),
+			header: t("workshopTicketPrice"),
 			mono: true,
 			render: (dawarat) =>
 				dawarat.price_per_month != null ? formatCurrency(dawarat.price_per_month, "DZD") : "—",
@@ -286,9 +317,12 @@ export function Dawarats({ minimal = false }) {
 			<DataTable
 				title={
 					!minimal ? (
-						<h4 className="font-display text-base font-semibold text-foreground">
-							{t("dawarat")}
-						</h4>
+						<div className="flex flex-wrap items-center gap-2">
+							<h4 className="font-display text-base font-semibold text-foreground">
+								{t("dawarat")}
+							</h4>
+							<StatusBadge tone="primary">{t("oneTimeWorkshopEvent")}</StatusBadge>
+						</div>
 					) : null
 				}
 				headerActions={

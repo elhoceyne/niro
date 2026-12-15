@@ -17,7 +17,9 @@ class Expense extends Model
         'type',
         'date',
         'description',
+        'user_id',
         'school_id',
+        'department_id',
     ];
 
     protected $keyType = 'string';
@@ -27,5 +29,10 @@ class Expense extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Department::class);
     }
 }

@@ -22,6 +22,11 @@ class Product extends Model
         'purchase_price',
         'level',
         'tags',
+        'ownership_type',
+        'author_teacher_id',
+        'author_name',
+        'author_cut_type',
+        'author_cut_value',
         'school_id',
         'department_id',
     ];
@@ -29,10 +34,17 @@ class Product extends Model
     protected $keyType = 'string';
     protected $casts = [
         'id' => 'string',
+        'author_cut_value' => 'float',
     ];
 
     public function orders(){
-        return $this->belongsToMany(Order::class , 'order_product' , 'product_id', 'order_id')->withPivot('price','qte');
+        return $this->belongsToMany(Order::class , 'order_product' , 'product_id', 'order_id')
+            ->withPivot('price', 'qte', 'author_cut_type', 'author_cut_value', 'author_cut_amount');
+    }
+
+    public function authorTeacher()
+    {
+        return $this->belongsTo(Teacher::class, 'author_teacher_id');
     }
 
     public function pictures(){

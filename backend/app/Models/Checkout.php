@@ -20,8 +20,13 @@ class Checkout extends Model
         'nb_session',
         'pay_date',
         'teacher_percentage',
+        'teacher_cut_type',
+        'teacher_fixed_cut',
+        'payment_method',
         'notes',
         'school_id',
+        'student_id',
+        'group_id',
     ];
 
     protected $keyType = 'string';

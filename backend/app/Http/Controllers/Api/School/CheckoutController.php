@@ -12,8 +12,9 @@ use App\Models\Group;
 use App\Models\Receipt;
 use App\Models\ReceiptService;
 use App\Models\Student;
-use App\Models\Transaction;
 use App\Models\User;
+use App\Services\TenantContext;
+use App\Services\TransactionLedgerService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,10 +23,13 @@ class CheckoutController extends Controller
 {
     use ValidatesSorting;
 
+    public function __construct(
+        protected TransactionLedgerService $ledger
+    ) {
+    }
 
     public function index(Request $request)
     {
-
         $request->validate([
             'group_id' => ['nullable', 'string'],
             'student_id' => ['nullable', 'string'],
@@ -41,7 +45,7 @@ class CheckoutController extends Controller
             'created_at',
             'desc'
         );
-        $search = $request->query('search', "");
+        $search = $request->query('search', '');
         $groupId = $request->query('group_id');
         $studentId = $request->query('student_id');
         $start_date = $request->query('start_date');
@@ -59,11 +63,11 @@ class CheckoutController extends Controller
             ->where(function ($q) use ($search) {
                 $q->orWhereHas('group.teacher.user', function ($q) use ($search) {
                     $q->where('firstname', 'like', "%$search%")
-                      ->orWhere('lastname', 'like', "%$search%");
+                        ->orWhere('lastname', 'like', "%$search%");
                 })
                     ->orWhereHas('student.user', function ($q) use ($search) {
                         $q->where('firstname', 'like', "%$search%")
-                          ->orWhere('lastname', 'like', "%$search%");
+                            ->orWhere('lastname', 'like', "%$search%");
                     })
                     ->orWhereHas('group', function ($q) use ($search) {
                         $q->where('module', 'like', "%$search%");
@@ -78,11 +82,11 @@ class CheckoutController extends Controller
             $query = $query->where('date', '<=', $end_date);
         }
 
-        if ($type === "day") {
+        if ($type === 'day') {
             $query = $query->whereDate('date', Carbon::now());
-        } elseif ($type === "month") {
+        } elseif ($type === 'month') {
             $query = $query->whereMonth('date', Carbon::now()->month);
-        } elseif ($type === "year") {
+        } elseif ($type === 'year') {
             $query = $query->whereYear('date', Carbon::now()->year);
         }
 
@@ -95,19 +99,23 @@ class CheckoutController extends Controller
 
     public function show($id)
     {
-        $checkout = Checkout::with(["student.user", "group.teacher.user"])->findOrFail($id);
+        $checkout = Checkout::with(['student.user', 'group.teacher.user'])->findOrFail($id);
+
         return response()->json($checkout, 200);
     }
 
     public function pay_debt(PayDebtRequest $request)
     {
         return DB::transaction(function () use ($request) {
-            $employee = User::findOrFail($request->input('user.id') ?? auth('api')->id());
+            $employee = auth('api')->user() ?? User::findOrFail($request->input('user.id'));
+            $defaultPaymentMethod = (string) $request->input('payment_method', 'cash');
+            $tenantSchoolId = app(TenantContext::class)->schoolId();
             $total = 0;
             $receipt = new Receipt([
                 'total' => 0,
                 'type' => 'debt',
                 'employee_id' => $employee->id,
+                'school_id' => $tenantSchoolId,
             ]);
             $studentUserId = null;
 
@@ -120,7 +128,7 @@ class CheckoutController extends Controller
                 $teacher = $group?->teacher;
                 $admin = User::where('role', 'admin')->with('wallet')->firstOrFail();
 
-                if (!$group || !$student || !$teacher || !$teacher->user || !$student->user) {
+                if (! $group || ! $student || ! $teacher || ! $teacher->user || ! $student->user) {
                     abort(422, 'A checkout must have a group, student, and teacher before it can be paid.');
                 }
 
@@ -138,14 +146,19 @@ class CheckoutController extends Controller
                 if ($studentUserId !== null && $studentUserId !== $student->user->id) {
                     abort(422, 'A payment receipt can only contain checkouts for one student.');
                 }
+
+                $paymentMethod = (string) ($payment['payment_method'] ?? $defaultPaymentMethod);
+                $schoolId = $checkout->school_id ?? $group->school_id ?? $tenantSchoolId ?? $student->user->school_id;
+
                 $wasPaid = $checkout->status === 'paid';
                 $checkout->discount = $discount;
                 $checkout->paid_price += $paidPrice;
                 $checkout->pay_date = Carbon::now();
+                $checkout->payment_method = $paymentMethod;
                 $checkout->status = $checkout->paid_price >= ($checkout->price - $checkout->discount) ? 'paid' : 'paying';
                 $checkout->save();
 
-                if (!$wasPaid && $checkout->status === 'paid') {
+                if (! $wasPaid && $checkout->status === 'paid') {
                     $group->students()->updateExistingPivot($student->id, [
                         'nb_session' => $studentInGroup->pivot->nb_session + $checkout->nb_session,
                     ]);
@@ -154,62 +167,84 @@ class CheckoutController extends Controller
                     'debt' => max(0, $studentInGroup->pivot->debt - $paidPrice),
                 ]);
 
+                if (! $receipt->school_id && $schoolId) {
+                    $receipt->school_id = $schoolId;
+                }
                 $receipt->save();
+
                 $teacherName = trim(($teacher?->user?->firstname ?? '') . ' ' . ($teacher?->user?->lastname ?? ''));
                 $levelLabel = trim(($group->level?->year ?? '') . ' ' . ($group->level?->education ?? '') . ' ' . ($group->level?->specialty ?? ''));
                 $receipt->services()->create([
-                        'text' => trim($group->name . ' ' . $group->type . ' ' . $teacherName . ' ' . $levelLabel),
-                        'price' => $paidPrice,
-                    ]);
+                    'text' => trim($group->name . ' ' . $group->type . ' ' . $teacherName . ' ' . $levelLabel),
+                    'price' => $paidPrice,
+                ]);
 
                 $teacherAmount = $paidPrice * $checkout->teacher_percentage / 100;
                 $adminAmount = $paidPrice - $teacherAmount;
+
                 if ($teacher?->user) {
-                    $teacher->user->wallet()->firstOrCreate([], ['balance' => 0])->increment('balance', $teacherAmount);
-                    $teacher->user->transactions()->create(['amount' => $teacherAmount]);
+                    $teacherWallet = $this->ledger->schoolWalletForUser($teacher->user, $schoolId);
+                    $teacherWallet->balance = (int) $teacherWallet->balance + (int) round($teacherAmount);
+                    $teacherWallet->save();
                 }
                 if ($admin) {
-                    $admin->wallet()->firstOrCreate([], ['balance' => 0])->increment('balance', $adminAmount);
-                    $admin->transactions()->create(['amount' => $adminAmount]);
+                    $adminWallet = $this->ledger->schoolWalletForUser($admin, $schoolId);
+                    $adminWallet->balance = (int) $adminWallet->balance + (int) round($adminAmount);
+                    $adminWallet->save();
                 }
                 if ($student->user) {
-                    $student->user->wallet()->firstOrCreate([], ['balance' => 0])->increment('balance', $paidPrice);
-                    $student->user->transactions()->create(['amount' => $paidPrice]);
+                    $studentWallet = $this->ledger->schoolWalletForUser($student->user, $schoolId);
+                    $studentWallet->balance = (int) $studentWallet->balance + (int) round($paidPrice);
+                    $studentWallet->save();
                 }
+
+                $this->ledger->record([
+                    'user_id' => $student->user->id,
+                    'school_id' => $schoolId,
+                    'department_id' => $group->department_id,
+                    'actor_id' => $employee->id,
+                    'direction' => 'in',
+                    'type' => 'group_checkout',
+                    'payment_method' => $paymentMethod,
+                    'amount' => $paidPrice,
+                    'reference_type' => 'checkout',
+                    'reference_id' => $checkout->id,
+                    'notes' => trim(($group->name ?? 'Group') . ($teacherName ? ' — ' . $teacherName : '')),
+                ]);
+
                 $total += $paidPrice;
                 $studentUserId ??= $student->user->id;
             }
 
             $receipt->update(['total' => $total, 'user_id' => $studentUserId]);
+
             return response()->json($receipt->load(['user', 'employee', 'services']), 200);
         });
     }
 
-
     public function pay_by_sessions(PayBySessionsRequest $request, $student_id)
     {
         return DB::transaction(function () use ($request, $student_id) {
-            // Initialize variables
-            $user = User::findOrFail($request->input('user.id') ?? auth('api')->id());
+            $user = auth('api')->user() ?? User::findOrFail($request->input('user.id'));
+            $paymentMethod = (string) $request->input('payment_method', 'cash');
+            $tenantSchoolId = app(TenantContext::class)->schoolId();
             $total = 0;
             $hasPayment = false;
 
-            $student = Student::findOrFail($student_id);
-            // Create a new receipt
+            $student = Student::with('user')->findOrFail($student_id);
             $receipt = new Receipt([
-                "total" => $total,
-                "type" => "sessions",
+                'total' => $total,
+                'type' => 'sessions',
                 'employee_id' => $user->id,
                 'user_id' => $student->user->id,
+                'school_id' => $tenantSchoolId ?? $student->user?->school_id,
             ]);
 
-            // Process each group
             foreach ($request->groups as $groupData) {
-                $paid_price = $groupData['paid_price'];
-                $nb_paid_session = $groupData['nb_paid_session'];
+                $paid_price = (float) $groupData['paid_price'];
+                $nb_paid_session = (int) $groupData['nb_paid_session'];
                 $group = Group::findOrFail($groupData['id']);
 
-                // Check if the student is enrolled in the group
                 $studentGroup = $student->groups()->where('group_id', $group->id)->first();
                 if (! $studentGroup) {
                     abort(422, 'Student is not enrolled in this group.');
@@ -217,7 +252,12 @@ class CheckoutController extends Controller
                 $pivot = $studentGroup->pivot;
                 if ($nb_paid_session > 0) {
                     $hasPayment = true;
-                    // Update the receipt and total
+                    $schoolId = $group->school_id ?? $tenantSchoolId ?? $student->user?->school_id;
+                    if (! $receipt->exists) {
+                        $receipt->school_id = $schoolId;
+                        $receipt->save();
+                    }
+
                     $total += $paid_price;
                     $teacherName = trim(($group->teacher?->user?->lastname ?? '') . ' ' . ($group->teacher?->user?->firstname ?? ''));
                     $levelLabel = trim(($group->level?->year ?? '') . ' ' . ($group->level?->education ?? '') . ' ' . ($group->level?->specialty ?? ''));
@@ -228,28 +268,39 @@ class CheckoutController extends Controller
                         'receipt_id' => $receipt->id,
                     ]));
 
-                    // Update student's group pivot table
                     $student->groups()->updateExistingPivot($group->id, [
                         'nb_paid_session' => $pivot->nb_paid_session + $nb_paid_session,
                     ]);
+
+                    if ($paid_price > 0) {
+                        $this->ledger->record([
+                            'user_id' => $student->user?->id ?? $user->id,
+                            'school_id' => $schoolId,
+                            'department_id' => $group->department_id,
+                            'actor_id' => $user->id,
+                            'direction' => 'in',
+                            'type' => 'session_payment',
+                            'payment_method' => $paymentMethod,
+                            'amount' => $paid_price,
+                            'reference_type' => 'group',
+                            'reference_id' => $group->id,
+                            'notes' => trim(($group->name ?? 'Group') . ' — ' . $nb_paid_session . ' session(s)'),
+                        ]);
+                    }
                 }
             }
 
-            // Finalize receipt and send notifications if any payments were made
             if ($hasPayment) {
                 $receipt->total = $total;
                 $receipt->save();
-                $receipt->load('user', 'services'); // Load related user and services
+                $receipt->load('user', 'services');
 
-                // Return the receipt as JSON response
                 return response()->json($receipt, 200);
             }
 
-            // Return a response indicating no payments were made
             return response()->json(['message' => 'No sessions payments were made'], 200);
         });
     }
-
 
     public function update(UpdateCheckoutRequest $request, $id)
     {

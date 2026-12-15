@@ -28,7 +28,7 @@ class ProductController extends Controller
 
         [$sortBy, $sortDirection] = $this->validatedSorting(
             $request,
-            ['id', 'name', 'purchase_price', 'price', 'qte', 'description', 'level', 'tags', 'purchase_date', 'created_at', 'updated_at']
+            ['id', 'name', 'purchase_price', 'price', 'qte', 'description', 'level', 'tags', 'ownership_type', 'purchase_date', 'created_at', 'updated_at']
         );
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
@@ -44,7 +44,7 @@ class ProductController extends Controller
             });
         });
 
-        $products = $productsQuery->with('pictures')->orderBy($sortBy, $sortDirection)
+        $products = $productsQuery->with(['pictures', 'authorTeacher.user'])->orderBy($sortBy, $sortDirection)
             ->paginate($perPage);
 
         return $products;
@@ -55,7 +55,9 @@ class ProductController extends Controller
         $validated = $request->validated();
 
         return DB::transaction(function () use ($request, $validated) {
-            $product = Product::create([
+            $ownership = $this->resolveOwnershipAttributes($validated);
+
+            $product = Product::create(array_merge([
                 'name' => $validated['name'],
                 'price' => $validated['price'],
                 'qte' => $validated['qte'],
@@ -64,7 +66,7 @@ class ProductController extends Controller
                 'purchase_price' => $validated['purchase_price'] ?? 0,
                 'tags' => $validated['tags'] ?? null,
                 'level' => $validated['level'] ?? '',
-            ]);
+            ], $ownership));
 
             if ($request->hasFile('pictures')) {
                 $pictures = $request->file('pictures');
@@ -108,6 +110,9 @@ class ProductController extends Controller
             $product->tags = $validated['tags'] ?? null;
             $product->level = $validated['level'] ?? ($product->level ?? '');
 
+            $ownership = $this->resolveOwnershipAttributes($validated, $product);
+            $product->fill($ownership);
+
             if ($request->has('keep_photo_ids')) {
                 $keepIds = $validated['keep_photo_ids'] ?? [];
                 if (empty($keepIds)) {
@@ -144,13 +149,54 @@ class ProductController extends Controller
 
     public function show_product($id)
     {
-        $product = Product::with(['pictures'])->findOrFail($id);
+        $product = Product::with(['pictures', 'authorTeacher.user'])->findOrFail($id);
 
         if (!$product) {
             return response()->json(['message' => 'Product not found'], 404);
         }
 
         return response()->json($product, 200);
+    }
+
+    /**
+     * Normalize product ownership & author royalty attributes, clearing author cut fields when school-owned.
+     */
+    protected function resolveOwnershipAttributes(array $validated, ?Product $product = null): array
+    {
+        $ownershipType = $validated['ownership_type'] ?? $product?->ownership_type ?? 'school';
+
+        if ($ownershipType === 'school') {
+            return [
+                'ownership_type' => 'school',
+                'author_teacher_id' => null,
+                'author_name' => null,
+                'author_cut_type' => null,
+                'author_cut_value' => null,
+            ];
+        }
+
+        $hasOwnershipInPayload = array_key_exists('ownership_type', $validated);
+        $authorName = array_key_exists('author_name', $validated)
+            ? (trim((string) $validated['author_name']) ?: null)
+            : ($hasOwnershipInPayload ? null : $product?->author_name);
+
+        return [
+            'ownership_type' => $ownershipType,
+            'author_teacher_id' => $ownershipType === 'teacher'
+                ? (array_key_exists('author_teacher_id', $validated)
+                    ? $validated['author_teacher_id']
+                    : ($hasOwnershipInPayload ? null : $product?->author_teacher_id))
+                : null,
+            'author_name' => $ownershipType === 'author' ? $authorName : null,
+            'author_cut_type' => array_key_exists('author_cut_type', $validated)
+                ? ($validated['author_cut_type'] ?? 'percentage')
+                : ($product?->author_cut_type ?? 'percentage'),
+            'author_cut_value' => array_key_exists('author_cut_value', $validated)
+                ? ($validated['author_cut_value'] !== null && $validated['author_cut_value'] !== ''
+                    ? (float) $validated['author_cut_value']
+                    : null)
+                : $product?->author_cut_value,
+        ];
     }
 
     public function delete_product($id)

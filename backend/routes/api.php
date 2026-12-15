@@ -30,6 +30,10 @@ use App\Http\Controllers\Api\Library\ProductController;
 use App\Http\Controllers\Api\Auth\WalletController;
 use App\Http\Controllers\Api\Saas\SchoolController;
 use App\Http\Controllers\Api\Saas\DepartmentController;
+use App\Http\Controllers\Api\Saas\PublicCatalogController;
+use App\Http\Controllers\Api\Saas\GlobalSaasController;
+use App\Http\Controllers\Api\Financials\TransactionLedgerController;
+use App\Http\Controllers\Api\Financials\PayoutController;
 use App\Http\Controllers\Api\Builder\LandingPageController;
 use App\Http\Controllers\Api\Builder\TemplateController;
 use App\Http\Controllers\Api\AiAgent\AiAgentController;
@@ -134,6 +138,7 @@ Route::post('/guest-order', [UserController::class, 'create']);
 Route::prefix('public')->group(function () {
     Route::get('/schools', [SchoolController::class, 'publicIndex']);
     Route::get('/schools/{slug}', [SchoolController::class, 'publicShow']);
+    Route::get('/schools/{slug}/catalog', [PublicCatalogController::class, 'catalog']);
     Route::get('/schools/{slug}/ai-agent', [AiAgentController::class, 'publicConfig']);
     Route::post('/schools/{slug}/ai-agent/chat', [AiAgentController::class, 'publicChat']);
     Route::get('/schools/{schoolSlug}/departments/{departmentSlug}', [DepartmentController::class, 'publicShow']);
@@ -160,9 +165,26 @@ Route::middleware(['auth-api-token'])->group(function () {
     Route::prefix('wallet')->controller(WalletController::class)
         ->group(function () {
             Route::post('/add', 'add');
+            Route::post('/deposit', 'deposit');
+            Route::put('/{id}/settings', 'updateSettings');
             Route::get('/{id}', 'show');
         });
     Route::get('/transactions/{id?}', [WalletController::class, 'transactions']);
+
+    Route::prefix('ledger/transactions')->controller(TransactionLedgerController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+            Route::get('/export', 'exportCsv');
+        });
+
+    Route::prefix('payouts')->controller(PayoutController::class)
+        ->group(function () {
+            Route::get('/', 'index');
+            Route::get('/preview', 'preview');
+            Route::post('/settle', 'settle');
+            Route::post('/{id}/void', 'void');
+            Route::get('/export', 'exportCsv');
+        });
 
     Route::get('/profile/{id?}', [UserController::class, 'show']);
     Route::put('/profile/{id?}', [UserController::class, 'update']);
@@ -366,6 +388,8 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::get('/daily', 'groups_per_day');
             Route::get('/details', 'all_details');
             Route::get('/teachers', 'teachers');
+            Route::get('/sessions/{sessionId}/teachers', 'sessionTeachers');
+            Route::put('/sessions/{sessionId}/teachers', 'syncSessionTeachers');
             Route::get('/', 'index');
             Route::get('/all', 'all');
             Route::get('/sessions', 'sessions');
@@ -449,6 +473,16 @@ Route::middleware(['auth-api-token'])->group(function () {
             Route::get('/{id}/members', 'members');
             Route::post('/{id}/members', 'addMember');
             Route::delete('/{id}/members/{userId}', 'removeMember');
+            Route::get('/{id}/staff', 'staff');
+            Route::put('/{id}/staff/{userId}/permissions', 'syncStaffPermissions');
+        });
+
+    Route::prefix('saas')
+        ->controller(GlobalSaasController::class)
+        ->group(function () {
+            Route::get('/global-overview', 'overview');
+            Route::get('/global-overview/export', 'exportCsv');
+            Route::post('/subscriptions/record', 'recordSubscriptionPayment');
         });
 
     Route::prefix('schools/{schoolId}/departments')

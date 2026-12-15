@@ -12,14 +12,26 @@ class Wallet extends Model
 
     protected $fillable = [
         'balance',
+        'user_id',
+        'school_id',
+        'auto_checkout',
     ];
 
     protected $keyType = 'string';
     public $incrementing = false;
 
+    protected $casts = [
+        'balance' => 'integer',
+        'auto_checkout' => 'boolean',
+    ];
 
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function school()
+    {
+        return $this->belongsTo(School::class);
     }
 }

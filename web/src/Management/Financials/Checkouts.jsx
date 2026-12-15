@@ -124,6 +124,49 @@ export function Checkouts() {
 					[checkout.group?.module, checkout.group?.name].filter(Boolean).join(" ") || "—",
 			},
 			{
+				key: "teacher_cut",
+				header: t("colTeacherCut", { defaultValue: "Teacher Cut" }),
+				skeletonWidth: "w-24",
+				render: (checkout) => {
+					const cutType =
+						checkout.teacher_cut_type || checkout.group?.teacher_cut_type || "percentage";
+					if (cutType === "fixed") {
+						const amount =
+							checkout.teacher_fixed_cut ?? checkout.group?.teacher_fixed_cut ?? 0;
+						return (
+							<StatusBadge tone="primary" className="font-mono-num">
+								{t("cutBadgeFixedShort", {
+									defaultValue: "Fixed {{amount}}",
+									amount: formatCurrency(amount, "DZD"),
+								})}
+							</StatusBadge>
+						);
+					}
+					const pct = checkout.teacher_percentage ?? checkout.group?.percentage ?? 0;
+					return (
+						<StatusBadge tone="neutral" className="font-mono-num">
+							{t("cutBadgePercentageShort", {
+								defaultValue: "{{percentage}}%",
+								percentage: pct,
+							})}
+						</StatusBadge>
+					);
+				},
+			},
+			{
+				key: "payment_method",
+				header: t("colPaymentMethod", { defaultValue: "Payment Method" }),
+				skeletonWidth: "w-20",
+				render: (checkout) => {
+					const method = String(checkout.payment_method || "cash").toLowerCase();
+					return (
+						<StatusBadge tone={method === "wallet" ? "info" : "neutral"}>
+							{t(`paymentMethod_${method}`, { defaultValue: method })}
+						</StatusBadge>
+					);
+				},
+			},
+			{
 				key: "status",
 				header: t("colStatus"),
 				skeletonWidth: "w-20",
@@ -181,6 +224,12 @@ export function Checkouts() {
 								<th className="py-2 text-start font-semibold text-slate-700">{t("colPayDate")}</th>
 								<th className="py-2 text-start font-semibold text-slate-700">{t("colStudent")}</th>
 								<th className="py-2 text-start font-semibold text-slate-700">{t("colGroup")}</th>
+								<th className="py-2 text-start font-semibold text-slate-700">
+									{t("colTeacherCut", { defaultValue: "Teacher Cut" })}
+								</th>
+								<th className="py-2 text-start font-semibold text-slate-700">
+									{t("colPaymentMethod", { defaultValue: "Payment Method" })}
+								</th>
 								<th className="py-2 text-start font-semibold text-slate-700">{t("colStatus")}</th>
 							</tr>
 						</thead>
@@ -204,6 +253,26 @@ export function Checkouts() {
 									</td>
 									<td className="whitespace-nowrap py-2">
 										{[checkout.group?.module, checkout.group?.name].filter(Boolean).join(" ") || "—"}
+									</td>
+									<td className="whitespace-nowrap py-2">
+										{(checkout.teacher_cut_type || checkout.group?.teacher_cut_type) === "fixed"
+											? t("cutBadgeFixedShort", {
+													defaultValue: "Fixed {{amount}}",
+													amount: formatCurrency(
+														checkout.teacher_fixed_cut ?? checkout.group?.teacher_fixed_cut ?? 0,
+														"DZD",
+													),
+												})
+											: t("cutBadgePercentageShort", {
+													defaultValue: "{{percentage}}%",
+													percentage: checkout.teacher_percentage ?? checkout.group?.percentage ?? 0,
+												})}
+									</td>
+									<td className="whitespace-nowrap py-2">
+										{t(
+											`paymentMethod_${String(checkout.payment_method || "cash").toLowerCase()}`,
+											{ defaultValue: checkout.payment_method || "cash" },
+										)}
 									</td>
 									<td className="whitespace-nowrap py-2">
 										{checkout.status ? translateStatus(checkout.status) : "—"}

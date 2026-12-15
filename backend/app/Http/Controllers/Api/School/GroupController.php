@@ -34,6 +34,8 @@ class GroupController extends Controller
         'capacity',
         'price_per_month',
         'percentage',
+        'teacher_cut_type',
+        'teacher_fixed_cut',
         'nb_session',
         'current_month',
         'current_nb_session',
@@ -202,6 +204,8 @@ class GroupController extends Controller
             $level = Level::findOrFail($validated['level_id']);
             $annex = $validated['annex'] ?? '';
             Annex::updateOrCreate(['annex' => $annex], []);
+            $cutType = $validated['teacher_cut_type'] ?? 'percentage';
+            $isFixed = $cutType === 'fixed';
             $group = Group::create([
                 'annex' => $annex,
                 'module' => $validated['module'],
@@ -209,7 +213,10 @@ class GroupController extends Controller
                 'price_per_month' => $validated['price_per_month'],
                 'type' => $validated['type'],
                 'nb_session' => $validated['nb_session'],
-                'percentage' => $validated['percentage'],
+                'percentage' => $isFixed ? 0 : (int) ($validated['percentage'] ?? 0),
+                'teacher_cut_type' => $cutType,
+                'teacher_fixed_cut' => $isFixed ? round((float) ($validated['teacher_fixed_cut'] ?? 0), 2) : null,
+                'teacher_fixed_scope' => $validated['teacher_fixed_scope'] ?? 'per_month',
                 'name' => $validated['name'],
                 'current_month' => date('n'),
                 'current_nb_session' => 1,
@@ -244,6 +251,8 @@ class GroupController extends Controller
             $level = Level::findOrFail($validated['level_id']);
             $annex = $validated['annex'] ?? '';
             Annex::updateOrCreate(['annex' => $annex], []);
+            $cutType = $validated['teacher_cut_type'] ?? ($group->teacher_cut_type ?: 'percentage');
+            $isFixed = $cutType === 'fixed';
             $group->update([
                 'module' => $validated['module'],
                 'annex' => $annex,
@@ -252,7 +261,10 @@ class GroupController extends Controller
                 'capacity' => $validated['capacity'],
                 'nb_session' => $validated['nb_session'],
                 'name' => $validated['name'],
-                'percentage' => $validated['percentage'],
+                'percentage' => $isFixed ? 0 : (int) ($validated['percentage'] ?? 0),
+                'teacher_cut_type' => $cutType,
+                'teacher_fixed_cut' => $isFixed ? round((float) ($validated['teacher_fixed_cut'] ?? 0), 2) : null,
+                'teacher_fixed_scope' => $validated['teacher_fixed_scope'] ?? ($group->teacher_fixed_scope ?: 'per_month'),
                 'teacher_id' => $teacher->id,
                 'level_id' => $level->id,
             ]);
@@ -279,7 +291,9 @@ class GroupController extends Controller
                     $checkout = Checkout::create([
                         'price' => round(((float) ($group->price_per_month ?? 0) / $nbSessions) * $rest_session, 2),
                         'month' => $group->current_month,
-                        'teacher_percentage' => $group->percentage,
+                        'teacher_percentage' => $group->percentage ?? 0,
+                        'teacher_cut_type' => $group->teacher_cut_type ?: 'percentage',
+                        'teacher_fixed_cut' => $group->teacher_cut_type === 'fixed' ? $group->teacher_fixed_cut : null,
                         'nb_session' => $rest_session,
                         'school_id' => $group->school_id,
                     ]);

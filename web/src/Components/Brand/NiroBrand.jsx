@@ -3,15 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Check, Copy, Download } from "lucide-react";
 import { ActionButton } from "@/Components/Resilience";
 import { Dialog } from "@/Components/UI/Dialog";
+import { NIRO_SLOGAN } from "./brandConstants.js";
 
-export const NIRO_SLOGAN = {
-  en: "Every school. One platform.",
-  fr: "Chaque école. Une plateforme.",
-  ar: "كل مدرسة. منصة واحدة.",
-  subEn: "Multi-tenant school management SaaS — built per school.",
-  subFr: "SaaS de gestion scolaire multi-établissements — conçu pour chaque école.",
-  subAr: "منصة سحابية متكاملة لإدارة المدارس والأكاديميات لكل مؤسسة على حدة.",
-};
+export { NIRO_SLOGAN };
 
 /**
  * Architectural Niro geometric icon:

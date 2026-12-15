@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
-import { ArrowLeft, Banknote, Building2, CalendarDays, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, Building2, CalendarDays, Users } from "lucide-react";
 import api, { extractApiErrors } from "@/config/axios.js";
 import { getFileUrl } from "@/services/files.js";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
@@ -60,11 +60,19 @@ function formatSessionRow(session, t) {
 export function GroupDetail() {
   const { t } = useTranslation();
   const { groupId } = useParams();
+  const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
 
   const stateGroup = location.state?.group ?? null;
   const stateTeacher = location.state?.teacher ?? null;
+  const stateSchool = location.state?.school ?? null;
+
+  const schoolSlug =
+    (searchParams.get("school") || "").trim() ||
+    stateSchool?.slug ||
+    stateGroup?.school?.slug ||
+    "";
 
   const [group, setGroup] = useState(stateGroup);
   const [teacher, setTeacher] = useState(stateTeacher ?? stateGroup?.teacher ?? null);
@@ -85,6 +93,7 @@ export function GroupDetail() {
         silentAuth: true,
         silent404: true,
         silent: true,
+        ...(schoolSlug ? { headers: { "X-School-Slug": schoolSlug } } : {}),
       });
       setGroup(data);
       setTeacher(data?.teacher ?? null);
@@ -95,7 +104,7 @@ export function GroupDetail() {
     } finally {
       setIsLoading(false);
     }
-  }, [groupId, t]);
+  }, [groupId, schoolSlug, t]);
 
   useEffect(() => {
     if (stateGroup) {
@@ -112,6 +121,7 @@ export function GroupDetail() {
   const teacherUser = teacher?.user ?? teacher;
   const teacherName =
     [teacherUser?.firstname, teacherUser?.lastname].filter(Boolean).join(" ").trim() ||
+    teacherUser?.name ||
     teacher?.name ||
     t("niroInstructor");
   const avatarUrl = teacherUser?.profile_picture?.url
@@ -169,6 +179,31 @@ export function GroupDetail() {
     [t]
   );
 
+  const resolvedSchoolSlug = schoolSlug || group?.school?.slug || "";
+  const studentRegisterUrl = resolvedSchoolSlug
+    ? `/register?school=${encodeURIComponent(resolvedSchoolSlug)}&role=student`
+    : "/register?role=student";
+  const parentRegisterUrl = resolvedSchoolSlug
+    ? `/register?school=${encodeURIComponent(resolvedSchoolSlug)}&role=supervisor`
+    : "/register?role=supervisor";
+  const programHref = resolvedSchoolSlug
+    ? `/program?school=${encodeURIComponent(resolvedSchoolSlug)}`
+    : "/program";
+
+  const capacity = Number(group?.capacity ?? 0);
+  const enrolledCount =
+    group?.enrolled_count ??
+    group?.students_count ??
+    (Array.isArray(group?.students) ? group.students.length : null);
+  const remainingSeats =
+    group?.remaining_seats !== undefined && group?.remaining_seats !== null
+      ? Number(group.remaining_seats)
+      : enrolledCount !== null && capacity > 0
+        ? Math.max(0, capacity - Number(enrolledCount))
+        : null;
+  const price = Number(group?.price_per_month ?? 0);
+  const isDawarat = group?.type === "dawarat";
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
       <IndexNavbar />
@@ -179,18 +214,29 @@ export function GroupDetail() {
             type="button"
             variant="secondary"
             size="sm"
+            data-label="Back from group detail"
             onClick={() => navigate(-1)}
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             <span>{t("back")}</span>
           </ActionButton>
 
-          <Link
-            to="/program"
-            className="inline-flex items-center text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {t("browseAllSchedules")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            {resolvedSchoolSlug ? (
+              <Link
+                to={`/s/${encodeURIComponent(resolvedSchoolSlug)}`}
+                className="inline-flex items-center text-xs font-medium text-muted hover:text-foreground hover:underline"
+              >
+                {stateSchool?.name || t("tenantCampusHome")}
+              </Link>
+            ) : null}
+            <Link
+              to={programHref}
+              className="inline-flex items-center text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              {t("browseAllSchedules")}
+            </Link>
+          </div>
         </div>
 
         <SafeBoundary title={t("groupDisplayError")} onReset={fetchDetails}>
@@ -212,7 +258,7 @@ export function GroupDetail() {
                   {t("retry")}
                 </ActionButton>
                 <Link
-                  to="/program"
+                  to={programHref}
                   className="inline-flex h-9 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {t("returnToProgram")}
@@ -248,7 +294,7 @@ export function GroupDetail() {
                 </section>
               ) : (
                 <section className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-6">
-                  <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+                  <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
                     <div className="flex items-center gap-4">
                       {avatarUrl && !avatarFailed ? (
                         <img
@@ -267,8 +313,13 @@ export function GroupDetail() {
                           <h1 className="font-display text-2xl font-bold text-foreground">
                             {group.module || group.name}
                           </h1>
+                          <StatusBadge tone="primary">
+                            {isDawarat
+                              ? t("oneTimeWorkshopBadge", { defaultValue: "One-time" })
+                              : t("monthlyRecurringBadge", { defaultValue: "Monthly" })}
+                          </StatusBadge>
                           {group.type ? (
-                            <StatusBadge tone="primary" className="capitalize">
+                            <StatusBadge tone="neutral" className="capitalize">
                               {translateGroupType(group.type, t)}
                             </StatusBadge>
                           ) : null}
@@ -281,20 +332,34 @@ export function GroupDetail() {
                       </div>
                     </div>
 
-                    {group.type === "dawarat" ? (
+                    {isDawarat ? (
                       <Link
                         to={`/dawarat/${group.id}/register`}
-                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        data-label="Group Reserve Seat"
+                        className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-primary bg-primary px-5 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         {t("reserveSeat")}
                       </Link>
                     ) : (
-                      <Link
-                        to="/register"
-                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                      >
-                        {t("enrollNow")}
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Link
+                          to={studentRegisterUrl}
+                          data-label="Group Register as Student"
+                          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-5 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        >
+                          <span>
+                            {t("portalRegisterStudentCta", { defaultValue: "Register as Student" })}
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
+                        </Link>
+                        <Link
+                          to={parentRegisterUrl}
+                          data-label="Group Register as Parent"
+                          className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-md-outline-variant bg-md-secondary-container px-4 text-xs font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        >
+                          {t("portalRegisterParentCta", { defaultValue: "Register as Parent" })}
+                        </Link>
+                      </div>
                     )}
                   </div>
 
@@ -314,8 +379,24 @@ export function GroupDetail() {
                         <span>{t("capacityLabel")}</span>
                       </dt>
                       <dd className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
-                        {group.capacity ? t("programSeatsCount", { count: group.capacity }) : t("openCapacity")}
+                        {capacity > 0 && remainingSeats !== null
+                          ? t("seatsRemainingShort", {
+                              defaultValue: "{{remaining}} / {{capacity}} left",
+                              remaining: remainingSeats,
+                              capacity,
+                            })
+                          : capacity > 0
+                            ? t("programSeatsCount", { count: capacity })
+                            : t("openCapacity")}
                       </dd>
+                      {enrolledCount !== null && capacity > 0 ? (
+                        <dd className="font-mono-num mt-0.5 text-xs text-muted">
+                          {t("enrolledCountShort", {
+                            defaultValue: "{{count}} enrolled",
+                            count: Number(enrolledCount),
+                          })}
+                        </dd>
+                      ) : null}
                     </div>
                     <div>
                       <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
@@ -329,10 +410,18 @@ export function GroupDetail() {
                     <div>
                       <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
                         <Banknote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{t("tuitionLabel")}</span>
+                        <span>
+                          {isDawarat
+                            ? t("ticketFee")
+                            : t("monthlyGroupFeeLabel", { defaultValue: "Monthly group fee" })}
+                        </span>
                       </dt>
                       <dd className="font-mono-num mt-1.5 text-sm font-semibold text-foreground">
-                        {group.price_per_month ? formatCurrency(group.price_per_month, "DZD") : t("onInquiry")}
+                        {price > 0
+                          ? isDawarat
+                            ? formatCurrency(price, "DZD")
+                            : `${formatCurrency(price, "DZD")} / ${t("perMonthShort", { defaultValue: "mo" })}`
+                          : t("onInquiry")}
                       </dd>
                     </div>
                   </dl>

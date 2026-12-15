@@ -5,15 +5,22 @@ namespace App\Http\Controllers\Api\School;
 use App\Http\Controllers\Concerns\ValidatesSorting;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\RejectSessionRequest;
+use App\Models\Checkout;
 use App\Models\Session;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\PayoutService;
 use App\Services\TenantContext;
 use Illuminate\Http\Request;
 
 class TeacherController extends Controller
 {
     use ValidatesSorting;
+
+    public function __construct(
+        protected PayoutService $payouts
+    ) {
+    }
 
     public function index(Request $request)
     {
@@ -85,10 +92,11 @@ class TeacherController extends Controller
 
     public function show(Request $request, $id)
     {
-        $month = $request->query('month', 1);
+        $month = max(1, min(12, (int) $request->query('month', 1)));
         $teacher = Teacher::findOrFail($id);
         $schoolScopeId = app(TenantContext::class)->schoolId()
             ?? ($request->user()?->role !== 'admin' ? $request->user()?->school_id : null);
+
         $teacher->load([
             'user',
             'groups' => fn ($query) => $schoolScopeId ? $query->where('groups.school_id', $schoolScopeId) : $query,
@@ -100,6 +108,117 @@ class TeacherController extends Controller
             'groups.students.user',
             'groups.students.presences' => fn ($query) => $query->where('presences.month', $month),
         ]);
+
+        $resolvedSchoolId = $schoolScopeId ?: $teacher->user?->school_id;
+        $groupIds = $teacher->groups->pluck('id')->all();
+
+        $checkoutsByGroup = empty($groupIds)
+            ? collect()
+            : Checkout::withoutGlobalScope('tenant')
+                ->whereIn('group_id', $groupIds)
+                ->where('month', $month)
+                ->when($resolvedSchoolId, fn ($q) => $q->where('school_id', $resolvedSchoolId))
+                ->get()
+                ->groupBy('group_id');
+
+        $totalBilled = 0.0;
+        $totalGrossCollected = 0.0;
+        $totalExpectedShare = 0.0;
+        $totalEarnedShare = 0.0;
+        $groupBreakdowns = [];
+
+        foreach ($teacher->groups as $group) {
+            $groupCheckouts = $checkoutsByGroup->get($group->id, collect());
+            $billedTotal = round((float) $groupCheckouts->sum(
+                fn ($c) => max(0.0, (float) $c->price - (float) ($c->discount ?? 0))
+            ), 2);
+            $grossCollected = round((float) $groupCheckouts->sum(
+                fn ($c) => (float) ($c->paid_price ?? 0)
+            ), 2);
+            $paidCheckoutsCount = $groupCheckouts->where('paid_price', '>', 0)->count();
+            $sessionsCount = $group->presences->count();
+            $cutType = $group->teacher_cut_type ?: 'percentage';
+
+            if ($cutType === 'fixed') {
+                $fixedCut = (float) ($group->teacher_fixed_cut ?? 0);
+                $scope = $group->teacher_fixed_scope ?: 'per_month';
+                if ($scope === 'per_session') {
+                    $effectiveSessions = $sessionsCount > 0 ? $sessionsCount : ($paidCheckoutsCount > 0 ? 1 : 0);
+                    $earnedShare = round($fixedCut * $effectiveSessions, 2);
+                    $expectedShare = $earnedShare;
+                } else {
+                    $hasActivity = $paidCheckoutsCount > 0 || $sessionsCount > 0 || $groupCheckouts->isNotEmpty();
+                    $earnedShare = $hasActivity ? round($fixedCut, 2) : 0.0;
+                    $expectedShare = $earnedShare;
+                }
+            } else {
+                $earnedShare = round((float) $groupCheckouts->sum(
+                    fn ($c) => ((float) ($c->paid_price ?? 0)) * ((float) ($c->teacher_percentage ?? $group->percentage ?? 0)) / 100
+                ), 2);
+                $expectedShare = round((float) $groupCheckouts->sum(
+                    fn ($c) => max(0.0, (float) $c->price - (float) ($c->discount ?? 0)) * ((float) ($c->teacher_percentage ?? $group->percentage ?? 0)) / 100
+                ), 2);
+            }
+
+            $groupSummary = [
+                'group_id' => $group->id,
+                'group_name' => $group->name,
+                'module' => $group->module,
+                'teacher_cut_type' => $cutType,
+                'teacher_fixed_cut' => $group->teacher_fixed_cut !== null ? (float) $group->teacher_fixed_cut : null,
+                'teacher_fixed_scope' => $group->teacher_fixed_scope ?: 'per_month',
+                'percentage' => (float) ($group->percentage ?? 0),
+                'sessions_count' => $sessionsCount,
+                'students_count' => $group->students->count(),
+                'billed_total' => $billedTotal,
+                'gross_collected' => $grossCollected,
+                'expected_share' => $expectedShare,
+                'earned_share' => $earnedShare,
+            ];
+
+            $group->setAttribute('salary_summary', $groupSummary);
+            $groupBreakdowns[] = $groupSummary;
+
+            $totalBilled += $billedTotal;
+            $totalGrossCollected += $grossCollected;
+            $totalExpectedShare += $expectedShare;
+            $totalEarnedShare += $earnedShare;
+        }
+
+        $teacherName = trim(($teacher->user?->firstname ?? '') . ' ' . ($teacher->user?->lastname ?? '')) ?: 'Teacher';
+        $emptyPayoutSummary = [
+            'recipient_key' => 'teacher:' . $teacher->id,
+            'recipient_type' => 'teacher',
+            'recipient_teacher_id' => $teacher->id,
+            'recipient_name' => $teacherName,
+            'department_id' => $teacher->user?->department_id,
+            'earned_total' => 0.0,
+            'already_paid' => 0.0,
+            'unpaid_balance' => 0.0,
+            'gross_collected' => 0.0,
+            'unpaid_items' => [],
+        ];
+
+        $monthPayoutSummary = $resolvedSchoolId
+            ? ($this->payouts->previewGroupTeachers($resolvedSchoolId, $teacher->id, $month)[0] ?? $emptyPayoutSummary)
+            : $emptyPayoutSummary;
+        $overallPayoutSummary = $resolvedSchoolId
+            ? ($this->payouts->previewGroupTeachers($resolvedSchoolId, $teacher->id, null)[0] ?? $emptyPayoutSummary)
+            : $emptyPayoutSummary;
+
+        $teacher->setAttribute('payout_summary', $monthPayoutSummary);
+        $teacher->setAttribute('overall_payout_summary', $overallPayoutSummary);
+        $teacher->setAttribute('salary_summary', [
+            'month' => $month,
+            'billed_total' => round($totalBilled, 2),
+            'gross_collected' => round($totalGrossCollected, 2),
+            'expected_share' => round($totalExpectedShare, 2),
+            'earned_share' => round($totalEarnedShare, 2),
+            'already_paid' => $monthPayoutSummary['already_paid'],
+            'unpaid_balance' => $monthPayoutSummary['unpaid_balance'],
+            'groups' => $groupBreakdowns,
+        ]);
+
         return response()->json($teacher, 200);
     }
 

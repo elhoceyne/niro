@@ -21,6 +21,7 @@ use App\Models\Teacher;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\TenantContext;
+use App\Services\TransactionLedgerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -32,6 +33,11 @@ class OrderController extends Controller
 {
     use ValidatesSorting;
 
+    public function __construct(
+        protected TransactionLedgerService $ledger
+    ) {
+    }
+
     public function index(Request $request)
     {
         [$sortBy, $sortDirection] = $this->validatedSorting(
@@ -39,7 +45,7 @@ class OrderController extends Controller
             ['id', 'status', 'total', 'client_id', 'user_id', 'receipt_id', 'created_at', 'updated_at']
         );
 
-        $orders = Order::with('products.pictures', 'client.user')
+        $orders = Order::with(['products.pictures', 'products.authorTeacher.user', 'client.user'])
             ->orderBy($sortBy, $sortDirection)
             ->get();
 
@@ -89,7 +95,7 @@ class OrderController extends Controller
 
     public function show_order_products($id)
     {
-        $order = Order::with('products.pictures', 'client.user')->findOrFail($id);
+        $order = Order::with(['products.pictures', 'products.authorTeacher.user', 'client.user'])->findOrFail($id);
 
         if (!$order) {
             return response()->json(['message' => 'Order not found'], 404);
@@ -102,16 +108,22 @@ class OrderController extends Controller
     {
         $validated = $request->validated();
         $action = $validated['action'];
-        $order = Order::findOrFail($id);
 
-        if (!$order) {
-            return response()->json(['message' => 'Order not found'], 404);
-        }
+        return DB::transaction(function () use ($action, $id, $request) {
+            $order = Order::with(['products', 'client'])->findOrFail($id);
+            $wasPaid = in_array($order->status, ['paid', 'completed'], true);
 
-        $order->status = $action;
-        $order->save();
+            $order->status = $action;
+            $order->save();
 
-        return response()->json(['message' => 'Status updated successfully'], 200);
+            if (! $wasPaid && in_array($action, ['paid', 'completed'], true)) {
+                $this->snapshotOrderProductAuthorCuts($order);
+                $actor = auth('api')->user() ?? $request->user();
+                $this->recordLibraryOrderTransaction($order, (float) ($order->total ?? 0), $actor);
+            }
+
+            return response()->json(['message' => 'Status updated successfully'], 200);
+        });
     }
 
     public function order_pay(OrderPayRequest $request, $id)
@@ -119,26 +131,29 @@ class OrderController extends Controller
         $validated = $request->validated();
 
         return DB::transaction(function () use ($validated, $id, $request) {
-            $order = Order::with(['client'])->find($id);
+            $order = Order::with(['client', 'products'])->find($id);
 
             if (!$order) {
                 return response()->json(['message' => 'Order not found'], 404);
             } else if ($order->status != "pending") {
                 return response()->json(['message' => 'check order status'], 400);
             }
-            $admin = User::where("role", "=", "admin")->first();
-            $amount = $order->total;
+
+            $actor = auth('api')->user() ?? $request->user();
+            $schoolId = $order->school_id ?: app(TenantContext::class)->schoolId() ?: $actor?->school_id;
+            $admin = User::where("role", "=", "admin")
+                ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+                ->first()
+                ?? User::where("role", "=", "admin")->first();
+            $amount = (float) ($validated['total'] ?? $order->total ?? 0);
 
             if ($admin) {
-                $user = $admin;
-                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                $wallet = $this->ledger->schoolWalletForUser($admin, $schoolId);
                 $wallet->balance += $amount;
                 $wallet->save();
-
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
             }
+
+            $this->snapshotOrderProductAuthorCuts($order);
 
             $order->status = "paid";
 
@@ -146,12 +161,15 @@ class OrderController extends Controller
                 'total' => $validated['total'] ?? $order->total,
                 'type' => 'order',
                 'user_id' => $order->client?->user_id,
-                'employee_id' => auth('api')->id() ?? $request->user()?->id,
+                'employee_id' => $actor?->id,
             ]);
 
             $order->receipt()->associate($receipt);
             $order->save();
-            $order->load(["products", "client.user"]);
+
+            $this->recordLibraryOrderTransaction($order, $amount, $actor);
+
+            $order->load(['products.pictures', 'products.authorTeacher.user', 'client.user']);
             return response()->json(['receipt' => $receipt, 'order' => $order], 200);
         });
     }
@@ -314,7 +332,75 @@ class OrderController extends Controller
 
     public function order_receipt($id)
     {
-        $order = Order::with(['products.pictures', 'client.user'])->findOrFail($id);
+        $order = Order::with(['products.pictures', 'products.authorTeacher.user', 'client.user'])->findOrFail($id);
         return response()->json(['receipt' => $order->receipt, 'order' => $order], 200);
+    }
+
+    /**
+     * Snapshot each product's author royalty configuration onto the order_product pivot row when paid.
+     */
+    protected function snapshotOrderProductAuthorCuts(Order $order): void
+    {
+        $order->loadMissing('products');
+
+        foreach ($order->products as $product) {
+            $ownership = $product->ownership_type ?: 'school';
+            $qte = max(1, (int) ($product->pivot->qte ?? 1));
+            $unitPrice = (float) ($product->pivot->price ?? $product->price ?? 0);
+
+            if ($ownership === 'school') {
+                $order->products()->updateExistingPivot($product->id, [
+                    'author_cut_type' => null,
+                    'author_cut_value' => null,
+                    'author_cut_amount' => 0,
+                ]);
+                continue;
+            }
+
+            $cutType = $product->author_cut_type ?: 'percentage';
+            $cutValue = (float) ($product->author_cut_value ?? 0);
+            $cutAmount = $cutType === 'fixed'
+                ? round($cutValue * $qte, 2)
+                : round($unitPrice * $qte * $cutValue / 100, 2);
+
+            $order->products()->updateExistingPivot($product->id, [
+                'author_cut_type' => $cutType,
+                'author_cut_value' => $cutValue,
+                'author_cut_amount' => $cutAmount,
+            ]);
+        }
+    }
+
+    /**
+     * Record a single incoming library_order ledger row if not already recorded for this order.
+     */
+    protected function recordLibraryOrderTransaction(Order $order, float $amount, ?User $actor = null, string $paymentMethod = 'cash'): void
+    {
+        $alreadyRecorded = Transaction::query()
+            ->where('reference_type', 'order')
+            ->where('reference_id', $order->id)
+            ->where('type', 'library_order')
+            ->exists();
+
+        if ($alreadyRecorded || $amount <= 0) {
+            return;
+        }
+
+        $schoolId = $order->school_id ?: app(TenantContext::class)->schoolId() ?: $actor?->school_id;
+        $userId = $order->client?->user_id ?? $actor?->id;
+
+        $this->ledger->record([
+            'school_id' => $schoolId,
+            'department_id' => app(TenantContext::class)->departmentId(),
+            'user_id' => $userId,
+            'actor_id' => $actor?->id,
+            'direction' => 'in',
+            'type' => 'library_order',
+            'payment_method' => $paymentMethod,
+            'amount' => $amount,
+            'reference_type' => 'order',
+            'reference_id' => $order->id,
+            'notes' => 'Library order #' . $order->id,
+        ]);
     }
 }

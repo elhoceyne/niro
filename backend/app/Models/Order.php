@@ -31,7 +31,8 @@ class Order extends Model
     }
 
     public function products(){
-        return $this->belongsToMany(Product::class , 'order_product' , 'order_id','product_id' )->withPivot('price','qte');
+        return $this->belongsToMany(Product::class , 'order_product' , 'order_id','product_id' )
+            ->withPivot('price', 'qte', 'author_cut_type', 'author_cut_value', 'author_cut_amount');
     }
 
     public function receipt(){

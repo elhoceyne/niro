@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Info, Pencil, Plus, Trash2 } from "lucide-react";
+import { Info, LayoutGrid, Pencil, Plus, Trash2, Wallet } from "lucide-react";
+import { AuthorPayouts } from "./AuthorPayouts";
 import { Orders } from "./Orders/Orders";
 import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
 import { Form } from "./Products/Form";
@@ -12,6 +13,8 @@ import {
 	IconButton,
 	SearchInput,
 	SectionHeader,
+	SegmentedTabs,
+	StatusBadge,
 	TablePagination,
 } from "@/Components/UI/Primitives";
 import { useDeleteProduct, useProducts } from "@/hooks/useProducts.js";
@@ -19,6 +22,8 @@ import { formatCurrency } from "@/utils/i18nDynamic.js";
 
 export function Library() {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") === "author-payouts" ? "author-payouts" : "overview";
   const [searchQuery, setSearchQuery] = useState("");
   const [method, setMethod] = useState("add");
   const [form, setForm] = useState(false);
@@ -27,6 +32,34 @@ export function Library() {
 
   const productsQuery = useProducts({ page: currentPage });
   const destroy = useDeleteProduct();
+
+  const tabItems = useMemo(
+    () => [
+      {
+        id: "overview",
+        label: t("libraryOverviewTab", { defaultValue: "Orders & Catalog" }),
+        icon: LayoutGrid,
+        dataLabel: "library-tab-overview",
+      },
+      {
+        id: "author-payouts",
+        label: t("authorPayoutsTitle", { defaultValue: "Author Royalties & Payouts" }),
+        icon: Wallet,
+        dataLabel: "library-tab-author-payouts",
+      },
+    ],
+    [t]
+  );
+
+  const handleTabChange = (nextTab) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextTab === "author-payouts") {
+      nextParams.set("tab", "author-payouts");
+    } else {
+      nextParams.delete("tab");
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const showForm = (action, data = {}) => {
     setMethod(action);
@@ -64,11 +97,25 @@ export function Library() {
         }
       />
 
-      <SafeBoundary title={t("unableToLoadOrders")}>
-        <Orders />
-      </SafeBoundary>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedTabs
+          items={tabItems}
+          activeId={activeTab}
+          onChange={handleTabChange}
+        />
+      </div>
 
-      <div className="space-y-4">
+      {activeTab === "author-payouts" ? (
+        <SafeBoundary title={t("unableToLoadAuthorPayouts", { defaultValue: "Unable to load author royalties" })}>
+          <AuthorPayouts />
+        </SafeBoundary>
+      ) : (
+        <>
+          <SafeBoundary title={t("unableToLoadOrders")}>
+            <Orders />
+          </SafeBoundary>
+
+          <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-base font-semibold text-foreground">
             {t("libraryCatalogTitle")}
@@ -166,6 +213,32 @@ export function Library() {
                         </span>
                       </div>
 
+                      {p.ownership_type && p.ownership_type !== "school" ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge tone={p.ownership_type === "teacher" ? "primary" : "warning"}>
+                            {p.ownership_type === "teacher"
+                              ? [
+                                  p.author_teacher?.user?.firstname ?? p.authorTeacher?.user?.firstname,
+                                  p.author_teacher?.user?.lastname ?? p.authorTeacher?.user?.lastname,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ") ||
+                                t("ownershipSchoolTeacher", { defaultValue: "School Teacher Author" })
+                              : p.author_name ||
+                                t("ownershipExternalAuthor", { defaultValue: "External Author" })}
+                          </StatusBadge>
+                          {p.author_cut_value !== null &&
+                          p.author_cut_value !== undefined &&
+                          p.author_cut_value !== "" ? (
+                            <StatusBadge tone="info" className="font-mono-num">
+                              {p.author_cut_type === "fixed"
+                                ? `${formatCurrency(p.author_cut_value, "DZD")} / ${t("unitShort", { defaultValue: "unit" })}`
+                                : `${Number(p.author_cut_value)}%`}
+                            </StatusBadge>
+                          ) : null}
+                        </div>
+                      ) : null}
+
                       {p.tags ? (
                         <div className="flex flex-wrap gap-1">
                           {p.tags
@@ -231,6 +304,8 @@ export function Library() {
           />
         ) : null}
       </div>
+        </>
+      )}
     </div>
   );
 }

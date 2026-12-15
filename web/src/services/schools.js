@@ -12,6 +12,15 @@ export async function fetchPublicSchool(slug) {
   return data;
 }
 
+export async function fetchPublicSchoolCatalog(slug, config = {}) {
+  const { data } = await api.get(`/public/schools/${encodeURIComponent(slug)}/catalog`, {
+    silent: true,
+    silent404: true,
+    ...config,
+  });
+  return data;
+}
+
 export async function fetchSchools(params = {}) {
   const { data } = await api.get("/schools", { params });
   return data;

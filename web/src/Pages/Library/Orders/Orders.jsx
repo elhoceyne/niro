@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Ban, DollarSign, Info, Plus, Receipt, Trash2 } from "lucide-react";
+import { Ban, DollarSign, Info, Plus, Receipt, Trash2, Wallet } from "lucide-react";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
@@ -322,16 +322,28 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 				<DataTable
 					title={t("orders")}
 					headerActions={
-						<ActionButton
-							type="button"
-							variant="primary"
-							size="sm"
-							aria-label={t("addOrder")}
-							onClick={() => setForm(true)}
-						>
-							<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-							<span>{t("addOrder")}</span>
-						</ActionButton>
+						<div className="flex flex-wrap items-center gap-2">
+							<ActionButton
+								type="button"
+								variant="secondary"
+								size="sm"
+								dataLabel="nav-author-payouts"
+								onClick={() => navigate("/library/dashboard?tab=author-payouts")}
+							>
+								<Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>{t("authorPayoutsTitle", { defaultValue: "Author Royalties" })}</span>
+							</ActionButton>
+							<ActionButton
+								type="button"
+								variant="primary"
+								size="sm"
+								aria-label={t("addOrder")}
+								onClick={() => setForm(true)}
+							>
+								<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>{t("addOrder")}</span>
+							</ActionButton>
+						</div>
 					}
 					search={search}
 					onSearchChange={setSearch}

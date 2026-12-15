@@ -12,6 +12,8 @@ use App\Models\Receipt;
 use App\Models\Student;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\TenantContext;
+use App\Services\TransactionLedgerService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,11 @@ use Illuminate\Support\Facades\DB;
 class FeeInscriptionController extends Controller
 {
     use ValidatesSorting;
+
+    public function __construct(
+        protected TransactionLedgerService $ledger
+    ) {
+    }
 
     public function index(Request $request)
     {
@@ -58,39 +65,66 @@ class FeeInscriptionController extends Controller
     public function create(StoreFeeRequest $request)
     {
         return DB::transaction(function () use ($request) {
-            $student = Student::findOrFail($request->student_id);
+            $actor = auth('api')->user() ?? $request->user();
+            $student = Student::with('user')->findOrFail($request->student_id);
+            $user = $student->user;
+            $schoolId = app(TenantContext::class)->schoolId() ?: $user?->school_id ?: $actor?->school_id;
+            $wallet = $this->ledger->schoolWalletForUser($user, $schoolId);
 
             if ($student->fee_inscription) {
                 $feeInscription = $student->fee_inscription;
 
                 $amount = $student->fee_inscription->total - $request->total;
-                $user = $student->user;
-                $wallet = $user->wallet;
-                $wallet->balance += $amount;
+                $wallet->balance = (int) $wallet->balance + (int) round($amount);
                 $wallet->save();
 
-                $user->transactions()->save(new Transaction(['amount' => $amount]));
                 $student->fee_inscription()->update([
                     'total' => $request->total,
                     'date' => $request->date,
+                    'school_id' => $feeInscription->school_id ?? $schoolId,
                 ]);
+                $feeInscription->refresh();
             } else {
                 $feeInscription = FeeInscription::create([
                     'total' => $request->total,
                     'date' => $request->date,
+                    'school_id' => $schoolId,
                 ]);
                 $student->fee_inscription()->save($feeInscription);
 
                 $amount = -$request->total;
-                $user = $student->user;
-                $wallet = $user->wallet;
-                $wallet->balance += $amount;
+                $wallet->balance = (int) $wallet->balance + (int) round($amount);
                 $wallet->save();
-
-                $user->transactions()->save(new Transaction(['amount' => $amount]));
             }
 
-            auth('api')->user()->inscription_fees()->save($feeInscription);
+            if ($actor) {
+                $actor->inscription_fees()->save($feeInscription);
+            }
+
+            if ($request->boolean('paid')) {
+                $paymentMethod = $this->resolvePaymentMethod($request);
+                $feeInscription->update([
+                    'paid' => true,
+                    'pay_date' => Carbon::now(),
+                ]);
+
+                $wallet->balance = (int) $wallet->balance + (int) round((float) $request->total);
+                $wallet->save();
+
+                $this->ledger->record([
+                    'user_id' => $user->id,
+                    'school_id' => $schoolId,
+                    'department_id' => app(TenantContext::class)->departmentId() ?: $user->department_id,
+                    'actor_id' => $actor?->id ?? $user->id,
+                    'direction' => 'in',
+                    'type' => 'inscription_fee',
+                    'payment_method' => $paymentMethod,
+                    'amount' => (float) $request->total,
+                    'reference_type' => 'fee_inscription',
+                    'reference_id' => $feeInscription->id,
+                    'notes' => $request->input('notes', 'Inscription fee payment'),
+                ]);
+            }
 
             return response()->json($feeInscription, 201);
         });
@@ -99,22 +133,23 @@ class FeeInscriptionController extends Controller
     public function pay(PayFeeRequest $request)
     {
         return DB::transaction(function () use ($request) {
-            $employee = auth('api')->user();
-            $student = Student::findOrFail($request->student_id);
+            $employee = auth('api')->user() ?? $request->user();
+            $student = Student::with('user')->findOrFail($request->student_id);
+            $studentUser = $student->user;
+            $schoolId = app(TenantContext::class)->schoolId() ?: $studentUser?->school_id ?: $employee?->school_id;
+            $studentWallet = $this->ledger->schoolWalletForUser($studentUser, $schoolId);
 
             if ($student->fee_inscription && ! $student->fee_inscription->paid) {
                 $feeInscription = $student->fee_inscription;
 
                 $amount = $student->fee_inscription->total - $request->total;
-                $user = $student->user;
-                $wallet = $user->wallet;
-                $wallet->balance += $amount;
-                $wallet->save();
+                $studentWallet->balance = (int) $studentWallet->balance + (int) round($amount);
+                $studentWallet->save();
 
-                $user->transactions()->save(new Transaction(['amount' => $amount]));
                 $student->fee_inscription->update([
                     'total' => $request->total,
                     'date' => $request->date,
+                    'school_id' => $feeInscription->school_id ?? $schoolId,
                 ]);
             } elseif ($student->fee_inscription && $student->fee_inscription->paid) {
                 return response()->json(['message' => 'Fee inscription already paid'], 400);
@@ -122,41 +157,52 @@ class FeeInscriptionController extends Controller
                 $feeInscription = FeeInscription::create([
                     'total' => $request->total,
                     'date' => $request->date,
+                    'school_id' => $schoolId,
                 ]);
                 $student->fee_inscription()->save($feeInscription);
 
                 $amount = -$request->total;
-                $user = $student->user;
-                $wallet = $user->wallet;
-                $wallet->balance += $amount;
-                $wallet->save();
-
-                $user->transactions()->save(new Transaction(['amount' => $amount]));
+                $studentWallet->balance = (int) $studentWallet->balance + (int) round($amount);
+                $studentWallet->save();
             }
 
             $admin = User::where('role', 'admin')->first();
+            if ($admin) {
+                $adminWallet = $this->ledger->schoolWalletForUser($admin, $schoolId);
+                $adminWallet->balance = (int) $adminWallet->balance + (int) round((float) $request->total);
+                $adminWallet->save();
+            }
 
-            $adminWallet = $admin->wallet;
-            $adminWallet->balance += $request->total;
-            $adminWallet->save();
-            $admin->transactions()->save(new Transaction(['amount' => $request->total]));
-
-            $studentUser = $student->user;
-            $studentWallet = $studentUser->wallet;
-            $studentWallet->balance += $request->total;
+            $studentWallet->balance = (int) $studentWallet->balance + (int) round((float) $request->total);
             $studentWallet->save();
-            $studentUser->transactions()->save(new Transaction(['amount' => $request->total]));
 
             $student->fee_inscription()->update([
                 'paid' => true,
                 'pay_date' => Carbon::now(),
             ]);
 
+            $paymentMethod = $this->resolvePaymentMethod($request);
+
             $receipt = Receipt::create([
                 'total' => $request->total,
                 'type' => 'inscription fee',
                 'user_id' => $studentUser->id,
                 'employee_id' => $employee->id,
+                'school_id' => $schoolId,
+            ]);
+
+            $this->ledger->record([
+                'user_id' => $studentUser->id,
+                'school_id' => $schoolId,
+                'department_id' => app(TenantContext::class)->departmentId() ?: $studentUser->department_id,
+                'actor_id' => $employee->id,
+                'direction' => 'in',
+                'type' => 'inscription_fee',
+                'payment_method' => $paymentMethod,
+                'amount' => (float) $request->total,
+                'reference_type' => 'fee_inscription',
+                'reference_id' => $feeInscription->id,
+                'notes' => $request->input('notes', 'Inscription fee payment'),
             ]);
 
             return response()->json($receipt, 200);
@@ -168,14 +214,20 @@ class FeeInscriptionController extends Controller
         return DB::transaction(function () use ($id) {
             $feeInscription = FeeInscription::findOrFail($id);
 
-            $student = Student::find($feeInscription->student_id);
-            $amount = $student->fee_inscription->total;
-            $user = $student->user;
-            $wallet = $user->wallet;
-            $wallet->balance += $amount;
-            $wallet->save();
+            $student = Student::with('user')->find($feeInscription->student_id);
+            if ($student && $student->user) {
+                $amount = $feeInscription->total;
+                $user = $student->user;
+                $schoolId = $feeInscription->school_id ?? app(TenantContext::class)->schoolId() ?? $user->school_id;
+                $wallet = $this->ledger->schoolWalletForUser($user, $schoolId);
+                $wallet->balance = (int) $wallet->balance + (int) round((float) $amount);
+                $wallet->save();
 
-            $user->transactions()->save(new Transaction(['amount' => $amount]));
+                $user->transactions()->save(new Transaction([
+                    'amount' => $amount,
+                    'school_id' => $schoolId,
+                ]));
+            }
             $feeInscription->delete();
 
             return response()->json(null, 204);
@@ -191,14 +243,16 @@ class FeeInscriptionController extends Controller
                 return response()->json(['message' => 'Fee inscription not found'], 404);
             }
 
-            $student = Student::find($feeInscription->student_id);
-            $amount = $student->fee_inscription->total - $request->total;
-            $user = $student->user;
-            $wallet = $user->wallet;
-            $wallet->balance += $amount;
-            $wallet->save();
+            $student = Student::with('user')->find($feeInscription->student_id);
+            if ($student && $student->user) {
+                $amount = $feeInscription->total - $request->total;
+                $user = $student->user;
+                $schoolId = $feeInscription->school_id ?? app(TenantContext::class)->schoolId() ?? $user->school_id;
+                $wallet = $this->ledger->schoolWalletForUser($user, $schoolId);
+                $wallet->balance = (int) $wallet->balance + (int) round((float) $amount);
+                $wallet->save();
+            }
 
-            $user->transactions()->save(new Transaction(['amount' => $amount]));
             $feeInscription->update([
                 'total' => $request->total,
                 'date' => $request->date,
@@ -206,5 +260,13 @@ class FeeInscriptionController extends Controller
 
             return response()->json($feeInscription, 200);
         });
+    }
+
+    protected function resolvePaymentMethod(Request $request): string
+    {
+        $method = (string) ($request->input('payment_method') ?: $request->input('type') ?: 'cash');
+        $allowed = ['cash', 'bank_transfer', 'card', 'ccp', 'baridimob', 'wallet'];
+
+        return in_array($method, $allowed, true) ? $method : 'cash';
     }
 }

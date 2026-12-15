@@ -12,13 +12,19 @@ use App\Models\Presence;
 use App\Models\Session;
 use App\Models\Student;
 use App\Models\Transaction;
-use App\Models\User;
+use App\Services\TenantContext;
+use App\Services\TransactionLedgerService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceController extends Controller
 {
+    public function __construct(
+        protected TransactionLedgerService $ledger
+    ) {
+    }
+
     public function sessions(Request $request)
     {
         $request->validate([
@@ -38,6 +44,7 @@ class AttendanceController extends Controller
         usort($finalSessions, function ($a, $b) {
             return strtotime($a['starts_at']) - strtotime($b['starts_at']);
         });
+
         return response()->json($finalSessions, 200);
     }
 
@@ -52,7 +59,7 @@ class AttendanceController extends Controller
         }
 
         $temp = [];
-        if ($repeating == "once" && $sessionStart->betweenIncluded($start, $end)) {
+        if ($repeating == 'once' && $sessionStart->betweenIncluded($start, $end)) {
             $temp[] = $session;
         } elseif (in_array($repeating, ['daily', 'weekly', 'monthly'], true)) {
             $firstSessionDate = $sessionStart->copy();
@@ -60,7 +67,7 @@ class AttendanceController extends Controller
             while ($firstSessionDate->lessThan($start)) {
                 if ($repeating == 'daily') {
                     $firstSessionDate->addDay();
-                } elseif ($repeating == "weekly") {
+                } elseif ($repeating == 'weekly') {
                     $firstSessionDate->addWeek();
                 } else {
                     $firstSessionDate->addMonth();
@@ -71,21 +78,21 @@ class AttendanceController extends Controller
 
             while ($firstSessionDate->lessThanOrEqualTo($end)) {
                 $sessionCopy = clone $session;
-                $sessionCopy['starts_at'] = $firstSessionDate->format("Y-m-d H:i");
-                $sessionCopy['ends_at'] = Carbon::parse($sessionCopy['starts_at'])->addMilliseconds($duration)->format("Y-m-d H:i");
+                $sessionCopy['starts_at'] = $firstSessionDate->format('Y-m-d H:i');
+                $sessionCopy['ends_at'] = Carbon::parse($sessionCopy['starts_at'])->addMilliseconds($duration)->format('Y-m-d H:i');
                 $b = false;
                 foreach ($session->exceptions as $exception) {
                     if ($firstSessionDate->EqualTo($exception->date)) {
                         $b = true;
                     }
                 }
-                if (!$b) {
+                if (! $b) {
                     $temp[] = $sessionCopy;
                 }
 
                 if ($repeating == 'daily') {
                     $firstSessionDate->addDay();
-                } elseif ($repeating == "weekly") {
+                } elseif ($repeating == 'weekly') {
                     $firstSessionDate->addWeek();
                 } else {
                     $firstSessionDate->addMonth();
@@ -101,17 +108,41 @@ class AttendanceController extends Controller
         $validated = $request->validated();
 
         return DB::transaction(function () use ($validated) {
-            $presence = Presence::findOrFail($validated['presence']);
+            $presence = Presence::with('group')->findOrFail($validated['presence']);
             if ($presence) {
                 $presence->students()->syncWithoutDetaching([$validated['student'] => ['status' => 'present']]);
             }
 
-            $student = Student::with('groups')->find($validated['student']);
-            foreach ($student->groups as $group) {
-                if ($group->pivot->debt > 0) {
-                    return response()->json(['message' => 'this student :' . $student->user->lastname . ' has debt'], 200);
+            $student = Student::with(['groups', 'user'])->find($validated['student']);
+            $autoSettlement = null;
+
+            if ($student) {
+                $schoolId = $presence->group?->school_id
+                    ?? app(TenantContext::class)->schoolId()
+                    ?? $student->user?->school_id;
+
+                if ($student->user) {
+                    $wallet = $this->ledger->schoolWalletForUser($student->user, $schoolId);
+                    if ($wallet->auto_checkout && (int) $wallet->balance > 0) {
+                        $autoSettlement = $this->ledger->autoSettlePendingCheckouts(
+                            $student,
+                            $schoolId,
+                            auth('api')->user()
+                        );
+                        $student->load('groups');
+                    }
+                }
+
+                foreach ($student->groups as $group) {
+                    if ($group->pivot->debt > 0) {
+                        return response()->json([
+                            'message' => 'this student :' . $student->user->lastname . ' has debt',
+                            'auto_settlement' => $autoSettlement,
+                        ], 200);
+                    }
                 }
             }
+
             $group = $presence->group;
             $status = $student->presences()
                 ->orderBy('created_at', 'desc')
@@ -121,11 +152,17 @@ class AttendanceController extends Controller
                     return $presence->pivot->status === 'absent' && $presence->group_id === $group->id;
                 })
                 ->count() !== 2;
-            if (!$status) {
-                return response()->json(['message' => 'this student :' . $student->user->lastname . ' has too many absence'], 200);
+            if (! $status) {
+                return response()->json([
+                    'message' => 'this student :' . $student->user->lastname . ' has too many absence',
+                    'auto_settlement' => $autoSettlement,
+                ], 200);
             }
 
-            return response()->json(200);
+            return response()->json([
+                'status' => 'ok',
+                'auto_settlement' => $autoSettlement,
+            ], 200);
         });
     }
 
@@ -150,16 +187,16 @@ class AttendanceController extends Controller
 
         return DB::transaction(function () use ($presences) {
             foreach ($presences as $presence) {
-                if ($presence->status != "canceled" && $presence->status != "ended") {
+                if ($presence->status != 'canceled' && $presence->status != 'ended') {
                     if ($presence->starts_at <= Carbon::now() && Carbon::now() <= $presence->ends_at) {
-                        $presence->update(["status" => "started"]);
+                        $presence->update(['status' => 'started']);
                     } elseif (Carbon::now() > $presence->ends_at) {
-                        $presence->update(["status" => "ended"]);
+                        $presence->update(['status' => 'ended']);
 
                         $group = Group::find($presence->group_id);
-                        if ($presence->type !== "free") {
+                        if ($presence->type !== 'free') {
                             $group->update([
-                                "current_nb_session" => $group->current_nb_session + 1,
+                                'current_nb_session' => $group->current_nb_session + 1,
                             ]);
                         }
 
@@ -173,19 +210,19 @@ class AttendanceController extends Controller
                                 })
                                 ->count() !== 2;
 
-                            if ($student->pivot->status === "active" && $status) {
-                                if ($presence->type !== "free") {
+                            if ($student->pivot->status === 'active' && $status) {
+                                if ($presence->type !== 'free') {
                                     $group->students()->updateExistingPivot($student->id, [
-                                        "nb_session" => $student->pivot->nb_session - 1,
+                                        'nb_session' => $student->pivot->nb_session - 1,
                                     ]);
                                 }
 
                                 if ($group->current_nb_session > $group->nb_session) {
                                     $group->update([
-                                        "current_nb_session" => $group->type === "revision" || $group->type === "dawarat" ? $group->current_nb_session : 1,
-                                        'current_month' => $group->type === "revision" || $group->type === "dawarat" ? $group->current_month : $group->current_month + 1,
+                                        'current_nb_session' => $group->type === 'revision' || $group->type === 'dawarat' ? $group->current_nb_session : 1,
+                                        'current_month' => $group->type === 'revision' || $group->type === 'dawarat' ? $group->current_month : $group->current_month + 1,
                                     ]);
-                                    if ($group->type !== 'revision' && $group->type !== "dawarat") {
+                                    if ($group->type !== 'revision' && $group->type !== 'dawarat') {
                                         $nbSessions = max(1, (int) ($group->nb_session ?? 1));
                                         $currentSession = max(1, (int) ($group->current_nb_session ?? 1));
                                         $rest_session = max(0, $nbSessions - $currentSession + 1);
@@ -197,19 +234,23 @@ class AttendanceController extends Controller
                                             'month' => $group->current_month,
                                             'discount' => $student->pivot->discount,
                                             'teacher_percentage' => $group->percentage,
+                                            'teacher_cut_type' => $group->teacher_cut_type ?? 'percentage',
+                                            'teacher_fixed_cut' => $group->teacher_fixed_cut,
                                             'nb_session' => $rest_session,
+                                            'status' => 'pending',
                                             'school_id' => $group->school_id,
+                                            'student_id' => $student->id,
+                                            'group_id' => $group->id,
                                         ]);
 
-                                        $price = 0;
-                                        $studentWallet = $student->user?->wallet()->firstOrCreate([], ['balance' => 0]);
+                                        $student->loadMissing('user');
                                         if ($student->pivot->nb_paid_session >= $rest_session) {
                                             $checkout->paid_price += $rest_session * $perSessionPrice;
-                                            $checkout->status = "paid";
-                                            $price = -$rest_session * $perSessionPrice;
+                                            $checkout->status = 'paid';
                                             $group->students()->updateExistingPivot($student->id, [
-                                                "nb_session" => $student->pivot->nb_session - 1,
+                                                'nb_session' => $student->pivot->nb_session - 1,
                                             ]);
+                                            $checkout->save();
                                         } elseif ($student->pivot->nb_paid_session > 0) {
                                             $currentDebt = $student->groups()->where('group_id', $group->id)->first()?->pivot?->debt ?? 0;
                                             $student->groups()->updateExistingPivot($group->id, [
@@ -217,78 +258,34 @@ class AttendanceController extends Controller
                                             ]);
 
                                             $checkout->paid_price += $student->pivot->nb_paid_session * $perSessionPrice;
-                                            $price = -$rest_session * $perSessionPrice;
-                                            $checkout->status = "paying";
+                                            $checkout->status = 'paying';
+                                            $checkout->save();
                                         } else {
-                                            $balance = $studentWallet?->balance ?? 0;
+                                            $currentDebt = $student->groups()->where('group_id', $group->id)->first()?->pivot?->debt ?? 0;
+                                            $student->groups()->updateExistingPivot($group->id, [
+                                                'debt' => $currentDebt + max(0, (float) $checkout->price - (float) $checkout->discount),
+                                            ]);
+                                            $checkout->save();
 
-                                            if ($balance >= $checkout->price - $checkout->discount - $checkout->paid_price) {
-                                                $checkout->paid_price += $checkout->price - $checkout->discount - $checkout->paid_price;
-                                                $price = $checkout->price - $checkout->discount - $checkout->paid_price;
-                                                $checkout->status = "paid";
-                                                $group->students()->updateExistingPivot($student->id, [
-                                                    "nb_session" => $student->pivot->nb_session - 1,
-                                                ]);
-                                            } elseif ($balance > 0) {
-                                                $currentDebt = $student->groups()->where('group_id', $group->id)->first()?->pivot?->debt ?? 0;
-                                                $student->groups()->updateExistingPivot($group->id, [
-                                                    'debt' => $currentDebt + ($checkout->price - $checkout->discount - $balance)
-                                                ]);
-                                                $checkout->paid_price += $balance;
-                                                $price = $balance;
-                                                $checkout->status = "paying";
-                                            } else {
-                                                $currentDebt = $student->groups()->where('group_id', $group->id)->first()?->pivot?->debt ?? 0;
-                                                $price = -$checkout->price + $checkout->discount;
-                                                $student->groups()->updateExistingPivot($group->id, [
-                                                    'debt' => $currentDebt + ($checkout->price - $checkout->discount)
-                                                ]);
+                                            if ($student->user) {
+                                                $wallet = $this->ledger->schoolWalletForUser($student->user, $group->school_id);
+                                                if ($wallet->auto_checkout && (int) $wallet->balance > 0) {
+                                                    $this->ledger->autoSettlePendingCheckouts(
+                                                        $student,
+                                                        $group->school_id,
+                                                        auth('api')->user()
+                                                    );
+                                                }
                                             }
                                         }
-                                        $checkout->save();
-                                        if ($price > 0) {
-                                            $admin = User::where("role", "admin")->first();
-                                            // Update teacher's wallet
-                                            $amount = ($checkout->teacher_percentage * $price) / 100;
-                                            $teacherUser = $group->teacher?->user;
-                                            if ($teacherUser) {
-                                                $teacherWallet = $teacherUser->wallet()->firstOrCreate([], ['balance' => 0]);
-                                                $teacherWallet->balance += $amount;
-                                                $teacherWallet->save();
-
-                                                $teacherUser->transactions()->save(new Transaction([
-                                                    "amount" => $amount,
-                                                ]));
-                                            }
-                                            // Update admin's wallet
-                                            $amount = ((100 - $checkout->teacher_percentage) * $price) / 100;
-                                            if ($admin) {
-                                                $adminWallet = $admin->wallet()->firstOrCreate([], ['balance' => 0]);
-                                                $adminWallet->balance += $amount;
-                                                $adminWallet->save();
-
-                                                $admin->transactions()->save(new Transaction([
-                                                    "amount" => $amount,
-                                                ]));
-                                            }
-                                        }
-                                        $amount = $price;
-                                        $user = $student->user;
-                                        if ($user) {
-                                            $wallet = $studentWallet ?? $user->wallet()->firstOrCreate([], ['balance' => 0]);
-                                            $wallet->balance += $amount;
-                                            $wallet->save();
-
-                                            $user->transactions()->save(new Transaction([
-                                                "amount" => $amount,
-                                            ]));
-                                        }
-                                        $student->checkouts()->save($checkout);
-                                        $group->checkouts()->save($checkout);
                                     }
                                 }
-                            } else if (!$status) {
-                                $student->groups()->updateExistingPivot($group->id, ['status' => 'stopped', 'last_session' => $group->current_nb_session, 'last_month' => $group->current_month]);
+                            } elseif (! $status) {
+                                $student->groups()->updateExistingPivot($group->id, [
+                                    'status' => 'stopped',
+                                    'last_session' => $group->current_nb_session,
+                                    'last_month' => $group->current_month,
+                                ]);
                             }
                         }
                     }
@@ -304,7 +301,7 @@ class AttendanceController extends Controller
         return DB::transaction(function () use ($presence_id) {
             $presence = Presence::findOrFail($presence_id);
 
-            if ($presence->status != "ended") {
+            if ($presence->status != 'ended') {
                 $presence->students()->detach();
                 $presence->delete();
             }
@@ -364,7 +361,7 @@ class AttendanceController extends Controller
                 ->where('group_id', $group_id)
                 ->first();
 
-            if (!$presence) {
+            if (! $presence) {
                 $presence = Presence::create([
                     'group_id' => $group_id,
                     'session_id' => $session_id,
@@ -372,16 +369,16 @@ class AttendanceController extends Controller
                     'ends_at' => $ends_at,
                     'month' => $group->current_month,
                     'session_number' => $group->current_nb_session,
-                    'type' => $group->type === "revision" || $group->type === "dawarat" ? $group->type : 'normal',
+                    'type' => $group->type === 'revision' || $group->type === 'dawarat' ? $group->type : 'normal',
                     'status' => $session->status,
                 ]);
             }
 
             foreach ($group->students as $student) {
-                if ($student->pivot->status === "active") {
+                if ($student->pivot->status === 'active') {
                     $studentGroup = $student->groups()->where('group_id', $group_id)->first();
-                    $type = $studentGroup->pivot->status === "active" ? ($presence->type === "free" ? "free" : ($studentGroup->pivot->debt > 0 ? 'in debt' : 'normal')) : "stopped";
-                    if (!$student->presences()->wherePivot('presence_id', $presence->id)->exists()) {
+                    $type = $studentGroup->pivot->status === 'active' ? ($presence->type === 'free' ? 'free' : ($studentGroup->pivot->debt > 0 ? 'in debt' : 'normal')) : 'stopped';
+                    if (! $student->presences()->wherePivot('presence_id', $presence->id)->exists()) {
                         $student->presences()->syncWithoutDetaching([$presence->id => ['status' => 'absent', 'type' => $type]]);
                     }
                 }

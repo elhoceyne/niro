@@ -18,6 +18,8 @@ use App\Models\Student;
 use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\TenantContext;
+use App\Services\TransactionLedgerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -28,6 +30,11 @@ use Illuminate\Support\Str;
 class TicketController extends Controller
 {
     use ValidatesSorting;
+
+    public function __construct(
+        protected TransactionLedgerService $ledger
+    ) {
+    }
 
     private const ALLOWED_SORT_COLUMNS = [
         'id',
@@ -276,49 +283,69 @@ class TicketController extends Controller
     public function pay(PayTicketRequest $request, $id)
     {
         $validated = $request->validated();
+        $allowedMethods = ['cash', 'bank_transfer', 'ccp', 'baridimob', 'wallet', 'other'];
+        $rawMethod = (string) ($request->input('payment_method') ?: 'cash');
+        $paymentMethod = in_array($rawMethod, $allowedMethods, true) ? $rawMethod : 'cash';
 
-        return DB::transaction(function () use ($request, $validated, $id) {
-            $ticket = Ticket::findOrFail($id);
+        return DB::transaction(function () use ($request, $validated, $id, $paymentMethod) {
+            $ticket = Ticket::with(['student.user', 'dawarat.teacher.user'])->findOrFail($id);
 
-            if (!$ticket) {
-                return response()->json(['message' => 'Ticket not found'], 404);
+            if ($ticket->status === 'paid') {
+                return response()->json(['message' => 'Ticket is already paid.'], 422);
+            }
+
+            if ($ticket->status === 'canceled') {
+                return response()->json(['message' => 'Canceled ticket cannot be paid.'], 422);
             }
 
             $updated = $ticket->update([
-                'status' => 'paid'
+                'status' => 'paid',
             ]);
 
-            $user = $ticket->student->user;
+            $user = $ticket->student?->user;
+            $dawarat = $ticket->dawarat;
+            $schoolId = $ticket->school_id ?: $dawarat?->school_id ?: app(TenantContext::class)->schoolId();
+            $departmentId = $dawarat?->department_id ?: app(TenantContext::class)->departmentId();
 
-            $total = ($ticket->price - $ticket->discount) < 0 ? 0 : ($ticket->price - $ticket->discount);
+            $total = max(0, (float) $ticket->price - (float) $ticket->discount);
             $receipt = Receipt::create([
                 'total' => $total,
                 'type' => 'dawarat',
+                'school_id' => $schoolId,
             ]);
 
             $employeeId = $validated['user']['id'] ?? $request->input('user.id') ?? auth('api')->id() ?? auth()->id();
             $employee = User::findOrFail($employeeId);
             $employee->receipts()->save($receipt);
 
-            $ticketTeacherName = trim(($ticket->dawarat?->teacher?->user?->lastname ?? '') . ' ' . ($ticket->dawarat?->teacher?->user?->firstname ?? ''));
+            $ticketTeacherName = trim(($dawarat?->teacher?->user?->lastname ?? '') . ' ' . ($dawarat?->teacher?->user?->firstname ?? ''));
             $receipt->services()->save(ReceiptService::create([
                 'discount' => $ticket->discount,
-                'text' => trim('dawarat: ' . $ticketTeacherName . ' ' . ($ticket->dawarat?->module ?? '')),
+                'text' => trim('dawarat: ' . $ticketTeacherName . ' ' . ($dawarat?->module ?? '')),
                 'qte' => 1,
                 'price' => $ticket->price,
             ]));
 
             if ($user) {
                 $user->receipts()->save($receipt);
-                $amount = $total;
-                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
-                $wallet->balance += $amount;
+                $wallet = $this->ledger->schoolWalletForUser($user, $schoolId);
+                $wallet->balance += $total;
                 $wallet->save();
-
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
             }
+
+            $this->ledger->record([
+                'user_id' => $user?->id ?? $employee->id,
+                'school_id' => $schoolId,
+                'department_id' => $departmentId,
+                'actor_id' => $employee->id,
+                'direction' => 'in',
+                'type' => 'dawarat_ticket',
+                'payment_method' => $paymentMethod,
+                'amount' => $total,
+                'reference_type' => 'ticket',
+                'reference_id' => $ticket->id,
+                'notes' => $validated['notes'] ?? trim('Dawarat ticket payment: ' . ($dawarat?->name ?? $dawarat?->module ?? $ticket->id)),
+            ]);
 
             if ($updated) {
                 return response()->json($receipt, 200);

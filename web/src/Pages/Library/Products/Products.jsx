@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Info, Link2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Info, Link2, Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
@@ -22,6 +22,41 @@ function getQuantityTone(qte) {
 	if (qty <= 0) return "danger";
 	if (qty <= 5) return "warning";
 	return "neutral";
+}
+
+function getOwnershipSummary(product, t) {
+	const type = product?.ownership_type || "school";
+	if (type === "school") {
+		return {
+			tone: "neutral",
+			label: t("ownershipSchoolOwned", { defaultValue: "School-Owned" }),
+			authorName: null,
+			cutLabel: null,
+		};
+	}
+
+	const teacherUser = product?.author_teacher?.user ?? product?.authorTeacher?.user;
+	const authorName =
+		type === "teacher"
+			? [teacherUser?.firstname, teacherUser?.lastname].filter(Boolean).join(" ") ||
+				t("ownershipSchoolTeacher", { defaultValue: "School Teacher Author" })
+			: product?.author_name || t("ownershipExternalAuthor", { defaultValue: "External Author" });
+
+	const cutVal = product?.author_cut_value;
+	const cutType = product?.author_cut_type || "percentage";
+	const cutLabel =
+		cutVal !== null && cutVal !== undefined && cutVal !== ""
+			? cutType === "fixed"
+				? `${formatCurrency(cutVal, "DZD")} / ${t("unitShort", { defaultValue: "unit" })}`
+				: `${Number(cutVal)}%`
+			: null;
+
+	return {
+		tone: type === "teacher" ? "primary" : "warning",
+		label: authorName,
+		authorName,
+		cutLabel,
+	};
 }
 
 export function Products() {
@@ -115,6 +150,24 @@ export function Products() {
 				),
 			},
 			{
+				key: "ownership_type",
+				header: t("ownershipCol", { defaultValue: "Ownership & Cut" }),
+				sortable: true,
+				render: (p) => {
+					const info = getOwnershipSummary(p, t);
+					return (
+						<div className="flex flex-wrap items-center gap-1.5">
+							<StatusBadge tone={info.tone}>{info.label}</StatusBadge>
+							{info.cutLabel ? (
+								<StatusBadge tone="info" className="font-mono-num">
+									{info.cutLabel}
+								</StatusBadge>
+							) : null}
+						</div>
+					);
+				},
+			},
+			{
 				key: "level",
 				header: t("level"),
 				sortable: true,
@@ -200,15 +253,27 @@ export function Products() {
 					title={t("products")}
 					subtitle={t("productsSubtitle")}
 					headerActions={
-						<ActionButton
-							type="button"
-							variant="primary"
-							size="sm"
-							onClick={() => showForm("add")}
-						>
-							<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-							<span>{t("addProduct")}</span>
-						</ActionButton>
+						<div className="flex flex-wrap items-center gap-2">
+							<ActionButton
+								type="button"
+								variant="secondary"
+								size="sm"
+								dataLabel="nav-author-payouts"
+								onClick={() => navigate("/library/dashboard?tab=author-payouts")}
+							>
+								<Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>{t("authorPayoutsTitle", { defaultValue: "Author Royalties" })}</span>
+							</ActionButton>
+							<ActionButton
+								type="button"
+								variant="primary"
+								size="sm"
+								onClick={() => showForm("add")}
+							>
+								<Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>{t("addProduct")}</span>
+							</ActionButton>
+						</div>
 					}
 					search={search}
 					onSearchChange={handleSearchChange}

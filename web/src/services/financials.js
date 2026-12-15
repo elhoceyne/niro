@@ -1,10 +1,35 @@
 import api from "@/config/axios.js";
+import { downloadApiCsv } from "@/utils/exportCsv.js";
 
 export { fetchStudents as fetchStudentOptions } from "@/services/students.js";
 export { fetchStatisticsOverview } from "@/services/stats.js";
 
 export async function fetchTransactions(params = {}) {
   const { data } = await api.get("/transactions", { params });
+  return data;
+}
+
+export async function fetchLedgerTransactions(params = {}) {
+  const { data } = await api.get("/ledger/transactions", { params });
+  return data;
+}
+
+export async function exportLedgerTransactionsCsv(params = {}, filename = "transactions-ledger.csv") {
+  return downloadApiCsv(api, "/ledger/transactions/export", params, filename);
+}
+
+export async function fetchWallet(userId) {
+  const { data } = await api.get(`/wallet/${userId}`);
+  return data;
+}
+
+export async function depositToWallet(payload) {
+  const { data } = await api.post("/wallet/deposit", payload);
+  return data;
+}
+
+export async function updateWalletSettings(walletId, payload) {
+  const { data } = await api.put(`/wallet/${walletId}/settings`, payload);
   return data;
 }
 

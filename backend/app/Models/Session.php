@@ -19,6 +19,7 @@ class Session extends Model
         'ends_at',
         'repeating',
         'type',
+        'group_id',
     ];
 
     protected $keyType = 'string';
@@ -41,5 +42,17 @@ class Session extends Model
     function presences()
     {
         return $this->hasMany(Presence::class);
+    }
+
+    function sessionTeachers()
+    {
+        return $this->hasMany(SessionTeacher::class, 'schedule_session_id');
+    }
+
+    function teachers()
+    {
+        return $this->belongsToMany(Teacher::class, 'session_teachers', 'schedule_session_id', 'teacher_id')
+            ->withPivot(['id', 'cut_type', 'cut_value', 'notes', 'school_id'])
+            ->withTimestamps();
     }
 }

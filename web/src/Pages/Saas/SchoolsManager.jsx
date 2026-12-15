@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
 import {
   useDeleteSchool,
@@ -10,6 +11,8 @@ import {
   useSchools,
   useSwitchSchool,
 } from "@/hooks/useSchools.js";
+import { exportGlobalSaasCsv } from "@/services/saasGlobal.js";
+import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import {
   ActionButton,
   CardGridSkeleton,
@@ -459,9 +462,12 @@ function SchoolForm({ action, school, onClose }) {
 
 export function SchoolsManager() {
   const { t } = useTranslation();
+  const user = useAtomValue(userAtom);
+  const isSuperAdmin = (user?.role || window.localStorage.getItem("role")) === "admin";
   const [search, setSearch] = useState("");
   const [modalState, setModalState] = useState({ open: false, action: "add", school: null });
   const [switchingSchoolId, setSwitchingSchoolId] = useState(null);
+  const [exportingCsv, setExportingCsv] = useState(false);
 
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
   const { schools, isLoading, error, reload } = useSchools({ perPage: "all" });
@@ -500,6 +506,19 @@ export function SchoolsManager() {
     }
   };
 
+  const handleExportCsv = async () => {
+    if (exportingCsv) return;
+    setExportingCsv(true);
+    try {
+      await exportGlobalSaasCsv();
+      notifySuccess(t("globalCsvExported"));
+    } catch {
+      notifyError(t("globalCsvExportFailed"));
+    } finally {
+      setExportingCsv(false);
+    }
+  };
+
   return (
     <SafeBoundary variant="section" title={t("saasSchoolsManagerError")}>
       <div className="space-y-6">
@@ -526,10 +545,35 @@ export function SchoolsManager() {
           title={t("schoolComplexes")}
           subtitle={t("noSchoolsDesc")}
           action={
-            <ActionButton onClick={openCreateModal} className="shrink-0">
-              <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
-              <span>{t("saasNewSchoolComplex")}</span>
-            </ActionButton>
+            <div className="flex flex-wrap items-center gap-2">
+              {isSuperAdmin ? (
+                <>
+                  <Link
+                    to="/dashboard"
+                    data-label="schools-global-hub-link"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl"
+                  >
+                    <i className="fa-solid fa-globe text-xs text-primary" aria-hidden="true" />
+                    <span>{t("globalNiroPlatform")}</span>
+                  </Link>
+                  <ActionButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    loading={exportingCsv}
+                    data-label="schools-export-csv-btn"
+                    onClick={handleExportCsv}
+                  >
+                    <i className="fa-solid fa-file-csv text-xs" aria-hidden="true" />
+                    <span>{t("exportAllSchoolsCsv")}</span>
+                  </ActionButton>
+                </>
+              ) : null}
+              <ActionButton onClick={openCreateModal} className="shrink-0">
+                <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+                <span>{t("saasNewSchoolComplex")}</span>
+              </ActionButton>
+            </div>
           }
         />
 

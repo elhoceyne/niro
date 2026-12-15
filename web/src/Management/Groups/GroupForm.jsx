@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ProgramEditing } from "@/Management/Sessions/ProgramEditing";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
+import { SegmentedTabs } from "@/Components/UI/Primitives";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { useGroupMutation } from "@/hooks/useGroups.js";
 import { useSchoolOptions } from "@/hooks/useSchoolOptions.js";
@@ -48,24 +49,97 @@ function createGroupSchema(t) {
         ),
     );
 
-  return z.object({
-    name: requiredString(t("colName")),
-    annex: z.string().optional().default(""),
-    teacher_id: z.preprocess(
-      (v) => (v == null ? "" : String(v)),
-      requiredString(t("roleTeacher")),
-    ),
-    module: requiredString(t("groupModule")),
-    level_id: z.preprocess(
-      (v) => (v == null ? "" : String(v)),
-      requiredString(t("level")),
-    ),
-    type: requiredString(t("groupType")),
-    percentage: requiredInt(t("groupPercentage"), 0, 100),
-    nb_session: requiredInt(t("groupNbSessions"), 1),
-    capacity: requiredInt(t("groupCapacity"), 0),
-    price_per_month: requiredInt(t("groupPricePerMonth"), 0),
-  });
+  return z
+    .object({
+      name: requiredString(t("colName")),
+      annex: z.string().optional().default(""),
+      teacher_id: z.preprocess(
+        (v) => (v == null ? "" : String(v)),
+        requiredString(t("roleTeacher")),
+      ),
+      module: requiredString(t("groupModule")),
+      level_id: z.preprocess(
+        (v) => (v == null ? "" : String(v)),
+        requiredString(t("level")),
+      ),
+      type: requiredString(t("groupType")),
+      teacher_cut_type: z.enum(["percentage", "fixed"]).default("percentage"),
+      percentage: z.preprocess(
+        (v) => (v === "" || v === null || v === undefined ? null : Number(v)),
+        z.number().nullable().optional(),
+      ),
+      teacher_fixed_cut: z.preprocess(
+        (v) => (v === "" || v === null || v === undefined ? null : Number(v)),
+        z.number().nullable().optional(),
+      ),
+      teacher_fixed_scope: z.enum(["per_month", "per_session"]).default("per_month"),
+      nb_session: requiredInt(t("groupNbSessions"), 1),
+      capacity: requiredInt(t("groupCapacity"), 0),
+      price_per_month: requiredInt(t("groupPricePerMonth"), 0),
+    })
+    .superRefine((val, ctx) => {
+      if (val.teacher_cut_type === "fixed") {
+        if (val.teacher_fixed_cut === null || val.teacher_fixed_cut === undefined) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["teacher_fixed_cut"],
+            message: t("valFieldRequired", {
+              field: t("groupFixedCutAmount", { defaultValue: "Fixed Amount (DZD)" }),
+            }),
+          });
+        } else if (!Number.isFinite(val.teacher_fixed_cut)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["teacher_fixed_cut"],
+            message: t("valFieldMustBeNumber", {
+              field: t("groupFixedCutAmount", { defaultValue: "Fixed Amount (DZD)" }),
+            }),
+          });
+        } else if (val.teacher_fixed_cut < 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["teacher_fixed_cut"],
+            message: t("valFieldMin", {
+              field: t("groupFixedCutAmount", { defaultValue: "Fixed Amount (DZD)" }),
+              min: 0,
+            }),
+          });
+        }
+        return;
+      }
+
+      if (val.percentage === null || val.percentage === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["percentage"],
+          message: t("valFieldRequired", { field: t("groupPercentage") }),
+        });
+      } else if (!Number.isFinite(val.percentage)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["percentage"],
+          message: t("valFieldMustBeNumber", { field: t("groupPercentage") }),
+        });
+      } else if (!Number.isInteger(val.percentage)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["percentage"],
+          message: t("valFieldMustBeWholeNumber", { field: t("groupPercentage") }),
+        });
+      } else if (val.percentage < 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["percentage"],
+          message: t("valFieldMin", { field: t("groupPercentage"), min: 0 }),
+        });
+      } else if (val.percentage > 100) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["percentage"],
+          message: t("valFieldMax", { field: t("groupPercentage"), max: 100 }),
+        });
+      }
+    });
 }
 
 const INITIAL_FORM = {
@@ -80,6 +154,9 @@ const INITIAL_FORM = {
   level: {},
   price_per_month: "",
   percentage: 0,
+  teacher_cut_type: "percentage",
+  teacher_fixed_cut: "",
+  teacher_fixed_scope: "per_month",
 };
 
 const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-muted";
@@ -205,6 +282,9 @@ export function GroupForm({
         price_per_month: data.price_per_month ?? "",
         name: data.name ?? "",
         percentage: data.percentage ?? 0,
+        teacher_cut_type: data.teacher_cut_type || "percentage",
+        teacher_fixed_cut: data.teacher_fixed_cut ?? "",
+        teacher_fixed_scope: data.teacher_fixed_scope || "per_month",
       });
       setGroup(data);
     } else {
@@ -236,6 +316,7 @@ export function GroupForm({
 
   const submit = async (event) => {
     event.preventDefault();
+    const isFixed = formData.teacher_cut_type === "fixed";
     const payload = {
       capacity: formData.capacity,
       module: formData.module,
@@ -246,7 +327,10 @@ export function GroupForm({
       type: formData.type,
       annex: formData.annex,
       name: formData.name,
-      percentage: formData.percentage,
+      teacher_cut_type: formData.teacher_cut_type || "percentage",
+      percentage: isFixed ? 0 : formData.percentage,
+      teacher_fixed_cut: isFixed ? formData.teacher_fixed_cut : null,
+      teacher_fixed_scope: formData.teacher_fixed_scope || "per_month",
     };
 
     const validation = validateSchema(groupSchema, payload);
@@ -256,11 +340,17 @@ export function GroupForm({
       return;
     }
 
+    const submitData = {
+      ...validation.data,
+      percentage: isFixed ? 0 : validation.data.percentage ?? 0,
+      teacher_fixed_cut: isFixed ? validation.data.teacher_fixed_cut : null,
+    };
+
     setClientErrors({});
     setFormError("");
     await dispatch({
       id: action === "edit" ? group.id : null,
-      groupData: validation.data,
+      groupData: submitData,
     });
   };
 
@@ -381,12 +471,85 @@ export function GroupForm({
                 <FieldError error={fieldErrors.type} />
               </div>
               <div>
+                <label className={LABEL_CLASS}>
+                  {t("groupTeacherCutType", { defaultValue: "Teacher Cut Type" })}
+                </label>
+                <SegmentedTabs
+                  activeId={formData.teacher_cut_type || "percentage"}
+                  onChange={(nextType) => {
+                    handleInputChange("teacher_cut_type", nextType);
+                    clearFieldError("percentage");
+                    clearFieldError("teacher_fixed_cut");
+                  }}
+                  items={[
+                    {
+                      id: "percentage",
+                      dataLabel: "group-cut-type-percentage",
+                      label: t("groupCutTypePercentage", { defaultValue: "Percentage (%)" }),
+                    },
+                    {
+                      id: "fixed",
+                      dataLabel: "group-cut-type-fixed",
+                      label: t("groupCutTypeFixed", { defaultValue: "Fixed Amount" }),
+                    },
+                  ]}
+                  className="w-full justify-between"
+                />
+              </div>
+            </div>
+
+            {formData.teacher_cut_type === "fixed" ? (
+              <div className="grid grid-cols-1 gap-4 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-4 md:grid-cols-2">
+                <div>
+                  <label htmlFor="group-fixed-cut" className={LABEL_CLASS}>
+                    {t("groupFixedCutAmount", { defaultValue: "Fixed Amount (DZD)" })}
+                  </label>
+                  <input
+                    id="group-fixed-cut"
+                    data-label="group-fixed-cut"
+                    type="number"
+                    min="0"
+                    step="any"
+                    onWheel={(e) => e.target.blur()}
+                    className={INPUT_CLASS}
+                    onChange={(e) => handleInputChange("teacher_fixed_cut", e.target.value)}
+                    value={formData.teacher_fixed_cut}
+                    placeholder={t("groupFixedCutAmount", { defaultValue: "Fixed Amount (DZD)" })}
+                  />
+                  <FieldError error={fieldErrors.teacher_fixed_cut} />
+                </div>
+                <div>
+                  <label htmlFor="group-fixed-scope" className={LABEL_CLASS}>
+                    {t("groupFixedCutScope", { defaultValue: "Payout Scope" })}
+                  </label>
+                  <select
+                    id="group-fixed-scope"
+                    data-label="group-fixed-scope"
+                    className={INPUT_CLASS}
+                    onChange={(e) => handleInputChange("teacher_fixed_scope", e.target.value)}
+                    value={formData.teacher_fixed_scope || "per_month"}
+                  >
+                    <option value="per_month">
+                      {t("groupFixedScopePerMonth", { defaultValue: "Per Month" })}
+                    </option>
+                    <option value="per_session">
+                      {t("groupFixedScopePerSession", { defaultValue: "Per Session" })}
+                    </option>
+                  </select>
+                  <FieldError error={fieldErrors.teacher_fixed_scope} />
+                </div>
+              </div>
+            ) : (
+              <div>
                 <label htmlFor="group-percentage" className={LABEL_CLASS}>
                   {t("groupPercentage")}
                 </label>
                 <input
                   id="group-percentage"
+                  data-label="group-percentage"
                   type="number"
+                  min="0"
+                  max="100"
                   onWheel={(e) => e.target.blur()}
                   className={INPUT_CLASS}
                   onChange={(e) => handleInputChange("percentage", e.target.value)}
@@ -395,7 +558,7 @@ export function GroupForm({
                 />
                 <FieldError error={fieldErrors.percentage} />
               </div>
-            </div>
+            )}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div>

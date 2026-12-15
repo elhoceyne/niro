@@ -331,6 +331,50 @@ export function InfoGroup({ id }) {
         </div>
       ) : (
         <div className="flex w-full flex-col gap-4">
+          {group?.id ? (
+            <div
+              data-label="group-summary-header"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-md-outline-variant bg-md-surface-low px-5 py-4"
+            >
+              <div className="min-w-0">
+                <h3 className="font-display truncate text-base font-semibold text-foreground">
+                  {[group.module, group.name].filter(Boolean).join(" ") || t("groupSingle")}
+                </h3>
+                {group.teacher?.user ? (
+                  <p className="mt-0.5 text-xs text-muted">
+                    {[group.teacher.user.firstname, group.teacher.user.lastname].filter(Boolean).join(" ")}
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone="neutral" className="font-mono-num">
+                  {formatCurrency(group.price_per_month ?? 0, "DZD")}
+                </StatusBadge>
+                <StatusBadge tone="info" className="font-mono-num">
+                  {`${group.students?.length ?? 0} / ${group.capacity ?? 0}`}
+                </StatusBadge>
+                <StatusBadge
+                  tone={group.teacher_cut_type === "fixed" ? "primary" : "neutral"}
+                  className="font-mono-num"
+                >
+                  {group.teacher_cut_type === "fixed"
+                    ? t("groupCutBadgeFixed", {
+                        defaultValue: "Fixed {{amount}} ({{scope}})",
+                        amount: formatCurrency(group.teacher_fixed_cut ?? 0, "DZD"),
+                        scope:
+                          group.teacher_fixed_scope === "per_session"
+                            ? t("groupFixedScopePerSession", { defaultValue: "Per Session" })
+                            : t("groupFixedScopePerMonth", { defaultValue: "Per Month" }),
+                      })
+                    : t("groupCutBadgePercentage", {
+                        defaultValue: "{{percentage}}% teacher cut",
+                        percentage: group.percentage ?? 0,
+                      })}
+                </StatusBadge>
+              </div>
+            </div>
+          ) : null}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SegmentedTabs
               items={groupTabs}

@@ -207,7 +207,7 @@ const NAV_SECTIONS = [
   },
 ];
 
-const KNOWN_ROLES = new Set(["admin", "employee", "teacher", "student", "parent"]);
+const KNOWN_ROLES = new Set(["admin", "employee", "teacher", "student", "parent", "supervisor"]);
 
 export function Sidebar({
   sidebar,
@@ -366,6 +366,7 @@ export function Sidebar({
                       <Link
                         to={item.to}
                         onClick={closeMobile}
+                        data-label={item.labelKey}
                         title={collapsed ? itemLabel : undefined}
                         aria-current={active ? "page" : undefined}
                         className={`flex items-center rounded-full border px-3.5 py-2.5 text-xs font-medium whitespace-nowrap transition-[border-radius,background-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${

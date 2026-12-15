@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import Select from "react-select";
 import makeAnimated from "react-select/animated";
 import { z } from "zod";
 import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
-import { IconButton } from "@/Components/UI/Primitives";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
+import { activeSchoolIdAtom, schoolsAtom } from "@/config/tenantAtoms.js";
 import { useUserMutation } from "@/hooks/useUsers.js";
 import { translateGender } from "@/utils/i18nDynamic.js";
 import {
@@ -14,92 +16,11 @@ import {
 	requiredString,
 	validateSchema,
 } from "@/utils/validation.js";
+import { PERMISSION_OPTIONS } from "./permissionOptions.js";
+
+export { PERMISSION_OPTIONS };
 
 const animatedComponents = makeAnimated();
-
-const PERMISSION_OPTIONS = [
-	{ value: "financials", label: "Financials" },
-	{ value: "statistics", label: "Statistics" },
-	{ value: "news", label: "News" },
-	{ value: "user-management", label: "User Management" },
-	{ value: "users", label: "Users" },
-	{ value: "delete-users", label: "Delete Users" },
-	{ value: "edit-users", label: "Edit Users" },
-	{ value: "create-users", label: "Create Users" },
-	{ value: "teachers", label: "Teachers" },
-	{ value: "delete-teachers", label: "Delete Teachers" },
-	{ value: "edit-teachers", label: "Edit Teachers" },
-	{ value: "create-teachers", label: "Create Teachers" },
-	{ value: "students", label: "Students" },
-	{ value: "delete-students", label: "Delete Students" },
-	{ value: "edit-students", label: "Edit Students" },
-	{ value: "create-students", label: "Create Students" },
-	{ value: "parents", label: "Parents" },
-	{ value: "delete-parents", label: "Delete Parents" },
-	{ value: "edit-parents", label: "Edit Parents" },
-	{ value: "create-parents", label: "Create Parents" },
-	{ value: "department-management", label: "Department Management" },
-	{ value: "groups", label: "Groups" },
-	{ value: "delete-groups", label: "Delete Groups" },
-	{ value: "edit-groups", label: "Edit Groups" },
-	{ value: "create-groups", label: "Create Groups" },
-	{ value: "levels", label: "Levels" },
-	{ value: "delete-levels", label: "Delete Levels" },
-	{ value: "edit-levels", label: "Edit Levels" },
-	{ value: "create-levels", label: "Create Levels" },
-	{ value: "sessions", label: "Sessions" },
-	{ value: "delete-sessions", label: "Delete Sessions" },
-	{ value: "edit-sessions", label: "Edit Sessions" },
-	{ value: "create-sessions", label: "Create Sessions" },
-	{ value: "attendance", label: "Attendance" },
-	{ value: "delete-attendance", label: "Delete Attendance" },
-	{ value: "edit-attendance", label: "Edit Attendance" },
-	{ value: "create-attendance", label: "Create Attendance" },
-	{ value: "exams", label: "Exams" },
-	{ value: "delete-exams", label: "Delete Exams" },
-	{ value: "edit-exams", label: "Edit Exams" },
-	{ value: "create-exams", label: "Create Exams" },
-	{ value: "library-management", label: "Library Management" },
-	{ value: "library", label: "Library" },
-	{ value: "clients", label: "Clients" },
-	{ value: "delete-clients", label: "Delete Clients" },
-	{ value: "edit-clients", label: "Edit Clients" },
-	{ value: "create-clients", label: "Create Clients" },
-	{ value: "orders", label: "Orders" },
-	{ value: "delete-orders", label: "Delete Orders" },
-	{ value: "edit-orders", label: "Edit Orders" },
-	{ value: "create-orders", label: "Create Orders" },
-	{ value: "products", label: "Products" },
-	{ value: "delete-products", label: "Delete Products" },
-	{ value: "edit-products", label: "Edit Products" },
-	{ value: "create-products", label: "Create Products" },
-	{ value: "dawarat-management", label: "Dawarat Management" },
-	{ value: "dawarat", label: "Dawarat" },
-	{ value: "amphis", label: "Amphis" },
-	{ value: "delete-amphis", label: "Delete Amphis" },
-	{ value: "edit-amphis", label: "Edit Amphis" },
-	{ value: "create-amphis", label: "Create Amphis" },
-	{ value: "dawarat-groups", label: "Dawarat Groups" },
-	{ value: "delete-dawarat-groups", label: "Delete Dawarat Groups" },
-	{ value: "edit-dawarat-groups", label: "Edit Dawarat Groups" },
-	{ value: "create-dawarat-groups", label: "Create Dawarat Groups" },
-	{ value: "dawarat-sessions", label: "Dawarat Sessions" },
-	{ value: "delete-dawarat-sessions", label: "Delete Dawarat Sessions" },
-	{ value: "edit-dawarat-sessions", label: "Edit Dawarat Sessions" },
-	{ value: "create-dawarat-sessions", label: "Create Dawarat Sessions" },
-	{ value: "tickets", label: "Tickets" },
-	{ value: "delete-tickets", label: "Delete Tickets" },
-	{ value: "edit-Tickets", label: "Edit Tickets" },
-	{ value: "create-Tickets", label: "Create Tickets" },
-	{ value: "dawarat-attendance", label: "Dawarat Attendance" },
-	{ value: "delete-dawarat-attendance", label: "Delete Dawarat Attendance" },
-	{ value: "edit-dawarat-attendance", label: "Edit Dawarat Attendance" },
-	{ value: "create-dawarat-attendance", label: "Create Dawarat Attendance" },
-	{ value: "waiting-list", label: "Waiting List" },
-	{ value: "delete-waiting-list", label: "Delete Waiting List" },
-	{ value: "edit-waiting-list", label: "Edit Waiting List" },
-	{ value: "create-waiting-list", label: "Create Waiting List" },
-];
 
 const extractFirstPhone = (raw) => {
 	if (Array.isArray(raw)) {
@@ -180,6 +101,12 @@ const selectStyles = {
 
 export function UserForm({ action, data, hide }) {
 	const { t } = useTranslation();
+	const activeSchoolId = useAtomValue(activeSchoolIdAtom);
+	const schools = useAtomValue(schoolsAtom);
+	const activeSchool = useMemo(
+		() => (schools || []).find((s) => String(s.id) === String(activeSchoolId)) || null,
+		[schools, activeSchoolId]
+	);
 	const [email, setEmail] = useState("");
 	const [permissions, setPermissions] = useState([]);
 	const [gender, setGender] = useState("male");
@@ -319,9 +246,16 @@ export function UserForm({ action, data, hide }) {
 				<FormErrorBanner message={bannerMessage} className="mb-4" />
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<div className="md:col-span-2">
-						<label className="block text-xs font-medium text-foreground" htmlFor="user-permissions">
-							{t("permissionsLabel")}
-						</label>
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<label className="block text-xs font-medium text-foreground" htmlFor="user-permissions">
+								{t("permissionsLabel")}
+							</label>
+							{activeSchool ? (
+								<StatusBadge tone="primary">
+									{t("staffPermissionsScopedSchool", { school: activeSchool.name })}
+								</StatusBadge>
+							) : null}
+						</div>
 						<Select
 							inputId="user-permissions"
 							className="my-1.5 text-sm text-foreground"
