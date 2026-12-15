@@ -3844,5 +3844,14 @@
   "niroExpenseDeleted": "Pending expense deleted.",
   "selectEmployeeOptional": "Link Niro Staff Member (Optional)",
   "deletePlanTitle": "Delete Plan",
-  "deletePlanConfirm": "Delete subscription plan {{name}}?"
+  "deletePlanConfirm": "Delete subscription plan {{name}}?",
+  "saasDeptModeCol": "Mode",
+  "saasAllModes": "All modes",
+  "saasDefaultBadge": "Default",
+  "saasDeptQuota": "{{used}} / {{max}} departments",
+  "ownerFullAccessImmutable": "Full Access (Owner)",
+  "ownerPermissionsLocked": "Owner (Locked)",
+  "staffDepartmentCol": "Department",
+  "staffDepartmentScopeLabel": "Assigned Department Scope",
+  "staffSchoolRoleLabel": "School Role"
 }

@@ -1018,6 +1018,8 @@ class SchoolController extends Controller
         $search = trim((string) $request->query('search', ''));
         $schoolId = $school->id;
 
+        $departmentNames = $school->departments()->pluck('name', 'id');
+
         $staffUsers = User::query()
             ->where(function ($q) use ($schoolId) {
                 $q->where('users.school_id', $schoolId)
@@ -1046,13 +1048,24 @@ class SchoolController extends Controller
             ->orderBy('firstname')
             ->orderBy('lastname')
             ->get()
-            ->map(function (User $staffUser) use ($school) {
+            ->map(function (User $staffUser) use ($school, $departmentNames) {
                 $membership = $staffUser->schools->first();
                 $schoolRole = $school->owner_id === $staffUser->id
                     ? 'owner'
                     : ($membership?->pivot?->role ?? ($staffUser->role === 'admin' ? 'admin' : 'employee'));
 
+                $assignedDeptId = $membership?->pivot?->department_id ?? $staffUser->department_id;
+                if ($assignedDeptId && ! $departmentNames->has($assignedDeptId)) {
+                    $assignedDeptId = null;
+                }
+
                 $staffUser->setAttribute('school_role', $schoolRole);
+                $staffUser->setAttribute('is_school_owner', $schoolRole === 'owner');
+                $staffUser->setAttribute('department_id', $assignedDeptId);
+                $staffUser->setAttribute(
+                    'department_name',
+                    $assignedDeptId ? ($departmentNames->get($assignedDeptId) ?? null) : null
+                );
                 $staffUser->setAttribute(
                     'school_permissions',
                     $staffUser->permissions->pluck('name')->unique()->values()->all()
@@ -1082,6 +1095,7 @@ class SchoolController extends Controller
             'permissions' => ['required', 'array'],
             'permissions.*' => ['string', 'max:100'],
             'school_role' => ['nullable', 'string', 'in:owner,admin,employee,member'],
+            'department_id' => ['nullable', 'uuid'],
         ]);
 
         $targetUser = User::findOrFail($userId);
@@ -1103,13 +1117,24 @@ class SchoolController extends Controller
             abort(403, 'Only super-administrators can modify platform administrators.');
         }
 
+        $hasDepartmentUpdate = array_key_exists('department_id', $validated);
+        $departmentId = $validated['department_id'] ?? null;
+        if ($hasDepartmentUpdate && $departmentId !== null) {
+            $deptBelongsToSchool = $school->departments()->where('id', $departmentId)->exists();
+            if (! $deptBelongsToSchool) {
+                return response()->json([
+                    'message' => 'The selected department does not belong to this school.',
+                ], 422);
+            }
+        }
+
         $permissionNames = collect($validated['permissions'])
             ->map(fn ($name) => trim((string) $name))
             ->filter()
             ->unique()
             ->values();
 
-        DB::transaction(function () use ($school, $actor, $targetUser, $permissionNames, $validated) {
+        DB::transaction(function () use ($school, $actor, $targetUser, $permissionNames, $validated, $hasDepartmentUpdate, $departmentId) {
             $targetUser->permissions()
                 ->where(function ($q) use ($school, $targetUser) {
                     $q->where('school_id', $school->id);
@@ -1128,18 +1153,43 @@ class SchoolController extends Controller
                 );
             }
 
+            $existingMembership = DB::table('school_user')
+                ->where('school_id', $school->id)
+                ->where('user_id', $targetUser->id)
+                ->first();
+
+            $pivotChanges = [];
             if (
                 ! empty($validated['school_role'])
                 && $targetUser->id !== $school->owner_id
                 && ($actor->role === 'admin' || $school->owner_id === $actor->id)
             ) {
+                $pivotChanges['role'] = $validated['school_role'];
+            }
+            if ($hasDepartmentUpdate) {
+                $pivotChanges['department_id'] = $departmentId;
+                if ((string) $targetUser->school_id === (string) $school->id) {
+                    $targetUser->department_id = $departmentId;
+                    $targetUser->save();
+                }
+            }
+
+            if (! empty($pivotChanges)) {
                 $school->members()->syncWithoutDetaching([
-                    $targetUser->id => [
-                        'role' => $validated['school_role'],
-                    ],
+                    $targetUser->id => array_merge(
+                        ['role' => $existingMembership->role ?? ($targetUser->role ?: 'employee')],
+                        $pivotChanges
+                    ),
                 ]);
             }
         });
+
+        $resolvedDepartmentId = $hasDepartmentUpdate
+            ? $departmentId
+            : (DB::table('school_user')
+                ->where('school_id', $school->id)
+                ->where('user_id', $targetUser->id)
+                ->value('department_id') ?? $targetUser->department_id);
 
         $targetUser->load([
             'permissions' => fn ($q) => $this->scopePermissionsForSchool($q, $school->id),
@@ -1151,6 +1201,7 @@ class SchoolController extends Controller
             'user' => $targetUser,
             'permissions' => $permissionNames->all(),
             'school_id' => $school->id,
+            'department_id' => $resolvedDepartmentId,
         ], 200);
     }
 

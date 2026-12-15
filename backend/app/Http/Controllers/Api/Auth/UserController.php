@@ -280,10 +280,16 @@ class UserController extends Controller
 
             if (array_key_exists('permissions', $validated)) {
                 $permSchoolId = $schoolScopeId ?? $user->school_id;
-                if (! $this->canManagePermissions($authUser, $permSchoolId)) {
-                    abort(403, 'You are not authorized to manage staff permissions.');
+                if ($permSchoolId && $this->isSchoolOwner($user, $permSchoolId)) {
+                    if (! $isSelfUpdate) {
+                        abort(403, 'School owner permissions are full and cannot be modified.');
+                    }
+                } else {
+                    if (! $this->canManagePermissions($authUser, $permSchoolId)) {
+                        abort(403, 'You are not authorized to manage staff permissions.');
+                    }
+                    $this->syncUserPermissionsForSchool($user, $validated['permissions'] ?? [], $permSchoolId);
                 }
-                $this->syncUserPermissionsForSchool($user, $validated['permissions'] ?? [], $permSchoolId);
             }
 
             if ($user->role === 'teacher' && $user->teacher) {
@@ -319,12 +325,16 @@ class UserController extends Controller
         $this->authorizeUserManagement($request);
         $authUser = auth('api')->user() ?? $request->user();
         $user = User::findOrFail($id);
+        $schoolScopeId = $this->resolveSchoolScopeId($request, $authUser) ?? $user->school_id;
 
         if ($authUser instanceof User && $authUser->role !== 'admin') {
-            $schoolScopeId = $this->resolveSchoolScopeId($request, $authUser);
             if (! $schoolScopeId || ! $user->belongsToSchool($schoolScopeId) || $user->role === 'admin') {
                 abort(403, 'You are not authorized to delete users outside your school.');
             }
+        }
+
+        if ($schoolScopeId && $this->isSchoolOwner($user, $schoolScopeId)) {
+            abort(403, 'Cannot delete the school owner.');
         }
 
         $user->delete();
@@ -614,6 +624,23 @@ class UserController extends Controller
                 ])->all()
             );
         }
+    }
+
+    private function isSchoolOwner(User $user, ?string $schoolId): bool
+    {
+        if (! $schoolId) {
+            return false;
+        }
+
+        return School::query()
+            ->whereKey($schoolId)
+            ->where('owner_id', $user->id)
+            ->exists()
+            || DB::table('school_user')
+                ->where('school_id', $schoolId)
+                ->where('user_id', $user->id)
+                ->where('role', 'owner')
+                ->exists();
     }
 
     private function isSchoolOwnerOrAdmin(User $user, ?string $schoolId): bool

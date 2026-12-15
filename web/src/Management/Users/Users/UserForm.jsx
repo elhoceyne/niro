@@ -99,7 +99,7 @@ const selectStyles = {
 	}),
 };
 
-export function UserForm({ action, data, hide }) {
+export function UserForm({ action, data, hide, onSuccess }) {
 	const { t } = useTranslation();
 	const activeSchoolId = useAtomValue(activeSchoolIdAtom);
 	const schools = useAtomValue(schoolsAtom);
@@ -120,6 +120,7 @@ export function UserForm({ action, data, hide }) {
 	const [localErrorBanner, setLocalErrorBanner] = useState("");
 
 	const { dispatch, isPending, error, fieldErrors } = useUserMutation(action, data, () => {
+		onSuccess?.();
 		hide?.();
 	});
 
@@ -281,6 +282,7 @@ export function UserForm({ action, data, hide }) {
 						</label>
 						<input
 							id="user-lastname"
+							data-label="user-lastname-input"
 							type="text"
 							className={inputCls}
 							placeholder={t("lastName")}
@@ -299,6 +301,7 @@ export function UserForm({ action, data, hide }) {
 						</label>
 						<input
 							id="user-firstname"
+							data-label="user-firstname-input"
 							type="text"
 							className={inputCls}
 							placeholder={t("firstName")}
@@ -317,6 +320,7 @@ export function UserForm({ action, data, hide }) {
 						</label>
 						<input
 							id="user-birthdate"
+							data-label="user-birthdate-input"
 							type="date"
 							className={inputCls}
 							onChange={(event) => {
@@ -334,6 +338,7 @@ export function UserForm({ action, data, hide }) {
 						</label>
 						<input
 							id="user-birthplace"
+							data-label="user-birthplace-input"
 							type="text"
 							className={inputCls}
 							placeholder={t("birthplace")}
@@ -352,6 +357,7 @@ export function UserForm({ action, data, hide }) {
 						</label>
 						<input
 							id="user-address"
+							data-label="user-address-input"
 							type="text"
 							className={inputCls}
 							placeholder={t("addressLabel")}
@@ -370,6 +376,7 @@ export function UserForm({ action, data, hide }) {
 						</label>
 						<select
 							id="user-gender"
+							data-label="user-gender-select"
 							className={inputCls}
 							value={gender}
 							onChange={(event) => setGender(event.target.value)}
@@ -386,6 +393,7 @@ export function UserForm({ action, data, hide }) {
 						</label>
 						<input
 							id="user-phone"
+							data-label="user-phone-input"
 							type="tel"
 							className={inputCls}
 							placeholder={t("contactPhoneNumber")}
@@ -405,6 +413,7 @@ export function UserForm({ action, data, hide }) {
 						<div className="my-1.5 flex items-center gap-2">
 							<input
 								id="user-email"
+								data-label="user-email-input"
 								type="email"
 								className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest p-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								placeholder={t("authEmailLabel")}
@@ -419,6 +428,7 @@ export function UserForm({ action, data, hide }) {
 								<IconButton
 									tone="neutral"
 									size="lg"
+									data-label="user-generate-email-btn"
 									aria-label={t("generateEmail")}
 									onClick={generateEmail}
 									className="h-[42px] w-[42px]"
@@ -435,6 +445,7 @@ export function UserForm({ action, data, hide }) {
 					<ActionButton
 						type="submit"
 						variant="primary"
+						data-label="user-form-submit-btn"
 						loading={isPending}
 						className="w-full"
 					>

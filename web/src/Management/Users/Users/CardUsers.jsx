@@ -19,7 +19,7 @@ function formatPhones(raw) {
 	return raw || "";
 }
 
-export function CardUsers() {
+export function CardUsers({ onMutated } = {}) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 
@@ -109,6 +109,7 @@ export function CardUsers() {
 						<IconButton
 							tone="neutral"
 							size="md"
+							data-label={`view-user-${u.id}`}
 							aria-label={t("viewUser")}
 							onClick={() => navigate(`/users/${u.id}`)}
 						>
@@ -117,6 +118,7 @@ export function CardUsers() {
 						<IconButton
 							tone="warning"
 							size="md"
+							data-label={`edit-user-${u.id}`}
 							aria-label={t("editUser")}
 							disabled={deletingId !== null}
 							onClick={() => showForm("edit", u)}
@@ -127,10 +129,16 @@ export function CardUsers() {
 							<IconButton
 								tone="danger"
 								size="md"
+								data-label={`delete-user-${u.id}`}
 								aria-label={t("deleteUser")}
 								loading={isDeleting}
 								disabled={deletingId !== null}
-								onClick={() => deleteUser(u.id)}
+								onClick={async () => {
+									const res = await deleteUser(u.id);
+									if (res?.success) {
+										onMutated?.();
+									}
+								}}
 							>
 								<i className="fa-solid fa-trash" aria-hidden="true" />
 							</IconButton>
@@ -143,14 +151,28 @@ export function CardUsers() {
 
 	return (
 		<SafeBoundary>
-			<Dialog open={form} onClose={hide} size="md" title={t("usersFormDialog", "User Form")} closeLabel={t("close")}>
-				<UserForm action={method} data={user} hide={hide} />
+			<Dialog
+				open={form}
+				onClose={hide}
+				size="md"
+				dataLabel="user-form-dialog"
+				title={t("usersFormDialog", "User Form")}
+				closeLabel={t("close")}
+			>
+				<UserForm action={method} data={user} hide={hide} onSuccess={onMutated} />
 			</Dialog>
 
 			<DataTable
 				title={t("usersTitle")}
+				dataLabel="users-table"
 				headerActions={
-					<ActionButton type="button" variant="primary" size="sm" onClick={() => showForm("add", {})}>
+					<ActionButton
+						type="button"
+						variant="primary"
+						size="sm"
+						data-label="add-user-btn"
+						onClick={() => showForm("add", {})}
+					>
 						<i className="fa-solid fa-plus" aria-hidden="true" />
 						<span>{t("usersAddUser")}</span>
 					</ActionButton>
@@ -162,6 +184,7 @@ export function CardUsers() {
 						</label>
 						<select
 							id="users-role-filter"
+							data-label="users-role-filter"
 							value={role}
 							className="mt-1 h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 							onChange={(event) => {

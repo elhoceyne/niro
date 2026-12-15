@@ -210,7 +210,22 @@ class DepartmentController extends Controller
         $this->authorizeSchoolManagement($request->user(), $school);
 
         $department = $school->departments()->findOrFail($departmentId);
-        $department->delete();
+        $wasDefault = (bool) $department->is_default;
+
+        DB::transaction(function () use ($school, $department, $wasDefault): void {
+            $department->delete();
+
+            if ($wasDefault) {
+                $fallback = $school->departments()
+                    ->orderBy('sort_order')
+                    ->orderBy('created_at')
+                    ->first();
+
+                if ($fallback) {
+                    $fallback->update(['is_default' => true]);
+                }
+            }
+        });
 
         return response()->json(['message' => 'Department deleted successfully.'], 200);
     }

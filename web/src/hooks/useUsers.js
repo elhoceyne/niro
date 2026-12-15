@@ -197,9 +197,11 @@ export function useDeleteUser() {
         await deleteUser(id);
         notifySuccess("User deleted successfully.");
         increment((r) => r + 1);
+        return { success: true };
       } catch (err) {
         notifyError(extractApiErrors(err).message);
         increment((r) => r + 1);
+        return { success: false };
       } finally {
         deletingRef.current = null;
         setDeletingId(null);

@@ -192,6 +192,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
           </label>
           <input
             id="dept-name"
+            data-label="dept-name-input"
             type="text"
             value={form.name}
             onChange={(e) => updateField("name", e.target.value)}
@@ -207,6 +208,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
           </label>
           <input
             id="dept-slug"
+            data-label="dept-slug-input"
             type="text"
             value={form.slug}
             onChange={(e) => updateField("slug", e.target.value)}
@@ -222,6 +224,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
           </label>
           <select
             id="dept-type"
+            data-label="dept-type-select"
             value={form.type}
             onChange={(e) => updateField("type", e.target.value)}
             className={inputClass}
@@ -241,6 +244,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
           </label>
           <textarea
             id="dept-description"
+            data-label="dept-description-input"
             rows={2}
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
@@ -264,6 +268,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
             />
             <input
               id="dept-accent-color"
+              data-label="dept-accent-input"
               type="text"
               value={form.accent_color}
               onChange={(e) => updateField("accent_color", e.target.value)}
@@ -284,6 +289,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
             </span>
             <input
               id="dept-icon"
+              data-label="dept-icon-input"
               type="text"
               value={form.icon}
               onChange={(e) => updateField("icon", e.target.value)}
@@ -354,6 +360,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
         <label className="flex cursor-pointer items-center gap-2.5 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-3">
           <input
             type="checkbox"
+            data-label="dept-is-active-toggle"
             checked={Boolean(form.is_active)}
             onChange={(e) => updateField("is_active", e.target.checked)}
             className="h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
@@ -367,6 +374,7 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
           <label className="flex cursor-pointer items-start gap-2.5 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-3">
             <input
               type="checkbox"
+              data-label="dept-seed-landing-toggle"
               checked={Boolean(form.seed_landing_page)}
               onChange={(e) => updateField("seed_landing_page", e.target.checked)}
               className="mt-0.5 h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
@@ -384,11 +392,17 @@ function DepartmentForm({ schoolId, fallbackColor, action, department, onClose }
       </div>
 
       <div className="flex items-center justify-end gap-2 border-t border-md-outline-variant pt-4">
-        <ActionButton variant="secondary" onClick={onClose} disabled={isPending}>
+        <ActionButton
+          variant="secondary"
+          data-label="dept-form-cancel-btn"
+          onClick={onClose}
+          disabled={isPending}
+        >
           {t("builderCancel")}
         </ActionButton>
         <ActionButton
           type="submit"
+          data-label="dept-form-submit-btn"
           loading={isPending}
           loadingText={isEdit ? t("builderSaving") : t("saasCreating")}
         >
@@ -453,6 +467,7 @@ export function DepartmentsManager() {
   });
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [modeFilter, setModeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
   const sortedDepartments = useMemo(() => {
@@ -465,13 +480,16 @@ export function DepartmentsManager() {
   }, [departments]);
 
   const isFiltered = Boolean(
-    search.trim() || typeFilter !== "all" || statusFilter !== "all"
+    search.trim() || typeFilter !== "all" || modeFilter !== "all" || statusFilter !== "all"
   );
 
   const filteredDepartments = useMemo(() => {
     const term = search.trim().toLowerCase();
     return sortedDepartments.filter((dept) => {
       if (typeFilter !== "all" && (dept.type || "custom") !== typeFilter) {
+        return false;
+      }
+      if (modeFilter !== "all" && (dept.location_type || "physical") !== modeFilter) {
         return false;
       }
       if (statusFilter === "active" && !dept.is_active) {
@@ -487,7 +505,7 @@ export function DepartmentsManager() {
         .toLowerCase();
       return haystack.includes(term);
     });
-  }, [sortedDepartments, search, typeFilter, statusFilter]);
+  }, [sortedDepartments, search, typeFilter, modeFilter, statusFilter]);
 
   const orderIndexMap = useMemo(() => {
     const map = new Map();
@@ -545,6 +563,7 @@ export function DepartmentsManager() {
             <IconButton
               tone="neutral"
               size="sm"
+              data-label={`dept-move-up-${dept.slug}`}
               disabled={!canMoveUp}
               onClick={() => handleMove(dept.id, -1)}
               aria-label={t("saasMoveDeptUp", { name: dept.name })}
@@ -558,6 +577,7 @@ export function DepartmentsManager() {
             <IconButton
               tone="neutral"
               size="sm"
+              data-label={`dept-move-down-${dept.slug}`}
               disabled={!canMoveDown}
               onClick={() => handleMove(dept.id, 1)}
               aria-label={t("saasMoveDeptDown", { name: dept.name })}
@@ -624,11 +644,39 @@ export function DepartmentsManager() {
       },
     },
     {
+      key: "mode",
+      header: t("saasDeptModeCol", { defaultValue: "Mode" }),
+      skeletonWidth: "w-28",
+      render: (dept) => {
+        const isVirtual = dept.location_type === "virtual";
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusBadge
+              tone={isVirtual ? "warning" : "info"}
+              data-label={`dept-mode-badge-${dept.slug}`}
+            >
+              {isVirtual
+                ? t("deptVirtual", { defaultValue: "Virtual Division" })
+                : t("deptPhysical", { defaultValue: "Physical Branch" })}
+            </StatusBadge>
+            {dept.is_default ? (
+              <StatusBadge tone="primary" data-label={`dept-default-badge-${dept.slug}`}>
+                {t("saasDefaultBadge", { defaultValue: "Default" })}
+              </StatusBadge>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
       key: "status",
       header: t("saasStatus"),
       skeletonWidth: "w-20",
       render: (dept) => (
-        <StatusBadge tone={dept.is_active ? "success" : "neutral"}>
+        <StatusBadge
+          tone={dept.is_active ? "success" : "neutral"}
+          data-label={`dept-status-badge-${dept.slug}`}
+        >
           {dept.is_active ? translateStatus("active") : t("saasStatusInactive")}
         </StatusBadge>
       ),
@@ -672,6 +720,7 @@ export function DepartmentsManager() {
           <>
             <Link
               to={editPageUrl}
+              data-label={`dept-edit-page-${dept.slug}`}
               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
@@ -682,6 +731,7 @@ export function DepartmentsManager() {
               <ActionTooltip label={t("saasViewLive")}>
                 <Link
                   to={liveUrl}
+                  data-label={`dept-view-live-${dept.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("saasViewDeptLiveAria", { name: dept.name })}
@@ -695,6 +745,7 @@ export function DepartmentsManager() {
             <IconButton
               tone="warning"
               size="md"
+              data-label={`dept-edit-${dept.slug}`}
               aria-label={t("saasEditItemAria", { name: dept.name })}
               tooltip={t("saasEdit")}
               disabled={deletingId !== null}
@@ -706,6 +757,7 @@ export function DepartmentsManager() {
             <IconButton
               tone="danger"
               size="md"
+              data-label={`dept-delete-${dept.slug}`}
               aria-label={t("saasDeleteItemAria", { name: dept.name })}
               tooltip={t("builderDelete")}
               loading={isDeleting}
@@ -730,6 +782,7 @@ export function DepartmentsManager() {
           open={Boolean(modalState.open && effectiveSchoolId)}
           onClose={closeModal}
           size="md"
+          dataLabel="department-form-dialog"
           closeLabel={t("close")}
           title={modalState.action === "edit" ? t("saasEditDepartment") : t("saasNewDepartment")}
           subtitle={currentSchool?.name || undefined}
@@ -769,6 +822,7 @@ export function DepartmentsManager() {
             {schoolList.length > 1 && (
               <select
                 aria-label={t("saasSelectSchoolComplex")}
+                data-label="dept-school-selector"
                 value={effectiveSchoolId}
                 onChange={(e) => handleSchoolChange(e.target.value)}
                 className={selectClass}
@@ -784,6 +838,7 @@ export function DepartmentsManager() {
             {effectiveSchoolId && (
               <Link
                 to={`/saas/pages?school_id=${effectiveSchoolId}`}
+                data-label="dept-all-pages-link"
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-4 text-xs font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <i className="fa-solid fa-file-lines text-xs text-primary" aria-hidden="true" />
@@ -814,6 +869,7 @@ export function DepartmentsManager() {
         ) : (
           <DataTable
             title={t("navDepartments")}
+            dataLabel="departments-table"
             subtitle={
               currentSchool?.name
                 ? t("saasDeptsTableSubtitleWithSchool", { school: currentSchool.name })
@@ -821,6 +877,21 @@ export function DepartmentsManager() {
             }
             headerActions={
               <div className="flex flex-wrap items-center gap-2">
+                {currentSchool?.max_departments != null && (
+                  <StatusBadge
+                    tone={
+                      sortedDepartments.length >= currentSchool.max_departments
+                        ? "warning"
+                        : "neutral"
+                    }
+                    data-label="dept-quota-badge"
+                  >
+                    {t("saasDeptQuota", {
+                      used: sortedDepartments.length,
+                      max: currentSchool.max_departments,
+                    })}
+                  </StatusBadge>
+                )}
                 {isReordering && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-md-primary-container px-3 py-1 text-xs font-medium text-md-on-primary-container">
                     <InlineSpinner className="h-3.5 w-3.5" />
@@ -830,6 +901,7 @@ export function DepartmentsManager() {
                 <ActionButton
                   variant="primary"
                   size="sm"
+                  data-label="dept-new-btn"
                   onClick={openCreateModal}
                   disabled={!effectiveSchoolId}
                 >
@@ -853,6 +925,7 @@ export function DepartmentsManager() {
                   </label>
                   <select
                     id="departments-type-filter"
+                    data-label="dept-type-filter"
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
                     className={selectClass}
@@ -868,6 +941,26 @@ export function DepartmentsManager() {
 
                 <div>
                   <label
+                    htmlFor="departments-mode-filter"
+                    className="mb-1 block text-xs font-medium text-muted"
+                  >
+                    {t("saasDeptModeCol", { defaultValue: "Mode" })}
+                  </label>
+                  <select
+                    id="departments-mode-filter"
+                    data-label="dept-mode-filter"
+                    value={modeFilter}
+                    onChange={(e) => setModeFilter(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="all">{t("saasAllModes", { defaultValue: "All modes" })}</option>
+                    <option value="physical">{t("deptPhysical", { defaultValue: "Physical Branch" })}</option>
+                    <option value="virtual">{t("deptVirtual", { defaultValue: "Virtual Division" })}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
                     htmlFor="departments-status-filter"
                     className="mb-1 block text-xs font-medium text-muted"
                   >
@@ -875,6 +968,7 @@ export function DepartmentsManager() {
                   </label>
                   <select
                     id="departments-status-filter"
+                    data-label="dept-status-filter"
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
                     className={selectClass}

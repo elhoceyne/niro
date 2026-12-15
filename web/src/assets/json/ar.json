@@ -3844,5 +3844,14 @@
   "niroExpenseDeleted": "تم حذف المصروف المعلق.",
   "selectEmployeeOptional": "ربط موظف في نيرو (اختياري)",
   "deletePlanTitle": "حذف الخطة",
-  "deletePlanConfirm": "هل تريد حذف خطة الاشتراك {{name}}؟"
+  "deletePlanConfirm": "هل تريد حذف خطة الاشتراك {{name}}؟",
+  "saasDeptModeCol": "النمط",
+  "saasAllModes": "كل الأنماط",
+  "saasDefaultBadge": "افتراضي",
+  "saasDeptQuota": "{{used}} / {{max}} أقسام",
+  "ownerFullAccessImmutable": "صلاحيات كاملة (المالك)",
+  "ownerPermissionsLocked": "المالك (مغلق)",
+  "staffDepartmentCol": "القسم",
+  "staffDepartmentScopeLabel": "نطاق القسم المعيّن",
+  "staffSchoolRoleLabel": "الدور في المدرسة"
 }

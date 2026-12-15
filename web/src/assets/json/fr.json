@@ -3844,5 +3844,14 @@
   "niroExpenseDeleted": "Dépense en attente supprimée.",
   "selectEmployeeOptional": "Lier un employé Niro (optionnel)",
   "deletePlanTitle": "Supprimer le forfait",
-  "deletePlanConfirm": "Supprimer le forfait {{name}} ?"
+  "deletePlanConfirm": "Supprimer le forfait {{name}} ?",
+  "saasDeptModeCol": "Mode",
+  "saasAllModes": "Tous les modes",
+  "saasDefaultBadge": "Par défaut",
+  "saasDeptQuota": "{{used}} / {{max}} départements",
+  "ownerFullAccessImmutable": "Accès complet (Propriétaire)",
+  "ownerPermissionsLocked": "Propriétaire (Verrouillé)",
+  "staffDepartmentCol": "Département",
+  "staffDepartmentScopeLabel": "Périmètre du département",
+  "staffSchoolRoleLabel": "Rôle dans l'école"
 }

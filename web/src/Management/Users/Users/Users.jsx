@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
-import { ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
 import { ActionButton, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
 import { SearchInput, StatusBadge } from "@/Components/UI/Primitives";
 import { activeSchoolIdAtom, schoolsAtom } from "@/config/tenantAtoms.js";
 import { extractApiErrors } from "@/config/axios.js";
+import { useDepartments } from "@/hooks/useDepartments.js";
 import { fetchSchoolStaff, syncSchoolStaffPermissions } from "@/services/saasGlobal.js";
 import { notifyError, notifySuccess } from "@/utils/feedback.js";
 import { translateRole } from "@/utils/i18nDynamic.js";
@@ -35,6 +36,8 @@ export function Users() {
 		[schools, activeSchoolId]
 	);
 
+	const { departments } = useDepartments(activeSchoolId);
+
 	const [staff, setStaff] = useState([]);
 	const [staffSearch, setStaffSearch] = useState("");
 	const [staffLoading, setStaffLoading] = useState(false);
@@ -42,6 +45,8 @@ export function Users() {
 
 	const [editingStaff, setEditingStaff] = useState(null);
 	const [selectedPerms, setSelectedPerms] = useState([]);
+	const [selectedDepartmentId, setSelectedDepartmentId] = useState("");
+	const [selectedSchoolRole, setSelectedSchoolRole] = useState("employee");
 	const [permSearch, setPermSearch] = useState("");
 	const [savingPerms, setSavingPerms] = useState(false);
 
@@ -108,12 +113,16 @@ export function Users() {
 	const openPermEditor = (member) => {
 		setEditingStaff(member);
 		setSelectedPerms(extractPermissionNames(member));
+		setSelectedDepartmentId(member?.department_id ? String(member.department_id) : "");
+		setSelectedSchoolRole(member?.school_role === "admin" ? "admin" : "employee");
 		setPermSearch("");
 	};
 
 	const closePermEditor = () => {
 		setEditingStaff(null);
 		setSelectedPerms([]);
+		setSelectedDepartmentId("");
+		setSelectedSchoolRole("employee");
 		setPermSearch("");
 	};
 
@@ -129,6 +138,8 @@ export function Users() {
 		try {
 			await syncSchoolStaffPermissions(activeSchoolId, editingStaff.id, {
 				permissions: selectedPerms,
+				department_id: selectedDepartmentId || null,
+				school_role: selectedSchoolRole || "employee",
 			});
 			notifySuccess(t("staffPermissionsUpdated"));
 			closePermEditor();
@@ -165,10 +176,30 @@ export function Users() {
 				),
 			},
 			{
+				key: "department",
+				header: t("staffDepartmentCol", { defaultValue: "Department" }),
+				render: (m) => (
+					<StatusBadge
+						tone={m.department_id ? "info" : "neutral"}
+						data-label={`staff-dept-badge-${m.id}`}
+					>
+						{m.department_name || t("allDepartments")}
+					</StatusBadge>
+				),
+			},
+			{
 				key: "permissions",
 				header: t("permissionsLabel"),
 				nowrap: false,
 				render: (m) => {
+					const isOwner = m.school_role === "owner" || Boolean(m.is_school_owner);
+					if (isOwner) {
+						return (
+							<StatusBadge tone="primary" data-label={`staff-owner-full-access-${m.id}`}>
+								{t("ownerFullAccessImmutable", { defaultValue: "Full Access (Owner)" })}
+							</StatusBadge>
+						);
+					}
 					const perms = extractPermissionNames(m);
 					if (perms.length === 0) {
 						return <StatusBadge tone="neutral">{t("noPermissionsAssigned")}</StatusBadge>;
@@ -196,18 +227,35 @@ export function Users() {
 				header: t("commonActions"),
 				type: "actions",
 				align: "end",
-				render: (m) => (
-					<ActionButton
-						type="button"
-						variant="secondary"
-						size="xs"
-						data-label={`edit-staff-perms-${m.id}`}
-						onClick={() => openPermEditor(m)}
-					>
-						<ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-						<span>{t("managePermissions")}</span>
-					</ActionButton>
-				),
+				render: (m) => {
+					const isOwner = m.school_role === "owner" || Boolean(m.is_school_owner);
+					if (isOwner) {
+						return (
+							<ActionButton
+								type="button"
+								variant="secondary"
+								size="xs"
+								disabled
+								data-label={`owner-perms-locked-${m.id}`}
+							>
+								<Lock className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+								<span>{t("ownerPermissionsLocked", { defaultValue: "Owner (Locked)" })}</span>
+							</ActionButton>
+						);
+					}
+					return (
+						<ActionButton
+							type="button"
+							variant="secondary"
+							size="xs"
+							data-label={`edit-staff-perms-${m.id}`}
+							onClick={() => openPermEditor(m)}
+						>
+							<ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+							<span>{t("managePermissions")}</span>
+						</ActionButton>
+					);
+				},
 			},
 		],
 		[t]
@@ -216,7 +264,7 @@ export function Users() {
 	return (
 		<SafeBoundary title={t("unableToLoadUsers")}>
 			<div className="space-y-6">
-				<CardUsers />
+				<CardUsers onMutated={loadStaff} />
 
 				{activeSchoolId ? (
 					<div className="space-y-3">
@@ -276,6 +324,7 @@ export function Users() {
 									type="button"
 									variant="secondary"
 									size="sm"
+									data-label="cancel-staff-permissions-btn"
 									onClick={closePermEditor}
 									disabled={savingPerms}
 								>
@@ -297,6 +346,51 @@ export function Users() {
 					}
 				>
 					<div className="space-y-4">
+						<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+							<div>
+								<label
+									htmlFor="staff-department-select"
+									className="mb-1 block text-xs font-medium text-foreground"
+								>
+									{t("staffDepartmentScopeLabel", {
+										defaultValue: "Assigned Department Scope",
+									})}
+								</label>
+								<select
+									id="staff-department-select"
+									data-label="staff-department-select"
+									value={selectedDepartmentId}
+									onChange={(e) => setSelectedDepartmentId(e.target.value)}
+									className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								>
+									<option value="">{t("allDepartments")}</option>
+									{(Array.isArray(departments) ? departments : []).map((dept) => (
+										<option key={dept.id} value={dept.id}>
+											{dept.name}
+										</option>
+									))}
+								</select>
+							</div>
+							<div>
+								<label
+									htmlFor="staff-role-select"
+									className="mb-1 block text-xs font-medium text-foreground"
+								>
+									{t("staffSchoolRoleLabel", { defaultValue: "School Role" })}
+								</label>
+								<select
+									id="staff-role-select"
+									data-label="staff-role-select"
+									value={selectedSchoolRole}
+									onChange={(e) => setSelectedSchoolRole(e.target.value)}
+									className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+								>
+									<option value="employee">{translateRole("employee")}</option>
+									<option value="admin">{translateRole("admin")}</option>
+								</select>
+							</div>
+						</div>
+
 						<div className="flex flex-wrap items-center justify-between gap-2">
 							<SearchInput
 								id="staff-perm-search"
