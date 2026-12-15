@@ -13,6 +13,9 @@ class Answer extends Model
     protected $fillable = [
         'answer',
         'score',
+        'exam_id',
+        'student_id',
+        'question_id',
     ];
 
     protected $keyType = 'string';

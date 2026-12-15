@@ -319,6 +319,7 @@ export function ELearnCourses() {
           open={createOpen}
           onClose={() => setCreateOpen(false)}
           size="md"
+          dataLabel="elearn-course-create-dialog"
           title={t("elearnCreateCourse", { defaultValue: "Create E-Learn Course" })}
           subtitle={t("elearnCreateCourseSub", {
             defaultValue: "Define course details, fixed price/discount & teacher cut, then build curriculum steps.",
@@ -458,6 +459,7 @@ export function ELearnCourses() {
           open={Boolean(enrollDialogCourse)}
           onClose={() => setEnrollDialogCourse(null)}
           size="lg"
+          dataLabel="elearn-course-enrollments-dialog"
           title={
             enrollDialogCourse
               ? `${t("elearnEnrollments", { defaultValue: "Enrollments" })} · ${enrollDialogCourse.title}`
@@ -537,6 +539,7 @@ export function ELearnCourses() {
           open={payoutsOpen}
           onClose={() => setPayoutsOpen(false)}
           size="xl"
+          dataLabel="elearn-course-payouts-dialog"
           title={t("elearnCourseTeacherPayouts", { defaultValue: "E-Learn Course Teacher Payouts" })}
           subtitle={t("elearnCoursePayoutsSub", {
             defaultValue: "Traced fixed and percentage course teacher earnings with anti-double-pay settlement.",
@@ -548,6 +551,7 @@ export function ELearnCourses() {
                 variant="secondary"
                 size="sm"
                 onClick={() => exportPayoutsCsv({ category: "elearn_course_teacher" }, "elearn-course-payouts.csv")}
+                data-label="elearn-course-payouts-export-csv"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t("exportExcelCsv", { defaultValue: "Export Excel CSV" })}</span>
@@ -782,6 +786,7 @@ export function ELearnCourses() {
                                   onClick={() => navigate(`/elearn/courses/${course.id}/edit`)}
                                   aria-label={t("editCurriculum", { defaultValue: "Edit Course & Steps" })}
                                   tooltip={t("editCurriculum", { defaultValue: "Edit Course & Steps" })}
+                                  data-label={`edit-course-${course.id}`}
                                 >
                                   <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </ActionButton>
@@ -791,6 +796,7 @@ export function ELearnCourses() {
                                   onClick={() => openEnrollments(course)}
                                   aria-label={t("elearnEnrollments", { defaultValue: "Enrollments" })}
                                   tooltip={t("elearnEnrollments", { defaultValue: "Enrollments" })}
+                                  data-label={`course-enrollments-${course.id}`}
                                 >
                                   <Users className="h-3.5 w-3.5" aria-hidden="true" />
                                 </ActionButton>
@@ -800,6 +806,7 @@ export function ELearnCourses() {
                                   onClick={() => handleDelete(course)}
                                   aria-label={t("delete", { defaultValue: "Delete" })}
                                   tooltip={t("delete", { defaultValue: "Delete" })}
+                                  data-label={`delete-course-${course.id}`}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </ActionButton>

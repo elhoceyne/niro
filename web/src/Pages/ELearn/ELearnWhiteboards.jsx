@@ -253,6 +253,7 @@ export function ELearnWhiteboards() {
           open={dialogOpen}
           onClose={() => setDialogOpen(false)}
           size="lg"
+          dataLabel="elearn-wb-dialog"
           title={
             editingBoard
               ? t("elearnEditWhiteboard", { defaultValue: "Edit Whiteboard Session" })
@@ -483,7 +484,7 @@ export function ELearnWhiteboards() {
                         </ActionButton>
                         {isOwnerOrStaff && (
                           <div className="flex items-center gap-1.5">
-                            <ActionButton variant="secondary" size="xs" onClick={() => openEdit(wb)}>
+                            <ActionButton variant="secondary" size="xs" onClick={() => openEdit(wb)} data-label={`edit-whiteboard-${wb.id}`}>
                               {t("edit", { defaultValue: "Edit" })}
                             </ActionButton>
                             <ActionButton
@@ -492,6 +493,7 @@ export function ELearnWhiteboards() {
                               onClick={() => handleDelete(wb)}
                               aria-label={t("delete", { defaultValue: "Delete" })}
                               tooltip={t("delete", { defaultValue: "Delete" })}
+                              data-label={`delete-whiteboard-${wb.id}`}
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </ActionButton>

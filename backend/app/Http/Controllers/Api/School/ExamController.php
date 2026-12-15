@@ -58,7 +58,10 @@ class ExamController extends Controller
                 }
             }
 
-            return response()->json(200);
+            return response()->json([
+                'id' => $exam->id,
+                'exam' => $exam->load('questions.choices'),
+            ], 200);
         });
     }
 
@@ -135,7 +138,10 @@ class ExamController extends Controller
         return DB::transaction(function () use ($exam) {
             $exam = Exam::findOrFail($exam);
             $exam->delete();
-            return response()->json(200);
+            return response()->json([
+                'id' => $exam->id,
+                'exam' => $exam->load('questions.choices'),
+            ], 200);
         });
     }
 

@@ -50,7 +50,7 @@ export function Exams() {
 
   return (
     <SafeBoundary title={t("examsLoadError")} onReset={reload}>
-      <div className="flex w-full flex-col gap-4">
+      <div data-label="exams-page" className="flex w-full flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
           <div className="flex items-center gap-2.5">
             <h4 className="font-display text-lg font-semibold text-foreground">
@@ -66,6 +66,7 @@ export function Exams() {
             <ActionButton
               variant="primary"
               size="sm"
+              data-label="create-exam-btn"
               onClick={(e) => {
                 e.stopPropagation();
                 navigate("/exams/create");
@@ -114,6 +115,7 @@ export function Exams() {
               return (
                 <div
                   key={exam.id ?? id}
+                  data-label={`exam-card-${exam.id}`}
                   className="flex flex-col justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 text-foreground transition-colors hover:border-primary/40 hover:bg-md-surface-low/50"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -129,6 +131,7 @@ export function Exams() {
                       <IconButton
                         tone="neutral"
                         size="md"
+                        data-label={`exam-info-${exam.id}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate("/exams/" + exam.id);
@@ -145,6 +148,7 @@ export function Exams() {
                               size="md"
                               loading={isToggling}
                               disabled={isPending}
+                              data-label={`exam-close-${exam.id}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 closeExam(exam.id);
@@ -159,6 +163,7 @@ export function Exams() {
                               size="md"
                               loading={isToggling}
                               disabled={isPending}
+                              data-label={`exam-open-${exam.id}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 openExam(exam.id);
@@ -173,6 +178,7 @@ export function Exams() {
                             size="md"
                             loading={isDeleting}
                             disabled={isPending}
+                            data-label={`exam-delete-${exam.id}`}
                             onClick={(e) => {
                               e.stopPropagation();
                               deleteExam(exam.id);
@@ -213,6 +219,7 @@ export function Exams() {
                     <ActionButton
                       variant="primary"
                       className="w-full"
+                      data-label={`exam-take-${exam.id}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         navigate("/exams/" + exam.id + "/take");

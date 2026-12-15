@@ -242,6 +242,7 @@ export function ELearnMeetings() {
           open={dialogOpen}
           onClose={() => setDialogOpen(false)}
           size="lg"
+          dataLabel="elearn-mt-dialog"
           title={
             editingMeeting
               ? t("elearnEditMeeting", { defaultValue: "Edit Video Conference" })
@@ -473,7 +474,7 @@ export function ELearnMeetings() {
                         </ActionButton>
                         {isOwnerOrStaff && (
                           <div className="flex items-center gap-1.5">
-                            <ActionButton variant="secondary" size="xs" onClick={() => openEdit(mt)}>
+                            <ActionButton variant="secondary" size="xs" onClick={() => openEdit(mt)} data-label={`edit-meeting-${mt.id}`}>
                               {t("edit", { defaultValue: "Edit" })}
                             </ActionButton>
                             <ActionButton
@@ -482,6 +483,7 @@ export function ELearnMeetings() {
                               onClick={() => handleDelete(mt)}
                               aria-label={t("delete", { defaultValue: "Delete" })}
                               tooltip={t("delete", { defaultValue: "Delete" })}
+                              data-label={`delete-meeting-${mt.id}`}
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </ActionButton>
