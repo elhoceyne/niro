@@ -227,7 +227,6 @@ const router = createBrowserRouter(
         <Route
           path="/dashboard"
           element={<Dashboard />}
-          handle={{ header: "dashboard" }}
         />
         <Route path="/news" element={<Posts />} />
         <Route path="/posts/:id" element={<Post />} />

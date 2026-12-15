@@ -143,11 +143,7 @@ function DashboardLayoutInner({ children, header, links }) {
 
   const headerType =
     activeHandle?.header ??
-    (pathname === "/dashboard"
-      ? "dashboard"
-      : pathname === "/stats"
-        ? "financials"
-        : null);
+    (pathname === "/stats" ? "financials" : null);
 
   const headerNode = useMemo(() => {
     if (header !== undefined) return header;

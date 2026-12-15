@@ -50,6 +50,11 @@ import {
 const EmployeeDashboard = lazy(() =>
 	import("./EmployeeDashboard").then((m) => ({ default: m.EmployeeDashboard }))
 );
+const Cards = lazy(() =>
+	import("@/Components/Cards/Cards").then((m) => ({
+		default: m.Cards ?? m.default,
+	}))
+);
 const ProgramCalendar = lazy(() =>
 	import("@/Management/Sessions/ProgramCalendar").then((m) => ({
 		default: m.ProgramCalendar,
@@ -772,7 +777,10 @@ export function Dashboard() {
 						fallback={<DetailSkeleton />}
 						resetKeys={[activeSchoolId]}
 					>
-						<EmployeeDashboard />
+						<div className="space-y-6">
+							<Cards />
+							<EmployeeDashboard />
+						</div>
 					</SafeBoundary>
 				)}
 			</div>

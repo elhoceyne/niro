@@ -453,28 +453,28 @@ export function TenantLandingPage() {
             </span>
           </Link>
 
-          {/* Desktop Department Nav */}
+          {/* Desktop Department Nav (keep compact so bar never crowds 1024-1440px screens) */}
           <nav
             aria-label={t("campusDepartmentsNav")}
-            className="hidden items-center gap-5 lg:flex"
+            className="hidden min-w-0 items-center gap-4 overflow-hidden xl:flex"
           >
             <Link
               to={`/s/${school.slug}`}
-              className={`text-xs font-medium whitespace-nowrap transition-colors ${
-                !department ? "font-semibold text-primary" : "text-muted hover:text-foreground"
+              className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                !department ? "bg-md-primary-container font-semibold text-md-on-primary-container" : "text-muted hover:text-foreground"
               }`}
               style={!department ? { color: brandColor } : undefined}
             >
               {t("tenantCampusHome")}
             </Link>
-            {departments.slice(0, 5).map((dept) => {
+            {departments.slice(0, 3).map((dept) => {
               const active = department?.slug === dept.slug;
               return (
                 <Link
                   key={dept.id || dept.slug}
                   to={`/s/${school.slug}/${dept.slug}`}
-                  className={`text-xs font-medium whitespace-nowrap transition-colors ${
-                    active ? "font-semibold" : "text-muted hover:text-foreground"
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                    active ? "bg-md-primary-container font-semibold text-md-on-primary-container" : "text-muted hover:text-foreground"
                   }`}
                   style={active ? { color: dept.accent_color || brandColor } : undefined}
                 >
