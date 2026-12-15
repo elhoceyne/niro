@@ -131,6 +131,7 @@ Route::get('/teachers/all-details', [TeacherController::class, 'all_details']);
 Route::get('/groups/all-details', [GroupController::class, 'all']);
 Route::get('/groups/{id}/all-details', [GroupController::class, 'groupDetails']);
 Route::get('/dawarat/all-details', [DawaratController::class, 'all']);
+Route::get('/dawarat/{id}/seating', [DawaratController::class, 'seating']);
 Route::get('/files', [AuthController::class, 'getFile']);
 Route::post('/guest-ticket', [TicketController::class, 'createGuest']);
 Route::post('/guest-order', [UserController::class, 'create']);

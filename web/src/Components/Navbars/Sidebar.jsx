@@ -13,13 +13,11 @@ import {
   GraduationCap,
   Layers,
   LayoutDashboard,
-  LayoutGrid,
   Megaphone,
   Paintbrush,
   Palette,
-  PanelLeftClose,
-  PanelLeftOpen,
   PieChart,
+  Receipt,
   Settings,
   ShieldCheck,
   Ticket,
@@ -32,7 +30,7 @@ import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { NiroLogo } from "@/Components/Brand/NiroLogo";
 import { BrandKitModal } from "@/Components/Brand/NiroBrand";
 import { TenantSwitcher } from "@/Components/Saas/TenantSwitcher";
-import { ActionButton, SafeBoundary } from "@/Components/Resilience";
+import { SafeBoundary } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
 import { translateRole } from "@/utils/i18nDynamic.js";
 
@@ -46,25 +44,25 @@ const NAV_SECTIONS = [
         to: "/saas/schools",
         labelKey: "navSchools",
         icon: Building2,
-        roles: ["admin", "employee"],
+        roles: ["admin"],
       },
       {
         to: "/saas/departments",
         labelKey: "navDepartments",
         icon: Layers,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
       },
       {
         to: "/saas/pages",
         labelKey: "navBuilder",
         icon: Paintbrush,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
       },
       {
         to: "/saas/ai-agent",
         labelKey: "navAiStudio",
         icon: Bot,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
       },
     ],
   },
@@ -72,11 +70,19 @@ const NAV_SECTIONS = [
     id: "operations",
     titleKey: "secOperations",
     items: [
+      // Non-staff self-service routes
+      {
+        to: "/students",
+        labelKey: "navMyChildren",
+        defaultLabel: "My Children",
+        icon: GraduationCap,
+        roles: ["parent", "supervisor"],
+      },
       {
         to: "/students",
         labelKey: "navStudents",
         icon: GraduationCap,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee", "teacher"],
         sectionPermission: "user-management",
         permission: "students",
       },
@@ -84,7 +90,7 @@ const NAV_SECTIONS = [
         to: "/teachers",
         labelKey: "navTeachers",
         icon: Users,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
         sectionPermission: "user-management",
         permission: "teachers",
       },
@@ -92,7 +98,7 @@ const NAV_SECTIONS = [
         to: "/parents",
         labelKey: "navParents",
         icon: Users,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
         sectionPermission: "user-management",
         permission: "parents",
       },
@@ -100,7 +106,7 @@ const NAV_SECTIONS = [
         to: "/groups",
         labelKey: "navGroups",
         icon: Layers,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee", "teacher", "student"],
         sectionPermission: "department-management",
         permission: "groups",
       },
@@ -108,7 +114,7 @@ const NAV_SECTIONS = [
         to: "/levels",
         labelKey: "navLevels",
         icon: Layers,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
         sectionPermission: "department-management",
         permission: "levels",
       },
@@ -116,7 +122,7 @@ const NAV_SECTIONS = [
         to: "/sessions",
         labelKey: "navSessions",
         icon: CalendarDays,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee", "teacher", "student"],
         sectionPermission: "department-management",
         permission: "sessions",
       },
@@ -124,7 +130,7 @@ const NAV_SECTIONS = [
         to: "/attendance",
         labelKey: "navAttendance",
         icon: CalendarCheck,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee", "teacher"],
         sectionPermission: "department-management",
         permission: "attendance",
       },
@@ -132,27 +138,61 @@ const NAV_SECTIONS = [
         to: "/exams",
         labelKey: "navExams",
         icon: FilePen,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee", "teacher"],
         sectionPermission: "department-management",
         permission: "exams",
+      },
+      {
+        to: "/my-checkouts",
+        labelKey: "navFinCheckouts",
+        defaultLabel: "Checkouts",
+        icon: Wallet,
+        roles: ["student", "parent", "supervisor"],
+      },
+      {
+        to: "/my-exams",
+        labelKey: "navExams",
+        icon: FilePen,
+        roles: ["student"],
+      },
+      {
+        to: "/my-receipts",
+        labelKey: "receipts",
+        icon: Receipt,
+        roles: ["student", "parent", "supervisor"],
       },
       {
         to: "/dawarat/dashboard",
         labelKey: "navDawaratSeating",
         icon: Ticket,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
         sectionPermission: "dawarat-management",
         permission: "dawarat",
         matchPrefixes: ["/dawarat"],
+        children: [
+          { to: "/dawarat/dashboard", labelKey: "dawarat", defaultLabel: "Dawarat" },
+          { to: "/dawarat/amphitheaters", labelKey: "navDawAmphis", defaultLabel: "Amphitheaters" },
+          { to: "/dawarat/groups", labelKey: "navDawGroups", defaultLabel: "Dawarat Groups" },
+          { to: "/dawarat/sessions", labelKey: "navSessions" },
+          { to: "/dawarat/tickets", labelKey: "navDawTickets", defaultLabel: "Tickets" },
+          { to: "/dawarat/presences", labelKey: "navDawPresence", defaultLabel: "Presence" },
+          { to: "/dawarat/waiting-list", labelKey: "waitingList", defaultLabel: "Waiting List" },
+        ],
       },
       {
         to: "/library/dashboard",
         labelKey: "navLibraryStore",
         icon: BookOpen,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
         sectionPermission: "library-management",
         permission: "library",
         matchPrefixes: ["/library/dashboard", "/library/clients", "/library/orders", "/library/products"],
+        children: [
+          { to: "/library/dashboard", labelKey: "navLibDashboard", defaultLabel: "Library Dashboard" },
+          { to: "/library/products", labelKey: "navLibProducts", defaultLabel: "Products" },
+          { to: "/library/orders", labelKey: "navLibOrders", defaultLabel: "Orders" },
+          { to: "/library/clients", labelKey: "navLibClients", defaultLabel: "Library Client" },
+        ],
       },
     ],
   },
@@ -164,21 +204,29 @@ const NAV_SECTIONS = [
         to: "/financials",
         labelKey: "navFinancials",
         icon: Wallet,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
         permission: "financials",
+        matchPrefixes: ["/financials"],
+        children: [
+          { to: "/financials", labelKey: "navFinOverview", defaultLabel: "Financials" },
+          { to: "/financials/fees", labelKey: "navFinFees", defaultLabel: "Inscription Fees" },
+          { to: "/financials/checkouts", labelKey: "navFinCheckouts", defaultLabel: "Checkouts" },
+          { to: "/financials/transactions", labelKey: "navFinTransactions", defaultLabel: "Transactions" },
+          { to: "/financials/expenses", labelKey: "navFinExpenses", defaultLabel: "Expenses" },
+        ],
       },
       {
         to: "/stats",
         labelKey: "navFinancialStats",
         icon: PieChart,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
         permission: "statistics",
       },
       {
         to: "/users",
         labelKey: "navIdentity",
         icon: ShieldCheck,
-        roles: ["admin", "employee"],
+        roles: ["admin", "owner", "employee"],
         sectionPermission: "user-management",
         permission: "users",
       },
@@ -214,7 +262,6 @@ export function Sidebar({
   sidebar,
   setSidebar,
   collapsed = false,
-  onToggleCollapse,
 }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -333,45 +380,17 @@ export function Sidebar({
           </SafeBoundary>
         ) : null}
 
-        {/* Principal Daily Desk Launcher */}
-        {role === "admin" || role === "owner" || role === "employee" ? (
-          <div className="border-b border-md-outline-variant px-3 py-2.5">
-            <Link
-              to="/principal-desk"
-              onClick={closeMobile}
-              data-label="navPrincipalDesk"
-              title={
-                collapsed
-                  ? t("principalDesk", { defaultValue: "Principal Desk" })
-                  : undefined
-              }
-              className={`flex items-center rounded-full border border-primary/25 bg-md-primary-container text-xs font-semibold text-md-on-primary-container transition-[border-radius,background-color] hover:border-primary/45 hover:bg-md-primary-container/85 active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                collapsed
-                  ? "h-9 w-full justify-center px-0"
-                  : "justify-between gap-2 px-3.5 py-2"
-              }`}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {!collapsed ? (
-                  <span className="truncate">
-                    {t("principalDesk", { defaultValue: "Principal Desk" })}
-                  </span>
-                ) : null}
-              </span>
-            </Link>
-          </div>
-        ) : null}
-
         {/* Navigation Sections */}
         <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
           {visibleSections.map((section) => {
-            const isStaffRole = role === "admin" || role === "employee";
+            const isStaffRole = role === "admin" || role === "owner" || role === "employee";
             const sectionTitle = isStaffRole
               ? t(section.titleKey)
               : section.id === "platform"
                 ? t("dashboard")
-                : t("account");
+                : section.id === "operations"
+                  ? t("secOperations")
+                  : t("account");
             return (
             <div key={section.id} className="space-y-1">
               {!collapsed ? (
@@ -390,10 +409,13 @@ export function Sidebar({
                     item.to === "/dashboard" && role !== "admin"
                       ? "dashboard"
                       : item.labelKey;
-                  const itemLabel = t(effectiveKey);
+                  const itemLabel = t(
+                    effectiveKey,
+                    item.defaultLabel ? { defaultValue: item.defaultLabel } : undefined
+                  );
 
                   return (
-                    <li key={item.to}>
+                    <li key={`${item.to}:${item.labelKey}`}>
                       <Link
                         to={item.to}
                         onClick={closeMobile}
@@ -418,6 +440,33 @@ export function Sidebar({
                           <span className="truncate">{itemLabel}</span>
                         ) : null}
                       </Link>
+                      {!collapsed && active && Array.isArray(item.children) && item.children.length > 0 ? (
+                        <ul className="mt-1 ms-4 space-y-0.5 border-s border-md-outline-variant ps-2.5">
+                          {item.children.map((sub) => {
+                            const subActive = pathname === sub.to;
+                            const subLabel = t(
+                              sub.labelKey,
+                              sub.defaultLabel ? { defaultValue: sub.defaultLabel } : undefined
+                            );
+                            return (
+                              <li key={sub.to}>
+                                <Link
+                                  to={sub.to}
+                                  onClick={closeMobile}
+                                  aria-current={subActive ? "page" : undefined}
+                                  className={`block rounded-xl px-2.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                                    subActive
+                                      ? "bg-md-primary-container/70 font-semibold text-md-on-primary-container"
+                                      : "text-muted hover:bg-md-surface-high hover:text-foreground"
+                                  }`}
+                                >
+                                  {subLabel}
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
                     </li>
                   );
                 })}
@@ -427,66 +476,26 @@ export function Sidebar({
           })}
         </nav>
 
-        {/* Footer Brand Kit, Role & Collapse Control */}
-        <div className="space-y-2 border-t border-md-outline-variant p-3">
+        {/* Footer Role Pill & Compact Brand Kit Icon */}
+        <div className="flex items-center justify-between border-t border-md-outline-variant px-4 py-2.5">
           {!collapsed ? (
-            <div className="flex items-center justify-between px-1 py-0.5 text-xs">
+            <div className="flex items-center gap-2 text-xs">
               <span className="text-muted">{t("roleLabel")}</span>
               <span className="font-semibold capitalize text-foreground">
                 {translateRole(role)}
               </span>
             </div>
           ) : null}
-
-          {collapsed ? (
-            <IconButton
-              tone="primary"
-              size="md"
-              onClick={() => setBrandKitOpen(true)}
-              aria-label={t("brandKitShort")}
-              title={t("brandKitShort")}
-              className="w-full"
-            >
-              <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            </IconButton>
-          ) : (
-            <ActionButton
-              variant="secondary"
-              size="sm"
-              onClick={() => setBrandKitOpen(true)}
-              title={t("brandKitShort")}
-              className="w-full"
-            >
-              <Palette className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <span>{t("brandKitShort")}</span>
-            </ActionButton>
-          )}
-
-          {typeof onToggleCollapse === "function" ? (
-            collapsed ? (
-              <IconButton
-                tone="neutral"
-                size="md"
-                onClick={onToggleCollapse}
-                aria-label={t("collapseSidebar")}
-                title={t("collapseSidebar")}
-                className="hidden w-full lg:inline-flex"
-              >
-                <PanelLeftOpen className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-              </IconButton>
-            ) : (
-              <ActionButton
-                variant="outline"
-                size="sm"
-                onClick={onToggleCollapse}
-                title={t("collapseSidebar")}
-                className="hidden w-full text-muted hover:text-foreground lg:inline-flex"
-              >
-                <PanelLeftClose className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
-                <span>{t("collapseSidebar")}</span>
-              </ActionButton>
-            )
-          ) : null}
+          <IconButton
+            tone="primary"
+            size="sm"
+            onClick={() => setBrandKitOpen(true)}
+            aria-label={t("brandKitShort")}
+            title={t("brandKitShort")}
+            className={collapsed ? "mx-auto" : ""}
+          >
+            <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </IconButton>
         </div>
       </aside>
       <BrandKitModal open={brandKitOpen} onClose={() => setBrandKitOpen(false)} />

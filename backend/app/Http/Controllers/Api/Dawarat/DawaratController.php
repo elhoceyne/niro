@@ -170,13 +170,47 @@ class DawaratController extends Controller
             ])));
         }
 
-        $group = Group::with($relations)
+        $group = Group::withoutGlobalScope('tenant')
+            ->with($relations)
             ->withCount(['tickets' => fn ($q) => $q->where('status', '!=', 'canceled')])
             ->findOrFail($id);
 
         $this->attachRemainingPlaces($group);
 
         return response()->json($group, 200);
+    }
+
+    public function seating(string $id)
+    {
+        $group = Group::withoutGlobalScope('tenant')
+            ->with([
+                'amphi' => fn ($q) => $q->withoutGlobalScope('tenant'),
+                'amphi.sections',
+                'level' => fn ($q) => $q->withoutGlobalScope('tenant'),
+                'teacher.user:id,firstname,lastname',
+                'photos',
+                'sessions.sessionTeachers.teacher.user:id,firstname,lastname',
+            ])
+            ->where('type', 'dawarat')
+            ->withCount(['tickets' => fn ($q) => $q->where('status', '!=', 'canceled')])
+            ->findOrFail($id);
+
+        $this->attachRemainingPlaces($group);
+
+        $bookedSeats = $group->tickets()
+            ->withoutGlobalScope('tenant')
+            ->where('status', '!=', 'canceled')
+            ->get(['id', 'seat_key', 'seat_label', 'level_name', 'section_name', 'row', 'seat', 'status'])
+            ->filter(fn ($t) => $t->seat_key !== null || ($t->row !== null && $t->seat !== null))
+            ->values();
+
+        return response()->json([
+            'data' => [
+                'dawarat' => $group,
+                'amphi' => $group->amphi,
+                'booked_seats' => $bookedSeats,
+            ],
+        ], 200);
     }
 
     public function create(StoreDawaratRequest $request)

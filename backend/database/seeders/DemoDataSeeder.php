@@ -297,14 +297,152 @@ class DemoDataSeeder extends Seeder
             // -----------------------------------------------------------------
             // Amphitheaters + Sections (2)
             // -----------------------------------------------------------------
+            $amphi1Layout = [
+                'version' => 1,
+                'venueType' => 'multi_level_theater',
+                'canvasWidth' => 960,
+                'canvasHeight' => 600,
+                'levels' => [
+                    [
+                        'id' => 'ground',
+                        'name' => 'Ground Orchestra',
+                        'elevation' => 0,
+                        'stage' => [
+                            'x' => 300,
+                            'y' => 36,
+                            'width' => 360,
+                            'height' => 70,
+                            'shape' => 'curved',
+                            'label' => 'Main Stage & Screen',
+                            'rotation' => 0,
+                        ],
+                        'blocks' => [
+                            [
+                                'id' => 'vip-orchestra',
+                                'name' => 'VIP Orchestra',
+                                'code' => 'VIP',
+                                'tier' => 'vip',
+                                'color' => '#D97706',
+                                'x' => 330,
+                                'y' => 145,
+                                'rows' => 2,
+                                'cols' => 8,
+                                'seatGap' => 36,
+                                'rowGap' => 36,
+                                'rotation' => 0,
+                                'curve' => 14,
+                                'rowStart' => 1,
+                                'disabledSeats' => [],
+                            ],
+                            [
+                                'id' => 'left-wing',
+                                'name' => 'Left Wing',
+                                'code' => 'L',
+                                'tier' => 'standard',
+                                'color' => '#2563EB',
+                                'x' => 85,
+                                'y' => 220,
+                                'rows' => 4,
+                                'cols' => 6,
+                                'seatGap' => 34,
+                                'rowGap' => 36,
+                                'rotation' => -22,
+                                'curve' => 12,
+                                'rowStart' => 1,
+                                'disabledSeats' => [],
+                            ],
+                            [
+                                'id' => 'center-orchestra',
+                                'name' => 'Center Floor',
+                                'code' => 'C',
+                                'tier' => 'standard',
+                                'color' => '#0F766E',
+                                'x' => 330,
+                                'y' => 245,
+                                'rows' => 4,
+                                'cols' => 8,
+                                'seatGap' => 36,
+                                'rowGap' => 36,
+                                'rotation' => 0,
+                                'curve' => 18,
+                                'rowStart' => 3,
+                                'disabledSeats' => [],
+                            ],
+                            [
+                                'id' => 'right-wing',
+                                'name' => 'Right Wing',
+                                'code' => 'R',
+                                'tier' => 'standard',
+                                'color' => '#2563EB',
+                                'x' => 640,
+                                'y' => 220,
+                                'rows' => 4,
+                                'cols' => 6,
+                                'seatGap' => 34,
+                                'rowGap' => 36,
+                                'rotation' => 22,
+                                'curve' => 12,
+                                'rowStart' => 1,
+                                'disabledSeats' => [],
+                            ],
+                        ],
+                        'elements' => [
+                            ['id' => 'el-podium', 'type' => 'podium', 'label' => 'Podium', 'x' => 455, 'y' => 112, 'width' => 50, 'height' => 24, 'rotation' => 0],
+                            ['id' => 'el-ent-l', 'type' => 'entrance', 'label' => 'Gate A', 'x' => 40, 'y' => 460, 'width' => 76, 'height' => 28, 'rotation' => 0],
+                            ['id' => 'el-ent-r', 'type' => 'exit', 'label' => 'Exit B', 'x' => 844, 'y' => 460, 'width' => 76, 'height' => 28, 'rotation' => 0],
+                        ],
+                    ],
+                    [
+                        'id' => 'balcony',
+                        'name' => 'Balcony Level 2',
+                        'elevation' => 1,
+                        'stage' => [
+                            'x' => 300,
+                            'y' => 36,
+                            'width' => 360,
+                            'height' => 64,
+                            'shape' => 'curved',
+                            'label' => 'Stage View (Below)',
+                            'rotation' => 0,
+                        ],
+                        'blocks' => [
+                            [
+                                'id' => 'balcony-center',
+                                'name' => 'Upper Balcony',
+                                'code' => 'B',
+                                'tier' => 'balcony',
+                                'color' => '#7C3AED',
+                                'x' => 315,
+                                'y' => 185,
+                                'rows' => 3,
+                                'cols' => 8,
+                                'seatGap' => 38,
+                                'rowGap' => 38,
+                                'rotation' => 0,
+                                'curve' => 20,
+                                'rowStart' => 1,
+                                'disabledSeats' => [],
+                            ],
+                        ],
+                        'elements' => [
+                            ['id' => 'el-av', 'type' => 'sound_booth', 'label' => 'AV & Lighting Booth', 'x' => 410, 'y' => 360, 'width' => 140, 'height' => 38, 'rotation' => 0],
+                            ['id' => 'el-stairs-l', 'type' => 'stairs', 'label' => 'Stairs L', 'x' => 150, 'y' => 210, 'width' => 64, 'height' => 40, 'rotation' => 0],
+                            ['id' => 'el-stairs-r', 'type' => 'stairs', 'label' => 'Stairs R', 'x' => 745, 'y' => 210, 'width' => 64, 'height' => 40, 'rotation' => 0],
+                        ],
+                    ],
+                ],
+            ];
+
             $amphi1 = Amphi::withoutTenantScope()->updateOrCreate(
                 ['school_id' => $school1->id, 'name' => 'Grand Amphi Ibn Khaldoun'],
                 [
                     'department_id' => $depts1['dawarat']->id,
+                    'venue_type' => 'multi_level_theater',
                     'capacity' => 120,
                     'location' => 'Main Building Floor 1',
                     'nb_rows' => 10,
                     'nb_columns' => 12,
+                    'layout_json' => $amphi1Layout,
                 ]
             );
 
@@ -322,6 +460,76 @@ class DemoDataSeeder extends Seeder
                     'ending_column' => 12,
                 ])->save();
             }
+
+            $classroomLayout = [
+                'version' => 1,
+                'venueType' => 'classroom_2d',
+                'canvasWidth' => 960,
+                'canvasHeight' => 540,
+                'levels' => [
+                    [
+                        'id' => 'room',
+                        'name' => '2D Classroom Grid',
+                        'elevation' => 0,
+                        'stage' => [
+                            'x' => 310,
+                            'y' => 40,
+                            'width' => 340,
+                            'height' => 54,
+                            'shape' => 'rect',
+                            'label' => 'Whiteboard & Desk',
+                            'rotation' => 0,
+                        ],
+                        'blocks' => [
+                            [
+                                'id' => 'class-main',
+                                'name' => 'Classroom B2 Desks',
+                                'code' => 'R',
+                                'tier' => 'standard',
+                                'color' => '#2563EB',
+                                'x' => 335,
+                                'y' => 155,
+                                'rows' => 5,
+                                'cols' => 6,
+                                'seatGap' => 44,
+                                'rowGap' => 42,
+                                'rotation' => 0,
+                                'curve' => 0,
+                                'rowStart' => 1,
+                                'disabledSeats' => [],
+                            ],
+                        ],
+                        'elements' => [
+                            ['id' => 'el-door', 'type' => 'entrance', 'label' => 'Door', 'x' => 140, 'y' => 70, 'width' => 68, 'height' => 28, 'rotation' => 0],
+                        ],
+                    ],
+                ],
+            ];
+
+            $classroomB2 = Amphi::withoutTenantScope()->updateOrCreate(
+                ['school_id' => $school1->id, 'name' => 'Classroom B2 (Standard 2D)'],
+                [
+                    'department_id' => $depts1['dawarat']->id,
+                    'venue_type' => 'classroom_2d',
+                    'capacity' => 30,
+                    'location' => 'Building B · 2nd Floor',
+                    'nb_rows' => 5,
+                    'nb_columns' => 6,
+                    'layout_json' => $classroomLayout,
+                ]
+            );
+            $clsSec = Section::query()
+                ->where('amphi_id', $classroomB2->id)
+                ->where('starting_row', 0)
+                ->where('ending_row', 4)
+                ->first() ?? new Section();
+            $clsSec->forceFill([
+                'amphi_id' => $classroomB2->id,
+                'starting_row' => 0,
+                'ending_row' => 4,
+                'starting_column' => 0,
+                'ending_column' => 5,
+            ])->save();
 
             $amphi2 = Amphi::withoutTenantScope()->updateOrCreate(
                 ['school_id' => $school2->id, 'name' => 'Atlas Auditorium A'],
@@ -496,11 +704,11 @@ class DemoDataSeeder extends Seeder
             }
 
             $ticketSeeds = [
-                ['dawara' => $dawara1, 'student' => 'STD-001', 'title' => 'BAC Math Sprint Seat A-1', 'row' => 1, 'seat' => 1, 'price' => 2500, 'status' => 'paid', 'location' => 'Main Amphitheater'],
-                ['dawara' => $dawara1, 'student' => 'STD-002', 'title' => 'BAC Math Sprint Seat A-2', 'row' => 1, 'seat' => 2, 'price' => 2500, 'status' => 'paid', 'location' => 'Main Amphitheater'],
-                ['dawara' => $dawara1, 'student' => 'STD-003', 'title' => 'BAC Math Sprint Waitlist #1', 'row' => null, 'seat' => null, 'price' => 2500, 'status' => 'waiting', 'location' => 'Main Amphitheater'],
-                ['dawara' => $dawara2, 'student' => 'STD-001', 'title' => 'Sciences Bootcamp Seat B-1', 'row' => 2, 'seat' => 1, 'price' => 2200, 'status' => 'paid', 'location' => 'Main Amphitheater'],
-                ['dawara' => $dawara2, 'student' => 'STD-004', 'title' => 'Sciences Bootcamp Waitlist #1', 'row' => null, 'seat' => null, 'price' => 2200, 'status' => 'waiting', 'location' => 'Main Amphitheater'],
+                ['dawara' => $dawara1, 'student' => 'STD-001', 'title' => 'BAC Math Sprint Seat A-1', 'row' => 1, 'seat' => 1, 'seat_key' => 'ground:vip-orchestra:1:1', 'seat_label' => 'Ground Orchestra · VIP Orchestra · Row 1 · Seat 1', 'level_name' => 'Ground Orchestra', 'section_name' => 'VIP Orchestra', 'price' => 2500, 'status' => 'paid', 'location' => 'Main Amphitheater'],
+                ['dawara' => $dawara1, 'student' => 'STD-002', 'title' => 'BAC Math Sprint Seat A-2', 'row' => 1, 'seat' => 2, 'seat_key' => 'ground:vip-orchestra:1:2', 'seat_label' => 'Ground Orchestra · VIP Orchestra · Row 1 · Seat 2', 'level_name' => 'Ground Orchestra', 'section_name' => 'VIP Orchestra', 'price' => 2500, 'status' => 'paid', 'location' => 'Main Amphitheater'],
+                ['dawara' => $dawara1, 'student' => 'STD-003', 'title' => 'BAC Math Sprint Waitlist #1', 'row' => null, 'seat' => null, 'seat_key' => null, 'seat_label' => null, 'level_name' => null, 'section_name' => null, 'price' => 2500, 'status' => 'waiting', 'location' => 'Main Amphitheater'],
+                ['dawara' => $dawara2, 'student' => 'STD-001', 'title' => 'Sciences Bootcamp Seat B-1', 'row' => 2, 'seat' => 1, 'seat_key' => 'ground:center-orchestra:2:1', 'seat_label' => 'Ground Orchestra · Center Floor · Row 2 · Seat 1', 'level_name' => 'Ground Orchestra', 'section_name' => 'Center Floor', 'price' => 2200, 'status' => 'paid', 'location' => 'Main Amphitheater'],
+                ['dawara' => $dawara2, 'student' => 'STD-004', 'title' => 'Sciences Bootcamp Waitlist #1', 'row' => null, 'seat' => null, 'seat_key' => null, 'seat_label' => null, 'level_name' => null, 'section_name' => null, 'price' => 2200, 'status' => 'waiting', 'location' => 'Main Amphitheater'],
             ];
 
             foreach ($ticketSeeds as $t) {
@@ -513,6 +721,10 @@ class DemoDataSeeder extends Seeder
                     'title' => $t['title'],
                     'row' => $t['row'],
                     'seat' => $t['seat'],
+                    'seat_key' => $t['seat_key'],
+                    'seat_label' => $t['seat_label'],
+                    'level_name' => $t['level_name'],
+                    'section_name' => $t['section_name'],
                     'price' => $t['price'],
                     'discount' => 0,
                     'status' => $t['status'],

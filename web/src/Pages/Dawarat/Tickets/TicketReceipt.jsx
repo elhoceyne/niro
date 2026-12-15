@@ -24,7 +24,7 @@ export function TicketReceipt({ ticket, hide }) {
 				}
 				metadata={[
 					{ label: t("roleStudent"), value: ticket?.student?.user?.firstname || "—" },
-					{ label: t("rowSeatHeader"), value: `${ticket?.row ?? "—"} - ${ticket?.seat ?? "—"}` },
+					{ label: t("rowSeatHeader"), value: ticket?.seat_label || `${ticket?.row ?? "—"} - ${ticket?.seat ?? "—"}` },
 				]}
 				total={formatCurrency(Number.isFinite(priceAmount) ? priceAmount : (ticket?.price ?? 0), "DZD")}
 				totalLabel={t("total")}

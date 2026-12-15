@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { activeSchoolIdAtom } from "@/config/tenantAtoms.js";
-import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { WalletReceipt } from "@/Components/Receipts/WalletReceipt";
 import {
 	ActionButton,
@@ -10,8 +9,9 @@ import {
 	FormErrorBanner,
 	SafeBoundary,
 } from "@/Components/Resilience";
+import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
-import { EmptyState, IconButton } from "@/Components/UI/Primitives";
+import { IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { useDeleteUser, useUserDetail, useUsersQuery } from "@/hooks/useUsers.js";
 import { InfoStudent } from "@/Management/Users/Students/InfoStudent";
 import { StudentForm } from "@/Management/Users/Students/StudentForm";
@@ -31,24 +31,36 @@ function formatPhones(raw) {
 	return raw || "";
 }
 
+function getStudentLevel(student) {
+	return [
+		student?.level?.year,
+		student?.level?.education,
+		student?.level?.specialty,
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+
 export function CardStudents() {
 	const { t } = useTranslation();
 	const userRef = useRef(null);
 	const activeSchoolId = useAtomValue(activeSchoolIdAtom);
 	const [selectedUserId, setSelectedUserId] = useState(null);
 	const [currentPage, setCurrentPage] = useState(1);
-	const [perPage] = useState("5");
+	const [perPage] = useState("10");
 	const [userSearch, setUserSearch] = useState("");
-	const [option, setOption] = useState("");
+	const [sortBy, setSortBy] = useState("created_at");
+	const [sortDirection, setSortDirection] = useState("desc");
 	const [info, setInfo] = useState("none");
+	const [option, setOption] = useState("");
 	const [step, setStep] = useState(false);
 	const [form, setForm] = useState(false);
 	const [avatarError, setAvatarError] = useState(false);
 
 	useEffect(() => {
 		setSelectedUserId(null);
+		setCurrentPage(1);
 		setStep(false);
-		setInfo("none");
 		setOption("");
 	}, [activeSchoolId]);
 
@@ -60,12 +72,19 @@ export function CardStudents() {
 		reload: reloadUsers,
 	} = useUsersQuery({
 		page: currentPage,
-		sortBy: "created_at",
-		sortDirection: "desc",
+		sortBy,
+		sortDirection,
 		perPage,
 		search: userSearch,
 		role: "student",
 	});
+
+	// Automatically focus first loaded student so the page never shows an empty void
+	useEffect(() => {
+		if (!selectedUserId && Array.isArray(users) && users.length > 0) {
+			setSelectedUserId(users[0].id);
+		}
+	}, [users, selectedUserId]);
 
 	const {
 		user,
@@ -81,18 +100,131 @@ export function CardStudents() {
 	const hide = (userId = null) => {
 		if (userId) setSelectedUserId(userId);
 		setForm(false);
+		reloadUsers();
 	};
 	const hideInfo = () => {
 		setStep(false);
 		if (selectedUserId) reloadUser();
 	};
 
-	const handleDeleteSelected = async () => {
-		if (!user?.id || deletingId === user.id) return;
-		await deleteUser(user.id);
-		setSelectedUserId(null);
+	const handleDelete = async (targetId) => {
+		if (!targetId || deletingId === targetId) return;
+		await deleteUser(targetId);
+		if (String(selectedUserId) === String(targetId)) {
+			setSelectedUserId(null);
+		}
 		reloadUsers();
 	};
+
+	const handleSort = (colKey) => {
+		if (sortBy === colKey) {
+			setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+			return;
+		}
+		setSortBy(colKey);
+		setSortDirection("asc");
+	};
+
+	const columns = useMemo(
+		() => [
+			{
+				key: "firstname",
+				header: t("colName"),
+				sortable: true,
+				cellClassName: "font-medium",
+				render: (row) => (
+					<div className="min-w-0">
+						<div className="truncate font-semibold capitalize text-foreground">
+							{row.firstname} {row.lastname}
+						</div>
+						<div className="truncate text-xs text-muted">{row.email}</div>
+					</div>
+				),
+			},
+			{
+				key: "phone",
+				header: t("phone"),
+				mono: true,
+				cellClassName: "text-xs text-muted",
+				render: (row) => formatPhones(row.phone_numbers) || "—",
+			},
+			{
+				key: "level",
+				header: t("level"),
+				cellClassName: "text-xs text-muted",
+				render: (row) => getStudentLevel(row.student) || "—",
+			},
+			{
+				key: "wallet",
+				header: t("walletBalance"),
+				mono: true,
+				render: (row) => {
+					const balance = Number(row.wallet?.balance ?? 0);
+					return (
+						<StatusBadge tone={balance > 0 ? "success" : balance < 0 ? "danger" : "neutral"}>
+							{formatCurrency(balance, "DZD")}
+						</StatusBadge>
+					);
+				},
+			},
+			{
+				key: "inscription",
+				header: t("inscriptionFee"),
+				render: (row) => {
+					const paid = Boolean(row.student?.fee_inscription?.paid);
+					return (
+						<StatusBadge tone={paid ? "success" : "warning"}>
+							{paid ? t("paid") : t("unpaid")}
+						</StatusBadge>
+					);
+				},
+			},
+			{
+				key: "actions",
+				header: t("commonActions"),
+				type: "actions",
+				align: "end",
+				skeletonActions: 2,
+				render: (row) => {
+					const isDeleting = deletingId === row.id;
+					return (
+						<>
+							<IconButton
+								tone="primary"
+								size="md"
+								title={t("viewDetails")}
+								aria-label={t("viewDetails")}
+								dataLabel={`student-select-${row.id}`}
+								onClick={(e) => {
+									e.stopPropagation();
+									setAvatarError(false);
+									setSelectedUserId(row.id);
+								}}
+							>
+								<i className="fa-solid fa-eye" aria-hidden="true" />
+							</IconButton>
+							<IconButton
+								tone="danger"
+								size="md"
+								loading={isDeleting}
+								disabled={deletingId !== null}
+								onClick={(e) => {
+									e.stopPropagation();
+									handleDelete(row.id);
+								}}
+								title={t("deleteStudent")}
+								aria-label={t("deleteStudent")}
+							>
+								<i className="fa-solid fa-trash" aria-hidden="true" />
+							</IconButton>
+						</>
+					);
+				},
+			},
+		],
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[deletingId, t]
+	);
 
 	const avatarUrl = getFileUrl(user?.profile_picture?.url);
 	const phoneDisplay = formatPhones(user?.phone_numbers);
@@ -106,6 +238,7 @@ export function CardStudents() {
 				closeLabel={t("close")}
 				onClose={() => {
 					reloadUser();
+					reloadUsers();
 					setInfo("none");
 				}}
 			>
@@ -113,6 +246,7 @@ export function CardStudents() {
 					student={user?.student}
 					hide={() => {
 						reloadUser();
+						reloadUsers();
 						setInfo("none");
 					}}
 				/>
@@ -136,6 +270,7 @@ export function CardStudents() {
 				closeLabel={t("close")}
 				onClose={() => {
 					reloadUser();
+					reloadUsers();
 					setOption("");
 				}}
 			>
@@ -143,6 +278,7 @@ export function CardStudents() {
 					user={user}
 					hide={() => {
 						reloadUser();
+						reloadUsers();
 						setOption("");
 					}}
 					option={option}
@@ -165,220 +301,192 @@ export function CardStudents() {
 				/>
 			</Dialog>
 
-			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-				<h2 className="font-display text-lg font-semibold text-foreground">{t("navStudents")}</h2>
-				<ActionButton type="button" size="sm" dataLabel="student-register" onClick={showForm}>
-					<i className="fa-solid fa-plus" aria-hidden="true" />
-					<span>{t("registerAction")}</span>
-				</ActionButton>
-			</div>
+			<div className="flex w-full flex-col gap-5">
+				<DataTable
+					dataLabel="students-table"
+					title={t("navStudents")}
+					subtitle={t("noStudentSelectedDesc")}
+					headerActions={
+						<ActionButton type="button" size="sm" dataLabel="student-register" onClick={showForm}>
+							<i className="fa-solid fa-plus" aria-hidden="true" />
+							<span>{t("registerAction")}</span>
+						</ActionButton>
+					}
+					search={userSearch}
+					onSearchChange={(val) => {
+						setCurrentPage(1);
+						setUserSearch(val);
+					}}
+					searchPlaceholder={t("searchStudentsPlaceholder", { defaultValue: "Search students..." })}
+					searchId="students-table-search"
+					columns={columns}
+					data={users ?? []}
+					rowKey={(row, idx) => row.id ?? idx}
+					getRowTone={(row) => (String(row.id) === String(selectedUserId) ? "selected" : "default")}
+					onRowClick={(row) => {
+						setAvatarError(false);
+						setSelectedUserId(row.id);
+					}}
+					loading={usersLoading && (users?.length ?? 0) === 0}
+					skeletonRows={5}
+					error={usersError}
+					onRetry={reloadUsers}
+					retryLabel={t("commonRetry")}
+					sortBy={sortBy}
+					sortDirection={sortDirection}
+					onSort={handleSort}
+					pagination={{
+						currentPage,
+						totalPages: totalPages || 1,
+						onPageChange: setCurrentPage,
+					}}
+					emptyTitle={t("noStudentsFound", { defaultValue: "No students registered yet" })}
+					emptyDescription={t("noStudentsFoundDesc", { defaultValue: "Register a student to enroll them in groups and manage checkouts." })}
+					emptyActionLabel={userSearch ? undefined : t("registerAction")}
+					onEmptyAction={userSearch ? undefined : showForm}
+				/>
 
-			{usersError || userError ? (
-				<div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5">
-					<FormErrorBanner
-						message={usersError || userError}
-						className="flex-1 border-0 bg-transparent p-0"
-					/>
-					<ActionButton
-						type="button"
-						variant="secondary"
-						size="sm"
-						onClick={() => {
-							if (usersError) reloadUsers();
-							if (userError && selectedUserId) reloadUser();
-						}}
-					>
-						{t("commonRetry")}
-					</ActionButton>
-				</div>
-			) : null}
-
-			<div className="grid w-full grid-cols-1 gap-4 md:grid-cols-3 md:items-start">
-				<div className="md:col-span-2">
-					{selectedUserId ? (
-						userLoading && !user?.id ? (
-							<div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
-								<DetailSkeleton variant="modal" />
-							</div>
-						) : (
-							<SafeBoundary>
-								<Checkouts
-									title={t("groupsTitle")}
-									headerActions={
-										<ActionButton type="button" size="sm" dataLabel="student-register-group" onClick={showInfo}>
-											<i className="fa-solid fa-plus" aria-hidden="true" />
-											<span>{t("registerNewGroup")}</span>
-										</ActionButton>
-									}
-									getUser={reloadUser}
-									student={user?.student}
-								/>
-							</SafeBoundary>
-						)
+				{selectedUserId ? (
+					userError ? (
+						<div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5">
+							<FormErrorBanner message={userError} className="flex-1 border-0 bg-transparent p-0" />
+							<ActionButton type="button" variant="secondary" size="sm" onClick={reloadUser}>
+								{t("commonRetry")}
+							</ActionButton>
+						</div>
 					) : (
-						<EmptyState
-							title={t("noStudentSelected")}
-							description={t("noStudentSelectedDesc")}
-						/>
-					)}
-				</div>
-
-				<div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
-					<div className="mb-3 flex flex-col">
-						<SelectOption
-							dataLabel="student-selector"
-							placeholder={usersLoading ? t("loadingStudents") : t("selectStudentPlaceholder")}
-							onChange={(opt) => {
-								setAvatarError(false);
-								setSelectedUserId(opt?.id || null);
-							}}
-							data={users}
-							page={currentPage}
-							setPage={setCurrentPage}
-							withPagination
-							setSearch={setUserSearch}
-							lastPage={totalPages}
-						/>
-					</div>
-
-					<div className="sticky top-0 rounded-[20px]">
-						{selectedUserId && userLoading && !user?.id ? (
-							<DetailSkeleton variant="sidebar" />
-						) : selectedUserId && user?.id ? (
-							<>
-								<div className="flex w-full flex-col gap-4">
-									<div className="flex w-full flex-col items-center gap-4">
-										<div className="relative aspect-square w-28 overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-low">
-											{avatarUrl && !avatarError ? (
-												<img
-													className="h-full w-full object-cover"
-													src={avatarUrl}
-													alt={user.firstname || t("studentAvatarAlt")}
-													onError={() => setAvatarError(true)}
-												/>
-											) : (
-												<div className="flex h-full w-full items-center justify-center text-muted">
-													<i className="fa-solid fa-user text-3xl" aria-hidden="true" />
-												</div>
-											)}
-										</div>
-
-										<div className="flex w-full flex-col gap-1.5 text-sm text-foreground">
-											<div className="flex flex-row items-center gap-2">
-												<h3 className="font-display min-w-0 flex-1 truncate text-base font-semibold capitalize text-foreground">
-													{user.firstname} {user.lastname}
-												</h3>
-												{!user.student?.fee_inscription ||
-												!user.student?.fee_inscription?.paid ? (
-													<IconButton
-														tone="danger"
-														size="md"
-														title={t("payInscriptionFee")}
-														aria-label={t("payInscriptionFee")}
-														dataLabel="student-pay-inscription-fee"
-														onClick={() => setInfo("fees")}
-													>
-														<i className="fa-solid fa-dollar" aria-hidden="true" />
-													</IconButton>
-												) : (
-													<span
-														title={t("inscriptionFeePaid")}
-														aria-label={t("inscriptionFeePaid")}
-														className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-success/30 bg-success/10 leading-none text-success"
-													>
-														<i className="fa-solid fa-check" aria-hidden="true" />
-													</span>
-												)}
-												<IconButton
-													tone="danger"
-													size="md"
-													loading={deletingId === user.id}
-													disabled={deletingId === user.id}
-													onClick={handleDeleteSelected}
-													title={t("deleteStudent")}
-													aria-label={t("deleteStudent")}
-												>
-													<i className="fa-solid fa-trash" aria-hidden="true" />
-												</IconButton>
-											</div>
-											<p className="flex items-center gap-2 truncate text-xs text-muted">
-												<i className="fa-solid fa-envelope w-3.5 shrink-0 text-center" aria-hidden="true" />
-												<span className="truncate">{user.email}</span>
-											</p>
-											{phoneDisplay ? (
-												<p className="flex items-center gap-2 text-xs text-muted">
-													<i className="fa-solid fa-phone w-3.5 shrink-0 text-center" aria-hidden="true" />
-													<span className="font-mono-num">{phoneDisplay}</span>
-												</p>
-											) : null}
-											{user.role === "student" ? (
-												<p className="flex items-center gap-2 text-xs text-muted">
-													<i className="fa-solid fa-layer-group w-3.5 shrink-0 text-center" aria-hidden="true" />
-													<span>
-														{[
-															user.student?.level?.year,
-															user.student?.level?.education,
-															user.student?.level?.specialty,
-														]
-															.filter(Boolean)
-															.join(" ")}
-													</span>
-												</p>
-											) : null}
-										</div>
+						<div className="grid w-full grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+							<div className="lg:col-span-8">
+								{userLoading && !user?.id ? (
+									<div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5">
+										<DetailSkeleton variant="modal" />
 									</div>
-
-									<div className="flex w-full flex-row items-center justify-between gap-3 border-t border-md-outline-variant pt-4">
-										<div>
-											<p className="text-xs font-medium text-muted">{t("toBePaidPrice")}</p>
-											<p
-												className={`font-mono-num mt-0.5 text-base font-bold ${
-													(user.wallet?.balance ?? 0) > 0
-														? "text-success"
-														: (user.wallet?.balance ?? 0) === 0
-															? "text-warning"
-															: "text-danger"
-												}`}
-											>
-												{formatCurrency(user.wallet?.balance ?? 0, "DZD")}
-											</p>
-										</div>
-										{(user.wallet?.balance ?? 0) >= 0 ? (
-											<div className="flex shrink-0 flex-col gap-1.5">
-												<IconButton
-													tone="primary"
-													size="md"
-													title={t("deposit")}
-													aria-label={t("deposit")}
-													onClick={() => setOption("deposit")}
-												>
+								) : (
+									<SafeBoundary>
+										<Checkouts
+											title={t("groupsTitle")}
+											headerActions={
+												<ActionButton type="button" size="sm" dataLabel="student-register-group" onClick={showInfo}>
 													<i className="fa-solid fa-plus" aria-hidden="true" />
-												</IconButton>
-												<IconButton
-													tone="warning"
-													size="md"
-													title={t("withdraw")}
-													aria-label={t("withdraw")}
-													onClick={() => setOption("withdraw")}
-												>
-													<i className="fa-solid fa-minus" aria-hidden="true" />
-												</IconButton>
-											</div>
-										) : null}
-									</div>
-								</div>
+													<span>{t("registerNewGroup")}</span>
+												</ActionButton>
+											}
+											getUser={reloadUser}
+											student={user?.student}
+										/>
+									</SafeBoundary>
+								)}
+							</div>
 
-								<div className="hidden">
-									<div className="flex w-full flex-col gap-4" ref={userRef}>
-										<UserPrint user={user} />
-									</div>
-								</div>
-							</>
-						) : (
-							<p className="py-6 text-center text-sm text-muted">{t("noUserSelected")}</p>
-						)}
-					</div>
-				</div>
+							<div className="rounded-[24px] border border-md-outline-variant bg-md-surface-lowest p-5 lg:col-span-4">
+								{userLoading && !user?.id ? (
+									<DetailSkeleton variant="sidebar" />
+								) : user?.id ? (
+									<>
+										<div className="flex w-full flex-col gap-4">
+											<div className="flex items-center gap-3.5">
+												<div className="relative aspect-square w-16 shrink-0 overflow-hidden rounded-[18px] border border-md-outline-variant bg-md-surface-low">
+													{avatarUrl && !avatarError ? (
+														<img
+															className="h-full w-full object-cover"
+															src={avatarUrl}
+															alt={user.firstname || t("studentAvatarAlt")}
+															onError={() => setAvatarError(true)}
+														/>
+													) : (
+														<div className="flex h-full w-full items-center justify-center text-muted">
+															<i className="fa-solid fa-user text-xl" aria-hidden="true" />
+														</div>
+													)}
+												</div>
+
+												<div className="min-w-0 flex-1 space-y-1 text-sm text-foreground">
+													<div className="flex items-center gap-2">
+														<h3 className="font-display min-w-0 flex-1 truncate text-base font-semibold capitalize text-foreground">
+															{user.firstname} {user.lastname}
+														</h3>
+														{!user.student?.fee_inscription || !user.student?.fee_inscription?.paid ? (
+															<IconButton
+																tone="danger"
+																size="sm"
+																title={t("payInscriptionFee")}
+																aria-label={t("payInscriptionFee")}
+																dataLabel="student-pay-inscription-fee"
+																onClick={() => setInfo("fees")}
+															>
+																<i className="fa-solid fa-dollar" aria-hidden="true" />
+															</IconButton>
+														) : (
+															<span
+																title={t("inscriptionFeePaid")}
+																aria-label={t("inscriptionFeePaid")}
+																className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-success/30 bg-success/10 leading-none text-success"
+															>
+																<i className="fa-solid fa-check text-xs" aria-hidden="true" />
+															</span>
+														)}
+													</div>
+													<p className="truncate text-xs text-muted">{user.email}</p>
+													{phoneDisplay ? (
+														<p className="font-mono-num text-xs text-muted">{phoneDisplay}</p>
+													) : null}
+													{getStudentLevel(user.student) ? (
+														<p className="text-xs text-muted">{getStudentLevel(user.student)}</p>
+													) : null}
+												</div>
+											</div>
+
+											<div className="flex w-full flex-row items-center justify-between gap-3 border-t border-md-outline-variant pt-4">
+												<div>
+													<p className="text-xs font-medium text-muted">{t("toBePaidPrice")}</p>
+													<p
+														className={`font-mono-num mt-0.5 text-base font-bold ${
+															(user.wallet?.balance ?? 0) > 0
+																? "text-success"
+																: (user.wallet?.balance ?? 0) === 0
+																	? "text-warning"
+																	: "text-danger"
+														}`}
+													>
+														{formatCurrency(user.wallet?.balance ?? 0, "DZD")}
+													</p>
+												</div>
+												{(user.wallet?.balance ?? 0) >= 0 ? (
+													<div className="flex shrink-0 items-center gap-1.5">
+														<IconButton
+															tone="primary"
+															size="md"
+															title={t("deposit")}
+															aria-label={t("deposit")}
+															onClick={() => setOption("deposit")}
+														>
+															<i className="fa-solid fa-plus" aria-hidden="true" />
+														</IconButton>
+														<IconButton
+															tone="warning"
+															size="md"
+															title={t("withdraw")}
+															aria-label={t("withdraw")}
+															onClick={() => setOption("withdraw")}
+														>
+															<i className="fa-solid fa-minus" aria-hidden="true" />
+														</IconButton>
+													</div>
+												) : null}
+											</div>
+										</div>
+
+										<div className="hidden">
+											<div className="flex w-full flex-col gap-4" ref={userRef}>
+												<UserPrint user={user} />
+											</div>
+										</div>
+									</>
+								) : null}
+							</div>
+						</div>
+					)
+				) : null}
 			</div>
 		</SafeBoundary>
 	);

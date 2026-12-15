@@ -8,5 +8,6 @@ import { CardStudents } from "./CardStudents";
 export function Students() {
 	const { t } = useTranslation();
 	const role = localStorage.getItem("role");
-	return <>{role === "supervisor" ? <ParentStudents /> : role === "teacher" ? <TeacherStudents /> : <CardStudents data-title={t("allStudents")} />}</>;
+	const isParent = role === "parent" || role === "supervisor";
+	return <>{isParent ? <ParentStudents /> : role === "teacher" ? <TeacherStudents /> : <CardStudents data-title={t("allStudents")} />}</>;
 }

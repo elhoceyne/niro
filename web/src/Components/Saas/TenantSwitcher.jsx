@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 import {
@@ -201,17 +200,6 @@ export function TenantSwitcher({ variant = "dropdown" }) {
           <span className="min-w-0 truncate" title={activeSchool?.id ?? ""}>
             {t("idLabel")}: {activeSchool?.id ? `${String(activeSchool.id).slice(0, 8)}…` : "—"}
           </span>
-          {activeSchool?.slug ? (
-            <Link
-              to={`/s/${activeSchool.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 font-sans font-medium leading-none text-primary hover:underline"
-            >
-              <span dir="ltr">/s/{activeSchool.slug}</span>
-              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-            </Link>
-          ) : null}
         </div>
       </div>
     );

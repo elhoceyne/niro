@@ -52,85 +52,148 @@ class TicketController extends Controller
         'updated_at',
     ];
 
+    private function assertSeatAvailable(
+        string $dawaratId,
+        ?string $seatKey,
+        ?int $row,
+        ?int $seat,
+        ?string $ignoreTicketId = null
+    ): void {
+        if ($seatKey === null && ($row === null || $seat === null)) {
+            return;
+        }
+
+        $conflictQuery = Ticket::withoutGlobalScope('tenant')
+            ->where('dawarat_id', $dawaratId)
+            ->where('status', '!=', 'canceled')
+            ->when($ignoreTicketId, fn ($q) => $q->where('id', '!=', $ignoreTicketId))
+            ->where(function ($q) use ($seatKey, $row, $seat) {
+                if ($seatKey !== null && $seatKey !== '') {
+                    $q->where('seat_key', $seatKey);
+                    if ($row !== null && $seat !== null) {
+                        $q->orWhere(function ($coord) use ($row, $seat) {
+                            $coord->where('row', $row)->where('seat', $seat);
+                        });
+                    }
+                } else {
+                    $q->where('row', $row)->where('seat', $seat);
+                }
+            })
+            ->lockForUpdate();
+
+        if ($conflictQuery->exists()) {
+            abort(409, 'This seat is already booked. Please select another available seat.');
+        }
+    }
+
     public function createGuest(GuestTicketRequest $request)
     {
         $validated = $request->validated();
 
         return DB::transaction(function () use ($validated) {
-            $password = Str::upper(Str::random(6));
-            $user = User::create([
-                'email' => $validated['email'],
-                'firstname' => $validated['firstname'],
-                'lastname' => $validated['lastname'],
-                'birthplace' => $validated['birthplace'] ?? '',
-                'birthdate' => $validated['birthdate'] ?? '',
-                'role' => 'student',
-                'gender' => $validated['gender'],
-                'password' => Hash::make($password),
-            ]);
-            $user->phone_numbers()->delete();
-            $user->phone_numbers()->createMany(
-                collect($validated['phone_numbers'] ?? [])
-                    ->map(fn($phone) => ['value' => $phone])
-                    ->toArray()
-            );
-            $level = Level::findOrFail($validated['level_id']);
-            $student = new Student();
-            $user->student()->save($student);
-            $level->students()->save($student);
+            $dawarat = Group::withoutGlobalScope('tenant')
+                ->with(['teacher.user', 'level', 'amphi'])
+                ->findOrFail($validated['dawarat_id']);
 
-            $content = Storage::get('default-profile-picture.jpeg');
-            if ($content !== null) {
-                $bytes = random_bytes(ceil(64 / 2));
-                $hex = bin2hex($bytes);
-                $file_name = substr($hex, 0, 64);
-                $file_url = '/avatars/' . $file_name . '.jpeg';
-                Storage::put($file_url, $content);
-                $user->profile_picture()->updateOrCreate(['url' => $file_url]);
-            }
+            $row = array_key_exists('row', $validated) && $validated['row'] !== null ? (int) $validated['row'] : null;
+            $seat = array_key_exists('seat', $validated) && $validated['seat'] !== null ? (int) $validated['seat'] : null;
+            $seatKey = ! empty($validated['seat_key']) ? (string) $validated['seat_key'] : null;
 
-            try {
-                $mailData = [
-                    'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
+            $this->assertSeatAvailable($dawarat->id, $seatKey, $row, $seat);
+
+            $user = User::query()->where('email', $validated['email'])->first();
+            if (! $user) {
+                $password = Str::upper(Str::random(6));
+                $user = User::create([
+                    'email' => $validated['email'],
                     'firstname' => $validated['firstname'],
                     'lastname' => $validated['lastname'],
                     'birthplace' => $validated['birthplace'] ?? '',
                     'birthdate' => $validated['birthdate'] ?? '',
-                    'email' => $user->email,
-                    'code' => $password,
+                    'role' => 'student',
                     'gender' => $validated['gender'],
-                ];
-                $user->save();
-                Mail::to($user)->queue(new WelcomeEmail($mailData));
-            } catch (\Throwable $th) {
+                    'password' => Hash::make($password),
+                    'school_id' => $dawarat->school_id,
+                    'department_id' => $dawarat->department_id,
+                ]);
+                $user->phone_numbers()->createMany(
+                    collect($validated['phone_numbers'] ?? [])
+                        ->map(fn ($phone) => ['value' => $phone])
+                        ->toArray()
+                );
+                $level = Level::withoutGlobalScope('tenant')->findOrFail($validated['level_id']);
+                $student = new Student();
+                $user->student()->save($student);
+                $level->students()->save($student);
+
+                $content = Storage::get('default-profile-picture.jpeg');
+                if ($content !== null) {
+                    $bytes = random_bytes(ceil(64 / 2));
+                    $hex = bin2hex($bytes);
+                    $file_name = substr($hex, 0, 64);
+                    $file_url = '/avatars/' . $file_name . '.jpeg';
+                    Storage::put($file_url, $content);
+                    $user->profile_picture()->updateOrCreate(['url' => $file_url]);
+                }
+
+                try {
+                    $mailData = [
+                        'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
+                        'firstname' => $validated['firstname'],
+                        'lastname' => $validated['lastname'],
+                        'birthplace' => $validated['birthplace'] ?? '',
+                        'birthdate' => $validated['birthdate'] ?? '',
+                        'email' => $user->email,
+                        'code' => $password,
+                        'gender' => $validated['gender'],
+                    ];
+                    Mail::to($user)->queue(new WelcomeEmail($mailData));
+                } catch (\Throwable $th) {
+                }
+            } else {
+                $student = $user->student;
+                if (! $student) {
+                    $student = new Student();
+                    $user->student()->save($student);
+                    $level = Level::withoutGlobalScope('tenant')->find($validated['level_id']);
+                    if ($level) {
+                        $level->students()->save($student);
+                    }
+                }
+                if ($dawarat->school_id && ! $user->belongsToSchool($dawarat->school_id)) {
+                    $user->schools()->syncWithoutDetaching([
+                        $dawarat->school_id => [
+                            'role' => 'student',
+                            'department_id' => $dawarat->department_id,
+                        ],
+                    ]);
+                }
             }
 
-            $dawarat = Group::findOrFail($validated['dawarat_id']);
             $teacherName = trim(($dawarat->teacher?->user?->lastname ?? '') . ' ' . ($dawarat->teacher?->user?->firstname ?? ''));
             $levelLabel = trim(($dawarat->level?->year ?? '') . ' ' . ($dawarat->level?->education ?? '') . ' ' . ($dawarat->level?->specialty ?? ''));
             $ticket = Ticket::create([
                 'school_id' => $dawarat->school_id,
-                'row' => null,
-                'seat' => null,
+                'row' => $row,
+                'seat' => $seat,
+                'seat_key' => $seatKey,
+                'seat_label' => $validated['seat_label'] ?? null,
+                'level_name' => $validated['level_name'] ?? null,
+                'section_name' => $validated['section_name'] ?? null,
                 'location' => $dawarat->amphi->location ?? null,
                 'discount' => 0,
                 'title' => 'dawarat: ' . $teacherName . '\nsubject: ' . $dawarat->module . '\nlevel: ' . $levelLabel,
-                'date' => $dawarat->sessions()->orderBy('starts_at', 'desc')->first() ? $dawarat->sessions()->orderBy('starts_at', 'desc')->first()->starts_at : null,
+                'date' => $dawarat->sessions()->orderBy('starts_at', 'desc')->first()?->starts_at,
                 'price' => $dawarat->price_per_month,
             ]);
             $student->tickets()->save($ticket);
             $dawarat->tickets()->save($ticket);
 
             $amount = -($ticket->price - $ticket->discount);
-            $user = $student->user;
             if ($user) {
-                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                $wallet = $this->ledger->schoolWalletForUser($user, $dawarat->school_id);
                 $wallet->balance += $amount;
                 $wallet->save();
-
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
             }
 
             return response()->json(['data' => $ticket], 201);
@@ -143,17 +206,28 @@ class TicketController extends Controller
 
         return DB::transaction(function () use ($validated) {
             $student = Student::findOrFail($validated['student_id']);
-            $dawarat = Group::findOrFail($validated['dawarat_id']);
+            $dawarat = Group::with(['teacher.user', 'level', 'amphi'])->findOrFail($validated['dawarat_id']);
+
+            $row = array_key_exists('row', $validated) && $validated['row'] !== null ? (int) $validated['row'] : null;
+            $seat = array_key_exists('seat', $validated) && $validated['seat'] !== null ? (int) $validated['seat'] : null;
+            $seatKey = ! empty($validated['seat_key']) ? (string) $validated['seat_key'] : null;
+
+            $this->assertSeatAvailable($dawarat->id, $seatKey, $row, $seat);
+
             $teacherName = trim(($dawarat->teacher?->user?->lastname ?? '') . ' ' . ($dawarat->teacher?->user?->firstname ?? ''));
             $levelLabel = trim(($dawarat->level?->year ?? '') . ' ' . ($dawarat->level?->education ?? '') . ' ' . ($dawarat->level?->specialty ?? ''));
             $ticket = Ticket::create([
                 'school_id' => $dawarat->school_id,
-                'row' => $validated['row'] ?? null,
-                'seat' => $validated['seat'] ?? null,
-                'location' => $validated['location'] ?? null,
+                'row' => $row,
+                'seat' => $seat,
+                'seat_key' => $seatKey,
+                'seat_label' => $validated['seat_label'] ?? null,
+                'level_name' => $validated['level_name'] ?? null,
+                'section_name' => $validated['section_name'] ?? null,
+                'location' => $validated['location'] ?? ($dawarat->amphi->location ?? null),
                 'discount' => $validated['discount'] ?? 0,
                 'title' => 'dawarat: ' . $teacherName . '\nsubject: ' . $dawarat->module . '\nlevel: ' . $levelLabel,
-                'date' => $dawarat->sessions()->orderBy('starts_at', 'desc')->first() ? $dawarat->sessions()->orderBy('starts_at', 'desc')->first()->starts_at : null,
+                'date' => $dawarat->sessions()->orderBy('starts_at', 'desc')->first()?->starts_at,
                 'price' => $dawarat->price_per_month,
             ]);
             $student->tickets()->save($ticket);
@@ -162,13 +236,9 @@ class TicketController extends Controller
             $amount = -($ticket->price - $ticket->discount);
             $user = $student->user;
             if ($user) {
-                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                $wallet = $this->ledger->schoolWalletForUser($user, $dawarat->school_id);
                 $wallet->balance += $amount;
                 $wallet->save();
-
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
             }
 
             return response()->json(['data' => $ticket], 201);
@@ -250,23 +320,31 @@ class TicketController extends Controller
                 return response()->json(['message' => 'Ticket not found'], 404);
             }
 
+            $nextRow = array_key_exists('row', $validated) ? ($validated['row'] !== null ? (int) $validated['row'] : null) : $ticket->row;
+            $nextSeat = array_key_exists('seat', $validated) ? ($validated['seat'] !== null ? (int) $validated['seat'] : null) : $ticket->seat;
+            $nextSeatKey = array_key_exists('seat_key', $validated) ? $validated['seat_key'] : $ticket->seat_key;
+
+            if ($ticket->dawarat_id) {
+                $this->assertSeatAvailable($ticket->dawarat_id, $nextSeatKey, $nextRow, $nextSeat, $ticket->id);
+            }
+
             $newPrice = $validated['price'] ?? $ticket->price;
             $newDiscount = $validated['discount'] ?? $ticket->discount;
 
             $amount = (($ticket->price - $ticket->discount) - ($newPrice - $newDiscount));
             $user = $ticket->student?->user;
             if ($user) {
-                $wallet = $user->wallet()->firstOrCreate([], ['balance' => 0]);
+                $wallet = $this->ledger->schoolWalletForUser($user, $ticket->school_id);
                 $wallet->balance += $amount;
                 $wallet->save();
-
-                $user->transactions()->save(new Transaction([
-                    "amount" => $amount,
-                ]));
             }
             $updated = $ticket->update([
-                'row' => array_key_exists('row', $validated) ? $validated['row'] : $ticket->row,
-                'seat' => array_key_exists('seat', $validated) ? $validated['seat'] : $ticket->seat,
+                'row' => $nextRow,
+                'seat' => $nextSeat,
+                'seat_key' => $nextSeatKey,
+                'seat_label' => array_key_exists('seat_label', $validated) ? $validated['seat_label'] : $ticket->seat_label,
+                'level_name' => array_key_exists('level_name', $validated) ? $validated['level_name'] : $ticket->level_name,
+                'section_name' => array_key_exists('section_name', $validated) ? $validated['section_name'] : $ticket->section_name,
                 'location' => array_key_exists('location', $validated) ? $validated['location'] : $ticket->location,
                 'discount' => $newDiscount,
                 'price' => $newPrice,

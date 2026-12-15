@@ -177,7 +177,9 @@ class GroupController extends Controller
 
     public function groupDetails($id)
     {
-        $group = Group::with(['teacher.user', 'level', 'sessions.exceptions', 'photos', 'amphi'])->findOrFail($id);
+        $group = Group::withoutGlobalScope('tenant')
+            ->with(['teacher.user', 'level', 'sessions.exceptions', 'photos', 'amphi.sections'])
+            ->findOrFail($id);
 
         return response()->json($group, 200);
     }

@@ -101,8 +101,8 @@ test('DemoDataSeeder populates full multi-tenant demo entities idempotently', fu
     expect(Exam::withoutTenantScope()->whereNotNull('teacher_id')->count())->toBe(1);
     expect(MarkSheet::query()->count())->toBe(3);
     expect(Mark::query()->count())->toBe(6);
-    expect(Amphi::withoutTenantScope()->count())->toBe(2);
-    expect(Section::query()->whereNotNull('amphi_id')->count())->toBe(3);
+    expect(Amphi::withoutTenantScope()->count())->toBe(3);
+    expect(Section::query()->whereNotNull('amphi_id')->count())->toBe(4);
     expect(Transaction::query()->whereNotNull('user_id')->count())->toBe(4);
     expect(Ticket::withoutTenantScope()->count())->toBe($firstTickets)->toBe(5);
     expect(Product::withoutTenantScope()->count())->toBe(6);

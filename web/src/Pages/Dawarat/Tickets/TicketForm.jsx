@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import chroma from "chroma-js";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { Dialog } from "@/Components/UI/Dialog";
+import { StatusBadge } from "@/Components/UI/Primitives";
 import { StudentForm } from "@/Management/Users/Students/StudentForm";
-import { TicketChair } from "../Amphitheaters/TicketChair";
+import { VenueSeatMap } from "../Amphitheaters/VenueSeatMap";
+import { normalizeVenueLayout } from "../Amphitheaters/venueLayoutUtils";
 import { useTicketMutation } from "@/hooks/useTickets.js";
 import { fetchStudents } from "@/services/students.js";
-import { fetchAllDawarats } from "@/services/dawarat.js";
+import { fetchAllDawarats, fetchDawaratSeating } from "@/services/dawarat.js";
 import { formatCurrency } from "@/utils/i18nDynamic.js";
 import { ActionButton, FieldError, FormErrorBanner, SafeBoundary } from "@/Components/Resilience";
 import { validateSchema } from "@/utils/validation.js";
@@ -36,6 +37,9 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 	const ticketSchema = useMemo(() => buildTicketSchema(t), [t]);
 	const [row, setRow] = useState(null);
 	const [seat, setSeat] = useState(null);
+	const [selectedSeatObj, setSelectedSeatObj] = useState(null);
+	const [bookedSeats, setBookedSeats] = useState([]);
+	const [amphiDetails, setAmphiDetails] = useState(null);
 	const [studentForm, setStudentForm] = useState(false);
 	const [discount, setDiscount] = useState(0);
 	const [dawarat, setDawarat] = useState({});
@@ -46,7 +50,6 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 	const [studentPage, setStudentPage] = useState(1);
 	const [lastStudentPage, setLastStudentPage] = useState(1);
 	const [lastGroupPage, setLastGroupPage] = useState(1);
-	const [chairs, setChairs] = useState([]);
 	const [clientErrors, setClientErrors] = useState({});
 	const [clientBanner, setClientBanner] = useState("");
 
@@ -106,71 +109,57 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 	}, [groupPage]);
 
 	useEffect(() => {
-		if (!dawarat?.amphi) {
-			setChairs([]);
+		if (!dawarat?.id) {
+			setAmphiDetails(null);
+			setBookedSeats([]);
 			return;
 		}
-		const nbRows = Number(dawarat.amphi.nb_rows) || 0;
-		const nbCols = Number(dawarat.amphi.nb_columns) || 0;
-		if (nbRows <= 0 || nbCols <= 0) {
-			setChairs([]);
-			return;
-		}
-
-		const updatedChairs = Array.from({ length: nbRows }, () =>
-			Array.from({ length: nbCols }, () => ({ selected: false, selecting: false, color: null }))
-		);
-
-		dawarat.amphi?.sections?.forEach((section, idx) => {
-			const hue = 120 + ((idx * 47) % 110);
-			const color = chroma.hsl(hue, 0.8, 0.45).hex().toUpperCase();
-			for (let i = section.starting_row; i <= section.ending_row; i++) {
-				for (let j = section.starting_column; j <= section.ending_column; j++) {
-					if (i >= 0 && i < nbRows && j >= 0 && j < nbCols && updatedChairs[i]?.[j]) {
-						updatedChairs[i][j].color = color;
-						updatedChairs[i][j].selected = true;
-					}
-				}
-			}
-		});
-
-		if (action === "edit" && data?.row != null && data?.seat != null && updatedChairs[data.row]?.[data.seat]) {
-			updatedChairs[data.row][data.seat].selecting = true;
-		}
-
-		Object.values(dawarat.tickets ?? {}).forEach((t) => {
-			if (t.status === "paid" && updatedChairs[t.row]?.[t.seat]) {
-				updatedChairs[t.row][t.seat].selected = false;
-				updatedChairs[t.row][t.seat].color = null;
-			}
-		});
-
-		setChairs(updatedChairs);
-	}, [dawarat, action, data?.row, data?.seat]);
+		let cancelled = false;
+		fetchDawaratSeating(dawarat.id)
+			.then((res) => {
+				if (cancelled) return;
+				setAmphiDetails(res?.amphi ?? dawarat.amphi ?? null);
+				const taken = Array.isArray(res?.booked_seats) ? res.booked_seats : [];
+				// When editing a ticket, allow keeping its own currently assigned seat
+				setBookedSeats(
+					action === "edit" && data?.id ? taken.filter((b) => String(b.id) !== String(data.id)) : taken
+				);
+			})
+			.catch(() => {
+				if (cancelled) return;
+				setAmphiDetails(dawarat.amphi ?? null);
+				setBookedSeats(Array.isArray(dawarat.tickets) ? dawarat.tickets : []);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [dawarat?.id, dawarat?.amphi, dawarat?.tickets, action, data?.id]);
 
 	useEffect(() => {
 		if (action === "edit" && data) {
 			setRow(data.row ?? null);
 			setSeat(data.seat ?? null);
+			if (data.seat_key || data.seat_label) {
+				setSelectedSeatObj({
+					seatKey: data.seat_key ?? null,
+					seatLabel: data.seat_label ?? null,
+					levelName: data.level_name ?? null,
+					sectionName: data.section_name ?? null,
+					row: data.row ?? null,
+					seat: data.seat ?? null,
+				});
+			}
 			setStudentId(data.student_id ?? "");
 			setDawarat(data.dawarat ?? {});
 			setDiscount(data.discount ?? 0);
 		}
 	}, [action, data]);
 
-	const handleClick = (r, c) => {
-		if (!chairs[r]?.[c]?.selected) return;
-		setChairs((prev) =>
-			prev.map((rowArr, rIdx) =>
-				rowArr.map((chair, cIdx) => ({
-					...chair,
-					selecting: rIdx === r && cIdx === c && chair.selected,
-				}))
-			)
-		);
-		setRow(r);
-		setSeat(c);
-	};
+	const venueLayout = useMemo(() => {
+		const targetAmphi = amphiDetails || dawarat?.amphi;
+		if (!targetAmphi) return null;
+		return normalizeVenueLayout(targetAmphi);
+	}, [amphiDetails, dawarat?.amphi]);
 
 	const hasClientErrors = Object.keys(clientErrors).length > 0;
 	const fieldErrors = hasClientErrors ? clientErrors : serverFieldErrors ?? {};
@@ -193,10 +182,14 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 		setClientErrors({});
 		setClientBanner("");
 		await dispatch({
-			row,
-			seat,
+			row: selectedSeatObj?.row ?? row,
+			seat: selectedSeatObj?.seat ?? seat,
+			seat_key: selectedSeatObj?.seatKey ?? null,
+			seat_label: selectedSeatObj?.seatLabel ?? null,
+			level_name: selectedSeatObj?.levelName ?? null,
+			section_name: selectedSeatObj?.sectionName ?? null,
 			discount: validation.data.discount,
-			location: "",
+			location: amphiDetails?.location || dawarat?.amphi?.location || "",
 			student_id: validation.data.student_id,
 			dawarat_id: validation.data.dawarat_id,
 		});
@@ -235,6 +228,9 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 						value={dawarat}
 						onChange={(option) => {
 							setDawarat(option || {});
+							setSelectedSeatObj(null);
+							setRow(null);
+							setSeat(null);
 							clearFieldError("dawarat_id");
 						}}
 						data={groups}
@@ -305,33 +301,38 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 					<FieldError error={fieldErrors.discount} />
 				</div>
 
-				{dawarat?.amphi && (
+				{venueLayout ? (
 					<div>
-						<label className="mb-1.5 block text-xs font-medium text-foreground">
-							{t("amphitheater")}
-						</label>
+						<div className="mb-1.5 flex items-center justify-between gap-2">
+							<label className="block text-xs font-medium text-foreground">
+								{t("amphitheater")}
+							</label>
+							{selectedSeatObj?.seatLabel ? (
+								<StatusBadge tone="warning">{selectedSeatObj.seatLabel}</StatusBadge>
+							) : null}
+						</div>
 						<SafeBoundary variant="section" title={t("seatingPreviewError")}>
-							<div className="w-full overflow-auto rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3 text-center">
-								<div className="inline-flex flex-col flex-nowrap">
-									{chairs?.map((rows, rowIndex) => (
-										<div key={rowIndex} className="flex">
-											{rows.map((_, colIndex) => (
-												<TicketChair
-													key={colIndex}
-													row={rowIndex}
-													col={colIndex}
-													onClick={handleClick}
-													chairs={chairs}
-												/>
-											))}
-										</div>
-									))}
-								</div>
-							</div>
+							<VenueSeatMap
+								layout={venueLayout}
+								mode="book"
+								bookedSeats={bookedSeats}
+								selectedSeatKey={selectedSeatObj?.seatKey || null}
+								onSelectSeat={(seatObj) => {
+									setSelectedSeatObj(seatObj);
+									setRow(seatObj.row);
+									setSeat(seatObj.seat);
+								}}
+								onClearSeat={() => {
+									setSelectedSeatObj(null);
+									setRow(null);
+									setSeat(null);
+								}}
+								pricePerSeat={dawarat?.price_per_month}
+							/>
 						</SafeBoundary>
-						<FieldError error={fieldErrors.row || fieldErrors.seat} />
+						<FieldError error={fieldErrors.row || fieldErrors.seat || fieldErrors.seat_key} />
 					</div>
-				)}
+				) : null}
 
 				<div className="flex justify-end pt-2">
 					<ActionButton

@@ -84,6 +84,12 @@ export function Tickets() {
 						.join(" ") || "—",
 			},
 			{
+				key: "seat",
+				header: t("rowSeatHeader"),
+				cellClassName: "text-xs text-muted",
+				render: (row) => row.seat_label || (row.row != null && row.seat != null ? `${row.row + 1} - ${row.seat + 1}` : "—"),
+			},
+			{
 				key: "status",
 				header: t("status"),
 				sortable: true,
@@ -201,7 +207,7 @@ export function Tickets() {
 		<SafeBoundary variant="section" title={t("ticketsError")}>
 			<Dialog
 				open={form}
-				size="lg"
+				size="xl"
 				closeLabel={t("close")}
 				title={method === "edit" ? t("editTicket") : t("addTicket")}
 				subtitle={

@@ -20,6 +20,11 @@ export async function fetchDawaratPublic(id) {
   return data;
 }
 
+export async function fetchDawaratSeating(id) {
+  const { data } = await api.get(`/dawarat/${id}/seating`);
+  return data?.data ?? data;
+}
+
 export async function createDawarat(payload) {
   const { data } = await api.post("/dawarat", payload, {
     headers: { "Content-Type": "multipart/form-data" },

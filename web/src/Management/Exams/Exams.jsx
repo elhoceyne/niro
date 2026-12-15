@@ -41,7 +41,7 @@ export function Exams() {
   const { t, i18n } = useTranslation();
   const [exams] = useAtom(examsAtom);
   const role = localStorage.getItem("role");
-  const canManage = role !== "student" && role !== "supervisor";
+  const canManage = !["student", "parent", "supervisor"].includes(role);
   const navigate = useNavigate();
 
   const { isLoading, error, reload } = useExams();

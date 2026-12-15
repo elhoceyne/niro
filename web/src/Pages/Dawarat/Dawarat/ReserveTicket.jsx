@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
-import { ArrowLeft, Building2, CheckCircle2, Clock } from "lucide-react";
+import { ArrowLeft, Building2, CheckCircle2, Clock, Ticket } from "lucide-react";
 import { extractApiErrors } from "@/config/axios.js";
 import { DawaratPhotos } from "@/Components/Carousels/DawaratPhotos";
 import { Footer } from "@/Components/Footers/Footer";
@@ -10,8 +10,10 @@ import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { SelectOption } from "@/Components/Dropdowns/SelectOption";
 import { Dialog } from "@/Components/UI/Dialog";
 import { StatusBadge } from "@/Components/UI/Primitives";
-import { fetchDawaratPublic, reserveGuestTicket } from "@/services/dawarat.js";
+import { fetchDawaratPublic, fetchDawaratSeating, reserveGuestTicket } from "@/services/dawarat.js";
 import { fetchLevels } from "@/services/levels.js";
+import { VenueSeatMap } from "../Amphitheaters/VenueSeatMap";
+import { normalizeVenueLayout } from "../Amphitheaters/venueLayoutUtils";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { formatCurrency, translateApiMessage } from "@/utils/i18nDynamic.js";
 import {
@@ -128,6 +130,8 @@ export function ReserveTicket() {
   const [clientBanner, setClientBanner] = useState("");
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [submittedReservation, setSubmittedReservation] = useState(null);
+  const [bookedSeats, setBookedSeats] = useState([]);
+  const [selectedSeat, setSelectedSeat] = useState(null);
 
   const {
     execute,
@@ -171,8 +175,16 @@ export function ReserveTicket() {
     setLoadingDawarat(true);
     setDawaratError("");
     try {
-      const data = await fetchDawaratPublic(id);
-      setDawarat({ ...data, pictures: data?.photos });
+      const seatingPayload = await fetchDawaratSeating(id).catch(() => null);
+      if (seatingPayload?.dawarat) {
+        const d = seatingPayload.dawarat;
+        setDawarat({ ...d, amphi: seatingPayload.amphi ?? d.amphi, pictures: d.photos });
+        setBookedSeats(Array.isArray(seatingPayload.booked_seats) ? seatingPayload.booked_seats : []);
+      } else {
+        const data = await fetchDawaratPublic(id);
+        setDawarat({ ...data, pictures: data?.photos });
+        setBookedSeats(Array.isArray(data?.tickets) ? data.tickets : []);
+      }
     } catch (err) {
       const { message } = extractApiErrors(err);
       setDawaratError(message ? translateApiMessage(message) : t("workshopLoadError"));
@@ -219,11 +231,20 @@ export function ReserveTicket() {
     .join(" ");
   const venueLabel = dawarat.amphi?.name || dawarat.annex || "";
   const firstSessionLabel = formatSessionStart(dawarat.sessions?.[0]?.starts_at, dateLocale);
-  const ticketsCount = Array.isArray(dawarat.tickets) ? dawarat.tickets.length : 0;
+  const ticketsCount = Array.isArray(dawarat.tickets)
+    ? dawarat.tickets.length
+    : Number(dawarat.tickets_count ?? bookedSeats.length ?? 0);
   const remainingSeats =
-    typeof dawarat.capacity === "number"
-      ? Math.max(0, dawarat.capacity - ticketsCount)
-      : null;
+    typeof dawarat.remaining_places === "number"
+      ? dawarat.remaining_places
+      : typeof dawarat.capacity === "number"
+        ? Math.max(0, dawarat.capacity - ticketsCount)
+        : null;
+
+  const venueLayout = useMemo(() => {
+    if (!dawarat?.amphi) return null;
+    return normalizeVenueLayout(dawarat.amphi);
+  }, [dawarat?.amphi]);
 
   const handleCloseConfirmation = () => {
     setConfirmationOpen(false);
@@ -254,6 +275,15 @@ export function ReserveTicket() {
       return;
     }
 
+    if (venueLayout && (remainingSeats === null || remainingSeats > 0) && !selectedSeat) {
+      setClientBanner(
+        t("venueSelectSeatRequired", {
+          defaultValue: "Please click an available seat on the seating map to book your place.",
+        })
+      );
+      return;
+    }
+
     setClientErrors({});
     setClientBanner("");
 
@@ -266,6 +296,16 @@ export function ReserveTicket() {
       gender: validation.data.gender,
       level_id: validation.data.level_id,
       dawarat_id: dawarat.id,
+      ...(selectedSeat
+        ? {
+            row: selectedSeat.row,
+            seat: selectedSeat.seat,
+            seat_key: selectedSeat.seatKey,
+            seat_label: selectedSeat.seatLabel,
+            level_name: selectedSeat.levelName,
+            section_name: selectedSeat.sectionName,
+          }
+        : {}),
     });
 
     if (result?.success) {
@@ -274,9 +314,15 @@ export function ReserveTicket() {
         email: validation.data.email,
         phone: validation.data.phone_numbers,
         workshop: workshopTitle,
+        seatLabel: selectedSeat?.seatLabel || null,
         fee: formatFee(dawarat.price_per_month, t("free")),
       });
+      setSelectedSeat(null);
+      await loadDawarat();
       setConfirmationOpen(true);
+    } else if (result?.error) {
+      // Refresh live seat availability in case of a 409 seat booking conflict
+      await loadDawarat();
     }
   };
 
@@ -299,6 +345,38 @@ export function ReserveTicket() {
         </div>
 
         <SafeBoundary variant="section" title={t("reservationError")} onReset={loadDawarat}>
+          {venueLayout ? (
+            <div className="mb-8 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Ticket className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <h2 className="font-display text-base font-semibold text-foreground">
+                    {t("venueChoosePlaceTitle", { defaultValue: "Select Your Exact Seat" })}
+                  </h2>
+                </div>
+                {selectedSeat ? (
+                  <StatusBadge tone="warning">{selectedSeat.seatLabel}</StatusBadge>
+                ) : (
+                  <StatusBadge tone="neutral">
+                    {t("venueNoSeatSelectedYet", { defaultValue: "No seat selected yet" })}
+                  </StatusBadge>
+                )}
+              </div>
+              <VenueSeatMap
+                layout={venueLayout}
+                mode="book"
+                bookedSeats={bookedSeats}
+                selectedSeatKey={selectedSeat?.seatKey || null}
+                onSelectSeat={(seatObj) => {
+                  setSelectedSeat(seatObj);
+                  if (clientBanner) setClientBanner("");
+                }}
+                onClearSeat={() => setSelectedSeat(null)}
+                pricePerSeat={dawarat.price_per_month}
+              />
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
               {loadingDawarat ? (
@@ -609,6 +687,12 @@ export function ReserveTicket() {
                 <dt className="text-muted">{t("workshopFee")}</dt>
                 <dd className="font-mono-num font-bold text-primary text-end">{submittedReservation.fee}</dd>
               </div>
+              {submittedReservation.seatLabel ? (
+                <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                  <dt className="text-muted">{t("rowSeatHeader")}</dt>
+                  <dd className="font-semibold text-foreground text-end">{submittedReservation.seatLabel}</dd>
+                </div>
+              ) : null}
             </dl>
           ) : null}
         </div>

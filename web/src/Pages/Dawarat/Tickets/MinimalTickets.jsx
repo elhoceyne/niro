@@ -104,7 +104,7 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 				key: "seat",
 				header: t("rowSeatHeader"),
 				mono: true,
-				render: (row) => `${row.row ?? "—"} - ${row.seat ?? "—"}`,
+				render: (row) => row.seat_label || `${row.row ?? "—"} - ${row.seat ?? "—"}`,
 			},
 			{
 				key: "price",

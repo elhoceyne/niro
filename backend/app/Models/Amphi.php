@@ -25,14 +25,23 @@ class Amphi extends Model
         'capacity',
         'location',
         'name',
+        'venue_type',
         'nb_columns',
         'nb_rows',
+        'layout_json',
         'school_id',
         'department_id',
     ];
 
     protected $keyType = 'string';
     public $incrementing = false;
+
+    protected $casts = [
+        'capacity' => 'integer',
+        'nb_columns' => 'integer',
+        'nb_rows' => 'integer',
+        'layout_json' => 'array',
+    ];
 
     /**
      * The attributes that should be hidden for serialization.
