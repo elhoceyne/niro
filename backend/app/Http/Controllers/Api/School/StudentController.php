@@ -86,7 +86,13 @@ class StudentController extends Controller
                     });
             })
             ->orderByRaw("LOWER(sorted_column) $sortDirection")
-            ->with(['level', 'user', 'fee_inscription'])
+            ->with([
+                'level',
+                'user',
+                'fee_inscription' => fn ($q) => $schoolScopeId ? $q->where('fee_inscriptions.school_id', $schoolScopeId) : $q,
+                'groups' => fn ($q) => $schoolScopeId ? $q->withoutGlobalScope('tenant')->where('groups.school_id', $schoolScopeId) : $q,
+                'checkouts' => fn ($q) => $schoolScopeId ? $q->withoutGlobalScope('tenant')->where('checkouts.school_id', $schoolScopeId) : $q,
+            ])
             ->when($perPage !== 'all', function ($query) use ($perPage) {
                 return $query->paginate($perPage);
             }, function ($query) {

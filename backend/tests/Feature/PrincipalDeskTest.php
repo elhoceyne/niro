@@ -14,6 +14,7 @@ use App\Models\School;
 use App\Models\Session as ScheduleSession;
 use App\Models\Student;
 use App\Models\Teacher;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -308,4 +309,45 @@ test('principal desk student summary and teacher notification respect school bou
         ]);
     $notifyRes->assertStatus(201);
     expect(Notification::where('user_id', $ctx['teacher']->user_id)->count())->toBe(1);
+});
+
+test('principal desk ignores negative legacy inflows in cash_in_today and students index hydrates groups and checkouts', function () {
+    $ctx = setupPrincipalDeskData();
+    Passport::actingAs($ctx['admin'], [], 'api');
+
+    // Legacy negative transaction defaulted to direction = 'in' plus a valid positive inflow
+    Transaction::create([
+        'amount' => -9600,
+        'user_id' => $ctx['admin']->id,
+        'school_id' => $ctx['school']->id,
+        'department_id' => $ctx['deptMath']->id,
+        'direction' => 'in',
+        'type' => 'legacy_adjustment',
+        'payment_method' => 'cash',
+        'occurred_at' => now(),
+    ]);
+    Transaction::create([
+        'amount' => 2500,
+        'user_id' => $ctx['studentUser']->id,
+        'school_id' => $ctx['school']->id,
+        'department_id' => $ctx['deptMath']->id,
+        'direction' => 'in',
+        'type' => 'group_checkout',
+        'payment_method' => 'cash',
+        'occurred_at' => now(),
+    ]);
+
+    $overview = $this->withHeaders(['X-School-Id' => $ctx['school']->id])
+        ->getJson("/api/principal-desk/overview?date={$ctx['todayStr']}&department_id={$ctx['deptMath']->id}");
+    $overview->assertStatus(200);
+    expect((float) $overview->json('daily_kpis.cash_in_today'))->toBe(2500.0);
+
+    $studentsRes = $this->withHeaders(['X-School-Id' => $ctx['school']->id])
+        ->getJson('/api/students?perPage=50');
+    $studentsRes->assertStatus(200);
+    $studentRow = collect($studentsRes->json('data'))->firstWhere('id', $ctx['student']->id);
+    expect($studentRow)->not->toBeNull();
+    expect($studentRow['groups'])->toHaveCount(1);
+    expect((float) $studentRow['groups'][0]['pivot']['debt'])->toBe(1500.0);
+    expect($studentRow['checkouts'])->toHaveCount(1);
 });

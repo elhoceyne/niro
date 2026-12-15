@@ -328,6 +328,7 @@ class PrincipalDeskController extends Controller
         $cashInToday = (float) Transaction::query()
             ->where('school_id', $school->id)
             ->where('direction', 'in')
+            ->where('amount', '>', 0)
             ->whereDate(DB::raw('COALESCE(occurred_at, created_at)'), $expenseDateStr)
             ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId))
             ->sum('amount');
