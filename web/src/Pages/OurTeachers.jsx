@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
 import { ArrowLeft, ArrowRight, Calendar, GraduationCap, Mail } from "lucide-react";
@@ -117,11 +117,14 @@ function TeacherDirectorySkeleton({ count = 3, ariaLabel }) {
 
 export function OurTeachers() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+  const schoolSlug = (searchParams.get("school") || "").trim();
   const [teachers, setTeachers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [selectedGroupMap, setSelectedGroupMap] = useState({});
+  const [brokenAvatars, setBrokenAvatars] = useState({});
 
   const sessionColumns = useMemo(
     () => [
@@ -159,18 +162,20 @@ export function OurTeachers() {
     try {
       const { data } = await api.get("/teachers/all-details", {
         params: { perPage: 50 },
+        ...(schoolSlug ? { headers: { "X-School-Slug": schoolSlug } } : {}),
         silentAuth: true,
         silent: true,
       });
       const list = Array.isArray(data) ? data : (data?.data ?? []);
       setTeachers(list);
+      setBrokenAvatars({});
     } catch (err) {
       const { message } = extractApiErrors(err);
       setError(message || t("teachersLoadErrorDesc"));
     } finally {
       setIsLoading(false);
     }
-  }, [t]);
+  }, [schoolSlug, t]);
 
   useEffect(() => {
     loadTeachers();
@@ -275,10 +280,13 @@ export function OurTeachers() {
                   >
                     <div className="flex flex-col items-start gap-4 border-b border-md-outline-variant pb-5 lg:col-span-4 lg:border-b-0 lg:border-e lg:pb-0 lg:pe-6">
                       <div className="flex items-center gap-3.5">
-                        {avatarUrl ? (
+                        {avatarUrl && !brokenAvatars[user.id] ? (
                           <img
                             src={avatarUrl}
                             alt={fullName}
+                            onError={() =>
+                              setBrokenAvatars((prev) => ({ ...prev, [user.id]: true }))
+                            }
                             className="h-14 w-14 shrink-0 rounded-2xl border border-md-outline-variant object-cover"
                           />
                         ) : (
@@ -330,6 +338,7 @@ export function OurTeachers() {
                               <ActionButton
                                 variant="secondary"
                                 size="sm"
+                                dataLabel="our-teachers-back-to-groups"
                                 onClick={() =>
                                   setSelectedGroupMap((prev) => ({
                                     ...prev,
@@ -341,7 +350,12 @@ export function OurTeachers() {
                                 <span>{t("backToGroups")}</span>
                               </ActionButton>
                               <Link
-                                to={`/group/${activeGroup.id}`}
+                                to={
+                                  schoolSlug
+                                    ? `/group/${activeGroup.id}?school=${encodeURIComponent(schoolSlug)}`
+                                    : `/group/${activeGroup.id}`
+                                }
+                                data-label="our-teachers-open-full-page"
                                 state={{
                                   group: activeGroup,
                                   teacher: { ...user.teacher, user },
@@ -391,6 +405,7 @@ export function OurTeachers() {
                                       type="button"
                                       variant="secondary"
                                       size="xs"
+                                      dataLabel="our-teachers-preview-schedule"
                                       onClick={() =>
                                         setSelectedGroupMap((prev) => ({
                                           ...prev,
@@ -402,7 +417,12 @@ export function OurTeachers() {
                                       <span>{t("previewSchedule")}</span>
                                     </ActionButton>
                                     <Link
-                                      to={`/group/${group.id}`}
+                                      to={
+                                        schoolSlug
+                                          ? `/group/${group.id}?school=${encodeURIComponent(schoolSlug)}`
+                                          : `/group/${group.id}`
+                                      }
+                                      data-label="our-teachers-group-details"
                                       state={{
                                         group,
                                         teacher: { ...user.teacher, user },

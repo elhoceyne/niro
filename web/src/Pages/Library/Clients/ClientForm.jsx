@@ -99,7 +99,8 @@ export function ClientForm({ action, data, hide }) {
 		}
 		setClientErrors({});
 		setClientBanner("");
-	}, [action, data]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [action, data?.id, data?.email, data?.updated_at]);
 
 	const clearFieldError = (field) => {
 		setClientErrors((prev) => {
@@ -184,6 +185,7 @@ export function ClientForm({ action, data, hide }) {
 						</label>
 						<input
 							id="client-name"
+							data-label="client-name"
 							type="text"
 							className={inputCls}
 							placeholder={t("fullName")}
@@ -203,6 +205,7 @@ export function ClientForm({ action, data, hide }) {
 							</label>
 							<input
 								id="client-last-name"
+								data-label="client-last-name"
 								type="text"
 								className={inputCls}
 								placeholder={t("lastName")}
@@ -220,6 +223,7 @@ export function ClientForm({ action, data, hide }) {
 							</label>
 							<input
 								id="client-first-name"
+								data-label="client-first-name"
 								type="text"
 								className={inputCls}
 								placeholder={t("contactFirstName")}
@@ -239,6 +243,7 @@ export function ClientForm({ action, data, hide }) {
 					</label>
 					<input
 						id="client-phone"
+						data-label="client-phone"
 						type="tel"
 						inputMode="tel"
 						className={inputCls}
@@ -258,6 +263,7 @@ export function ClientForm({ action, data, hide }) {
 					<div className="flex items-center gap-2">
 						<input
 							id="client-email"
+							data-label="client-email"
 							type="email"
 							className={inputCls}
 							placeholder={t("colEmail")}
@@ -270,6 +276,7 @@ export function ClientForm({ action, data, hide }) {
 						<IconButton
 							tone="neutral"
 							size="lg"
+							dataLabel="client-generate-email"
 							onClick={generateEmail}
 							aria-label={t("generateEmail")}
 							title={t("generateEmail")}
@@ -285,6 +292,7 @@ export function ClientForm({ action, data, hide }) {
 					</label>
 					<select
 						id="client-gender"
+						data-label="client-gender"
 						className={inputCls}
 						onChange={(e) => {
 							setGender(e.target.value);
@@ -304,6 +312,7 @@ export function ClientForm({ action, data, hide }) {
 					</label>
 					<input
 						id="client-wilaya"
+						data-label="client-wilaya"
 						type="text"
 						className={inputCls}
 						placeholder={t("wilaya")}
@@ -317,6 +326,7 @@ export function ClientForm({ action, data, hide }) {
 					</label>
 					<input
 						id="client-city"
+						data-label="client-city"
 						type="text"
 						className={inputCls}
 						placeholder={t("city")}
@@ -327,6 +337,7 @@ export function ClientForm({ action, data, hide }) {
 				<div className="pt-2 sm:col-span-2">
 					<ActionButton
 						type="submit"
+						dataLabel="client-save-btn"
 						size="lg"
 						loading={isPending}
 						loadingText={t("saving")}

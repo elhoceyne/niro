@@ -46,8 +46,7 @@ export function DeskQuickExpenseCard({
       role === "admin" ||
       role === "owner" ||
       permissions.includes("*") ||
-      permissions.includes("financials") ||
-      permissions.includes("expenses")
+      permissions.includes("financials")
     ) {
       return true;
     }

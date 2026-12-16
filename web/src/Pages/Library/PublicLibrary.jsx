@@ -60,31 +60,41 @@ export function PublicLibrary() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   const loadProducts = useCallback(async () => {
     setIsLoading(true);
     setError("");
     try {
-      const res = await fetchProducts({ page: currentPage });
-      setProducts(res?.data ?? []);
+      const res = await fetchProducts({
+        page: currentPage,
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      });
+      const rows = res?.data ?? [];
+      setProducts(rows);
       setTotalPages(res?.last_page ?? 1);
+      setTotalProducts(res?.total ?? rows.length);
     } catch (err) {
       const { message } = extractApiErrors(err);
       setError(message || t("unableToLoadCatalog"));
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, t]);
+  }, [currentPage, debouncedSearch, t]);
 
   useEffect(() => {
     loadProducts();
   }, [loadProducts]);
-
-  const filteredProducts = products.filter((p) =>
-    (p.name ?? "").toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
@@ -100,7 +110,10 @@ export function PublicLibrary() {
           <SearchInput
             id="library-search"
             value={searchQuery}
-            onChange={(val) => setSearchQuery(val)}
+            onChange={(val) => {
+              setSearchQuery(val);
+              setCurrentPage(1);
+            }}
             placeholder={t("searchPlaceholder")}
             ariaLabel={t("searchPlaceholder")}
             className="min-w-[220px] flex-1 sm:max-w-md"
@@ -109,6 +122,7 @@ export function PublicLibrary() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/library/cart"
+              data-label="library-go-to-cart"
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ShoppingCart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -116,6 +130,7 @@ export function PublicLibrary() {
             </Link>
             <ActionButton
               type="button"
+              dataLabel="library-quick-cart-btn"
               variant="primary"
               size="md"
               onClick={() => setForm(true)}
@@ -136,6 +151,7 @@ export function PublicLibrary() {
         open={Boolean(form)}
         onClose={() => setForm(false)}
         size="xl"
+        dataLabel="library-cart-dialog"
         title={t("libraryShoppingCart")}
         closeLabel={t("close")}
       >
@@ -156,7 +172,7 @@ export function PublicLibrary() {
             <div className="h-6 w-20 animate-pulse rounded-full bg-skeleton" />
           ) : !error ? (
             <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-low px-3 py-1 text-xs font-medium text-muted">
-              {t("libraryItemsCount", { count: filteredProducts.length })}
+              {t("libraryItemsCount", { count: totalProducts })}
             </span>
           ) : null}
         </div>
@@ -181,7 +197,7 @@ export function PublicLibrary() {
             </div>
           ) : (
             <Products
-              products={filteredProducts}
+              products={products}
               setProducts={setProducts}
               setCurrentPage={setCurrentPage}
               currentPage={currentPage}

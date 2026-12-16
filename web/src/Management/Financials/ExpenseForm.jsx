@@ -272,6 +272,7 @@ export function ExpenseForm({ action, data, hide }) {
 							type="button"
 							variant="secondary"
 							size="md"
+							dataLabel="expense-form-cancel-btn"
 							onClick={hide}
 							disabled={isPending}
 						>

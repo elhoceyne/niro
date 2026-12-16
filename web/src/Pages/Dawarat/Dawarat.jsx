@@ -89,12 +89,18 @@ export function Dawarat() {
   const allLevelsLabel = t("commonAllLevels");
   const guestLecturerLabel = t("niroGuestLecturer");
 
+  const schoolSlug = useMemo(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("school")?.trim() || "";
+  }, []);
+
   const loadDawarats = useCallback(async () => {
     setIsLoading(true);
     setError("");
     try {
       const { data } = await api.get("/dawarat/all-details", {
         params: { perPage: 30 },
+        ...(schoolSlug ? { headers: { "X-School-Slug": schoolSlug } } : {}),
         silentAuth: true,
         silent: true,
       });
@@ -106,7 +112,7 @@ export function Dawarat() {
     } finally {
       setIsLoading(false);
     }
-  }, [t]);
+  }, [schoolSlug, t]);
 
   useEffect(() => {
     loadDawarats();
@@ -270,11 +276,18 @@ export function Dawarat() {
                         hour12: false,
                       }).format(parsedStart.toDate())
                     : t("commonDateSoon");
-                const ticketsCount = Array.isArray(item.tickets) ? item.tickets.length : 0;
+                const activeTicketsCount =
+                  item.tickets_count != null
+                    ? Number(item.tickets_count)
+                    : Array.isArray(item.tickets)
+                      ? item.tickets.filter((tk) => tk.status !== "canceled").length
+                      : 0;
                 const remaining =
-                  typeof item.capacity === "number"
-                    ? Math.max(0, item.capacity - ticketsCount)
-                    : null;
+                  item.remaining_places != null
+                    ? Number(item.remaining_places)
+                    : typeof item.capacity === "number"
+                      ? Math.max(0, item.capacity - activeTicketsCount)
+                      : null;
 
                 return (
                   <article

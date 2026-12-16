@@ -436,7 +436,7 @@ function DecisionBadge({ decision }) {
   );
 }
 
-function ToggleSwitch({ id, checked, onChange, label, description, className = "" }) {
+function ToggleSwitch({ id, dataLabel, checked, onChange, label, description, className = "" }) {
   return (
     <div className={`flex items-start justify-between gap-4 ${className}`}>
       <div className="min-w-0">
@@ -447,6 +447,7 @@ function ToggleSwitch({ id, checked, onChange, label, description, className = "
       </div>
       <button
         id={id}
+        data-label={dataLabel || id}
         type="button"
         role="switch"
         aria-checked={Boolean(checked)}
@@ -675,6 +676,7 @@ function ConfigStudioTab({
               </label>
               <input
                 id="ai-name"
+                data-label="ai-name-input"
                 type="text"
                 value={form.name}
                 onChange={(e) => updateField("name", e.target.value)}
@@ -693,6 +695,7 @@ function ConfigStudioTab({
               </label>
               <textarea
                 id="ai-welcome"
+                data-label="ai-welcome-input"
                 rows={2}
                 value={form.welcome_message}
                 onChange={(e) => updateField("welcome_message", e.target.value)}
@@ -714,6 +717,7 @@ function ConfigStudioTab({
               </label>
               <textarea
                 id="ai-persona"
+                data-label="ai-persona-input"
                 rows={3}
                 value={form.persona}
                 onChange={(e) => updateField("persona", e.target.value)}
@@ -748,6 +752,7 @@ function ConfigStudioTab({
                 <ActionButton
                   variant="outline"
                   size="xs"
+                  dataLabel="ai-domains-select-all"
                   onClick={() => updateField("allowed_domains", [...DOMAIN_VALUES])}
                 >
                   {t("aiSelectAll")}
@@ -755,6 +760,7 @@ function ConfigStudioTab({
                 <ActionButton
                   variant="ghost"
                   size="xs"
+                  dataLabel="ai-domains-clear"
                   onClick={() => updateField("allowed_domains", [])}
                 >
                   {t("aiClear")}
@@ -776,6 +782,7 @@ function ConfigStudioTab({
                   >
                     <input
                       type="checkbox"
+                      data-label={`ai-domain-${domain.value}`}
                       checked={checked}
                       onChange={() => toggleDomain(domain.value)}
                       className="mt-0.5 h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
@@ -817,6 +824,7 @@ function ConfigStudioTab({
               </label>
               <select
                 id="ai-model"
+                data-label="ai-model-select"
                 value={form.model}
                 onChange={(e) => updateField("model", e.target.value)}
                 className={inputClass}
@@ -839,6 +847,7 @@ function ConfigStudioTab({
               </label>
               <select
                 id="ai-router-model"
+                data-label="ai-router-model-select"
                 value={form.router_model}
                 onChange={(e) => updateField("router_model", e.target.value)}
                 className={inputClass}
@@ -861,6 +870,7 @@ function ConfigStudioTab({
               </label>
               <input
                 id="ai-budget"
+                data-label="ai-budget-input"
                 type="number"
                 min={1000}
                 max={50000000}
@@ -884,6 +894,7 @@ function ConfigStudioTab({
                 </label>
                 <input
                   id="ai-daily-budget"
+                  data-label="ai-daily-budget-input"
                   type="number"
                   min={500}
                   max={10000000}
@@ -899,6 +910,7 @@ function ConfigStudioTab({
                 </label>
                 <input
                   id="ai-user-tokens"
+                  data-label="ai-user-tokens-input"
                   type="number"
                   min={100}
                   max={1000000}
@@ -914,6 +926,7 @@ function ConfigStudioTab({
                 </label>
                 <input
                   id="ai-user-reqs"
+                  data-label="ai-user-reqs-input"
                   type="number"
                   min={1}
                   max={10000}
@@ -940,6 +953,7 @@ function ConfigStudioTab({
                 </div>
                 <input
                   id="ai-temperature"
+                  data-label="ai-temperature-input"
                   type="number"
                   min={0}
                   max={1}
@@ -960,6 +974,7 @@ function ConfigStudioTab({
                 </label>
                 <input
                   id="ai-max-tokens"
+                  data-label="ai-max-tokens-input"
                   type="number"
                   min={50}
                   max={2048}
@@ -994,6 +1009,7 @@ function ConfigStudioTab({
               <div className="mt-1.5 flex items-center gap-2">
                 <input
                   type="color"
+                  data-label="ai-widget-color-picker"
                   aria-label={t("aiWidgetColorPickerAria")}
                   value={previewColor}
                   onChange={(e) => updateField("widget_color", e.target.value)}
@@ -1001,6 +1017,7 @@ function ConfigStudioTab({
                 />
                 <input
                   id="ai-widget-color"
+                  data-label="ai-widget-color-input"
                   type="text"
                   value={form.widget_color}
                   onChange={(e) => updateField("widget_color", e.target.value)}
@@ -1026,6 +1043,7 @@ function ConfigStudioTab({
                       key={pos.value}
                       variant={active ? "primary" : "outline"}
                       size="sm"
+                      dataLabel={`ai-widget-pos-${pos.value}`}
                       aria-pressed={active}
                       onClick={() => updateField("widget_position", pos.value)}
                       className="w-full"
@@ -1087,7 +1105,7 @@ function ConfigStudioTab({
               {t("aiFaqBuilderSubtitle")}
             </p>
           </div>
-          <ActionButton variant="secondary" size="sm" onClick={addFaqRow} className="shrink-0">
+          <ActionButton variant="secondary" size="sm" dataLabel="ai-add-faq-btn" onClick={addFaqRow} className="shrink-0">
             <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
             <span>{t("aiAddFaqRule")}</span>
           </ActionButton>
@@ -1126,6 +1144,7 @@ function ConfigStudioTab({
                   <ActionButton
                     variant="danger-subtle"
                     size="xs"
+                    dataLabel={`ai-faq-remove-${index}`}
                     onClick={() => removeFaqRow(index)}
                   >
                     <i className="fa-solid fa-trash text-xs" aria-hidden="true" />
@@ -1143,6 +1162,7 @@ function ConfigStudioTab({
                     </label>
                     <input
                       id={`faq-q-${index}`}
+                      data-label={`ai-faq-q-${index}`}
                       type="text"
                       value={faq.question}
                       onChange={(e) => updateFaqRow(index, "question", e.target.value)}
@@ -1161,6 +1181,7 @@ function ConfigStudioTab({
                     </label>
                     <input
                       id={`faq-k-${index}`}
+                      data-label={`ai-faq-k-${index}`}
                       type="text"
                       value={faq.keywords}
                       onChange={(e) => updateFaqRow(index, "keywords", e.target.value)}
@@ -1179,6 +1200,7 @@ function ConfigStudioTab({
                     </label>
                     <textarea
                       id={`faq-a-${index}`}
+                      data-label={`ai-faq-a-${index}`}
                       rows={2}
                       value={faq.answer}
                       onChange={(e) => updateFaqRow(index, "answer", e.target.value)}
@@ -1202,6 +1224,7 @@ function ConfigStudioTab({
         <div className="flex items-center justify-end gap-2">
           <ActionButton
             variant="secondary"
+            dataLabel="ai-config-reset-btn"
             onClick={handleReset}
             disabled={isSaving}
           >
@@ -1209,6 +1232,7 @@ function ConfigStudioTab({
           </ActionButton>
           <ActionButton
             type="submit"
+            dataLabel="ai-config-save-btn"
             loading={isSaving}
             loadingText={t("aiSavingConfiguration")}
           >
@@ -1610,6 +1634,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
               </label>
               <select
                 id="playground-department"
+                data-label="ai-playground-dept-select"
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
                 className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1627,6 +1652,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
           <ActionButton
             variant="secondary"
             size="sm"
+            dataLabel="ai-playground-reset-btn"
             onClick={() => {
               resetChat();
               setSelectedMessageId(null);
@@ -1647,6 +1673,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
               key={chip.message}
               variant="secondary"
               size="xs"
+              dataLabel={`ai-playground-chip-${chip.labelKey}`}
               disabled={isSending}
               onClick={() => submitPrompt(chip.message)}
               className="rounded-full"
@@ -1755,6 +1782,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
           >
             <input
               type="text"
+              data-label="ai-playground-input"
               value={promptInput}
               onChange={(e) => setPromptInput(e.target.value)}
               placeholder={t("aiPlaygroundInputPlaceholder")}
@@ -1763,6 +1791,7 @@ function PlaygroundStudioTab({ schoolId, school, config, onMessageSent }) {
             />
             <ActionButton
               type="submit"
+              dataLabel="ai-playground-send-btn"
               loading={isSending}
               disabled={!promptInput.trim()}
               loadingText={t("aiRouting")}
@@ -2335,6 +2364,7 @@ export function AiAgentManager() {
               </label>
               <select
                 id="ai-school-selector"
+                data-label="ai-school-selector"
                 value={effectiveSchoolId}
                 onChange={(e) => setSelectedSchoolId(e.target.value)}
                 disabled={isLoadingSchools && schoolList.length === 0}
@@ -2359,6 +2389,7 @@ export function AiAgentManager() {
                 to={`/s/${currentSchool.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-label="ai-open-public-portal"
                 className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-4 text-xs font-medium leading-none text-md-on-secondary-container transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl"
               >
                 <span>{t("aiOpenPublicPortal")}</span>
@@ -2397,6 +2428,7 @@ export function AiAgentManager() {
             <ActionButton
               variant="danger"
               size="sm"
+              dataLabel="ai-manage-kill-switches-btn"
               onClick={() => setActiveTab("kill-switches")}
               className="shrink-0"
             >
@@ -2443,6 +2475,7 @@ export function AiAgentManager() {
                     key={tab.id}
                     role="tab"
                     aria-selected={isActive}
+                    dataLabel={`ai-tab-${tab.id}`}
                     variant={isActive ? "primary" : "ghost"}
                     size="md"
                     onClick={() => setActiveTab(tab.id)}

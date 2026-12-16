@@ -38,58 +38,75 @@ class CheckoutController extends Controller
             'sortBy' => ['nullable', 'string'],
             'sortDirection' => ['nullable', 'string'],
             'search' => ['nullable', 'string'],
-            'start_date' => ['nullable', 'string'],
-            'end_date' => ['nullable', 'string'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'type' => ['nullable', 'string'],
         ]);
         [$sortBy, $sortDirection] = $this->validatedSorting(
             $request,
-            ['id', 'month', 'nb_session', 'status', 'price', 'discount', 'paid_price', 'pay_date', 'teacher_percentage', 'created_at', 'updated_at'],
+            ['id', 'date', 'month', 'nb_session', 'status', 'price', 'discount', 'paid_price', 'pay_date', 'teacher_percentage', 'created_at', 'updated_at'],
             'created_at',
             'desc'
         );
-        $search = $request->query('search', '');
-        $groupId = $request->query('group_id');
-        $studentId = $request->query('student_id');
+        if ($sortBy === 'date') {
+            $sortBy = 'created_at';
+        }
+        $search = trim((string) $request->query('search', ''));
+        $groupId = trim((string) $request->query('group_id', ''));
+        $studentId = trim((string) $request->query('student_id', ''));
         $start_date = $request->query('start_date');
         $end_date = $request->query('end_date');
         $type = $request->query('type');
 
         $query = Checkout::query()
             ->with(['group.teacher.user', 'student.user'])
-            ->when($groupId, function ($q) use ($groupId) {
-                return $q->where('group_id', 'like', "%$groupId%");
-            })
-            ->when($studentId, function ($q) use ($studentId) {
-                return $q->where('student_id', 'like', "%$studentId%");
-            })
-            ->where(function ($q) use ($search) {
-                $q->orWhereHas('group.teacher.user', function ($q) use ($search) {
-                    $q->where('firstname', 'like', "%$search%")
-                        ->orWhere('lastname', 'like', "%$search%");
-                })
-                    ->orWhereHas('student.user', function ($q) use ($search) {
-                        $q->where('firstname', 'like', "%$search%")
+            ->when($groupId !== '', fn ($q) => $q->where('group_id', $groupId))
+            ->when($studentId !== '', fn ($q) => $q->where('student_id', $studentId))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->whereHas('group.teacher.user', function ($uq) use ($search) {
+                        $uq->where('firstname', 'like', "%$search%")
                             ->orWhere('lastname', 'like', "%$search%");
                     })
-                    ->orWhereHas('group', function ($q) use ($search) {
-                        $q->where('module', 'like', "%$search%");
-                    });
+                        ->orWhereHas('student.user', function ($uq) use ($search) {
+                            $uq->where('firstname', 'like', "%$search%")
+                                ->orWhere('lastname', 'like', "%$search%");
+                        })
+                        ->orWhereHas('group', function ($gq) use ($search) {
+                            $gq->where('module', 'like', "%$search%")
+                                ->orWhere('name', 'like', "%$search%");
+                        });
+                });
             });
 
         if ($start_date && $end_date) {
-            $query = $query->whereBetween('date', [$start_date, $end_date]);
+            $from = Carbon::parse($start_date)->startOfDay()->toDateTimeString();
+            $to = Carbon::parse($end_date)->endOfDay()->toDateTimeString();
+            $query->whereRaw('COALESCE(pay_date, created_at) BETWEEN ? AND ?', [$from, $to]);
         } elseif ($start_date) {
-            $query = $query->where('date', '>=', $start_date);
+            $from = Carbon::parse($start_date)->startOfDay()->toDateTimeString();
+            $query->whereRaw('COALESCE(pay_date, created_at) >= ?', [$from]);
         } elseif ($end_date) {
-            $query = $query->where('date', '<=', $end_date);
+            $to = Carbon::parse($end_date)->endOfDay()->toDateTimeString();
+            $query->whereRaw('COALESCE(pay_date, created_at) <= ?', [$to]);
         }
 
+        $now = Carbon::now();
         if ($type === 'day') {
-            $query = $query->whereDate('date', Carbon::now());
+            $query->whereRaw('COALESCE(pay_date, created_at) BETWEEN ? AND ?', [
+                $now->copy()->startOfDay()->toDateTimeString(),
+                $now->copy()->endOfDay()->toDateTimeString(),
+            ]);
         } elseif ($type === 'month') {
-            $query = $query->whereMonth('date', Carbon::now()->month);
+            $query->whereRaw('COALESCE(pay_date, created_at) BETWEEN ? AND ?', [
+                $now->copy()->startOfMonth()->toDateTimeString(),
+                $now->copy()->endOfMonth()->toDateTimeString(),
+            ]);
         } elseif ($type === 'year') {
-            $query = $query->whereYear('date', Carbon::now()->year);
+            $query->whereRaw('COALESCE(pay_date, created_at) BETWEEN ? AND ?', [
+                $now->copy()->startOfYear()->toDateTimeString(),
+                $now->copy()->endOfYear()->toDateTimeString(),
+            ]);
         }
 
         $query = $query->orderBy($sortBy, $sortDirection);

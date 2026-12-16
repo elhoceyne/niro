@@ -414,32 +414,30 @@ export function Dashboard() {
 													{formatCurrency(user.wallet?.balance ?? 0, "DZD")}
 												</h6>
 											</div>
-											{(user.wallet?.balance ?? 0) >= 0 && (
-												<div className="flex items-center gap-1.5">
-													<IconButton
-														tone="neutral"
-														size="md"
-														aria-label={t("deposit")}
-														onClick={(event) => {
-															event.preventDefault();
-															setOption("deposit");
-														}}
-													>
-														<i className="fa-solid fa-plus" aria-hidden="true" />
-													</IconButton>
-													<IconButton
-														tone="neutral"
-														size="md"
-														aria-label={t("withdraw")}
-														onClick={(event) => {
-															event.preventDefault();
-															setOption("withdraw");
-														}}
-													>
-														<i className="fa-solid fa-minus" aria-hidden="true" />
-													</IconButton>
-												</div>
-											)}
+											<div className="flex items-center gap-1.5">
+												<IconButton
+													tone="neutral"
+													size="md"
+													aria-label={t("deposit")}
+													onClick={(event) => {
+														event.preventDefault();
+														setOption("deposit");
+													}}
+												>
+													<i className="fa-solid fa-plus" aria-hidden="true" />
+												</IconButton>
+												<IconButton
+													tone="neutral"
+													size="md"
+													aria-label={t("withdraw")}
+													onClick={(event) => {
+														event.preventDefault();
+														setOption("withdraw");
+													}}
+												>
+													<i className="fa-solid fa-minus" aria-hidden="true" />
+												</IconButton>
+											</div>
 										</div>
 									</div>
 									<div className="hidden">

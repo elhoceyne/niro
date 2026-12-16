@@ -24,6 +24,7 @@ export function Fees({ student, hide }) {
 
 	const triggerPrint = useReactToPrint({
 		contentRef: receiptRef,
+		suppressErrors: true,
 		onAfterPrint: () => hide?.(),
 		onPrintError: () => hide?.(),
 	});

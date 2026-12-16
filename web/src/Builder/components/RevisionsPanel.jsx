@@ -74,7 +74,10 @@ export function RevisionsPanel({
   };
 
   return (
-    <aside className="flex h-full w-80 shrink-0 flex-col border-s border-[#2d313d] bg-[#1e2128] text-slate-200 select-none">
+    <aside
+      data-label="builder-revisions-panel"
+      className="flex h-full w-[85vw] max-w-80 shrink-0 flex-col border-s border-[#2d313d] bg-[#1e2128] text-slate-200 select-none md:w-80"
+    >
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <i className="fa-solid fa-clock-rotate-left text-xs text-indigo-400" aria-hidden="true" />
@@ -84,6 +87,7 @@ export function RevisionsPanel({
           <IconButton
             size="sm"
             tone="neutral"
+            dataLabel="builder-revisions-close"
             onClick={onClose}
             aria-label={t("builderCloseHistory")}
             className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"
@@ -109,6 +113,7 @@ export function RevisionsPanel({
               key={tab.id}
               role="tab"
               aria-selected={isActive}
+              dataLabel={`builder-revisions-tab-${tab.id}`}
               variant="ghost"
               size="sm"
               onClick={() => setActiveTab(tab.id)}

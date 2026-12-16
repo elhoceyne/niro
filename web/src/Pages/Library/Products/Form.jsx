@@ -159,7 +159,8 @@ export function Form({ action, data, hide, onSuccess }) {
 		const compressed = await imageCompression(file, {
 			maxSizeMB: 1,
 			maxWidthOrHeight: 1920,
-		}).catch(() => null);
+			useWebWorker: false,
+		}).catch(() => file);
 		if (compressed) {
 			const previewUrl = URL.createObjectURL(compressed);
 			setNewImages((prev) => [...prev, { file: compressed, previewUrl }]);

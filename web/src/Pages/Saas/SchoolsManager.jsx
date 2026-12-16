@@ -48,6 +48,13 @@ const STATUS_TONES = {
 
 const VALIDATION_STATUS_FILTERS = ["all", "pending", "active", "trial", "suspended", "rejected"];
 
+const PLAN_VALIDATION_DEFAULTS = {
+  starter: { monthly: 14500, yearly: 139200, max_departments: 1, max_students: 150 },
+  pro: { monthly: 32000, yearly: 307200, max_departments: 3, max_students: 600 },
+  elearn: { monthly: 44000, yearly: 422400, max_departments: 3, max_students: 600 },
+  enterprise: { monthly: 45000, yearly: 432000, max_departments: 10, max_students: 2000 },
+};
+
 const MODULE_SCOPE_OPTIONS = [
   { key: "groups", labelKey: "saasScopeGroupsLabel", shortKey: "saasScopeGroupsShort", helpKey: "saasScopeGroupsHelp" },
   { key: "teachers", labelKey: "teachers", shortKey: "teachers", helpKey: "saasScopeTeachersHelp" },
@@ -97,6 +104,13 @@ function buildSchoolFormSchema(t) {
       .refine(
         (val) => val === "" || (/^\d+$/.test(val) && Number(val) >= 1 && Number(val) <= 200),
         t("saasMaxDeptsRange")
+      ),
+    max_students: z
+      .string()
+      .trim()
+      .refine(
+        (val) => val === "" || (/^\d+$/.test(val) && Number(val) >= 10 && Number(val) <= 100000),
+        t("saasMaxStudentsRange", { defaultValue: "Max students must be between 10 and 100,000" })
       ),
     seed_defaults: z.boolean().optional(),
     module_scopes: z
@@ -151,6 +165,10 @@ function buildInitialValues(school) {
       school?.max_departments !== undefined && school?.max_departments !== null
         ? String(school.max_departments)
         : "20",
+    max_students:
+      school?.max_students !== undefined && school?.max_students !== null
+        ? String(school.max_students)
+        : "600",
     seed_defaults: true,
     module_scopes: resolveModuleScopes(school),
   };
@@ -223,6 +241,7 @@ function SchoolForm({ action, school, onClose }) {
         elearn: Boolean(v.elearn_enabled),
       },
       max_departments: v.max_departments ? Number(v.max_departments) : null,
+      max_students: v.max_students ? Number(v.max_students) : null,
       module_scopes: v.module_scopes || resolveModuleScopes(school),
       ...(isEdit ? {} : { seed_defaults: Boolean(v.seed_defaults) }),
     };
@@ -245,6 +264,7 @@ function SchoolForm({ action, school, onClose }) {
           </label>
           <input
             id="school-name"
+            data-label="school-name-input"
             type="text"
             value={form.name}
             onChange={(e) => updateField("name", e.target.value)}
@@ -260,6 +280,7 @@ function SchoolForm({ action, school, onClose }) {
           </label>
           <input
             id="school-slug"
+            data-label="school-slug-input"
             type="text"
             value={form.slug}
             onChange={(e) => updateField("slug", e.target.value)}
@@ -275,6 +296,7 @@ function SchoolForm({ action, school, onClose }) {
           </label>
           <input
             id="school-domain"
+            data-label="school-domain-input"
             type="text"
             value={form.domain}
             onChange={(e) => updateField("domain", e.target.value)}
@@ -290,6 +312,7 @@ function SchoolForm({ action, school, onClose }) {
           </label>
           <input
             id="school-tagline"
+            data-label="school-tagline-input"
             type="text"
             value={form.tagline}
             onChange={(e) => updateField("tagline", e.target.value)}
@@ -305,6 +328,7 @@ function SchoolForm({ action, school, onClose }) {
           </label>
           <textarea
             id="school-description"
+            data-label="school-description-input"
             rows={3}
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
@@ -321,6 +345,7 @@ function SchoolForm({ action, school, onClose }) {
           <div className="mt-1.5 flex items-center gap-2">
             <input
               type="color"
+              data-label="school-primary-color-picker"
               aria-label={t("saasPrimaryColorPicker")}
               value={/^#[0-9A-Fa-f]{6}$/.test(form.primary_color) ? form.primary_color : "#1d4ed8"}
               onChange={(e) => updateField("primary_color", e.target.value)}
@@ -328,6 +353,7 @@ function SchoolForm({ action, school, onClose }) {
             />
             <input
               id="school-primary-color"
+              data-label="school-primary-color-input"
               type="text"
               value={form.primary_color}
               onChange={(e) => updateField("primary_color", e.target.value)}
@@ -345,6 +371,7 @@ function SchoolForm({ action, school, onClose }) {
           <div className="mt-1.5 flex items-center gap-2">
             <input
               type="color"
+              data-label="school-secondary-color-picker"
               aria-label={t("saasSecondaryColorPicker")}
               value={/^#[0-9A-Fa-f]{6}$/.test(form.secondary_color) ? form.secondary_color : "#f59e0b"}
               onChange={(e) => updateField("secondary_color", e.target.value)}
@@ -352,6 +379,7 @@ function SchoolForm({ action, school, onClose }) {
             />
             <input
               id="school-secondary-color"
+              data-label="school-secondary-color-input"
               type="text"
               value={form.secondary_color}
               onChange={(e) => updateField("secondary_color", e.target.value)}
@@ -368,6 +396,7 @@ function SchoolForm({ action, school, onClose }) {
           </label>
           <select
             id="school-plan"
+            data-label="school-plan-select"
             value={form.plan}
             onChange={(e) => {
               const nextPlan = e.target.value;
@@ -393,6 +422,7 @@ function SchoolForm({ action, school, onClose }) {
           </label>
           <input
             id="school-max-departments"
+            data-label="school-max-departments-input"
             type="number"
             min={1}
             max={200}
@@ -401,6 +431,23 @@ function SchoolForm({ action, school, onClose }) {
             className={inputClass}
           />
           <FieldError error={mergedFieldErrors.max_departments} />
+        </div>
+
+        <div>
+          <label htmlFor="school-max-students" className={labelClass}>
+            {t("saasMaxStudents", { defaultValue: "Max Students" })}
+          </label>
+          <input
+            id="school-max-students"
+            data-label="school-max-students-input"
+            type="number"
+            min={10}
+            max={100000}
+            value={form.max_students}
+            onChange={(e) => updateField("max_students", e.target.value)}
+            className={inputClass}
+          />
+          <FieldError error={mergedFieldErrors.max_students} />
         </div>
 
         {isEdit && (
@@ -449,6 +496,7 @@ function SchoolForm({ action, school, onClose }) {
                 <div className="inline-flex shrink-0 items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-0.5">
                   <button
                     type="button"
+                    data-label={`school-scope-${mod.key}-department`}
                     onClick={() =>
                       updateField("module_scopes", {
                         ...form.module_scopes,
@@ -465,6 +513,7 @@ function SchoolForm({ action, school, onClose }) {
                   </button>
                   <button
                     type="button"
+                    data-label={`school-scope-${mod.key}-global`}
                     onClick={() =>
                       updateField("module_scopes", {
                         ...form.module_scopes,
@@ -544,6 +593,7 @@ function SchoolForm({ action, school, onClose }) {
         <label className="flex cursor-pointer items-start gap-2.5 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3.5">
           <input
             type="checkbox"
+            data-label="school-seed-defaults-toggle"
             checked={Boolean(form.seed_defaults)}
             onChange={(e) => updateField("seed_defaults", e.target.checked)}
             className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary"
@@ -650,21 +700,51 @@ export function SchoolsManager() {
   }, [schoolList, search, statusFilter]);
 
   const openValidateModal = (school) => {
+    const initialPlan = (school.plan || "pro").toLowerCase();
+    const initialCycle = (school.billing_cycle || "yearly").toLowerCase() === "monthly" ? "monthly" : "yearly";
+    const defaults = PLAN_VALIDATION_DEFAULTS[initialPlan] || PLAN_VALIDATION_DEFAULTS.pro;
     setValidateTarget(school);
-    setValPlan(school.plan || "pro");
-    setValCycle(school.billing_cycle || "yearly");
-    setValMaxDepts(String(school.max_departments ?? 3));
-    setValMaxStudents(String(school.max_students ?? 600));
+    setValPlan(initialPlan);
+    setValCycle(initialCycle);
+    setValMaxDepts(String(school.max_departments ?? defaults.max_departments));
+    setValMaxStudents(String(school.max_students ?? defaults.max_students));
     setValRecordPayment(false);
-    setValAmount(school.plan === "elearn" ? "422400" : school.plan === "starter" ? "139200" : "307200");
+    setValAmount(String(defaults[initialCycle]));
     setValMethod("bank_transfer");
-    setValDiscount("20");
+    setValDiscount(initialCycle === "yearly" ? "20" : "0");
     setValReason("");
     setValError("");
   };
 
+  const handleValidatePlanChange = (nextPlan) => {
+    const normalized = String(nextPlan || "pro").toLowerCase();
+    const defaults = PLAN_VALIDATION_DEFAULTS[normalized] || PLAN_VALIDATION_DEFAULTS.pro;
+    const cycleKey = valCycle === "monthly" ? "monthly" : "yearly";
+    setValPlan(normalized);
+    setValMaxDepts(String(defaults.max_departments));
+    setValMaxStudents(String(defaults.max_students));
+    setValAmount(String(defaults[cycleKey]));
+  };
+
+  const handleValidateCycleChange = (nextCycle) => {
+    const cycleKey = nextCycle === "monthly" ? "monthly" : "yearly";
+    const defaults = PLAN_VALIDATION_DEFAULTS[valPlan] || PLAN_VALIDATION_DEFAULTS.pro;
+    setValCycle(cycleKey);
+    setValAmount(String(defaults[cycleKey]));
+    setValDiscount(cycleKey === "yearly" ? "20" : "0");
+  };
+
   const handleValidationDecision = async (decision) => {
     if (!validateTarget || valSaving) return;
+    const willRecordPayment = (decision === "approve" || decision === "trial") && valRecordPayment;
+    const parsedAmount = Number(valAmount);
+    if (willRecordPayment && (!Number.isFinite(parsedAmount) || parsedAmount <= 0)) {
+      const msg = t("validatePaymentAmountPositive", {
+        defaultValue: "Payment amount must be greater than 0 when recording a payment.",
+      });
+      setValError(msg);
+      return;
+    }
     setValSaving(true);
     setValError("");
     try {
@@ -674,9 +754,9 @@ export function SchoolsManager() {
         billing_cycle: valCycle,
         max_departments: Number(valMaxDepts || 1),
         max_students: Number(valMaxStudents || 50),
-        record_payment: (decision === "approve" || decision === "trial") ? valRecordPayment : false,
-        amount: valRecordPayment ? Number(valAmount || 0) : undefined,
-        payment_method: valRecordPayment ? valMethod : undefined,
+        record_payment: willRecordPayment,
+        amount: willRecordPayment ? parsedAmount : undefined,
+        payment_method: willRecordPayment ? valMethod : undefined,
         applied_discount_percent: Number(valDiscount || 0),
         rejection_reason: decision === "reject" ? valReason.trim() || "Did not meet verification criteria." : undefined,
         notes: valReason.trim() || undefined,
@@ -745,6 +825,7 @@ export function SchoolsManager() {
           open={modalState.open}
           onClose={closeModal}
           size="md"
+          dataLabel="school-form-dialog"
           closeLabel={t("close")}
           title={modalState.action === "edit" ? t("saasEditSchoolComplex") : t("saasNewSchoolComplex")}
           subtitle={
@@ -822,15 +903,16 @@ export function SchoolsManager() {
                 </div>
                 {validateTarget.settings?.registration_request?.phone && (
                   <div className="font-mono text-[11px] text-muted">
-                    Phone: {validateTarget.settings.registration_request.phone}
+                    {t("validatePhoneLabel", { defaultValue: "Phone" })}: {validateTarget.settings.registration_request.phone}
                     {validateTarget.settings.registration_request.notes
-                      ? ` · Notes: ${validateTarget.settings.registration_request.notes}`
+                      ? ` · ${t("notes", { defaultValue: "Notes" })}: ${validateTarget.settings.registration_request.notes}`
                       : ""}
                   </div>
                 )}
                 {validateTarget.settings?.registration_request?.enterprise_preferences && (
                   <div className="font-mono text-[11px] text-primary">
-                    Enterprise Request: {JSON.stringify(validateTarget.settings.registration_request.enterprise_preferences)}
+                    {t("validateEnterpriseReqLabel", { defaultValue: "Enterprise Request" })}:{" "}
+                    {JSON.stringify(validateTarget.settings.registration_request.enterprise_preferences)}
                   </div>
                 )}
               </div>
@@ -841,7 +923,7 @@ export function SchoolsManager() {
                   <select
                     data-label="validate-plan-select"
                     value={valPlan}
-                    onChange={(e) => setValPlan(e.target.value)}
+                    onChange={(e) => handleValidatePlanChange(e.target.value)}
                     className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
                   >
                     <option value="starter">{translatePlan("starter")}</option>
@@ -856,7 +938,7 @@ export function SchoolsManager() {
                   <select
                     data-label="validate-cycle-select"
                     value={valCycle}
-                    onChange={(e) => setValCycle(e.target.value)}
+                    onChange={(e) => handleValidateCycleChange(e.target.value)}
                     className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
                   >
                     <option value="monthly">{t("billingMonthly")}</option>
@@ -911,7 +993,10 @@ export function SchoolsManager() {
                         min={1}
                         data-label="validate-payment-amount"
                         value={valAmount}
-                        onChange={(e) => setValAmount(e.target.value)}
+                        onChange={(e) => {
+                          setValAmount(e.target.value);
+                          if (valError) setValError("");
+                        }}
                         className="font-mono-num h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
                       />
                     </label>
@@ -923,10 +1008,10 @@ export function SchoolsManager() {
                         onChange={(e) => setValMethod(e.target.value)}
                         className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3"
                       >
-                        <option value="bank_transfer">Bank Transfer</option>
-                        <option value="ccp">CCP</option>
-                        <option value="baridimob">BaridiMob</option>
-                        <option value="cash">Cash</option>
+                        <option value="bank_transfer">{t("paymentMethodBankTransfer", { defaultValue: "Bank Transfer" })}</option>
+                        <option value="ccp">{t("paymentMethodCcp", { defaultValue: "CCP" })}</option>
+                        <option value="baridimob">{t("paymentMethodBaridimob", { defaultValue: "BaridiMob" })}</option>
+                        <option value="cash">{t("paymentMethodCash", { defaultValue: "Cash" })}</option>
                       </select>
                     </label>
                     <label className="space-y-1">

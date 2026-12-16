@@ -180,8 +180,10 @@ export function ProductDetails() {
   const [isProductLoading, setIsProductLoading] = useState(true);
   const [productError, setProductError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
   const [product, setProduct] = useState({});
   const [gender, setGender] = useState("male");
   const [email, setEmail] = useState("");
@@ -214,20 +216,32 @@ export function ProductDetails() {
     }
   }, [id, t]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
   const loadProducts = useCallback(async () => {
     setIsProductsLoading(true);
     setProductsError("");
     try {
-      const res = await fetchProducts({ page: currentPage });
-      setProducts(res?.data ?? []);
+      const res = await fetchProducts({
+        page: currentPage,
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      });
+      const rows = res?.data ?? [];
+      setProducts(rows);
       setTotalPages(res?.last_page ?? 1);
+      setTotalProducts(res?.total ?? rows.length);
     } catch (err) {
       const { message } = extractApiErrors(err);
       setProductsError(message || t("unableToLoadRelatedCatalog"));
     } finally {
       setIsProductsLoading(false);
     }
-  }, [currentPage, t]);
+  }, [currentPage, debouncedSearch, t]);
 
   useEffect(() => {
     setQte(1);
@@ -249,10 +263,6 @@ export function ProductDetails() {
     });
     if (formError) setFormError("");
   };
-
-  const filteredProducts = products.filter((p) =>
-    (p.name ?? "").toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   const productTags = product?.tags
     ? product.tags
@@ -333,7 +343,7 @@ export function ProductDetails() {
         email: email.trim(),
         phone_numbers: phone_numbers.trim(),
         gender,
-        products: [{ ...product, qte: Number(qte) }],
+        products: [{ id: product.id, qte: Number(qte) }],
       });
       setForm(false);
       notifySuccess(t("orderPlacedSuccess"));
@@ -359,6 +369,7 @@ export function ProductDetails() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             to="/library"
+            data-label="product-detail-back"
             className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -368,6 +379,7 @@ export function ProductDetails() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/library/cart"
+              data-label="product-detail-go-to-cart"
               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ShoppingCart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -375,6 +387,7 @@ export function ProductDetails() {
             </Link>
             <ActionButton
               type="button"
+              dataLabel="product-detail-quick-cart"
               variant="primary"
               size="sm"
               onClick={() => setForm(true)}
@@ -395,6 +408,7 @@ export function ProductDetails() {
         open={Boolean(form)}
         onClose={() => setForm(false)}
         size="xl"
+        dataLabel="product-detail-cart-dialog"
         title={t("libraryShoppingCart")}
         closeLabel={t("close")}
       >
@@ -469,6 +483,7 @@ export function ProductDetails() {
                   </label>
                   <input
                     id="product-detail-qte"
+                    data-label="product-detail-qte"
                     type="number"
                     min={1}
                     onWheel={(e) => e.target.blur()}
@@ -485,6 +500,7 @@ export function ProductDetails() {
 
                 <ActionButton
                   type="button"
+                  dataLabel="buy-add-to-cart"
                   variant="secondary"
                   size="md"
                   className="w-full"
@@ -518,6 +534,7 @@ export function ProductDetails() {
                     </label>
                     <input
                       id="product-detail-lastname"
+                      data-label="product-detail-lastname"
                       type="text"
                       className={getInputClassName(Boolean(lastNameError))}
                       placeholder={t("lastName")}
@@ -536,6 +553,7 @@ export function ProductDetails() {
                     </label>
                     <input
                       id="product-detail-firstname"
+                      data-label="product-detail-firstname"
                       type="text"
                       className={getInputClassName(Boolean(firstNameError))}
                       placeholder={t("contactFirstName")}
@@ -556,6 +574,7 @@ export function ProductDetails() {
                   </label>
                   <input
                     id="product-detail-phone"
+                    data-label="product-detail-phone"
                     type="tel"
                     inputMode="tel"
                     className={getInputClassName(Boolean(fieldErrors.phone_numbers))}
@@ -577,6 +596,7 @@ export function ProductDetails() {
                     </label>
                     <input
                       id="product-detail-email"
+                      data-label="product-detail-email"
                       type="email"
                       className={getInputClassName(Boolean(fieldErrors.email))}
                       placeholder={t("emailExamplePlaceholder")}
@@ -595,6 +615,7 @@ export function ProductDetails() {
                     </label>
                     <select
                       id="product-detail-gender"
+                      data-label="product-detail-gender"
                       className={getInputClassName(Boolean(fieldErrors.gender))}
                       aria-invalid={Boolean(fieldErrors.gender) || undefined}
                       onChange={(e) => {
@@ -620,6 +641,7 @@ export function ProductDetails() {
 
                 <ActionButton
                   type="submit"
+                  dataLabel="buy-submit-order"
                   size="lg"
                   loading={loading}
                   loadingText={t("ordering")}
@@ -642,14 +664,17 @@ export function ProductDetails() {
                 <div className="h-6 w-20 animate-pulse rounded-full bg-skeleton" />
               ) : !productsError ? (
                 <span className="font-mono-num rounded-full border border-md-outline-variant bg-md-surface-low px-3 py-1 text-xs font-medium text-muted">
-                  {t("libraryItemsCount", { count: filteredProducts.length })}
+                  {t("libraryItemsCount", { count: totalProducts })}
                 </span>
               ) : null}
             </div>
             <SearchInput
               id="related-products-search"
               value={searchQuery}
-              onChange={(val) => setSearchQuery(val)}
+              onChange={(val) => {
+                setSearchQuery(val);
+                setCurrentPage(1);
+              }}
               placeholder={t("searchPlaceholder")}
               ariaLabel={t("searchPlaceholder")}
               className="w-full sm:max-w-xs"
@@ -676,7 +701,7 @@ export function ProductDetails() {
               </div>
             ) : (
               <Products
-                products={filteredProducts}
+                products={products}
                 setProducts={setProducts}
                 setCurrentPage={setCurrentPage}
                 currentPage={currentPage}

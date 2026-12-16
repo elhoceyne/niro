@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Info, Pencil, Plus } from "lucide-react";
@@ -17,14 +17,24 @@ export function Clients() {
 	const [currentPage, setCurrentPage] = useState(1);
 	const [perPage, setPerPage] = useState("5");
 	const [search, setSearch] = useState("");
+	const [debouncedSearch, setDebouncedSearch] = useState("");
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 	const navigate = useNavigate();
 
+	useEffect(() => {
+		const timer = window.setTimeout(() => {
+			setDebouncedSearch(search.trim());
+		}, 220);
+		return () => window.clearTimeout(timer);
+	}, [search]);
+
+	const resolvedPerPage = perPage === "all" ? "1000" : perPage;
+
 	const { clients, totalPages, isLoading, error, reload } = useClients({
 		page: currentPage,
-		perPage,
-		search,
+		perPage: resolvedPerPage,
+		search: debouncedSearch,
 		sortBy,
 		sortDirection,
 	});
@@ -50,12 +60,11 @@ export function Clients() {
 		[sortBy]
 	);
 
-	const allCount = Math.max(1, (Number(totalPages) || 1) * (Number(perPage) || 5));
-
 	const columns = useMemo(
 		() => [
 			{
 				key: "name",
+				sortKey: "firstname",
 				header: t("colName"),
 				sortable: true,
 				cellClassName: "font-semibold",
@@ -71,7 +80,6 @@ export function Clients() {
 			{
 				key: "phone_numbers",
 				header: t("contactPhoneNumber"),
-				sortable: true,
 				mono: true,
 				cellClassName: "text-muted",
 				render: (c) => {
@@ -96,6 +104,7 @@ export function Clients() {
 						<IconButton
 							tone="info"
 							size="sm"
+							dataLabel={`client-details-${c.id}`}
 							onClick={() => navigate(`/library/clients/${c.id}`)}
 							aria-label={t("clientDetails")}
 							title={t("clientDetails")}
@@ -105,6 +114,7 @@ export function Clients() {
 						<IconButton
 							tone="warning"
 							size="sm"
+							dataLabel={`edit-client-${c.id}`}
 							onClick={() => showForm("edit", c)}
 							aria-label={t("editClient")}
 							title={t("editClient")}
@@ -124,6 +134,7 @@ export function Clients() {
 				open={form}
 				onClose={hide}
 				size="md"
+				dataLabel="client-form-dialog"
 				title={method === "edit" ? t("editClient") : t("addClient")}
 				closeLabel={t("close")}
 			>
@@ -132,10 +143,12 @@ export function Clients() {
 
 			<SafeBoundary title={t("unableToDisplayClientsTable")} onReset={reload}>
 				<DataTable
+					dataLabel="library-clients-table"
 					title={t("clients")}
 					headerActions={
 						<ActionButton
 							type="button"
+							dataLabel="add-client-btn"
 							variant="primary"
 							size="sm"
 							onClick={() => showForm("add")}
@@ -154,6 +167,7 @@ export function Clients() {
 							</label>
 							<select
 								id="clients-per-page"
+								data-label="clients-per-page"
 								className="h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								value={perPage}
 								onChange={(e) => {
@@ -161,7 +175,7 @@ export function Clients() {
 									setCurrentPage(1);
 								}}
 							>
-								<option value={allCount}>{t("all")}</option>
+								<option value="all">{t("all")}</option>
 								<option value="5">5</option>
 								<option value="10">10</option>
 								<option value="20">20</option>

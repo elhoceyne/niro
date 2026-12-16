@@ -111,6 +111,14 @@ export function BuilderCanvas({
     []
   );
 
+  const resolvedLiveData = useMemo(() => {
+    const base = liveData && typeof liveData === "object" ? liveData : {};
+    if (Array.isArray(departments) && departments.length > 0 && !base.departments?.length) {
+      return { ...base, departments };
+    }
+    return base;
+  }, [liveData, departments]);
+
   const [dropIndicator, setDropIndicator] = useState(null); // { columnId, index }
   const [sectionDropIdx, setSectionDropIdx] = useState(null);
   const [showSectionPicker, setShowSectionPicker] = useState(sections.length === 0);
@@ -257,6 +265,7 @@ export function BuilderCanvas({
 
       {/* Responsive Frame */}
       <div
+        data-label="builder-canvas"
         className="el-page-root niro-builder-canvas mx-auto min-h-[calc(100vh-110px)] overflow-visible rounded-2xl border border-[#2d313d] bg-white text-slate-900 transition-[width] duration-200"
         style={{ width: frameWidth, maxWidth: "100%" }}
       >
@@ -340,8 +349,8 @@ export function BuilderCanvas({
                   }}
                   onDrop={(e) => handleSectionDrop(e, sIdx)}
                   style={{
-                    ...compiledSecStyle,
                     ...buildInlineStyleObj(secStyles),
+                    ...compiledSecStyle,
                     minHeight: secSettings.minHeight || undefined,
                   }}
                   className={`group/section relative transition-opacity ${secAnimClass} ${
@@ -537,6 +546,7 @@ export function BuilderCanvas({
                               alignItems: colSettings.horizontalAlign || "stretch",
                               gap: colSettings.widgetGap || "16px",
                               ...buildInlineStyleObj(colStyles),
+                              ...compileElementStyles(colStyles, device).style,
                             }}
                             className={`group/col relative flex min-h-[72px] flex-col rounded-xl transition-opacity ${
                               isColSelected
@@ -724,7 +734,7 @@ export function BuilderCanvas({
                                         <WidgetRenderer
                                           widget={widget}
                                           globalStyles={globalStyles}
-                                          liveData={liveData}
+                                          liveData={resolvedLiveData}
                                           school={school}
                                           department={department}
                                           departments={departments}
@@ -804,6 +814,7 @@ export function BuilderCanvas({
                 <ActionButton
                   variant="primary"
                   size="md"
+                  dataLabel="builder-add-section-btn"
                   onClick={() => setShowSectionPicker(true)}
                   className="border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                 >

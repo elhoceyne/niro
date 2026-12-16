@@ -206,7 +206,7 @@ export function BuyProduct() {
         email: email.trim(),
         phone_numbers: phone_numbers.trim(),
         gender,
-        products: [{ ...product, qte: Number(qte) }],
+        products: [{ id: product.id, qte: Number(qte) }],
       });
       setForm(false);
       notifySuccess(t("orderPlacedSuccess"));
@@ -245,6 +245,7 @@ export function BuyProduct() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/library"
+            data-label="buy-back-to-library"
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -335,6 +336,7 @@ export function BuyProduct() {
                     <IconButton
                       tone="neutral"
                       size="lg"
+                      dataLabel="buy-product-qte-dec"
                       disabled={loading || summaryQte <= 1}
                       onClick={() => updateQuantity(Math.max(1, summaryQte - 1))}
                       aria-label={t("decreaseQuantity")}
@@ -344,6 +346,7 @@ export function BuyProduct() {
                     </IconButton>
                     <input
                       id="buy-product-qte"
+                      data-label="buy-product-qte"
                       type="number"
                       min={1}
                       aria-invalid={fieldErrors.qte ? "true" : undefined}
@@ -355,6 +358,7 @@ export function BuyProduct() {
                     <IconButton
                       tone="neutral"
                       size="lg"
+                      dataLabel="buy-product-qte-inc"
                       disabled={loading}
                       onClick={() => updateQuantity(summaryQte + 1)}
                       aria-label={t("increaseQuantity")}
@@ -414,6 +418,7 @@ export function BuyProduct() {
                     </label>
                     <input
                       id="buy-product-lastname"
+                      data-label="buy-product-lastname"
                       type="text"
                       autoComplete="family-name"
                       aria-invalid={
@@ -435,6 +440,7 @@ export function BuyProduct() {
                     </label>
                     <input
                       id="buy-product-firstname"
+                      data-label="buy-product-firstname"
                       type="text"
                       autoComplete="given-name"
                       aria-invalid={
@@ -458,6 +464,7 @@ export function BuyProduct() {
                   </label>
                   <input
                     id="buy-product-phone"
+                    data-label="buy-product-phone"
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
@@ -480,6 +487,7 @@ export function BuyProduct() {
                     </label>
                     <input
                       id="buy-product-email"
+                      data-label="buy-product-email"
                       type="email"
                       autoComplete="email"
                       aria-invalid={fieldErrors.email ? "true" : undefined}
@@ -499,6 +507,7 @@ export function BuyProduct() {
                     </label>
                     <select
                       id="buy-product-gender"
+                      data-label="buy-product-gender"
                       aria-invalid={fieldErrors.gender ? "true" : undefined}
                       className={getInputCls(fieldErrors.gender)}
                       onChange={(e) => {
@@ -517,6 +526,7 @@ export function BuyProduct() {
 
                 <ActionButton
                   type="submit"
+                  dataLabel="buy-submit-order"
                   variant="primary"
                   size="lg"
                   loading={loading}

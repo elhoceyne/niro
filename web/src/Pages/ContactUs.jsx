@@ -56,12 +56,15 @@ export function ContactUs() {
   const [state, dispatch, isPending] = useActionState(
     async (_, payload) => {
       try {
-        await sendContact({
-          email: payload.email,
-          name: `${payload.firstname} ${payload.lastname}`.trim(),
-          message: payload.message,
-          phone_number: payload.phone_number,
-        });
+        await sendContact(
+          {
+            email: payload.email,
+            name: `${payload.firstname} ${payload.lastname}`.trim(),
+            message: payload.message,
+            phone_number: payload.phone_number,
+          },
+          { silent: true }
+        );
         notifySuccess(t("contactSuccessToast"));
         setForm(INITIAL_FORM);
         setSentNotice(true);
@@ -153,7 +156,7 @@ export function ContactUs() {
                 </div>
               ) : null}
 
-              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              <form onSubmit={handleSubmit} noValidate data-label="contact-form" className="space-y-4">
                 <FormErrorBanner message={bannerError} />
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -167,6 +170,7 @@ export function ContactUs() {
                     <input
                       id="contact-firstname"
                       name="firstname"
+                      data-label="contact-firstname"
                       type="text"
                       autoComplete="given-name"
                       aria-invalid={Boolean(fieldErrors.firstname) || undefined}
@@ -187,6 +191,7 @@ export function ContactUs() {
                     <input
                       id="contact-lastname"
                       name="lastname"
+                      data-label="contact-lastname"
                       type="text"
                       autoComplete="family-name"
                       aria-invalid={Boolean(fieldErrors.lastname) || undefined}
@@ -210,6 +215,7 @@ export function ContactUs() {
                     <input
                       id="contact-phone"
                       name="phone_number"
+                      data-label="contact-phone"
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel"
@@ -231,6 +237,7 @@ export function ContactUs() {
                     <input
                       id="contact-email"
                       name="email"
+                      data-label="contact-email"
                       type="email"
                       autoComplete="email"
                       aria-invalid={Boolean(fieldErrors.email) || undefined}
@@ -253,6 +260,7 @@ export function ContactUs() {
                   <textarea
                     id="contact-message"
                     name="message"
+                    data-label="contact-message"
                     rows={5}
                     aria-invalid={Boolean(fieldErrors.message) || undefined}
                     value={form.message}
@@ -267,6 +275,7 @@ export function ContactUs() {
                   <ActionButton
                     type="submit"
                     size="lg"
+                    dataLabel="contact-submit"
                     loading={isPending}
                     loadingText={t("sendingMessage")}
                     className="w-full sm:w-auto sm:px-6"

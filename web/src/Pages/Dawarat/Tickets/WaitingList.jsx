@@ -17,6 +17,7 @@ const TICKET_STATUS_TONES = {
 export function WaitingList() {
 	const { t } = useTranslation();
 	const [ticket, setTicket] = useState(null);
+	const [currentPage, setCurrentPage] = useState(1);
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 	const [search, setSearch] = useState("");
@@ -25,7 +26,8 @@ export function WaitingList() {
 	const [method, setMethod] = useState("add");
 	const [form, setForm] = useState(false);
 
-	const { tickets, isLoading, error, reload } = useWaitingTickets({
+	const { tickets, totalPages, isLoading, error, reload } = useWaitingTickets({
+		page: currentPage,
 		sortBy,
 		sortDirection,
 		search,
@@ -63,6 +65,7 @@ export function WaitingList() {
 
 	const handleSort = useCallback(
 		(colKey) => {
+			setCurrentPage(1);
 			if (sortBy === colKey) {
 				setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
 				return;
@@ -146,6 +149,7 @@ export function WaitingList() {
 									tone="success"
 									size="md"
 									aria-label={t("payTicket")}
+									dataLabel={`waiting-pay-ticket-${row.id}`}
 									loading={isPaying}
 									disabled={isAnyActioning}
 									onClick={() => pay(row)}
@@ -158,6 +162,7 @@ export function WaitingList() {
 									tone="danger"
 									size="md"
 									aria-label={t("cancelTicket")}
+									dataLabel={`waiting-cancel-ticket-${row.id}`}
 									loading={isCanceling}
 									disabled={isAnyActioning}
 									onClick={() => cancel(row)}
@@ -170,6 +175,7 @@ export function WaitingList() {
 									tone="warning"
 									size="md"
 									aria-label={t("editTicket")}
+									dataLabel={`waiting-edit-ticket-${row.id}`}
 									disabled={isAnyActioning}
 									onClick={() => showForm("edit", row)}
 								>
@@ -181,6 +187,7 @@ export function WaitingList() {
 									tone="danger"
 									size="md"
 									aria-label={t("deleteTicket")}
+									dataLabel={`waiting-delete-ticket-${row.id}`}
 									loading={isDeleting}
 									disabled={isAnyActioning}
 									onClick={() => handleDelete(row.id)}
@@ -214,12 +221,14 @@ export function WaitingList() {
 			</Dialog>
 
 			<DataTable
+				dataLabel="dawarat-waiting-list-table"
 				title={t("waitingList")}
 				subtitle={t("waitingListSubtitle")}
 				headerActions={
 					<ActionButton
 						variant="primary"
 						size="sm"
+						dataLabel="add-waiting-ticket-btn"
 						onClick={() => showForm("add")}
 					>
 						<i className="fa-solid fa-plus inline-flex items-center justify-center leading-none" aria-hidden="true" />
@@ -227,7 +236,10 @@ export function WaitingList() {
 					</ActionButton>
 				}
 				search={search}
-				onSearchChange={setSearch}
+				onSearchChange={(val) => {
+					setCurrentPage(1);
+					setSearch(val);
+				}}
 				searchPlaceholder={t("waitingListSearchPlaceholder")}
 				searchId="waiting-list-search"
 				error={error}
@@ -249,6 +261,12 @@ export function WaitingList() {
 				}
 				emptyActionLabel={search ? undefined : t("addTicket")}
 				onEmptyAction={search ? undefined : () => showForm("add")}
+				pagination={{
+					currentPage,
+					totalPages,
+					onPageChange: setCurrentPage,
+					disabled: isLoading,
+				}}
 			/>
 		</SafeBoundary>
 	);

@@ -105,6 +105,7 @@ export function CardParents() {
 						<IconButton
 							tone="neutral"
 							size="md"
+							dataLabel={`view-parent-${targetId}`}
 							aria-label={t("viewParent")}
 							onClick={() => navigate(`/users/${item.user_id}`)}
 						>
@@ -113,6 +114,7 @@ export function CardParents() {
 						<IconButton
 							tone="warning"
 							size="md"
+							dataLabel={`edit-parent-${targetId}`}
 							aria-label={t("editParent")}
 							onClick={() => showForm("edit", item)}
 						>
@@ -121,6 +123,7 @@ export function CardParents() {
 						<IconButton
 							tone="danger"
 							size="md"
+							dataLabel={`delete-parent-${targetId}`}
 							aria-label={t("deleteParent")}
 							loading={isDeleting}
 							disabled={isDeleting}
@@ -140,6 +143,7 @@ export function CardParents() {
 				open={form}
 				onClose={hide}
 				size="md"
+				dataLabel="parents-form-dialog"
 				title={t("parentForm")}
 				subtitle={method === "edit" ? t("parentFormEditSub") : t("parentFormAddSub")}
 				closeLabel={t("close")}
@@ -149,11 +153,13 @@ export function CardParents() {
 
 			<DataTable
 				title={t("navParents")}
+				dataLabel="parents-table"
 				headerActions={
 					<ActionButton
 						type="button"
 						variant="primary"
 						size="sm"
+						dataLabel="add-parent-btn"
 						onClick={() => showForm("add", {})}
 					>
 						<i className="fa-solid fa-plus" aria-hidden="true" />
@@ -168,6 +174,7 @@ export function CardParents() {
 							</label>
 							<select
 								id="parents-per-page"
+								data-label="parents-per-page-select"
 								className="mt-1 h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								value={perPage}
 								onChange={(event) => {
@@ -189,6 +196,7 @@ export function CardParents() {
 							</label>
 							<select
 								id="parents-gender"
+								data-label="parents-gender-select"
 								value={gender}
 								className="mt-1 h-9 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 								onChange={(event) => {

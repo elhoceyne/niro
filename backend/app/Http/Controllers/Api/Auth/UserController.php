@@ -13,6 +13,7 @@ use App\Models\Client;
 use App\Models\ELearnCourseEnrollment;
 use App\Models\Level;
 use App\Models\Order;
+use App\Models\PhoneNumber;
 use App\Models\School;
 use App\Models\Student;
 use App\Models\Supervisor;
@@ -46,7 +47,7 @@ class UserController extends Controller
         $role = $request->query('role', '');
         [$sortBy, $sortDirection] = $this->validatedSorting(
             $request,
-            ['created_at', 'updated_at', 'firstname', 'lastname', 'email', 'role', 'gender', 'birthdate', 'birthplace'],
+            ['created_at', 'updated_at', 'firstname', 'lastname', 'name', 'email', 'role', 'gender', 'birthdate', 'birthplace', 'phone_numbers'],
             'created_at',
             'desc'
         );
@@ -82,7 +83,7 @@ class UserController extends Controller
             return $query->where('role', $role);
         });
 
-        return $usersQuery->with([
+        $usersQuery->with([
             'phone_numbers',
             'wallet' => fn ($q) => $activeSchoolId
                 ? $q->where(fn ($w) => $w->where('school_id', $activeSchoolId)->orWhereNull('school_id'))
@@ -93,7 +94,41 @@ class UserController extends Controller
                 ? $q->where('fee_inscriptions.school_id', $activeSchoolId)
                 : $q,
             'permissions' => fn ($q) => $this->scopePermissionsQuery($q, $activeSchoolId),
-        ])->orderBy($sortBy, $sortDirection)->paginate($perPage);
+            'schools' => fn ($q) => $activeSchoolId ? $q->where('schools.id', $activeSchoolId) : $q,
+        ]);
+
+        if ($sortBy === 'name') {
+            $usersQuery->orderBy('firstname', $sortDirection)->orderBy('lastname', $sortDirection);
+        } elseif ($sortBy === 'phone_numbers') {
+            $usersQuery->orderBy(
+                PhoneNumber::select('value')
+                    ->whereColumn('phone_numbers.user_id', 'users.id')
+                    ->orderBy('value', $sortDirection)
+                    ->limit(1),
+                $sortDirection
+            );
+        } else {
+            $usersQuery->orderBy($sortBy, $sortDirection);
+        }
+
+        $paginated = $usersQuery->paginate($perPage);
+        $activeSchoolOwnerId = $activeSchoolId
+            ? School::query()->whereKey($activeSchoolId)->value('owner_id')
+            : null;
+
+        $paginated->getCollection()->transform(function (User $listedUser) use ($activeSchoolId, $activeSchoolOwnerId) {
+            $membership = $activeSchoolId ? $listedUser->schools->first() : null;
+            $isOwner = $activeSchoolId
+                ? ((string) $listedUser->id === (string) $activeSchoolOwnerId || $membership?->pivot?->role === 'owner')
+                : false;
+            $listedUser->setAttribute('is_school_owner', $isOwner);
+            $listedUser->setAttribute('school_role', $isOwner ? 'owner' : ($membership?->pivot?->role ?? $listedUser->role));
+            $listedUser->unsetRelation('schools');
+
+            return $listedUser;
+        });
+
+        return $paginated;
     }
 
     public function show(Request $request, $id = null)
@@ -104,7 +139,7 @@ class UserController extends Controller
         $schoolScopeId = $this->resolveSchoolScopeId($request, $authUser);
 
         if (!$id && !$isFull) {
-            $user = User::with(['activities', 'profile_picture'])->findOrFail($targetId);
+            $user = User::with(['activities', 'profile_picture', 'student'])->findOrFail($targetId);
 
             return response()->json($user, 200);
         }
@@ -199,8 +234,28 @@ class UserController extends Controller
                     }
                 }
             }
+        } elseif ($user->role === 'client') {
+            $relations = array_merge($relations, [
+                'phone_numbers',
+                'client.orders' => fn ($q) => $schoolScopeId
+                    ? $q->where('orders.school_id', $schoolScopeId)->orderByDesc('created_at')
+                    : $q->orderByDesc('created_at'),
+                'client.orders.products.pictures',
+                'client.orders.products.authorTeacher.user',
+                'client.orders.client.user.phone_numbers',
+                'client.orders.receipt',
+            ]);
+            $user->load($relations);
         } else {
             $user->load($relations);
+        }
+
+        if ($schoolScopeId) {
+            $isOwner = $this->isSchoolOwner($user, $schoolScopeId);
+            $user->setAttribute('is_school_owner', $isOwner);
+            if ($isOwner) {
+                $user->setAttribute('school_role', 'owner');
+            }
         }
 
         return response()->json($user, 200);
@@ -281,7 +336,23 @@ class UserController extends Controller
             if (array_key_exists('permissions', $validated)) {
                 $permSchoolId = $schoolScopeId ?? $user->school_id;
                 if ($permSchoolId && $this->isSchoolOwner($user, $permSchoolId)) {
-                    if (! $isSelfUpdate) {
+                    $requestedPerms = collect($validated['permissions'] ?? [])
+                        ->map(fn ($name) => trim((string) $name))
+                        ->filter()
+                        ->unique()
+                        ->sort()
+                        ->values()
+                        ->all();
+                    $existingPerms = $this->scopePermissionsQuery($user->permissions(), $permSchoolId)
+                        ->pluck('name')
+                        ->map(fn ($name) => trim((string) $name))
+                        ->filter()
+                        ->unique()
+                        ->sort()
+                        ->values()
+                        ->all();
+
+                    if (! $isSelfUpdate && $requestedPerms !== $existingPerms) {
                         abort(403, 'School owner permissions are full and cannot be modified.');
                     }
                 } else {

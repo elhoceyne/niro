@@ -50,7 +50,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid credentials'], Response::HTTP_UNAUTHORIZED);
         }
 
-        $user = User::with(['profile_picture', 'permissions', 'wallet'])
+        $user = User::with(['profile_picture', 'permissions', 'wallet', 'student:id,user_id'])
             ->where('email', $validated['email'])
             ->first();
 
@@ -93,6 +93,7 @@ class AuthController extends Controller
         $data = [
             'id' => $user->id,
             'role' => $user->role,
+            'student_id' => $user->student?->id,
             'verified' => $user->hasVerifiedEmail(),
             'token' => $accessToken->accessToken,
             'access_token_id' => $token->id,
@@ -106,6 +107,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'school_id' => $user->school_id,
+                'student_id' => $user->student?->id,
                 'gender' => $user->gender,
                 'verified' => $user->hasVerifiedEmail(),
                 'profile_picture' => $user->profile_picture,
@@ -134,13 +136,22 @@ class AuthController extends Controller
             return response()->json(['message' => 'Unauthenticated'], Response::HTTP_UNAUTHORIZED);
         }
 
-        $user->load(['profile_picture', 'wallet', 'permissions']);
+        $user->load(['profile_picture', 'wallet', 'permissions', 'student:id,user_id']);
+        $user->setAttribute('student_id', $user->student?->id);
         $unreadNotifications = $user->received_notifications()
             ->where('displayed', false)
             ->get();
 
+        $hasDepartmentCounts = method_exists(\App\Models\Department::class, 'groups')
+            && method_exists(\App\Models\Department::class, 'students');
+
         $schoolsQuery = School::query()
-            ->with(['departments' => fn ($q) => $q->orderBy('sort_order')])
+            ->with(['departments' => function ($q) use ($hasDepartmentCounts) {
+                $q->orderBy('sort_order');
+                if ($hasDepartmentCounts) {
+                    $q->withCount(['groups', 'students']);
+                }
+            }])
             ->orderBy('name');
 
         if ($user->role !== 'admin') {
@@ -163,6 +174,31 @@ class AuthController extends Controller
         $user->setAttribute('platform_permissions', $platformPermissions);
 
         $schools = $schoolsQuery->get();
+        if (! $hasDepartmentCounts) {
+            $deptIds = $schools->flatMap(fn ($s) => $s->departments->pluck('id'))->filter()->values()->all();
+            if ($deptIds !== []) {
+                $groupCounts = \App\Models\Group::withoutGlobalScope('tenant')
+                    ->whereIn('department_id', $deptIds)
+                    ->selectRaw('department_id, COUNT(*) as aggregate')
+                    ->groupBy('department_id')
+                    ->pluck('aggregate', 'department_id');
+
+                $studentCounts = Student::query()
+                    ->join('users', 'students.user_id', '=', 'users.id')
+                    ->whereIn('users.department_id', $deptIds)
+                    ->whereNull('users.deleted_at')
+                    ->selectRaw('users.department_id as department_id, COUNT(DISTINCT students.id) as aggregate')
+                    ->groupBy('users.department_id')
+                    ->pluck('aggregate', 'department_id');
+
+                foreach ($schools as $schoolItem) {
+                    foreach ($schoolItem->departments as $dept) {
+                        $dept->setAttribute('groups_count', (int) ($groupCounts[$dept->id] ?? 0));
+                        $dept->setAttribute('students_count', (int) ($studentCounts[$dept->id] ?? 0));
+                    }
+                }
+            }
+        }
         $tenant = app(TenantContext::class);
         $requestedSchoolId = $tenant->schoolId();
         if ($requestedSchoolId !== null && $user->role !== 'admin' && !$schools->contains('id', $requestedSchoolId)) {
@@ -352,7 +388,7 @@ class AuthController extends Controller
             }
 
             if ($validated['code'] != $user->code) {
-                return response()->json(['message' => 'wrong code'], Response::HTTP_UNAUTHORIZED);
+                return response()->json(['message' => 'wrong code'], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
 
             $user->markEmailAsVerified();
@@ -417,8 +453,8 @@ class AuthController extends Controller
             }
 
             return response()->json(
-                'the code you have entered is wrong',
-                Response::HTTP_FORBIDDEN
+                ['message' => 'Invalid verification code.'],
+                Response::HTTP_UNPROCESSABLE_ENTITY
             );
         });
     }
@@ -478,12 +514,26 @@ class AuthController extends Controller
             ], Response::HTTP_UNAUTHORIZED);
         }
 
-        $user = DB::transaction(function () use ($claims, $validated) {
+        $school = app(TenantContext::class)->school();
+
+        $user = DB::transaction(function () use ($claims, $validated, $school) {
             $existing = User::where('email', $claims['email'])->first();
 
             if ($existing) {
                 if (!$existing->hasVerifiedEmail()) {
                     $existing->markEmailAsVerified();
+                }
+                if ($school) {
+                    if (!$existing->school_id) {
+                        $existing->school_id = $school->id;
+                        $existing->save();
+                    }
+                    $existing->schools()->syncWithoutDetaching([
+                        $school->id => [
+                            'role' => $existing->role,
+                            'is_default' => (string) $existing->school_id === (string) $school->id,
+                        ],
+                    ]);
                 }
                 $existing->wallet()->firstOrCreate([], ['balance' => 0]);
 
@@ -505,9 +555,19 @@ class AuthController extends Controller
                 'birthdate' => '',
                 'gender' => 'male',
                 'role' => $role,
+                'school_id' => $school?->id,
                 'password' => Hash::make(Str::random(32)),
             ]);
             $created->markEmailAsVerified();
+
+            if ($school) {
+                $created->schools()->syncWithoutDetaching([
+                    $school->id => [
+                        'role' => $created->role,
+                        'is_default' => true,
+                    ],
+                ]);
+            }
 
             $created->wallet()->firstOrCreate([], ['balance' => 0]);
 
@@ -524,7 +584,7 @@ class AuthController extends Controller
             return $created;
         });
 
-        $user->load(['profile_picture', 'permissions', 'wallet']);
+        $user->load(['profile_picture', 'permissions', 'wallet', 'student:id,user_id']);
 
         $remember = $request->boolean('remember_me');
         Auth::login($user, $remember);
@@ -542,6 +602,7 @@ class AuthController extends Controller
         return response()->json([
             'id' => $user->id,
             'role' => $user->role,
+            'student_id' => $user->student?->id,
             'verified' => $user->hasVerifiedEmail(),
             'token' => $accessToken->accessToken,
             'access_token_id' => $token->id,
@@ -553,6 +614,8 @@ class AuthController extends Controller
                 'lastname' => $user->lastname,
                 'email' => $user->email,
                 'role' => $user->role,
+                'school_id' => $user->school_id,
+                'student_id' => $user->student?->id,
                 'gender' => $user->gender,
                 'verified' => $user->hasVerifiedEmail(),
                 'profile_picture' => $user->profile_picture,
@@ -634,7 +697,12 @@ class AuthController extends Controller
     {
         $url = $request->query('url', $request->input('url'));
         if ($url && Storage::exists($url)) {
-            return Storage::get($url);
+            $path = Storage::path($url);
+            if (is_file($path)) {
+                return response()->file($path);
+            }
+
+            return Storage::response($url);
         }
 
         return response()->json(['message' => 'File not found'], Response::HTTP_NOT_FOUND);
@@ -645,7 +713,12 @@ class AuthController extends Controller
         $user = User::with('profile_picture')->findOrFail($id);
         $url = $user->profile_picture?->url;
         if ($url && Storage::exists($url)) {
-            return Storage::get($url);
+            $path = Storage::path($url);
+            if (is_file($path)) {
+                return response()->file($path);
+            }
+
+            return Storage::response($url);
         }
 
         return response()->json(['message' => 'File not found'], Response::HTTP_NOT_FOUND);
@@ -703,7 +776,9 @@ class AuthController extends Controller
     {
         $validated = $request->validated();
 
-        return DB::transaction(function () use ($request, $validated) {
+        $school = app(TenantContext::class)->school();
+
+        return DB::transaction(function () use ($request, $validated, $school) {
             $user = User::create([
                 'email' => $validated['email'],
                 'firstname' => $validated['firstname'],
@@ -713,9 +788,19 @@ class AuthController extends Controller
                 'birthdate' => $validated['birthdate'],
                 'role' => $validated['role'],
                 'gender' => $validated['gender'],
+                'school_id' => $school?->id,
                 'password' => Hash::make($validated['password']),
                 'code' => Str::upper(Str::random(6)),
             ]);
+
+            if ($school) {
+                $user->schools()->syncWithoutDetaching([
+                    $school->id => [
+                        'role' => $user->role,
+                        'is_default' => true,
+                    ],
+                ]);
+            }
 
             $user->phone_numbers()->delete();
             $user->phone_numbers()->createMany(

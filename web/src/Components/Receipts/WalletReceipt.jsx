@@ -59,6 +59,7 @@ export function WalletReceipt({ user, option, hide }) {
 
 	const triggerPrint = useReactToPrint({
 		contentRef: receiptRef,
+		suppressErrors: true,
 		onAfterPrint: () => {
 			hide?.();
 		},
@@ -69,11 +70,12 @@ export function WalletReceipt({ user, option, hide }) {
 
 	const { execute, isPending, error, fieldErrors, setFieldErrors } = useAsyncAction(
 		async (values) => {
-			const numericAmount = Number(values.amount);
+			const numericAmount = Math.abs(Number(values.amount));
 			return addWallet({
-				amount: values.type === "withdraw" ? -numericAmount : numericAmount,
+				amount: numericAmount,
 				date: values.date,
-				user,
+				user_id: user?.id,
+				user: user?.id ? { id: user.id } : undefined,
 				type: values.type,
 			});
 		},
@@ -135,6 +137,7 @@ export function WalletReceipt({ user, option, hide }) {
 							type="number"
 							min="1"
 							step="any"
+							data-label="wallet-amount-input"
 							disabled={isPending}
 							aria-invalid={Boolean(fieldErrors.amount) || undefined}
 							onWheel={(event) => event.target.blur()}
@@ -155,6 +158,7 @@ export function WalletReceipt({ user, option, hide }) {
 						<input
 							id="wallet-date"
 							type="date"
+							data-label="wallet-date-input"
 							disabled={isPending}
 							aria-invalid={Boolean(fieldErrors.date) || undefined}
 							className="font-mono-num mt-1.5 h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"

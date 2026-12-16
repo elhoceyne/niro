@@ -33,8 +33,10 @@ class TeacherController extends Controller
         ]);
         [$sortBy, $sortDirection] = $this->validatedSorting(
             $request,
-            ['firstname', 'lastname', 'email', 'gender', 'address', 'birthplace', 'birthdate', 'created_at', 'updated_at']
+            ['name', 'firstname', 'lastname', 'email', 'gender', 'address', 'birthplace', 'birthdate', 'created_at', 'updated_at']
         );
+        $isNameSort = $sortBy === 'name';
+        $selectSortColumn = $isNameSort ? 'firstname' : $sortBy;
         $perPage = $request->query('perPage', 10);
         $search = $request->query('search', '');
         $gender = $request->query('gender', '');
@@ -47,7 +49,8 @@ class TeacherController extends Controller
             : null;
 
         $teachersQuery = Teacher::join('users', 'teachers.user_id', '=', 'users.id')
-            ->select('teachers.*', "users.$sortBy as sorted_column")
+            ->select('teachers.*', "users.$selectSortColumn as sorted_column")
+            ->whereNull('users.deleted_at')
             ->when(! $request->user() && ! $schoolScopeId, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($schoolScopeId, function ($q) use ($schoolScopeId, $departmentScopeId) {
                 $q->where(function ($sub) use ($schoolScopeId, $departmentScopeId) {
@@ -83,8 +86,13 @@ class TeacherController extends Controller
             return $query->where('gender', $gender);
         });
 
-        $teachers = $teachersQuery->orderByRaw("LOWER(sorted_column) $sortDirection")
-            ->with(['user'])
+        if ($isNameSort) {
+            $teachersQuery->orderByRaw("LOWER(users.firstname) $sortDirection, LOWER(users.lastname) $sortDirection");
+        } else {
+            $teachersQuery->orderByRaw("LOWER(sorted_column) $sortDirection");
+        }
+
+        $teachers = $teachersQuery->with(['user'])
             ->paginate($perPage);
 
         return $teachers;
@@ -222,17 +230,60 @@ class TeacherController extends Controller
         return response()->json($teacher, 200);
     }
 
-    public function reject_session(RejectSessionRequest $request, $id)
+    public function reject_session(RejectSessionRequest $request, $id = null)
     {
         $explanation = $request->validated('explanation');
-        $session = Session::findOrFail($id);
-        $session->state = 'rejected';
+        $sessionId = $id
+            ?? $request->input('session_id')
+            ?? $request->input('id')
+            ?? $request->query('session_id')
+            ?? $request->query('id');
+
+        if (! $sessionId) {
+            return response()->json([
+                'message' => 'The session id field is required.',
+                'errors' => ['session_id' => ['The session id field is required.']],
+            ], 422);
+        }
+
+        $session = Session::with('group')->findOrFail($sessionId);
+        $schoolScopeId = app(TenantContext::class)->schoolId();
+        if ($schoolScopeId && $session->group?->school_id && (string) $session->group->school_id !== (string) $schoolScopeId) {
+            abort(403, 'You do not have access to this school session.');
+        }
+
+        $session->status = 'rejected';
+        $session->notes = $explanation;
+        $session->save();
+
+        return response()->json($session, 200);
     }
 
-    public function approve_session($id)
+    public function approve_session(Request $request, $id = null)
     {
-        $session = Session::findOrFail($id);
-        $session->state = 'approved';
+        $sessionId = $id
+            ?? $request->input('session_id')
+            ?? $request->input('id')
+            ?? $request->query('session_id')
+            ?? $request->query('id');
+
+        if (! $sessionId) {
+            return response()->json([
+                'message' => 'The session id field is required.',
+                'errors' => ['session_id' => ['The session id field is required.']],
+            ], 422);
+        }
+
+        $session = Session::with('group')->findOrFail($sessionId);
+        $schoolScopeId = app(TenantContext::class)->schoolId();
+        if ($schoolScopeId && $session->group?->school_id && (string) $session->group->school_id !== (string) $schoolScopeId) {
+            abort(403, 'You do not have access to this school session.');
+        }
+
+        $session->status = 'approved';
+        $session->save();
+
+        return response()->json($session, 200);
     }
 
     public function all_details(Request $request)

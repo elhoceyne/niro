@@ -149,10 +149,10 @@ export function DeskTopBar({
   return (
     <header
       data-label="desk-top-bar"
-      className="no-print sticky top-0 z-30 flex h-12 w-full shrink-0 items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-lowest/95 px-3 text-foreground backdrop-blur-md"
+      className="no-print sticky top-0 z-30 flex min-h-12 w-full shrink-0 flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-lowest/95 px-2.5 py-1.5 text-foreground backdrop-blur-md md:h-12 md:flex-nowrap md:px-3 md:py-0"
     >
       {/* Left Cluster: Desk Badge + School Badge + Department Switcher */}
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="order-1 flex min-w-0 flex-1 items-center gap-1.5 md:flex-initial md:gap-2">
         <div className="hidden items-center gap-1.5 rounded-full bg-md-primary-container px-2.5 py-1 text-xs font-semibold text-md-on-primary-container sm:inline-flex">
           <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="whitespace-nowrap">
@@ -162,7 +162,7 @@ export function DeskTopBar({
 
         <div
           data-label="desk-school-badge"
-          className="inline-flex min-w-0 max-w-[138px] 2xl:max-w-[180px] items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-2.5 py-1 text-xs font-medium text-foreground"
+          className="inline-flex min-w-0 max-w-[115px] sm:max-w-[138px] 2xl:max-w-[180px] items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-2 sm:px-2.5 py-1 text-xs font-medium text-foreground"
           title={activeSchool?.name || t("school", { defaultValue: "School" })}
         >
           <span
@@ -181,7 +181,7 @@ export function DeskTopBar({
           onChange={handleDepartmentChange}
           aria-label={t("allDepartments", { defaultValue: "All Departments" })}
           data-label="desk-department-switcher"
-          className="h-8 max-w-[136px] 2xl:max-w-[165px] rounded-full border border-md-outline-variant bg-md-surface-low px-2 text-xs font-medium text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+          className="h-8 min-w-0 max-w-[120px] sm:max-w-[136px] 2xl:max-w-[165px] rounded-full border border-md-outline-variant bg-md-surface-low px-2 text-xs font-medium text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
         >
           <option value="">
             {t("allDepartments", { defaultValue: "All Departments" })}
@@ -195,11 +195,11 @@ export function DeskTopBar({
       </div>
 
       {/* Center Cluster: Portal Switcher + Compact Daily KPI Chips */}
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-2 md:w-auto">
         <div
           role="tablist"
           aria-label={t("deskPortalSwitcherAria", { defaultValue: "Portal switcher" })}
-          className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-md-outline-variant bg-md-surface-container p-0.5"
+          className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-md-outline-variant bg-md-surface-container p-0.5 md:shrink-0"
         >
           {portalTabs.map((tab) => {
             const Icon = tab.icon;
@@ -270,7 +270,7 @@ export function DeskTopBar({
       </div>
 
       {/* Right Cluster: Translate + Notifications + Close (x) */}
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="order-2 flex shrink-0 items-center gap-1 sm:gap-1.5 md:order-3">
         <Translate />
         <NotificationDropdown />
         <IconButton

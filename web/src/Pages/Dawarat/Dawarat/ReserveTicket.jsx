@@ -484,6 +484,7 @@ export function ReserveTicket() {
               <div>
                 <label className={labelCls}>{t("academicLevel")}</label>
                 <SelectOption
+                  dataLabel="reserve-level"
                   value={level_id}
                   placeholder={loadingLevels ? t("loadingAcademicLevels") : t("selectAcademicLevel")}
                   onChange={(option) => {
@@ -495,7 +496,10 @@ export function ReserveTicket() {
                   setPage={setLevelPage}
                   withPagination={true}
                   lastPage={levelLastPage}
-                  setSearch={setLevelSearch}
+                  setSearch={(val) => {
+                    setLevelPage(1);
+                    setLevelSearch(val);
+                  }}
                 />
                 <FieldError error={fieldErrors.level_id} />
                 {levelsError ? (
@@ -520,6 +524,7 @@ export function ReserveTicket() {
                   </label>
                   <input
                     id="reserve-lastname"
+                    data-label="reserve-lastname"
                     type="text"
                     autoComplete="family-name"
                     className={getInputClassName(Boolean(lastNameError))}
@@ -540,6 +545,7 @@ export function ReserveTicket() {
                   </label>
                   <input
                     id="reserve-firstname"
+                    data-label="reserve-firstname"
                     type="text"
                     autoComplete="given-name"
                     className={getInputClassName(Boolean(firstNameError))}
@@ -561,6 +567,7 @@ export function ReserveTicket() {
                 </label>
                 <input
                   id="reserve-phone"
+                  data-label="reserve-phone"
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
@@ -583,6 +590,7 @@ export function ReserveTicket() {
                   </label>
                   <input
                     id="reserve-email"
+                    data-label="reserve-email"
                     type="email"
                     autoComplete="email"
                     className={getInputClassName(Boolean(fieldErrors.email))}
@@ -603,6 +611,7 @@ export function ReserveTicket() {
                   </label>
                   <select
                     id="reserve-gender"
+                    data-label="reserve-gender"
                     className={getInputClassName(Boolean(fieldErrors.gender))}
                     aria-invalid={Boolean(fieldErrors.gender) || undefined}
                     onChange={(e) => {
@@ -621,6 +630,7 @@ export function ReserveTicket() {
 
               <ActionButton
                 type="submit"
+                dataLabel="reserve-submit"
                 size="lg"
                 loading={isPending}
                 disabled={loadingDawarat || !dawarat?.id}

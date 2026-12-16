@@ -193,6 +193,9 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
       return;
     }
 
+    const needsOriginalDate =
+      sessionCategory === "recovery_teacher_absence" ||
+      sessionCategory === "early_reschedule";
     const payload = {
       classroom: resolvedClassroom,
       starts_at: resolvedStartStr,
@@ -200,7 +203,7 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
       repeating,
       group_id: group?.id ?? "",
       session_category: sessionCategory || "paid",
-      original_date: originalDate || undefined,
+      original_date: needsOriginalDate ? (originalDate || undefined) : undefined,
       room_department_id: roomDepartmentId || undefined,
       notes: notes.trim() || undefined,
     };
@@ -422,7 +425,13 @@ export function SessionForm({ selectedInfo, classroom, setForm, getSessions, def
               id="session-category"
               data-label="session-category-select"
               value={sessionCategory}
-              onChange={(e) => setSessionCategory(e.target.value)}
+              onChange={(e) => {
+                const nextCategory = e.target.value;
+                setSessionCategory(nextCategory);
+                if (nextCategory === "paid" || nextCategory === "free_extra") {
+                  setOriginalDate("");
+                }
+              }}
               className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="paid">{t("sessionCatPaid", { defaultValue: "Paid Session (Regular)" })}</option>

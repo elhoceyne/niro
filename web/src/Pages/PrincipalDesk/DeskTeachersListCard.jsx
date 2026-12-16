@@ -40,7 +40,7 @@ export function DeskTeachersListCard({
       className="min-h-0 flex flex-1 flex-col overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-lowest"
     >
       {/* Compact Header with Tiny Search Input */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/65 px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/65 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-md-tertiary-container text-md-on-tertiary-container">
             <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
@@ -56,7 +56,7 @@ export function DeskTeachersListCard({
           </span>
         </div>
 
-        <div className="flex h-7 w-[136px] min-w-0 shrink-0 items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-2.5 text-xs text-foreground focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
+        <div className="flex h-7 w-full sm:w-[136px] min-w-0 shrink-0 items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-2.5 text-xs text-foreground focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
           <Search className="h-3 w-3 shrink-0 text-muted" aria-hidden="true" />
           <input
             type="text"

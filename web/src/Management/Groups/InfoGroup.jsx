@@ -60,9 +60,11 @@ export function InfoGroup({ id }) {
 
   useEffect(() => {
     const memberMap = {};
-    group?.students?.forEach((s) => {
-      memberMap[s.id] = s;
-    });
+    group?.students
+      ?.filter((s) => s.pivot?.status !== "stopped")
+      .forEach((s) => {
+        memberMap[s.id] = s;
+      });
     setMembers(memberMap);
   }, [group]);
 
@@ -190,6 +192,7 @@ export function InfoGroup({ id }) {
         <label className="inline-flex cursor-pointer items-center gap-3 font-semibold text-foreground">
           <input
             checked={Boolean(members[s.id])}
+            data-label={`group-member-checkbox-${s.id}`}
             type="checkbox"
             disabled={savingMembers}
             className="h-4 w-4 rounded border-md-outline-variant bg-md-surface-lowest text-primary accent-primary focus:ring-2 focus:ring-primary/20"
@@ -203,6 +206,9 @@ export function InfoGroup({ id }) {
             }}
           />
           <span>{s.user?.firstname}</span>
+          {s.pivot?.status === "stopped" ? (
+            <StatusBadge tone="neutral">{translateStatus("stopped")}</StatusBadge>
+          ) : null}
         </label>
       ),
     },
@@ -273,32 +279,41 @@ export function InfoGroup({ id }) {
       skeletonActions: 2,
       render: (s) => {
         const isRemoving = removingId === s.id;
-        return (s.pivot?.debt ?? 0) > 0 ? (
+        const hasDebt = (s.pivot?.debt ?? 0) > 0;
+        const isActive = s.pivot?.status !== "stopped";
+        if (!hasDebt && !isActive) return null;
+        return (
           <>
-            <IconButton
-              tone="success"
-              size="sm"
-              disabled={removingId !== null}
-              onClick={() => {
-                setStudent(s);
-                setStep("groups");
-              }}
-              aria-label={t("groupPayDebt")}
-            >
-              <i className="fa-solid fa-check" aria-hidden="true" />
-            </IconButton>
-            <IconButton
-              tone="danger"
-              size="sm"
-              loading={isRemoving}
-              disabled={removingId !== null}
-              onClick={() => removeMember(s.id)}
-              aria-label={t("groupRemoveMemberLabel")}
-            >
-              <i className="fa-solid fa-trash" aria-hidden="true" />
-            </IconButton>
+            {hasDebt && (
+              <IconButton
+                tone="success"
+                size="sm"
+                dataLabel={`group-pay-debt-${s.id}`}
+                disabled={removingId !== null}
+                onClick={() => {
+                  setStudent(s);
+                  setStep("groups");
+                }}
+                aria-label={t("groupPayDebt")}
+              >
+                <i className="fa-solid fa-check" aria-hidden="true" />
+              </IconButton>
+            )}
+            {isActive && (
+              <IconButton
+                tone="danger"
+                size="sm"
+                dataLabel={`group-remove-member-${s.id}`}
+                loading={isRemoving}
+                disabled={removingId !== null}
+                onClick={() => removeMember(s.id)}
+                aria-label={t("groupRemoveMemberLabel")}
+              >
+                <i className="fa-solid fa-trash" aria-hidden="true" />
+              </IconButton>
+            )}
           </>
-        ) : null;
+        );
       },
     },
   ];
@@ -386,6 +401,7 @@ export function InfoGroup({ id }) {
                     type="button"
                     variant="secondary"
                     size="sm"
+                    data-label="group-cancel-members-btn"
                     disabled={savingMembers}
                     onClick={() => setOption("members")}
                   >
@@ -396,6 +412,7 @@ export function InfoGroup({ id }) {
                     type="button"
                     variant="primary"
                     size="sm"
+                    data-label="group-save-members-btn"
                     loading={savingMembers}
                     loadingText={t("savingDots")}
                     onClick={handleAddMember}
@@ -409,6 +426,7 @@ export function InfoGroup({ id }) {
                   type="button"
                   variant="primary"
                   size="sm"
+                  data-label="group-add-member-btn"
                   onClick={() => setOption("add_members")}
                 >
                   <i className="fa-solid fa-plus" aria-hidden="true" />

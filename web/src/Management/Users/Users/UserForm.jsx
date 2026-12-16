@@ -164,6 +164,18 @@ export function UserForm({ action, data, hide, onSuccess }) {
 	const bannerMessage =
 		!Object.keys(mergedErrors).length ? localErrorBanner || error : "";
 
+	const isSchoolOwner =
+		action === "edit" &&
+		(Boolean(data?.is_school_owner) || data?.school_role === "owner");
+	const isEditableStaffRole =
+		action === "add" || ["employee", "sub-admin"].includes(data?.role);
+	const showPermissionsField = isEditableStaffRole && !isSchoolOwner;
+
+	const initialPermissions = useMemo(
+		() => (action === "edit" && data ? extractPermissionNames(data.permissions) : []),
+		[action, data]
+	);
+
 	const permissionOptions = useMemo(
 		() =>
 			PERMISSION_OPTIONS.map((opt) => ({
@@ -227,9 +239,14 @@ export function UserForm({ action, data, hide, onSuccess }) {
 			return;
 		}
 
-		await dispatch({
+		const normalizedCurrent = [...permissions].map((p) => p.trim()).filter(Boolean).sort();
+		const normalizedInitial = [...initialPermissions].map((p) => p.trim()).filter(Boolean).sort();
+		const permissionsModified =
+			normalizedCurrent.length !== normalizedInitial.length ||
+			normalizedCurrent.some((perm, idx) => perm !== normalizedInitial[idx]);
+
+		const payload = {
 			role: data?.role || "employee",
-			permissions,
 			email: email.trim(),
 			firstname: firstName.trim(),
 			lastname: lastName.trim(),
@@ -238,7 +255,13 @@ export function UserForm({ action, data, hide, onSuccess }) {
 			birthplace: birthplace.trim(),
 			phone_numbers: String(phone_numbers ?? "").trim(),
 			gender,
-		});
+		};
+
+		if (action === "add" || (showPermissionsField && permissionsModified)) {
+			payload.permissions = permissions;
+		}
+
+		await dispatch(payload);
 	};
 
 	return (
@@ -246,35 +269,37 @@ export function UserForm({ action, data, hide, onSuccess }) {
 			<form onSubmit={handleSubmit} noValidate>
 				<FormErrorBanner message={bannerMessage} className="mb-4" />
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-					<div className="md:col-span-2">
-						<div className="flex flex-wrap items-center justify-between gap-2">
-							<label className="block text-xs font-medium text-foreground" htmlFor="user-permissions">
-								{t("permissionsLabel")}
-							</label>
-							{activeSchool ? (
-								<StatusBadge tone="primary">
-									{t("staffPermissionsScopedSchool", { school: activeSchool.name })}
-								</StatusBadge>
-							) : null}
+					{showPermissionsField ? (
+						<div className="md:col-span-2">
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<label className="block text-xs font-medium text-foreground" htmlFor="user-permissions">
+									{t("permissionsLabel")}
+								</label>
+								{activeSchool ? (
+									<StatusBadge tone="primary">
+										{t("staffPermissionsScopedSchool", { school: activeSchool.name })}
+									</StatusBadge>
+								) : null}
+							</div>
+							<Select
+								inputId="user-permissions"
+								className="my-1.5 text-sm text-foreground"
+								styles={selectStyles}
+								closeMenuOnSelect={false}
+								isSearchable
+								placeholder={t("selectPermissionsPlaceholder")}
+								noOptionsMessage={() => t("commonNoResults")}
+								components={animatedComponents}
+								isMulti
+								value={selectedPermissionOptions}
+								options={permissionOptions}
+								onChange={(selected) =>
+									setPermissions((selected ?? []).map((item) => item.value))
+								}
+							/>
+							<FieldError error={mergedErrors.permissions} />
 						</div>
-						<Select
-							inputId="user-permissions"
-							className="my-1.5 text-sm text-foreground"
-							styles={selectStyles}
-							closeMenuOnSelect={false}
-							isSearchable
-							placeholder={t("selectPermissionsPlaceholder")}
-							noOptionsMessage={() => t("commonNoResults")}
-							components={animatedComponents}
-							isMulti
-							value={selectedPermissionOptions}
-							options={permissionOptions}
-							onChange={(selected) =>
-								setPermissions((selected ?? []).map((item) => item.value))
-							}
-						/>
-						<FieldError error={mergedErrors.permissions} />
-					</div>
+					) : null}
 
 					<div>
 						<label className="block text-xs font-medium text-foreground" htmlFor="user-lastname">

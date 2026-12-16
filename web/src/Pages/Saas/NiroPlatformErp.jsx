@@ -59,7 +59,7 @@ import {
 import { recordSaasSubscription } from "@/services/saasGlobal.js";
 import { fetchSchools } from "@/services/schools.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
-import { formatCurrency, translatePlan, translateStatus } from "@/utils/i18nDynamic.js";
+import { formatCurrency, translatePlan, translateRole, translateStatus } from "@/utils/i18nDynamic.js";
 
 const PLATFORM_PERMISSION_OPTIONS = [
   "saas_clients",
@@ -184,14 +184,24 @@ export function NiroPlatformErp() {
       const canExpenses = canLocally("saas_expenses");
       const canEmployees = canLocally("saas_employees");
 
-      const [finRes, clientRes, planRes, expRes, empRes, schoolRes] = await Promise.all([
-        canFin ? fetchNiroFinancials().catch(() => null) : Promise.resolve(null),
-        canClients ? fetchNiroClients().catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
-        canPlans ? fetchNiroPlans().catch(() => []) : Promise.resolve([]),
-        canExpenses ? fetchNiroExpenses().catch(() => []) : Promise.resolve([]),
-        canEmployees ? fetchNiroEmployees().catch(() => []) : Promise.resolve([]),
-        isSuperAdmin ? fetchSchools({ perPage: "all" }).catch(() => []) : Promise.resolve([]),
-      ]);
+      const tasks = [
+        { run: () => (canFin ? fetchNiroFinancials() : Promise.resolve(null)), fallback: null },
+        { run: () => (canClients ? fetchNiroClients() : Promise.resolve({ data: [] })), fallback: { data: [] } },
+        { run: () => (canPlans ? fetchNiroPlans() : Promise.resolve([])), fallback: [] },
+        { run: () => (canExpenses ? fetchNiroExpenses() : Promise.resolve([])), fallback: [] },
+        { run: () => (canEmployees ? fetchNiroEmployees() : Promise.resolve([])), fallback: [] },
+        { run: () => (isSuperAdmin ? fetchSchools({ perPage: "all" }) : Promise.resolve([])), fallback: [] },
+      ];
+
+      const settled = await Promise.allSettled(tasks.map((task) => task.run()));
+      const firstRejected = settled.find((item) => item.status === "rejected");
+      if (firstRejected) {
+        setError(extractApiErrors(firstRejected.reason).message);
+      }
+
+      const [finRes, clientRes, planRes, expRes, empRes, schoolRes] = settled.map((item, idx) =>
+        item.status === "fulfilled" ? item.value : tasks[idx].fallback
+      );
 
       setFinancials(finRes);
       setClients(Array.isArray(clientRes?.data) ? clientRes.data : []);
@@ -319,9 +329,10 @@ export function NiroPlatformErp() {
   const handleDeletePlan = async (plan) => {
     const confirmed = await confirmAction({
       title: t("deletePlanTitle", { defaultValue: "Delete Plan" }),
-      message: t("deletePlanConfirm", { defaultValue: "Delete subscription plan {{name}}?", name: plan.name }),
-      confirmLabel: t("delete", { defaultValue: "Delete" }),
-      tone: "danger",
+      text: t("deletePlanConfirm", { defaultValue: "Delete subscription plan {{name}}?", name: plan.name }),
+      confirmText: t("delete", { defaultValue: "Delete" }),
+      cancelText: t("cancel", { defaultValue: "Cancel" }),
+      confirmTone: "danger",
     });
     if (!confirmed) return;
     try {
@@ -375,6 +386,17 @@ export function NiroPlatformErp() {
   };
 
   const handleDeleteExpense = async (expense) => {
+    const confirmed = await confirmAction({
+      title: t("deleteExpenseTitle", { defaultValue: "Delete Expense" }),
+      text: t("deleteExpenseConfirm", {
+        defaultValue: "Delete pending expense \"{{title}}\"?",
+        title: expense.title,
+      }),
+      confirmText: t("delete", { defaultValue: "Delete" }),
+      cancelText: t("cancel", { defaultValue: "Cancel" }),
+      confirmTone: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteNiroExpense(expense.id);
       notifySuccess(t("niroExpenseDeleted", { defaultValue: "Pending expense deleted." }));
@@ -456,12 +478,44 @@ export function NiroPlatformErp() {
     }
   };
 
+  const resolvePlanAmount = useCallback(
+    (planCode, cycle) => {
+      const normalizedCode = String(planCode || "pro").toLowerCase();
+      const normalizedCycle = cycle === "yearly" ? "yearly" : "monthly";
+      const match = plans.find((p) => String(p.code || "").toLowerCase() === normalizedCode);
+      if (match) {
+        const price =
+          normalizedCycle === "yearly"
+            ? match.annual_price ??
+              Math.round(
+                Number(match.monthly_price ?? 0) *
+                  12 *
+                  (100 - Number(match.annual_discount_percent ?? 20)) /
+                  100
+              )
+            : match.monthly_price ?? 0;
+        return price ? String(price) : "";
+      }
+      const fallbackAmounts = {
+        starter: { monthly: 14500, yearly: 139200 },
+        pro: { monthly: 32000, yearly: 307200 },
+        elearn: { monthly: 44000, yearly: 422400 },
+        enterprise: { monthly: 45000, yearly: 432000 },
+      };
+      const fallback = fallbackAmounts[normalizedCode] || fallbackAmounts.pro;
+      return String(fallback[normalizedCycle]);
+    },
+    [plans]
+  );
+
   const openClientSubModal = (client) => {
+    const plan = client.plan || "pro";
+    const cycle = client.billing_cycle || "monthly";
     setSubTarget(client);
     setSubForm({
-      plan: client.plan || "pro",
-      billing_cycle: client.billing_cycle || "monthly",
-      amount: "32000",
+      plan,
+      billing_cycle: cycle,
+      amount: resolvePlanAmount(plan, cycle),
       applied_discount_percent: "0",
       payment_method: "bank_transfer",
       notes: "",
@@ -686,10 +740,10 @@ export function NiroPlatformErp() {
                   className="h-8 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3 text-xs"
                 >
                   <option value="all">{t("all", { defaultValue: "All Transactions" })}</option>
-                  <option value="saas_subscription">saas_subscription</option>
-                  {canExpenses && <option value="niro_expense">niro_expense</option>}
-                  {canExpenses && <option value="platform_wallet_deposit">platform_wallet_deposit</option>}
-                  {canExpenses && <option value="platform_wallet_withdrawal">platform_wallet_withdrawal</option>}
+                  <option value="saas_subscription">{t("niroTxTypeSaasSub", { defaultValue: "SaaS Subscription" })}</option>
+                  {canExpenses && <option value="niro_expense">{t("niroTxTypeExpense", { defaultValue: "Niro Expense" })}</option>}
+                  {canExpenses && <option value="platform_wallet_deposit">{t("niroTxTypeWalletDeposit", { defaultValue: "Wallet Deposit" })}</option>}
+                  {canExpenses && <option value="platform_wallet_withdrawal">{t("niroTxTypeWalletWithdrawal", { defaultValue: "Wallet Withdrawal" })}</option>}
                 </select>
               </div>
               <DataTable
@@ -698,7 +752,7 @@ export function NiroPlatformErp() {
                 columns={[
                   { key: "occurred_at", header: t("date", { defaultValue: "Date" }), render: (tx) => String(tx.occurred_at || tx.created_at || "").slice(0, 10) },
                   { key: "type", header: t("type", { defaultValue: "Type" }), render: (tx) => <StatusBadge tone={tx.direction === "in" ? "success" : "danger"}>{tx.type}</StatusBadge> },
-                  { key: "school", header: t("school", { defaultValue: "School / Scope" }), render: (tx) => tx.school?.name || "Niro Platform" },
+                  { key: "school", header: t("school", { defaultValue: "School / Scope" }), render: (tx) => tx.school?.name || t("niroPlatformFallback", { defaultValue: "Niro Platform" }) },
                   { key: "amount", header: t("amount", { defaultValue: "Amount" }), mono: true, render: (tx) => formatCurrency(Math.abs(tx.amount ?? 0), "DZD") },
                   { key: "notes", header: t("notes", { defaultValue: "Notes" }), render: (tx) => tx.notes || "—" },
                 ]}
@@ -773,7 +827,7 @@ export function NiroPlatformErp() {
               { key: "monthly_price", header: t("monthlyPrice", { defaultValue: "Monthly" }), mono: true, render: (p) => formatCurrency(p.monthly_price, "DZD") },
               { key: "annual_price", header: t("annualPrice", { defaultValue: "Annual (-%)" }), mono: true, render: (p) => `${formatCurrency(p.annual_price, "DZD")} (-${p.annual_discount_percent}%)` },
               { key: "quotas", header: t("quotas", { defaultValue: "Quotas (Dept / Stud / Grp)" }), render: (p) => `${p.max_departments ?? "∞"} / ${p.max_students ?? "∞"} / ${p.max_groups ?? "∞"}` },
-              { key: "is_active", header: t("status", { defaultValue: "Status" }), render: (p) => <StatusBadge tone={p.is_active ? "success" : "neutral"}>{p.is_active ? translateStatus("active") : translateStatus("inactive")}</StatusBadge> },
+              { key: "is_active", header: t("status", { defaultValue: "Status" }), render: (p) => <StatusBadge tone={p.is_active ? "success" : "neutral"}>{p.is_active ? translateStatus("active") : t("inactive", { defaultValue: "Inactive" })}</StatusBadge> },
               {
                 key: "actions",
                 header: t("actions", { defaultValue: "Actions" }),
@@ -811,10 +865,19 @@ export function NiroPlatformErp() {
                   </div>
                 ),
               },
-              { key: "category", header: t("category", { defaultValue: "Category / Recurrence" }), render: (ex) => <StatusBadge tone="neutral">{ex.category} · {ex.recurrence}</StatusBadge> },
+              {
+                key: "category",
+                header: t("category", { defaultValue: "Category / Recurrence" }),
+                render: (ex) => (
+                  <StatusBadge tone="neutral">
+                    {t(`niroExpCat_${ex.category}`, { defaultValue: ex.category })} ·{" "}
+                    {t(`niroExpRec_${ex.recurrence}`, { defaultValue: ex.recurrence })}
+                  </StatusBadge>
+                ),
+              },
               { key: "amount", header: t("amount", { defaultValue: "Amount" }), mono: true, render: (ex) => formatCurrency(ex.amount, "DZD") },
               { key: "due_date", header: t("dueDate", { defaultValue: "Due Date" }), render: (ex) => String(ex.due_date || "").slice(0, 10) },
-              { key: "status", header: t("status", { defaultValue: "Status" }), render: (ex) => <StatusBadge tone={ex.status === "paid" ? "success" : "warning"}>{ex.status}</StatusBadge> },
+              { key: "status", header: t("status", { defaultValue: "Status" }), render: (ex) => <StatusBadge tone={ex.status === "paid" ? "success" : "warning"}>{translateStatus(ex.status)}</StatusBadge> },
               {
                 key: "actions",
                 header: t("actions", { defaultValue: "Actions" }),
@@ -841,7 +904,7 @@ export function NiroPlatformErp() {
             data={employees}
             columns={[
               { key: "name", header: t("employee", { defaultValue: "Employee" }), render: (emp) => <div><div className="font-semibold">{emp.firstname} {emp.lastname}</div><div className="text-xs text-muted">{emp.email}</div></div> },
-              { key: "role", header: t("role", { defaultValue: "Role" }), render: (emp) => <StatusBadge tone={emp.role === "admin" ? "warning" : "primary"}>{emp.role}</StatusBadge> },
+              { key: "role", header: t("role", { defaultValue: "Role" }), render: (emp) => <StatusBadge tone={emp.role === "admin" ? "warning" : "primary"}>{translateRole(emp.role)}</StatusBadge> },
               { key: "permissions", header: t("permissions", { defaultValue: "Permissions" }), render: (emp) => (emp.permissions || []).join(", ") || "—" },
               { key: "schools", header: t("assignedSchools", { defaultValue: "Assigned Client Schools" }), render: (emp) => emp.role === "admin" ? t("allSchools", { defaultValue: "All Schools" }) : (emp.assigned_schools || []).map((s) => s.name).join(", ") || "—" },
               {
@@ -864,12 +927,12 @@ export function NiroPlatformErp() {
         <Dialog open={planOpen} onClose={() => setPlanOpen(false)} size="md" dataLabel="niro-plan-dialog" title={editingPlan ? t("editPlan", { defaultValue: "Edit Plan" }) : t("addPlan", { defaultValue: "Create Plan" })}>
           <form onSubmit={handlePlanSubmit} className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <input disabled={Boolean(editingPlan)} data-label="niro-plan-code" placeholder="Code (e.g. elearn)" value={planForm.code} onChange={(e) => setPlanForm((p) => ({ ...p, code: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" required />
-              <input data-label="niro-plan-name" placeholder="Plan Name" value={planForm.name} onChange={(e) => setPlanForm((p) => ({ ...p, name: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" required />
-              <input type="number" data-label="niro-plan-monthly" placeholder="Monthly DZD" value={planForm.monthly_price} onChange={(e) => setPlanForm((p) => ({ ...p, monthly_price: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" required />
-              <input type="number" data-label="niro-plan-discount" placeholder="Annual Discount %" value={planForm.annual_discount_percent} onChange={(e) => setPlanForm((p) => ({ ...p, annual_discount_percent: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" />
-              <input type="number" data-label="niro-plan-depts" placeholder="Max Departments" value={planForm.max_departments} onChange={(e) => setPlanForm((p) => ({ ...p, max_departments: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" />
-              <input type="number" data-label="niro-plan-students" placeholder="Max Students" value={planForm.max_students} onChange={(e) => setPlanForm((p) => ({ ...p, max_students: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" />
+              <input disabled={Boolean(editingPlan)} data-label="niro-plan-code" placeholder={t("niroPlanCodePlaceholder", { defaultValue: "Code (e.g. elearn)" })} value={planForm.code} onChange={(e) => setPlanForm((p) => ({ ...p, code: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" required />
+              <input data-label="niro-plan-name" placeholder={t("niroPlanNamePlaceholder", { defaultValue: "Plan Name" })} value={planForm.name} onChange={(e) => setPlanForm((p) => ({ ...p, name: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" required />
+              <input type="number" data-label="niro-plan-monthly" placeholder={t("niroPlanMonthlyPlaceholder", { defaultValue: "Monthly DZD" })} value={planForm.monthly_price} onChange={(e) => setPlanForm((p) => ({ ...p, monthly_price: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" required />
+              <input type="number" data-label="niro-plan-discount" placeholder={t("niroPlanDiscountPlaceholder", { defaultValue: "Annual Discount %" })} value={planForm.annual_discount_percent} onChange={(e) => setPlanForm((p) => ({ ...p, annual_discount_percent: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" />
+              <input type="number" data-label="niro-plan-depts" placeholder={t("saasMaxDepartments", { defaultValue: "Max Departments" })} value={planForm.max_departments} onChange={(e) => setPlanForm((p) => ({ ...p, max_departments: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" />
+              <input type="number" data-label="niro-plan-students" placeholder={t("saasMaxStudents", { defaultValue: "Max Students" })} value={planForm.max_students} onChange={(e) => setPlanForm((p) => ({ ...p, max_students: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <ActionButton type="button" variant="secondary" size="sm" onClick={() => setPlanOpen(false)}>{t("cancel")}</ActionButton>
@@ -883,27 +946,27 @@ export function NiroPlatformErp() {
             <input data-label="niro-expense-title" placeholder={t("title", { defaultValue: "Title" })} value={expenseForm.title} onChange={(e) => setExpenseForm((p) => ({ ...p, title: e.target.value }))} className="h-9 w-full rounded-xl border border-md-outline-variant px-3" required />
             <div className="grid grid-cols-2 gap-3">
               <select data-label="niro-expense-category" value={expenseForm.category} onChange={(e) => setExpenseForm((p) => ({ ...p, category: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3">
-                <option value="operations">Operations</option>
-                <option value="salary">Employee Salary</option>
-                <option value="infrastructure">Infrastructure / Servers</option>
-                <option value="marketing">Marketing</option>
-                <option value="legal">Legal</option>
+                <option value="operations">{t("niroExpCat_operations", { defaultValue: "Operations" })}</option>
+                <option value="salary">{t("niroExpCat_salary", { defaultValue: "Employee Salary" })}</option>
+                <option value="infrastructure">{t("niroExpCat_infrastructure", { defaultValue: "Infrastructure / Servers" })}</option>
+                <option value="marketing">{t("niroExpCat_marketing", { defaultValue: "Marketing" })}</option>
+                <option value="legal">{t("niroExpCat_legal", { defaultValue: "Legal" })}</option>
               </select>
               <select data-label="niro-expense-recurrence" value={expenseForm.recurrence} onChange={(e) => setExpenseForm((p) => ({ ...p, recurrence: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3">
-                <option value="one_time">One Time</option>
-                <option value="monthly">Monthly Recurring</option>
-                <option value="yearly">Yearly</option>
+                <option value="one_time">{t("niroExpRec_one_time", { defaultValue: "One Time" })}</option>
+                <option value="monthly">{t("niroExpRec_monthly", { defaultValue: "Monthly Recurring" })}</option>
+                <option value="yearly">{t("niroExpRec_yearly", { defaultValue: "Yearly" })}</option>
               </select>
-              <input type="number" min="1" data-label="niro-expense-amount" placeholder="Amount (DZD)" value={expenseForm.amount} onChange={(e) => setExpenseForm((p) => ({ ...p, amount: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" required />
+              <input type="number" min="1" data-label="niro-expense-amount" placeholder={t("niroAmountDzdPlaceholder", { defaultValue: "Amount (DZD)" })} value={expenseForm.amount} onChange={(e) => setExpenseForm((p) => ({ ...p, amount: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" required />
               <input type="date" data-label="niro-expense-date" value={expenseForm.due_date} onChange={(e) => setExpenseForm((p) => ({ ...p, due_date: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3" required />
               <select data-label="niro-expense-status" value={expenseForm.status} onChange={(e) => setExpenseForm((p) => ({ ...p, status: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3">
-                <option value="pending">Pending</option>
-                <option value="paid">Paid Immediately</option>
+                <option value="pending">{translateStatus("pending")}</option>
+                <option value="paid">{t("niroExpStatusPaid", { defaultValue: "Paid Immediately" })}</option>
               </select>
               <select data-label="niro-expense-method" value={expenseForm.payment_method} onChange={(e) => setExpenseForm((p) => ({ ...p, payment_method: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3">
-                <option value="bank_transfer">Bank Transfer</option>
-                <option value="ccp">CCP</option>
-                <option value="cash">Cash</option>
+                <option value="bank_transfer">{t("paymentMethodBankTransfer", { defaultValue: "Bank Transfer" })}</option>
+                <option value="ccp">{t("paymentMethodCcp", { defaultValue: "CCP" })}</option>
+                <option value="cash">{t("paymentMethodCash", { defaultValue: "Cash" })}</option>
               </select>
             </div>
             {expenseForm.category === "salary" && employees.length > 0 && (
@@ -1046,11 +1109,11 @@ export function NiroPlatformErp() {
               <option value="in">{t("niroWalletDepositOpt", { defaultValue: "Deposit / Capital In (+)" })}</option>
               <option value="out">{t("niroWalletWithdrawOpt", { defaultValue: "Withdrawal / Payout Out (-)" })}</option>
             </select>
-            <input type="number" min="1" data-label="niro-wallet-amount" placeholder="Amount (DZD)" value={walletForm.amount} onChange={(e) => setWalletForm((p) => ({ ...p, amount: e.target.value }))} className="font-mono-num h-9 w-full rounded-xl border border-md-outline-variant px-3" required />
+            <input type="number" min="1" data-label="niro-wallet-amount" placeholder={t("niroAmountDzdPlaceholder", { defaultValue: "Amount (DZD)" })} value={walletForm.amount} onChange={(e) => setWalletForm((p) => ({ ...p, amount: e.target.value }))} className="font-mono-num h-9 w-full rounded-xl border border-md-outline-variant px-3" required />
             <select data-label="niro-wallet-method" value={walletForm.payment_method} onChange={(e) => setWalletForm((p) => ({ ...p, payment_method: e.target.value }))} className="h-9 w-full rounded-xl border border-md-outline-variant px-3">
-              <option value="bank_transfer">Bank Transfer</option>
-              <option value="ccp">CCP</option>
-              <option value="cash">Cash</option>
+              <option value="bank_transfer">{t("paymentMethodBankTransfer", { defaultValue: "Bank Transfer" })}</option>
+              <option value="ccp">{t("paymentMethodCcp", { defaultValue: "CCP" })}</option>
+              <option value="cash">{t("paymentMethodCash", { defaultValue: "Cash" })}</option>
             </select>
             <input data-label="niro-wallet-notes" placeholder={t("notes", { defaultValue: "Notes" })} value={walletForm.notes} onChange={(e) => setWalletForm((p) => ({ ...p, notes: e.target.value }))} className="h-9 w-full rounded-xl border border-md-outline-variant px-3" />
             <div className="flex justify-end gap-2 pt-2">
@@ -1063,23 +1126,47 @@ export function NiroPlatformErp() {
         <Dialog open={Boolean(subTarget)} onClose={() => setSubTarget(null)} size="md" dataLabel="niro-record-sub-dialog" title={`${t("recordSubscriptionPayment", { defaultValue: "Record Subscription" })} — ${subTarget?.name || ""}`}>
           <form onSubmit={handleClientSubSubmit} className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <select data-label="niro-sub-plan" value={subForm.plan} onChange={(e) => setSubForm((p) => ({ ...p, plan: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3">
+              <select
+                data-label="niro-sub-plan"
+                value={subForm.plan}
+                onChange={(e) => {
+                  const nextPlan = e.target.value;
+                  setSubForm((p) => ({
+                    ...p,
+                    plan: nextPlan,
+                    amount: resolvePlanAmount(nextPlan, p.billing_cycle),
+                  }));
+                }}
+                className="h-9 rounded-xl border border-md-outline-variant px-3"
+              >
                 <option value="starter">{translatePlan("starter")}</option>
                 <option value="pro">{translatePlan("pro")}</option>
                 <option value="elearn">{translatePlan("elearn")}</option>
                 <option value="enterprise">{translatePlan("enterprise")}</option>
               </select>
-              <select data-label="niro-sub-cycle" value={subForm.billing_cycle} onChange={(e) => setSubForm((p) => ({ ...p, billing_cycle: e.target.value }))} className="h-9 rounded-xl border border-md-outline-variant px-3">
+              <select
+                data-label="niro-sub-cycle"
+                value={subForm.billing_cycle}
+                onChange={(e) => {
+                  const nextCycle = e.target.value;
+                  setSubForm((p) => ({
+                    ...p,
+                    billing_cycle: nextCycle,
+                    amount: resolvePlanAmount(p.plan, nextCycle),
+                  }));
+                }}
+                className="h-9 rounded-xl border border-md-outline-variant px-3"
+              >
                 <option value="monthly">{t("billingMonthly")}</option>
                 <option value="yearly">{t("billingAnnual")}</option>
               </select>
-              <input type="number" min="1" data-label="niro-sub-amount" placeholder="Amount (DZD)" value={subForm.amount} onChange={(e) => setSubForm((p) => ({ ...p, amount: e.target.value }))} className="font-mono-num h-9 rounded-xl border border-md-outline-variant px-3" required />
-              <input type="number" min="0" max="90" data-label="niro-sub-discount" placeholder="Discount %" value={subForm.applied_discount_percent} onChange={(e) => setSubForm((p) => ({ ...p, applied_discount_percent: e.target.value }))} className="font-mono-num h-9 rounded-xl border border-md-outline-variant px-3" />
+              <input type="number" min="1" data-label="niro-sub-amount" placeholder={t("niroAmountDzdPlaceholder", { defaultValue: "Amount (DZD)" })} value={subForm.amount} onChange={(e) => setSubForm((p) => ({ ...p, amount: e.target.value }))} className="font-mono-num h-9 rounded-xl border border-md-outline-variant px-3" required />
+              <input type="number" min="0" max="90" data-label="niro-sub-discount" placeholder={t("niroDiscountPlaceholder", { defaultValue: "Discount %" })} value={subForm.applied_discount_percent} onChange={(e) => setSubForm((p) => ({ ...p, applied_discount_percent: e.target.value }))} className="font-mono-num h-9 rounded-xl border border-md-outline-variant px-3" />
             </div>
             <select data-label="niro-sub-method" value={subForm.payment_method} onChange={(e) => setSubForm((p) => ({ ...p, payment_method: e.target.value }))} className="h-9 w-full rounded-xl border border-md-outline-variant px-3">
-              <option value="bank_transfer">Bank Transfer</option>
-              <option value="ccp">CCP</option>
-              <option value="cash">Cash</option>
+              <option value="bank_transfer">{t("paymentMethodBankTransfer", { defaultValue: "Bank Transfer" })}</option>
+              <option value="ccp">{t("paymentMethodCcp", { defaultValue: "CCP" })}</option>
+              <option value="cash">{t("paymentMethodCash", { defaultValue: "Cash" })}</option>
             </select>
             <input data-label="niro-sub-notes" placeholder={t("notes", { defaultValue: "Notes" })} value={subForm.notes} onChange={(e) => setSubForm((p) => ({ ...p, notes: e.target.value }))} className="h-9 w-full rounded-xl border border-md-outline-variant px-3" />
             <div className="flex justify-end gap-2 pt-2">

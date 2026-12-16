@@ -22,7 +22,15 @@ export function OrderReceipt({ receipt, order, hide }) {
 				timestamp={timestamp}
 				reference={receipt?.id}
 				metadata={[
-					{ label: t("client"), value: order?.client?.user?.firstname || order?.client?.name || "—" },
+					{
+						label: t("client"),
+						value:
+							[order?.client?.user?.firstname, order?.client?.user?.lastname]
+								.filter(Boolean)
+								.join(" ") ||
+							order?.client?.name ||
+							"—",
+					},
 				]}
 				total={
 					Number.isFinite(totalAmount)
@@ -49,7 +57,8 @@ export function OrderReceipt({ receipt, order, hide }) {
 						<p className="py-3 text-center text-xs text-slate-500">{t("noItemsListed")}</p>
 					) : (
 						items.map((product, index) => {
-							const priceValue = Number(product?.price);
+							const rawUnitPrice = product?.pivot?.price ?? product?.price;
+							const priceValue = Number(rawUnitPrice);
 							return (
 								<div
 									key={product?.id ?? index}
@@ -62,9 +71,9 @@ export function OrderReceipt({ receipt, order, hide }) {
 										{product?.qte ?? product?.pivot?.qte ?? 1}
 									</span>
 									<span className="font-mono-num col-span-3 text-end font-semibold">
-										{Number.isFinite(priceValue)
+										{rawUnitPrice !== null && rawUnitPrice !== undefined && rawUnitPrice !== "" && Number.isFinite(priceValue)
 											? formatCurrency(priceValue, "DZD")
-											: formatCurrency(product?.price ?? 0, "DZD")}
+											: formatCurrency(rawUnitPrice ?? 0, "DZD")}
 									</span>
 								</div>
 							);

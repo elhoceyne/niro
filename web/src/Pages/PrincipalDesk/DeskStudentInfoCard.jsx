@@ -29,7 +29,7 @@ import {
 } from "@/services/financials.js";
 import {
   activateStudentAccount,
-  stopStudentGroupSubscription,
+  stopStudentGroupWithSettlement,
 } from "@/services/principalDesk.js";
 import { createPresenceSheet, markPresence } from "@/services/sessions.js";
 import { fetchUnenrolledGroups, registerInGroups } from "@/services/students.js";
@@ -47,6 +47,7 @@ import {
 } from "@/utils/i18nDynamic.js";
 
 const PAYMENT_METHODS = ["cash", "wallet", "baridimob", "ccp", "bank_transfer", "card"];
+const DEPOSIT_METHODS = ["cash", "baridimob", "ccp", "bank_transfer", "card"];
 const QUICK_AMOUNTS = [1000, 2000, 5000, 10000];
 
 function formatLevelLabel(level) {
@@ -61,7 +62,7 @@ function getInitials(firstname, lastname) {
 }
 
 function hasAnyPermission(permissions, candidates) {
-  if (!Array.isArray(permissions) || permissions.length === 0) return true;
+  if (!Array.isArray(permissions) || permissions.length === 0) return false;
   if (permissions.includes("*")) return true;
   return candidates.some((perm) => permissions.includes(perm));
 }
@@ -381,9 +382,9 @@ export function DeskStudentInfoCard({
 
     const confirmed = await confirmAction({
       title: t("deskStopGroupConfirmTitle", { defaultValue: "Stop subscription?" }),
-      text: t("deskStopGroupConfirmText", {
+      text: t("deskStopGroupKeepDebtConfirmText", {
         defaultValue:
-          "Stop {{student}}'s enrollment in {{group}}? Pending unpaid checkouts with zero paid amount will be cancelled.",
+          "Stop {{student}}'s enrollment in {{group}}? Any remaining debt will stay recorded on their account.",
         student: fullName,
         group: targetGroup?.name || targetGroup?.module || "",
       }),
@@ -395,7 +396,9 @@ export function DeskStudentInfoCard({
     setSubmittingStop(true);
     setStopError("");
     try {
-      await stopStudentGroupSubscription(student.id, stopGroupId);
+      await stopStudentGroupWithSettlement(student.id, stopGroupId, {
+        stop_settlement_mode: "keep_debt",
+      });
       notifySuccess(
         t("deskGroupStoppedSuccess", { defaultValue: "Group subscription stopped." })
       );
@@ -515,6 +518,7 @@ export function DeskStudentInfoCard({
 
   const handlePrintReceipt = useReactToPrint({
     contentRef: receiptRef,
+    suppressErrors: true,
     onAfterPrint: () => {
       notifySuccess(t("printingCompletedSuccess"));
     },
@@ -867,6 +871,7 @@ export function DeskStudentInfoCard({
               type="button"
               variant="outline"
               disabled={submittingRegister}
+              dataLabel="desk-register-group-cancel"
               onClick={() => setRegisterOpen(false)}
             >
               {t("cancel")}
@@ -934,13 +939,13 @@ export function DeskStudentInfoCard({
             </span>
           </div>
 
-          <div className="max-h-72 overflow-y-auto overflow-x-hidden rounded-[18px] border border-md-outline-variant">
+          <div className="max-h-72 overflow-x-auto overflow-y-auto rounded-[18px] border border-md-outline-variant">
             {filteredUnenrolled.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-muted">
                 {t("noAvailableGroups")}
               </div>
             ) : (
-              <table className="w-full table-fixed border-collapse text-start text-xs">
+              <table className="w-full min-w-[460px] table-fixed border-collapse text-start text-xs">
                 <colgroup>
                   <col className="w-[44%]" />
                   <col className="w-[24%]" />
@@ -979,6 +984,7 @@ export function DeskStudentInfoCard({
                               type="checkbox"
                               checked={checked}
                               onChange={() => {}}
+                              data-label={`desk-register-group-checkbox-${g.id}`}
                               aria-label={g.name || g.module}
                               className="h-4 w-4 shrink-0 rounded border-md-outline-variant accent-primary"
                             />
@@ -1026,6 +1032,7 @@ export function DeskStudentInfoCard({
               type="button"
               variant="outline"
               disabled={submittingStop}
+              dataLabel="desk-stop-group-cancel"
               onClick={() => setStopOpen(false)}
             >
               {t("cancel")}
@@ -1070,6 +1077,7 @@ export function DeskStudentInfoCard({
                         name="desk-stop-group"
                         value={g.id}
                         checked={selected}
+                        data-label={`desk-stop-group-radio-${g.id}`}
                         onChange={() => setStopGroupId(String(g.id))}
                         className="h-4 w-4 shrink-0 accent-danger"
                       />
@@ -1116,6 +1124,7 @@ export function DeskStudentInfoCard({
               <ActionButton
                 type="button"
                 variant="outline"
+                dataLabel="desk-checkouts-done"
                 onClick={() => {
                   setReceipt(null);
                   setCheckoutsOpen(false);
@@ -1139,6 +1148,7 @@ export function DeskStudentInfoCard({
                 type="button"
                 variant="outline"
                 disabled={submittingCheckout}
+                dataLabel="desk-checkouts-cancel"
                 onClick={() => setCheckoutsOpen(false)}
               >
                 {t("cancel")}
@@ -1194,6 +1204,7 @@ export function DeskStudentInfoCard({
                         <button
                           key={pm}
                           type="button"
+                          data-label={`desk-checkout-method-${pm}`}
                           onClick={() => setCheckoutMethod(pm)}
                           className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
                             active
@@ -1211,6 +1222,7 @@ export function DeskStudentInfoCard({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
+                      data-label="desk-checkouts-select-all"
                       onClick={() => {
                         const all = {};
                         for (const c of unpaidCheckouts) {
@@ -1227,6 +1239,7 @@ export function DeskStudentInfoCard({
                     </button>
                     <button
                       type="button"
+                      data-label="desk-checkouts-deselect-all"
                       onClick={() => setSelectedPayMap({})}
                       className="text-xs font-medium text-muted hover:underline"
                     >
@@ -1235,8 +1248,8 @@ export function DeskStudentInfoCard({
                   </div>
                 </div>
 
-                <div className="max-h-72 overflow-y-auto overflow-x-hidden rounded-[18px] border border-md-outline-variant">
-                  <table className="w-full table-fixed border-collapse text-start text-xs">
+                <div className="max-h-72 overflow-x-auto overflow-y-auto rounded-[18px] border border-md-outline-variant">
+                  <table className="w-full min-w-[540px] table-fixed border-collapse text-start text-xs">
                     <colgroup>
                       <col className="w-[22%]" />
                       <col className="w-[10%]" />
@@ -1290,6 +1303,7 @@ export function DeskStudentInfoCard({
                                 <input
                                   type="checkbox"
                                   checked={Boolean(selected)}
+                                  data-label={`desk-checkout-select-${c.id}`}
                                   onChange={() => handleToggleCheckout(c)}
                                   className="h-4 w-4 shrink-0 rounded border-md-outline-variant accent-primary"
                                 />
@@ -1392,6 +1406,7 @@ export function DeskStudentInfoCard({
               type="button"
               variant="outline"
               disabled={submittingWallet}
+              dataLabel="desk-wallet-deposit-cancel"
               onClick={() => setWalletOpen(false)}
             >
               {t("cancel")}
@@ -1426,6 +1441,7 @@ export function DeskStudentInfoCard({
                   <button
                     key={preset}
                     type="button"
+                    data-label={`desk-wallet-preset-${preset}`}
                     onClick={() => {
                       setDepositAmount(String(preset));
                       setWalletError("");
@@ -1459,12 +1475,13 @@ export function DeskStudentInfoCard({
               {t("ledgerPaymentMethod")}
             </span>
             <div className="mt-1.5 flex flex-wrap gap-2">
-              {PAYMENT_METHODS.map((pm) => {
+              {DEPOSIT_METHODS.map((pm) => {
                 const active = depositMethod === pm;
                 return (
                   <button
                     key={pm}
                     type="button"
+                    data-label={`desk-wallet-method-${pm}`}
                     onClick={() => setDepositMethod(pm)}
                     className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                       active

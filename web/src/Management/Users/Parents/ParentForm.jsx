@@ -143,6 +143,7 @@ export function ParentForm({ action, data, hide }) {
 					</label>
 					<input
 						id="parent-lastname"
+						data-label="parent-lastname-input"
 						type="text"
 						className={inputCls}
 						placeholder={t("lastName")}
@@ -161,6 +162,7 @@ export function ParentForm({ action, data, hide }) {
 					</label>
 					<input
 						id="parent-firstname"
+						data-label="parent-firstname-input"
 						type="text"
 						className={inputCls}
 						placeholder={t("firstName")}
@@ -179,6 +181,7 @@ export function ParentForm({ action, data, hide }) {
 					</label>
 					<input
 						id="parent-birthdate"
+						data-label="parent-birthdate-input"
 						type="date"
 						className={inputCls}
 						onChange={(event) => {
@@ -196,6 +199,7 @@ export function ParentForm({ action, data, hide }) {
 					</label>
 					<input
 						id="parent-birthplace"
+						data-label="parent-birthplace-input"
 						type="text"
 						className={inputCls}
 						placeholder={t("birthplace")}
@@ -214,6 +218,7 @@ export function ParentForm({ action, data, hide }) {
 					</label>
 					<input
 						id="parent-address"
+						data-label="parent-address-input"
 						type="text"
 						className={inputCls}
 						placeholder={t("addressLabel")}
@@ -232,6 +237,7 @@ export function ParentForm({ action, data, hide }) {
 					</label>
 					<select
 						id="parent-gender"
+						data-label="parent-gender-select"
 						className={inputCls}
 						value={gender}
 						onChange={(event) => setGender(event.target.value)}
@@ -248,6 +254,7 @@ export function ParentForm({ action, data, hide }) {
 					</label>
 					<input
 						id="parent-phone"
+						data-label="parent-phone-input"
 						type="tel"
 						className={inputCls}
 						placeholder={t("contactPhoneNumber")}
@@ -267,6 +274,7 @@ export function ParentForm({ action, data, hide }) {
 					<div className="mt-1.5 flex items-center gap-2">
 						<input
 							id="parent-email"
+							data-label="parent-email-input"
 							type="email"
 							className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2.5 text-sm text-foreground placeholder:text-placeholder transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
 							placeholder={t("authEmailLabel")}
@@ -281,6 +289,7 @@ export function ParentForm({ action, data, hide }) {
 							<IconButton
 								tone="neutral"
 								size="lg"
+								dataLabel="parent-generate-email-btn"
 								aria-label={t("generateEmail")}
 								onClick={generateEmail}
 								className="h-[42px] w-[42px]"
@@ -296,6 +305,7 @@ export function ParentForm({ action, data, hide }) {
 			<div className="flex w-full justify-end pt-1">
 				<ActionButton
 					type="submit"
+					dataLabel="parent-form-submit-btn"
 					loading={isPending}
 					className="w-full"
 				>

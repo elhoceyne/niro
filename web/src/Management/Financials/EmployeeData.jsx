@@ -22,7 +22,7 @@ function formatDateTime(value, locale, fallback = "—") {
 	});
 }
 
-function ReceiptSectionTable({ title, items, highlightUnpaid = false }) {
+function ReceiptSectionTable({ title, items, highlightUnpaid = false, dataLabel }) {
 	const { t, i18n } = useTranslation();
 	const dateLocale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 
@@ -55,6 +55,7 @@ function ReceiptSectionTable({ title, items, highlightUnpaid = false }) {
 	return (
 		<SafeBoundary variant="section" title={t("unableToRenderSection", { title })}>
 			<DataTable
+				dataLabel={dataLabel}
 				title={title}
 				columns={columns}
 				data={items}
@@ -287,6 +288,7 @@ export function EmployeeData({ employee }) {
 								tone="neutral"
 								size="lg"
 								aria-label={t("printEmployeeSummary")}
+								dataLabel={user.id ? `print-employee-summary-${user.id}` : "print-employee-summary"}
 							>
 								<i className="fa-solid fa-print leading-none" aria-hidden="true" />
 							</IconButton>
@@ -300,18 +302,20 @@ export function EmployeeData({ employee }) {
 			{hasTransactions ? (
 				<div className="divide-y divide-md-outline-variant border-t border-md-outline-variant">
 					<ReceiptSectionTable
+						dataLabel="employee-fees-table"
 						title={t("inscriptionFeesTitle")}
 						items={receipts.fee_inscription}
 						highlightUnpaid={true}
 					/>
-					<ReceiptSectionTable title={t("checkoutsTitle")} items={receipts.debt} />
-					<ReceiptSectionTable title={t("paidSessionsTitle")} items={receipts.sessions} />
-					<ReceiptSectionTable title={t("depositsTitle")} items={receipts.deposit} />
-					<ReceiptSectionTable title={t("withdrawsTitle")} items={receipts.withdraw} />
+					<ReceiptSectionTable dataLabel="employee-checkouts-table" title={t("checkoutsTitle")} items={receipts.debt} />
+					<ReceiptSectionTable dataLabel="employee-sessions-table" title={t("paidSessionsTitle")} items={receipts.sessions} />
+					<ReceiptSectionTable dataLabel="employee-deposits-table" title={t("depositsTitle")} items={receipts.deposit} />
+					<ReceiptSectionTable dataLabel="employee-withdraws-table" title={t("withdrawsTitle")} items={receipts.withdraw} />
 
 					{expenses.length > 0 ? (
 						<SafeBoundary variant="section" title={t("unableToRenderExpenses")}>
 							<DataTable
+								dataLabel="employee-expenses-table"
 								title={t("expensesTitle")}
 								columns={expenseTableColumns}
 								data={expenses}

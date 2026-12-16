@@ -47,6 +47,7 @@ export function NiroReceiptShell({
 
   const triggerPrint = useReactToPrint({
     contentRef: activeRef,
+    suppressErrors: true,
     onAfterPrint,
   });
 

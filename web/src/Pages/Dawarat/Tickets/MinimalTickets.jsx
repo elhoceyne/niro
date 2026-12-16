@@ -129,6 +129,7 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 									tone="success"
 									size="md"
 									aria-label={t("payTicket")}
+									dataLabel={`minimal-pay-ticket-${row.id}`}
 									loading={isPaying}
 									disabled={isAnyActioning}
 									onClick={() => pay(row)}
@@ -136,11 +137,12 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 									<i className="fa-solid fa-check" aria-hidden="true" />
 								</IconButton>
 							)}
-							{(row.status === "waiting" || row.status === "paid") && (
+							{row.status === "waiting" && (
 								<IconButton
 									tone="danger"
 									size="md"
 									aria-label={t("cancelTicket")}
+									dataLabel={`minimal-cancel-ticket-${row.id}`}
 									loading={isCanceling}
 									disabled={isAnyActioning}
 									onClick={() => cancel(row)}
@@ -153,6 +155,7 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 									tone="warning"
 									size="md"
 									aria-label={t("editTicket")}
+									dataLabel={`minimal-edit-ticket-${row.id}`}
 									disabled={isAnyActioning}
 									onClick={() => showForm("edit", row)}
 								>
@@ -164,6 +167,7 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 									tone="danger"
 									size="md"
 									aria-label={t("deleteTicket")}
+									dataLabel={`minimal-delete-ticket-${row.id}`}
 									loading={isDeleting}
 									disabled={isAnyActioning}
 									onClick={() => handleDelete(row.id)}
@@ -176,6 +180,7 @@ export function MinimalTickets({ user, loading: externalLoading = false, onRefre
 									tone="neutral"
 									size="md"
 									aria-label={t("printTicket")}
+									dataLabel={`minimal-print-ticket-${row.id}`}
 									disabled={isAnyActioning}
 									onClick={() => {
 										setTicket(row);

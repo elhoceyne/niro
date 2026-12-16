@@ -56,10 +56,22 @@ export function TemplateLibraryModal({
   const descInputId = useId();
 
   useEffect(() => {
-    if (isOpen && saveSectionTarget) {
+    if (!isOpen) return;
+    setSearch("");
+    setSaveError("");
+    setSaveDescription("");
+    if (saveSectionTarget) {
       setActiveTab("save");
       setSaveCategory("section");
-      setSaveName(saveSectionTarget.label || t("builderSavedSectionBlock"));
+      setSaveName(
+        saveSectionTarget.settings?._label ||
+          saveSectionTarget.label ||
+          t("builderSavedSectionBlock")
+      );
+    } else {
+      setActiveTab("blocks");
+      setSaveCategory("page");
+      setSaveName("");
     }
   }, [isOpen, saveSectionTarget, t]);
 
@@ -227,6 +239,7 @@ export function TemplateLibraryModal({
     <Dialog
       open={Boolean(isOpen)}
       onClose={onClose}
+      dataLabel="builder-templates-modal"
       title={t("builderTemplateLibrary")}
       subtitle={t("builderTemplateLibrarySub")}
       size="xl"
@@ -249,6 +262,7 @@ export function TemplateLibraryModal({
                 key={tab.id}
                 role="tab"
                 aria-selected={isActive}
+                dataLabel={`builder-tpl-tab-${tab.id}`}
                 variant={isActive ? "primary" : "ghost"}
                 size="sm"
                 onClick={() => setActiveTab(tab.id)}
@@ -273,6 +287,7 @@ export function TemplateLibraryModal({
             />
             <input
               type="text"
+              data-label="builder-tpl-search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("builderSearchTemplatesPlaceholder")}
@@ -339,6 +354,7 @@ export function TemplateLibraryModal({
                       <ActionButton
                         variant="primary"
                         size="sm"
+                        dataLabel={`builder-tpl-apply-${tpl.id}`}
                         onClick={() => handleReplaceWithPreset(tpl)}
                         className="flex-1 border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                       >
@@ -347,6 +363,7 @@ export function TemplateLibraryModal({
                       <ActionButton
                         variant="secondary"
                         size="sm"
+                        dataLabel={`builder-tpl-append-${tpl.id}`}
                         onClick={() => handleInsertBlock(tpl)}
                         title={t("builderAppendSectionsTitle")}
                         className="border-[#3d4251]! bg-[#1e2128]! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
@@ -393,6 +410,7 @@ export function TemplateLibraryModal({
                     <ActionButton
                       variant="primary"
                       size="sm"
+                      dataLabel={`builder-tpl-insert-block-${block.id || block.key || idx}`}
                       onClick={() => handleInsertBlock(block)}
                       className="mt-4 w-full border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                     >
@@ -455,6 +473,7 @@ export function TemplateLibraryModal({
                       <ActionButton
                         variant="primary"
                         size="sm"
+                        dataLabel={`builder-tpl-insert-${tpl.id}`}
                         onClick={() => handleInsertBlock(tpl)}
                         className="flex-1 border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"
                       >
@@ -463,6 +482,7 @@ export function TemplateLibraryModal({
                       <ActionButton
                         variant="danger-subtle"
                         size="icon"
+                        dataLabel={`builder-tpl-delete-${tpl.id}`}
                         loading={deletingId === tpl.id}
                         onClick={() => handleDeleteTemplate(tpl)}
                         aria-label={t("builderDeleteTemplateTitle")}
@@ -500,6 +520,7 @@ export function TemplateLibraryModal({
               </label>
               <input
                 id={nameInputId}
+                data-label="builder-tpl-name-input"
                 type="text"
                 required
                 value={saveName}
@@ -515,6 +536,7 @@ export function TemplateLibraryModal({
               </label>
               <select
                 id={categorySelectId}
+                data-label="builder-tpl-category-select"
                 value={saveCategory}
                 onChange={(e) => setSaveCategory(e.target.value)}
                 className="w-full rounded-xl border border-[#353945] bg-[#16181e] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
@@ -535,6 +557,7 @@ export function TemplateLibraryModal({
               </label>
               <textarea
                 id={descInputId}
+                data-label="builder-tpl-desc-input"
                 rows={3}
                 value={saveDescription}
                 onChange={(e) => setSaveDescription(e.target.value)}
@@ -547,6 +570,7 @@ export function TemplateLibraryModal({
               <ActionButton
                 variant="secondary"
                 size="md"
+                dataLabel="builder-tpl-save-cancel"
                 onClick={onClose}
                 className="border-[#353945]! bg-[#262932]! text-slate-200! hover:border-slate-500! hover:bg-[#2d313d]!"
               >
@@ -556,6 +580,7 @@ export function TemplateLibraryModal({
                 type="submit"
                 variant="primary"
                 size="md"
+                dataLabel="builder-tpl-save-submit"
                 loading={isSubmitting}
                 loadingText={t("builderSaving")}
                 className="border-indigo-600! bg-indigo-600! font-semibold text-white! hover:border-indigo-500! hover:bg-indigo-500!"

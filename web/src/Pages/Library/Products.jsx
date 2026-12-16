@@ -83,6 +83,7 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
               <div className="border-t border-md-outline-variant bg-md-surface-low/40 p-4 pt-3">
                 <ActionButton
                   type="button"
+                  dataLabel={`add-to-cart-${product.id}`}
                   variant="primary"
                   size="md"
                   className="w-full"
@@ -101,6 +102,7 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
         <div className="flex items-center justify-center gap-2 pt-2">
           <ActionButton
             type="button"
+            dataLabel="products-prev-page"
             variant="secondary"
             size="sm"
             disabled={currentPage <= 1}
@@ -114,6 +116,7 @@ export function Products({ products, setCurrentPage, currentPage = 1, totalPages
           </span>
           <ActionButton
             type="button"
+            dataLabel="products-next-page"
             variant="secondary"
             size="sm"
             disabled={currentPage >= totalPages}

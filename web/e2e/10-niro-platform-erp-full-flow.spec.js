@@ -210,10 +210,13 @@ test.describe.serial("10 — Niro Platform ERP System Full E2E Flow", () => {
       await waitForAllLoadingDone(page);
 
       // Delete disposable pending expense
+      await page.locator(`[data-label="niro-delete-expense-${exp2Id}"]`).click();
+      const confirmDeleteBtn = page.locator('[data-label="niro-alert-confirm"]');
+      await expect(confirmDeleteBtn).toBeVisible();
       const delExpPromise = page.waitForResponse(
         (res) => res.url().includes(`/api/saas/platform/expenses/${exp2Id}`) && res.request().method() === "DELETE"
       );
-      await page.locator(`[data-label="niro-delete-expense-${exp2Id}"]`).click();
+      await confirmDeleteBtn.click();
       expect((await delExpPromise).status()).toBe(200);
       await waitForAllLoadingDone(page);
       await expect(page.locator('[data-label="niro-expenses-table"]')).not.toContainText(expensePendingTitle);

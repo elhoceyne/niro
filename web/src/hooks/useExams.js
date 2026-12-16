@@ -51,7 +51,7 @@ export function useExams() {
 }
 
 // ---------------------------------------------------------------------------
-// Single exam (with audio blob URL decoding)
+// Single exam
 // ---------------------------------------------------------------------------
 
 export function useExam(id) {
@@ -59,14 +59,6 @@ export function useExam(id) {
   const [isLoading, setIsLoading] = useState(Boolean(id));
   const [error, setError] = useState("");
   const requestIdRef = useRef(0);
-  const blobUrlsRef = useRef([]);
-
-  const revokeBlobUrls = useCallback(() => {
-    for (const url of blobUrlsRef.current) {
-      URL.revokeObjectURL(url);
-    }
-    blobUrlsRef.current = [];
-  }, []);
 
   const reload = useCallback(async () => {
     if (!id) return null;
@@ -76,24 +68,7 @@ export function useExam(id) {
     try {
       const data = await examsService.fetchExam(id);
       if (reqId !== requestIdRef.current) return null;
-      revokeBlobUrls();
-      const createdUrls = [];
-      const normalized = { ...(data ?? {}) };
-      if (Array.isArray(normalized.questions)) {
-        normalized.questions = normalized.questions.map((q) => {
-          if (q.audio?.content) {
-            const binary = atob(q.audio.content);
-            const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-            const blob = new Blob([bytes], { type: `audio/${q.audio.extension}` });
-            const url = URL.createObjectURL(blob);
-            createdUrls.push(url);
-            return { ...q, audio_url: url };
-          }
-          return q;
-        });
-      }
-      blobUrlsRef.current = createdUrls;
+      const normalized = data ?? {};
       setExam(normalized);
       return normalized;
     } catch (err) {
@@ -106,7 +81,7 @@ export function useExam(id) {
         setIsLoading(false);
       }
     }
-  }, [id, revokeBlobUrls]);
+  }, [id]);
 
   useEffect(() => {
     if (!id) {
@@ -116,9 +91,8 @@ export function useExam(id) {
     reload();
     return () => {
       requestIdRef.current += 1;
-      revokeBlobUrls();
     };
-  }, [id, reload, revokeBlobUrls]);
+  }, [id, reload]);
 
   return useMemo(
     () => ({ ...exam, exam, isLoading, error, reload }),

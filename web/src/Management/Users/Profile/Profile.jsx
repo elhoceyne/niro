@@ -291,12 +291,13 @@ function ProfileContent() {
       skeletonActions: 1,
       render: (row) => {
         const isRevoking = revokingId === row.access_token_id;
-        if (!row._isCurrent && row.status === "active") {
+        if (!row._isCurrent && row.status === "active" && row.access_token_id) {
           return (
             <ActionButton
               type="button"
               variant="danger-subtle"
               size="xs"
+              data-label={`revoke-session-${row._rowKey}`}
               loading={isRevoking}
               disabled={isRevoking || isClearing}
               onClick={() => revokeSession(row.access_token_id)}
@@ -325,6 +326,7 @@ function ProfileContent() {
               type="button"
               variant="secondary"
               size="sm"
+              data-label="profile-refresh-btn"
               loading={isLoading}
               onClick={reload}
             >
@@ -335,6 +337,7 @@ function ProfileContent() {
               type="button"
               variant="outline"
               size="sm"
+              data-label="profile-settings-btn"
               onClick={() => navigate("/settings")}
             >
               <Settings className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -417,6 +420,7 @@ function ProfileContent() {
               <ActionTooltip label={t("enlargeQrCode")}>
                 <button
                   type="button"
+                  data-label="profile-enlarge-qr-btn"
                   onClick={() => setShowQrModal(true)}
                   aria-label={t("enlargeQrCode")}
                   className="group relative aspect-square w-24 shrink-0 overflow-hidden rounded-[20px] border border-md-outline-variant bg-white p-2 transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -478,8 +482,8 @@ function ProfileContent() {
             activeId={chart}
             onChange={setChart}
             items={[
-              { id: "bar", label: t("barChart"), icon: BarChart3 },
-              { id: "line", label: t("lineChart"), icon: LineChartIcon },
+              { id: "bar", label: t("barChart"), icon: BarChart3, dataLabel: "chart-bar" },
+              { id: "line", label: t("lineChart"), icon: LineChartIcon, dataLabel: "chart-line" },
             ]}
           />
         </div>
@@ -489,23 +493,23 @@ function ProfileContent() {
             activeId={period}
             onChange={setPeriod}
             items={[
-              { id: "all", label: t("allTime") },
-              { id: "1h", label: t("pastHour") },
-              { id: "day", label: t("pastDay") },
-              { id: "week", label: t("lastWeek") },
-              { id: "10days", label: t("past10Days") },
-              { id: "month", label: t("lastMonth") },
+              { id: "all", label: t("allTime"), dataLabel: "period-all" },
+              { id: "1h", label: t("pastHour"), dataLabel: "period-1h" },
+              { id: "day", label: t("pastDay"), dataLabel: "period-day" },
+              { id: "week", label: t("lastWeek"), dataLabel: "period-week" },
+              { id: "10days", label: t("past10Days"), dataLabel: "period-10days" },
+              { id: "month", label: t("lastMonth"), dataLabel: "period-month" },
             ]}
           />
           <SegmentedTabs
             activeId={grouping}
             onChange={setGrouping}
             items={[
-              { id: "all", label: t("individual") },
-              { id: "1h", label: t("hourly") },
-              { id: "day", label: t("daily") },
-              { id: "week", label: t("weekly") },
-              { id: "month", label: t("monthly") },
+              { id: "all", label: t("individual"), dataLabel: "grouping-all" },
+              { id: "1h", label: t("hourly"), dataLabel: "grouping-1h" },
+              { id: "day", label: t("daily"), dataLabel: "grouping-day" },
+              { id: "week", label: t("weekly"), dataLabel: "grouping-week" },
+              { id: "month", label: t("monthly"), dataLabel: "grouping-month" },
             ]}
           />
         </div>
@@ -620,6 +624,7 @@ function ProfileContent() {
               type="button"
               variant="secondary"
               size="sm"
+              data-label="profile-clear-sessions-btn"
               loading={isClearing}
               disabled={isClearing || activityRows.length === 0}
               onClick={() => clearActivities()}
@@ -664,6 +669,7 @@ function ProfileContent() {
               type="button"
               variant="secondary"
               size="sm"
+              data-label="profile-toggle-notifications-btn"
               onClick={() => setShowNotifications((prev) => !prev)}
             >
               {showNotifications ? t("hideNotifications") : t("showNotifications")}

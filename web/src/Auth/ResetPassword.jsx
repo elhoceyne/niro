@@ -126,6 +126,7 @@ export function ResetPassword() {
           <input
             id="reset-email"
             name="email"
+            data-label="reset-email"
             type="email"
             autoComplete="email"
             aria-invalid={Boolean(fieldErrors.email) || undefined}
@@ -148,6 +149,7 @@ export function ResetPassword() {
             <input
               id="reset-password"
               name="password"
+              data-label="reset-password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               aria-invalid={Boolean(fieldErrors.password) || undefined}
@@ -162,6 +164,7 @@ export function ResetPassword() {
             <IconButton
               tone="neutral"
               size="sm"
+              data-label="reset-toggle-password"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? t("authHidePassword") : t("authShowPassword")}
               aria-pressed={showPassword}
@@ -184,6 +187,7 @@ export function ResetPassword() {
           <input
             id="reset-password-confirm"
             name="password_confirmation"
+            data-label="reset-password-confirm"
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             aria-invalid={Boolean(fieldErrors.password_confirmation) || undefined}
@@ -202,6 +206,7 @@ export function ResetPassword() {
           type="submit"
           variant="primary"
           size="lg"
+          dataLabel="reset-submit"
           loading={isPending}
           loadingText={t("authUpdatingPassword", { defaultValue: "Updating password..." })}
           className="w-full font-semibold"
@@ -213,6 +218,7 @@ export function ResetPassword() {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-md-outline-variant pt-4 text-xs">
         <Link
           to="/login"
+          data-label="auth-back-to-login"
           className="inline-flex items-center justify-center gap-1.5 rounded-xs font-medium leading-none text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -221,12 +227,14 @@ export function ResetPassword() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/forgot.password"
+            data-label="auth-go-forgot-password"
             className="rounded-xs font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-blue-400"
           >
             {t("authResendTitle")}
           </Link>
           <Link
             to="/contact"
+            data-label="auth-go-contact"
             className="rounded-xs font-medium text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {t("contact")}

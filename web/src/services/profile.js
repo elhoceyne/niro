@@ -1,7 +1,7 @@
 import api from "@/config/axios.js";
 
 export async function fetchProfile(params = { include: "full" }) {
-  const { data } = await api.get("/profile", { params });
+  const { data } = await api.get("/profile", { params, silent: true });
   return data;
 }
 

@@ -382,7 +382,10 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
       notifySuccess(t("payoutVoidedSuccess"));
       await onRefresh?.();
     } catch (err) {
-      const { message } = extractApiErrors(err, t("unexpectedError"));
+      const { message } = extractApiErrors(
+        err,
+        t("unexpectedError", { defaultValue: "An unexpected error occurred." })
+      );
       notifyError(message);
     } finally {
       setVoidingPayoutId(null);
@@ -807,7 +810,7 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
 
       <div
         data-label="desk-teacher-tables-panel"
-        className="flex h-full min-h-0 flex-col gap-3 overflow-hidden"
+        className="flex h-full min-h-0 flex-col gap-3 lg:overflow-hidden"
       >
         {/* Header Strip */}
         <div className="shrink-0 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-4 py-3">
@@ -869,7 +872,7 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
 
         {/* Top Table: Teacher Sessions, Attendance & Schedule Changes */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-lowest">
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/60 px-4 py-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/60 px-4 py-2">
             <div className="min-w-0">
               <h3 className="truncate text-xs font-semibold text-foreground">
                 {t("deskTeacherSessionsTitle", {
@@ -886,8 +889,8 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
             </StatusBadge>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-            <Table className="w-full table-fixed" data-label="desk-teacher-sessions-table">
+          <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+            <Table className="w-full min-w-[560px] table-fixed" data-label="desk-teacher-sessions-table">
               <TableHead className="sticky top-0 z-10">
                 <TableRow tone="group">
                   <TableHeaderCell className="w-[34%] px-3 py-2">
@@ -1047,7 +1050,7 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
               <ActionButton
                 type="button"
                 variant="outline"
@@ -1073,8 +1076,8 @@ export function DeskTeacherTablesPanel({ teacher, allTeachers = [], onRefresh })
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-            <Table className="w-full table-fixed" data-label="desk-teacher-payouts-table">
+          <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+            <Table className="w-full min-w-[600px] table-fixed" data-label="desk-teacher-payouts-table">
               <TableHead className="sticky top-0 z-10">
                 <TableRow tone="group">
                   <TableHeaderCell className="w-[22%] px-3 py-2">

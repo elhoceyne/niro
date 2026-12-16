@@ -59,14 +59,14 @@ export function Expenses() {
 	});
 	const { optimisticExpenses, deleteExpense, deletingId } = useDeleteExpense();
 
-	const didMountRef = useRef(false);
+	const prevSchoolIdRef = useRef(activeSchoolId);
 	useEffect(() => {
-		if (!didMountRef.current) {
-			didMountRef.current = true;
-			return;
+		if (prevSchoolIdRef.current !== activeSchoolId) {
+			prevSchoolIdRef.current = activeSchoolId;
+			setDepartmentFilter("all");
+			reload();
 		}
-		reload();
-	}, [departmentFilter, activeSchoolId, reload]);
+	}, [activeSchoolId, reload]);
 
 	const filteredExpenses = useMemo(() => {
 		if (departmentFilter === "all") return optimisticExpenses;

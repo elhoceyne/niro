@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSetAtom } from "jotai";
 import { z } from "zod";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
+import { bootstrapAtom } from "@/config/atoms.js";
+import i18n from "@/config/i18n.js";
 import { extractApiErrors } from "@/config/axios.js";
+import { notificationsAtom } from "@/hooks/useNotifications.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
-import { passwordSchema, requiredString, validateSchema } from "@/utils/validation.js";
+import { passwordSchema, validateSchema } from "@/utils/validation.js";
 import { getFileUrl } from "@/services/files.js";
 import {
   fetchProfile,
@@ -17,19 +22,28 @@ import {
   changePassword,
 } from "@/services/profile.js";
 
-const changePasswordSchema = z
-  .object({
-    old_password: requiredString("Current password"),
-    password: passwordSchema,
-    password_confirmation: requiredString("Password confirmation"),
-  })
-  .refine((vals) => vals.password === vals.password_confirmation, {
-    path: ["password_confirmation"],
-    message: "Passwords do not match",
-  });
+function buildChangePasswordSchema() {
+  return z
+    .object({
+      old_password: z
+        .string({ error: i18n.t("valFieldRequired", { field: i18n.t("currentPassword") }) })
+        .trim()
+        .min(1, i18n.t("valFieldRequired", { field: i18n.t("currentPassword") })),
+      password: passwordSchema,
+      password_confirmation: z
+        .string({ error: i18n.t("authConfirmPasswordRequired") })
+        .trim()
+        .min(1, i18n.t("authConfirmPasswordRequired")),
+    })
+    .refine((vals) => vals.password === vals.password_confirmation, {
+      path: ["password_confirmation"],
+      message: "Passwords do not match",
+    });
+}
 
 export function useProfile(params = { include: "full" }) {
   const [user, setUser] = useState({});
+  const setAuthUser = useSetAtom(userAtom);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const paramsKey = JSON.stringify(params ?? {});
@@ -43,6 +57,11 @@ export function useProfile(params = { include: "full" }) {
       if (data?.profile_picture?.url) {
         window.localStorage.setItem("profile_picture_url", getFileUrl(data.profile_picture.url));
       }
+      if (data?.id) {
+        setAuthUser((prev) =>
+          prev?.id && String(prev.id) !== String(data.id) ? prev : { ...(prev || {}), ...data }
+        );
+      }
       setUser(data ?? {});
       return data;
     } catch (err) {
@@ -51,7 +70,7 @@ export function useProfile(params = { include: "full" }) {
     } finally {
       setIsLoading(false);
     }
-  }, [paramsKey]);
+  }, [paramsKey, setAuthUser]);
 
   useEffect(() => {
     reload();
@@ -160,11 +179,37 @@ export function useActivities(onReload) {
 
 export function useNotifications() {
   const [notifications, setNotifications] = useState([]);
+  const setSharedUnreadNotifications = useSetAtom(notificationsAtom);
+  const setBootstrap = useSetAtom(bootstrapAtom);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isPending, setIsPending] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const lockRef = useRef(false);
+  const hasSyncedRef = useRef(false);
+
+  const syncUnreadAtoms = useCallback(
+    (list) => {
+      const unread = (Array.isArray(list) ? list : []).filter((n) => !n?.displayed);
+      setSharedUnreadNotifications(unread);
+      setBootstrap((prev) =>
+        prev
+          ? {
+              ...prev,
+              unread_notifications: unread,
+              unread_count: unread.length,
+            }
+          : prev
+      );
+    },
+    [setBootstrap, setSharedUnreadNotifications]
+  );
+
+  useEffect(() => {
+    if (hasSyncedRef.current) {
+      syncUnreadAtoms(notifications);
+    }
+  }, [notifications, syncUnreadAtoms]);
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -172,6 +217,7 @@ export function useNotifications() {
     try {
       const data = await fetchNotifications();
       const list = Array.isArray(data) ? data : data?.notifications ?? [];
+      hasSyncedRef.current = true;
       setNotifications(list);
       return list;
     } catch (err) {
@@ -192,6 +238,8 @@ export function useNotifications() {
     setIsPending(true);
     try {
       await markAllSeen();
+      hasSyncedRef.current = true;
+      setNotifications((prev) => prev.map((n) => ({ ...n, displayed: true })));
       notifySuccess("All notifications marked as seen.");
       await reload();
     } catch (err) {
@@ -215,6 +263,8 @@ export function useNotifications() {
     setIsPending(true);
     try {
       await clearNotifications();
+      hasSyncedRef.current = true;
+      setNotifications((prev) => prev.filter((n) => !n?.displayed));
       notifySuccess("Notifications cleared.");
       await reload();
     } catch (err) {
@@ -232,6 +282,8 @@ export function useNotifications() {
       setIsPending(true);
       try {
         await markSeen(id);
+        hasSyncedRef.current = true;
+        setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, displayed: true } : n)));
         await reload();
       } catch (err) {
         notifyError(extractApiErrors(err).message);
@@ -257,6 +309,8 @@ export function useNotifications() {
       setDeletingId(id);
       try {
         await deleteNotification(id);
+        hasSyncedRef.current = true;
+        setNotifications((prev) => prev.filter((n) => n.id !== id));
         notifySuccess("Notification deleted.");
         await reload();
       } catch (err) {
@@ -306,7 +360,7 @@ export function useChangePassword(onSuccess) {
               password_confirmation: String(payload?.password_confirmation ?? ""),
             };
 
-      const validation = validateSchema(changePasswordSchema, raw);
+      const validation = validateSchema(buildChangePasswordSchema(), raw);
       if (!validation.success) {
         const nextState = {
           success: false,

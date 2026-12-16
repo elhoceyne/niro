@@ -29,13 +29,21 @@ function formatDawaratLabel(ticket) {
 export function Tickets() {
 	const { t } = useTranslation();
 	const [ticket, setTicket] = useState(null);
+	const [currentPage, setCurrentPage] = useState(1);
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 	const [search, setSearch] = useState("");
 	const [group_id] = useState("");
 	const [student_id] = useState("");
 
-	const ticketsQuery = useTickets({ sortBy, sortDirection, search, group_id, student_id });
+	const ticketsQuery = useTickets({
+		page: currentPage,
+		sortBy,
+		sortDirection,
+		search,
+		group_id,
+		student_id,
+	});
 	const { optimisticTickets, deleteTicket, deletingId } = useDeleteTicket();
 	const pay = usePayTicket(ticketsQuery.reload);
 	const cancel = useCancelTicket(ticketsQuery.reload);
@@ -54,6 +62,7 @@ export function Tickets() {
 
 	const handleSort = useCallback(
 		(colKey) => {
+			setCurrentPage(1);
 			if (sortBy === colKey) {
 				setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
 				return;
@@ -138,7 +147,7 @@ export function Tickets() {
 									<i className="fa-solid fa-check inline-flex items-center justify-center leading-none" aria-hidden="true" />
 								</IconButton>
 							)}
-							{(row.status === "waiting" || row.status === "paid") && (
+							{row.status === "waiting" && (
 								<IconButton
 									tone="danger"
 									size="md"
@@ -249,7 +258,10 @@ export function Tickets() {
 					</ActionButton>
 				}
 				search={search}
-				onSearchChange={setSearch}
+				onSearchChange={(val) => {
+					setCurrentPage(1);
+					setSearch(val);
+				}}
 				searchPlaceholder={t("ticketsSearchPlaceholder")}
 				searchId="tickets-search"
 				columns={columns}
@@ -278,6 +290,12 @@ export function Tickets() {
 				}
 				emptyActionLabel={search ? undefined : t("addTicket")}
 				onEmptyAction={search ? undefined : () => showForm("add")}
+				pagination={{
+					currentPage,
+					totalPages: ticketsQuery.totalPages,
+					onPageChange: setCurrentPage,
+					disabled: ticketsQuery.isLoading,
+				}}
 			/>
 		</SafeBoundary>
 	);

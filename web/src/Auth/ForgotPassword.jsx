@@ -71,6 +71,7 @@ export function ForgotPassword() {
           <input
             id="forgot-email"
             name="email"
+            data-label="forgot-email"
             type="email"
             autoComplete="email"
             aria-invalid={Boolean(fieldErrors.email) || undefined}
@@ -89,6 +90,7 @@ export function ForgotPassword() {
           type="submit"
           variant="primary"
           size="lg"
+          dataLabel="forgot-submit"
           loading={isPending}
           loadingText={t("authSendingCode", { defaultValue: "Sending code..." })}
           className="w-full font-semibold"
@@ -100,6 +102,7 @@ export function ForgotPassword() {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-md-outline-variant pt-4 text-xs">
         <Link
           to="/login"
+          data-label="auth-back-to-login"
           className="inline-flex items-center gap-1.5 rounded-xs font-medium leading-none text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -108,12 +111,14 @@ export function ForgotPassword() {
         <div className="flex items-center gap-3">
           <Link
             to="/reset.password"
+            data-label="auth-go-reset-password"
             className="rounded-xs font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {t("authResetTitle")}
           </Link>
           <Link
             to="/contact"
+            data-label="auth-go-contact"
             className="rounded-xs text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {t("contact")}

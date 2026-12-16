@@ -58,7 +58,7 @@ function csvCell(value) {
 }
 
 export function Teacher({ user }) {
-	const [selected_group, setSelectedGroup] = useState(null);
+	const [selectedGroupId, setSelectedGroupId] = useState(null);
 	const [month, setMonth] = useState(moment().month());
 	const [payoutScope, setPayoutScope] = useState("all");
 	const [payoutPreview, setPayoutPreview] = useState(null);
@@ -83,9 +83,18 @@ export function Teacher({ user }) {
 
 	const teacherId = user?.teacher?.id;
 	const currentRole = typeof window !== "undefined" ? localStorage.getItem("role") : "";
-	const canManagePayouts = currentRole !== "teacher" && currentRole !== "student" && currentRole !== "parent";
+	const canManagePayouts =
+		currentRole !== "teacher" &&
+		currentRole !== "student" &&
+		currentRole !== "parent" &&
+		currentRole !== "supervisor";
 
 	const { teacher, isLoading, error, reload } = useTeacherDetail(teacherId, month);
+
+	const selected_group = useMemo(
+		() => (teacher?.groups ?? []).find((g) => String(g.id) === String(selectedGroupId)) ?? null,
+		[teacher?.groups, selectedGroupId]
+	);
 
 	const loadPayoutLedger = useCallback(async () => {
 		if (!teacherId) return;
@@ -896,7 +905,9 @@ export function Teacher({ user }) {
 							rowKey={(group, idx) => group.id ?? idx}
 							getRowTone={(group) => (selected_group?.id === group.id ? "selected" : "default")}
 							onRowClick={(group) =>
-								setSelectedGroup((prev) => (prev?.id === group.id ? null : { ...group }))
+								setSelectedGroupId((prev) =>
+									prev && String(prev) === String(group.id) ? null : group.id
+								)
 							}
 							emptyMessage={t("noGroupsFound")}
 						/>

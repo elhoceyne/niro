@@ -59,9 +59,7 @@ export function ELearnCourses() {
   const [statusFilter, setStatusFilter] = useState("");
 
   // Quick Create Course Dialog
-  const [createOpen, setCreateOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [newForm, setNewForm] = useState({
+  const initialNewForm = {
     title: "",
     target_audience: "",
     price: "0",
@@ -70,7 +68,15 @@ export function ELearnCourses() {
     cut_type: "percentage",
     cut_value: "30",
     level_id: "",
-  });
+  };
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newForm, setNewForm] = useState(initialNewForm);
+
+  const openCreateCourse = () => {
+    setNewForm(initialNewForm);
+    setCreateOpen(true);
+  };
 
   // Enrollments & Staff Enroll Dialog
   const [enrollDialogCourse, setEnrollDialogCourse] = useState(null);
@@ -217,9 +223,9 @@ export function ELearnCourses() {
   const handleDelete = async (course) => {
     const ok = await confirmAction({
       title: t("deleteConfirmTitle", { defaultValue: "Delete course?" }),
-      message: course.title,
+      text: course.title,
       confirmText: t("delete", { defaultValue: "Delete" }),
-      variant: "danger",
+      confirmTone: "danger",
     });
     if (!ok) return;
     try {
@@ -467,44 +473,48 @@ export function ELearnCourses() {
           }
         >
           <div className="space-y-4">
-            <form onSubmit={handleStaffEnroll} className="flex flex-col gap-2 rounded-2xl border border-md-outline-variant bg-md-surface-low p-3 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <label className="block text-xs font-medium text-foreground">
-                  {t("student", { defaultValue: "Enroll User / Student" })}
-                </label>
-                <select
-                  value={targetUserId}
-                  onChange={(e) => setTargetUserId(e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">{t("selectStudent", { defaultValue: "Select user..." })}</option>
-                  {schoolUsers.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {[u.firstname, u.lastname].filter(Boolean).join(" ") || u.email} ({u.role})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="w-full sm:w-36">
-                <label className="block text-xs font-medium text-foreground">
-                  {t("paymentMethod", { defaultValue: "Method" })}
-                </label>
-                <select
-                  value={payMethod}
-                  onChange={(e) => setPayMethod(e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="cash">{t("cash", { defaultValue: "Cash" })}</option>
-                  <option value="wallet">{t("wallet", { defaultValue: "Wallet" })}</option>
-                  <option value="bank_transfer">{t("bankTransfer", { defaultValue: "Transfer" })}</option>
-                  <option value="free">{t("free", { defaultValue: "Free" })}</option>
-                </select>
-              </div>
-              <ActionButton type="submit" loading={enrolling} disabled={!targetUserId}>
-                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t("enroll", { defaultValue: "Enroll" })}</span>
-              </ActionButton>
-            </form>
+            {canManagePayouts && (
+              <form onSubmit={handleStaffEnroll} className="flex flex-col gap-2 rounded-2xl border border-md-outline-variant bg-md-surface-low p-3 sm:flex-row sm:items-end">
+                <div className="flex-1">
+                  <label className="block text-xs font-medium text-foreground">
+                    {t("student", { defaultValue: "Enroll User / Student" })}
+                  </label>
+                  <select
+                    value={targetUserId}
+                    onChange={(e) => setTargetUserId(e.target.value)}
+                    data-label="elearn-enroll-user-select"
+                    className={inputClass}
+                  >
+                    <option value="">{t("selectStudent", { defaultValue: "Select user..." })}</option>
+                    {schoolUsers.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {[u.firstname, u.lastname].filter(Boolean).join(" ") || u.email} ({u.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="w-full sm:w-36">
+                  <label className="block text-xs font-medium text-foreground">
+                    {t("paymentMethod", { defaultValue: "Method" })}
+                  </label>
+                  <select
+                    value={payMethod}
+                    onChange={(e) => setPayMethod(e.target.value)}
+                    data-label="elearn-enroll-method-select"
+                    className={inputClass}
+                  >
+                    <option value="cash">{t("cash", { defaultValue: "Cash" })}</option>
+                    <option value="wallet">{t("wallet", { defaultValue: "Wallet" })}</option>
+                    <option value="bank_transfer">{t("bankTransfer", { defaultValue: "Transfer" })}</option>
+                    <option value="free">{t("free", { defaultValue: "Free" })}</option>
+                  </select>
+                </div>
+                <ActionButton type="submit" loading={enrolling} disabled={!targetUserId} data-label="elearn-enroll-submit-btn">
+                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("enroll", { defaultValue: "Enroll" })}</span>
+                </ActionButton>
+              </form>
+            )}
 
             {enrollLoading ? (
               <div className="py-6 text-center text-xs text-muted">{t("loading", { defaultValue: "Loading..." })}</div>
@@ -581,7 +591,7 @@ export function ELearnCourses() {
                   </ActionButton>
                 )}
                 {canCreate && (
-                  <ActionButton onClick={() => setCreateOpen(true)} data-label="elearn-create-course-btn">
+                  <ActionButton onClick={openCreateCourse} data-label="elearn-create-course-btn">
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t("elearnCreateCourse", { defaultValue: "Create Course" })}</span>
                   </ActionButton>
@@ -605,6 +615,7 @@ export function ELearnCourses() {
               <select
                 value={levelFilter}
                 onChange={(e) => setLevelFilter(e.target.value)}
+                data-label="elearn-courses-level-filter"
                 className="h-9 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground focus:border-primary focus:outline-none"
               >
                 <option value="">{t("allLevels", { defaultValue: "All Levels" })}</option>
@@ -618,6 +629,7 @@ export function ELearnCourses() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
+                  data-label="elearn-courses-status-filter"
                   className="h-9 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground focus:border-primary focus:outline-none"
                 >
                   <option value="">{t("allStatuses", { defaultValue: "All Statuses" })}</option>
@@ -636,7 +648,7 @@ export function ELearnCourses() {
                   defaultValue: "Create a structured course with Markdown reading steps, PowerPoint slides, and videos.",
                 })}
                 actionLabel={canCreate ? t("elearnCreateCourse", { defaultValue: "Create Course" }) : undefined}
-                onAction={canCreate ? () => setCreateOpen(true) : undefined}
+                onAction={canCreate ? openCreateCourse : undefined}
               />
             ) : (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">

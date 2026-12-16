@@ -46,6 +46,7 @@ import {
   createHistoryStack,
   exportElementsToSvg,
   generateUuid,
+  getElementBounds,
   hitTestElement,
   screenToWorld,
   simplifyPoints,
@@ -200,9 +201,10 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
         })
         .listenForWhisper("cursor", (payload) => {
           if (!active || !payload?.user_id || String(payload.user_id) === myId) return;
+          const nowSec = Date.now() / 1000;
           setCursors((prev) => ({
             ...prev,
-            [payload.user_id]: { ...payload, updated_at: Date.now() / 1000 },
+            [payload.user_id]: { ...payload, updated_at: nowSec, _whisperAt: nowSec },
           }));
         });
     }
@@ -222,10 +224,16 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
           prev ? { ...prev, is_locked: Boolean(res.is_locked), can_edit: Boolean(res.can_edit) } : prev
         );
         if (Array.isArray(res.cursors)) {
+          const nowSec = Date.now() / 1000;
           setCursors((prev) => {
-            const next = { ...prev };
+            const next = {};
             for (const c of res.cursors) {
               if (String(c.user_id) !== myId) next[c.user_id] = c;
+            }
+            for (const [uid, prevCursor] of Object.entries(prev)) {
+              if (!next[uid] && prevCursor?._whisperAt && nowSec - prevCursor._whisperAt <= 5) {
+                next[uid] = prevCursor;
+              }
             }
             return next;
           });
@@ -264,8 +272,10 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
 
   const emitCursor = useCallback(
     (worldX, worldY) => {
+      const hasWhisper = Boolean(channelRef.current?.whisper);
+      const minIntervalMs = hasWhisper ? 65 : 400;
       const now = Date.now();
-      if (now - lastCursorSentRef.current < 65) return;
+      if (now - lastCursorSentRef.current < minIntervalMs) return;
       lastCursorSentRef.current = now;
 
       const payload = {
@@ -276,7 +286,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
         tool,
         color: strokeColor,
       };
-      if (channelRef.current?.whisper) {
+      if (hasWhisper) {
         try {
           channelRef.current.whisper("cursor", payload);
           return;
@@ -294,6 +304,12 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
     if (editingTextId) {
       finishTextEdit();
       return;
+    }
+
+    try {
+      e.currentTarget?.setPointerCapture?.(e.pointerId);
+    } catch {
+      // ignore synthetic pointer events without active pointerId
     }
 
     const rect = svgRef.current.getBoundingClientRect();
@@ -449,7 +465,14 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
     }
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e) => {
+    try {
+      if (e?.currentTarget?.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore synthetic pointer events
+    }
     const state = interactionRef.current;
     interactionRef.current = null;
     if (!state) return;
@@ -495,22 +518,45 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
     setEditingTextId(null);
   };
 
+  const computeSnapshotDiff = (currentList, targetList) => {
+    const currentMap = new Map(currentList.map((e) => [e.id, e]));
+    const targetIds = new Set(targetList.map((e) => e.id));
+    const deletedIds = currentList.filter((e) => !targetIds.has(e.id)).map((e) => e.id);
+    const upserts = targetList.filter((targetEl) => {
+      const curEl = currentMap.get(targetEl.id);
+      if (!curEl) return true;
+      return (
+        curEl.x !== targetEl.x ||
+        curEl.y !== targetEl.y ||
+        curEl.width !== targetEl.width ||
+        curEl.height !== targetEl.height ||
+        curEl.rotation !== targetEl.rotation ||
+        curEl.z_index !== targetEl.z_index ||
+        curEl.type !== targetEl.type ||
+        JSON.stringify(curEl.props_json || {}) !== JSON.stringify(targetEl.props_json || {})
+      );
+    });
+    return { upserts, deletedIds };
+  };
+
   const handleUndo = () => {
     const prevSnapshot = historyRef.current.undo(elementsRef.current);
     if (!prevSnapshot) return;
-    const prevIds = new Set(prevSnapshot.map((e) => e.id));
-    const removedIds = elementsRef.current.filter((e) => !prevIds.has(e.id)).map((e) => e.id);
+    const { upserts, deletedIds } = computeSnapshotDiff(elementsRef.current, prevSnapshot);
     setElements(prevSnapshot);
-    commitChanges(prevSnapshot, removedIds);
+    if (upserts.length > 0 || deletedIds.length > 0) {
+      commitChanges(upserts, deletedIds);
+    }
   };
 
   const handleRedo = () => {
     const nextSnapshot = historyRef.current.redo(elementsRef.current);
     if (!nextSnapshot) return;
-    const nextIds = new Set(nextSnapshot.map((e) => e.id));
-    const removedIds = elementsRef.current.filter((e) => !nextIds.has(e.id)).map((e) => e.id);
+    const { upserts, deletedIds } = computeSnapshotDiff(elementsRef.current, nextSnapshot);
     setElements(nextSnapshot);
-    commitChanges(nextSnapshot, removedIds);
+    if (upserts.length > 0 || deletedIds.length > 0) {
+      commitChanges(upserts, deletedIds);
+    }
   };
 
   const handleToggleLock = async () => {
@@ -532,7 +578,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
     if (!isHost) return;
     const ok = await confirmAction({
       title: t("clearWhiteboardConfirm", { defaultValue: "Clear entire whiteboard?" }),
-      variant: "danger",
+      confirmTone: "danger",
     });
     if (!ok) return;
     historyRef.current.push(elementsRef.current);
@@ -592,12 +638,13 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
     const bw = Math.abs(w);
     const bh = Math.abs(h);
 
-    const selectionRing = isSelected ? (
+    const bounds = isSelected ? getElementBounds(el) : null;
+    const selectionRing = isSelected && bounds ? (
       <rect
-        x={bx - 4}
-        y={by - 4}
-        width={Math.max(16, bw) + 8}
-        height={Math.max(16, bh) + 8}
+        x={bounds.x - 4}
+        y={bounds.y - 4}
+        width={Math.max(16, bounds.width) + 8}
+        height={Math.max(16, bounds.height) + 8}
         rx={8}
         fill="none"
         stroke="#2563eb"
@@ -619,6 +666,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
             strokeLinejoin="round"
             opacity={el.type === "highlighter" ? 0.35 : 1}
           />
+          {selectionRing}
         </g>
       );
     }
@@ -697,6 +745,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
           {el.type === "arrow" && (
             <polyline points={`${ax1},${ay1} ${x2},${y2} ${ax2},${ay2}`} fill="none" stroke={stroke} strokeWidth={sw} strokeLinecap="round" />
           )}
+          {selectionRing}
         </g>
       );
     }
@@ -752,7 +801,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
 
   if (loading) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-canvas text-sm text-muted">
+      <div className={`flex items-center justify-center bg-canvas text-sm text-muted ${embeddedBoardId ? "h-full" : "h-dvh"}`}>
         {t("loading", { defaultValue: "Loading Whiteboard Studio..." })}
       </div>
     );
@@ -760,7 +809,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
 
   if (error) {
     return (
-      <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-canvas p-6 text-center">
+      <div className={`flex flex-col items-center justify-center gap-4 bg-canvas p-6 text-center ${embeddedBoardId ? "h-full" : "h-dvh"}`}>
         <div className="rounded-2xl border border-danger/30 bg-danger/10 p-5 text-sm text-danger">{error}</div>
         <button
           type="button"
@@ -774,7 +823,12 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
   }
 
   return (
-    <div data-label="whiteboard-studio" className="relative flex h-full min-h-dvh w-full flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
+    <div
+      data-label="whiteboard-studio"
+      className={`relative flex w-full flex-col overflow-hidden bg-slate-50 dark:bg-slate-950 ${
+        embeddedBoardId ? "h-full" : "h-dvh min-h-dvh"
+      }`}
+    >
       {/* Top Floating Bar */}
       <header className="z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-lowest/95 px-3 backdrop-blur-md">
         <div className="flex min-w-0 items-center gap-2">
@@ -793,8 +847,12 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
           {board?.join_code && (
             <button
               type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText(board.join_code);
+              onClick={async () => {
+                try {
+                  await navigator.clipboard?.writeText(board.join_code);
+                } catch {
+                  // Clipboard write permission may be denied in sandboxed contexts
+                }
                 notifySuccess(t("copied", { defaultValue: "Code copied." }));
               }}
               className="hidden items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-low px-2.5 py-0.5 font-mono text-xs text-primary sm:inline-flex"
@@ -854,6 +912,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
           onWheel={(e) => {
             if (e.ctrlKey || e.metaKey) {
               e.preventDefault();
@@ -895,7 +954,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
 
         {/* Floating Left Tool Rail */}
         {canEdit && (
-          <div className="absolute start-3 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-1 rounded-2xl border border-md-outline-variant bg-md-surface-lowest/95 p-1.5 shadow-lg backdrop-blur-md">
+          <div className="absolute start-3 top-1/2 z-20 flex max-h-[calc(100%-8rem)] -translate-y-1/2 flex-col gap-1 overflow-y-auto rounded-2xl border border-md-outline-variant bg-md-surface-lowest/95 p-1.5 shadow-lg backdrop-blur-md">
             {TOOLS.map((tItem) => {
               const Icon = tItem.icon;
               const active = tool === tItem.id;
@@ -930,7 +989,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
 
         {/* Inline Text / Sticky Note Editor */}
         {editingTextId && (
-          <div className="absolute bottom-20 start-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-primary bg-md-surface-lowest p-2 shadow-xl">
+          <div className="absolute bottom-20 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-primary bg-md-surface-lowest p-2 shadow-xl">
             <textarea
               rows={2}
               autoFocus
@@ -949,7 +1008,7 @@ export function WhiteboardStudio({ embeddedBoardId = null, onCloseEmbedded = nul
         )}
 
         {/* Bottom Dock: Colors, Undo/Redo, Zoom */}
-        <div className="absolute bottom-3 start-1/2 z-20 flex max-w-[95vw] -translate-x-1/2 flex-wrap items-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-lowest/95 px-3 py-1.5 shadow-lg backdrop-blur-md">
+        <div className="absolute bottom-3 left-1/2 z-20 flex max-w-[95vw] -translate-x-1/2 flex-wrap items-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-lowest/95 px-3 py-1.5 shadow-lg backdrop-blur-md">
           {canEdit && (
             <>
               <div className="flex items-center gap-1">

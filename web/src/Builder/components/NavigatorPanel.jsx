@@ -115,7 +115,10 @@ export function NavigatorPanel({
   };
 
   return (
-    <aside className="flex h-full w-72 shrink-0 flex-col border-s border-[#2d313d] bg-[#1e2128] text-slate-200 select-none">
+    <aside
+      data-label="builder-navigator-panel"
+      className="flex h-full w-[85vw] max-w-72 shrink-0 flex-col border-s border-[#2d313d] bg-[#1e2128] text-slate-200 select-none md:w-72"
+    >
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3 py-2.5">
         <div className="flex items-center gap-2">
           <i className="fa-solid fa-layer-group text-xs text-indigo-400" aria-hidden="true" />
@@ -144,6 +147,7 @@ export function NavigatorPanel({
             <IconButton
               size="sm"
               tone="neutral"
+              dataLabel="builder-navigator-close"
               onClick={onClose}
               aria-label={t("builderCloseNavigator")}
               className="h-6! w-6! border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"

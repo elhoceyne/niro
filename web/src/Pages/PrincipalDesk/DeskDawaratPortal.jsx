@@ -118,8 +118,13 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
 
     try {
       const [dawaratRes, ticketsRes, payoutsRes] = await Promise.all([
-        fetchAllDawarats({ perPage: 50, ...deptParam }),
-        fetchTickets({ perPage: 50, sortBy: "created_at", sortDirection: "desc" }),
+        fetchAllDawarats({ perPage: 200, ...deptParam }),
+        fetchTickets({
+          perPage: 250,
+          sortBy: "created_at",
+          sortDirection: "desc",
+          ...deptParam,
+        }),
         previewPayouts({ category: "dawarat_teacher", ...deptParam }),
       ]);
       if (reqId !== requestIdRef.current) return;
@@ -164,13 +169,29 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
   }, [workshopSearch, workshops]);
 
   const selectedWorkshop = useMemo(
-    () => workshops.find((w) => w.id === selectedWorkshopId) ?? workshops[0] ?? null,
+    () =>
+      selectedWorkshopId
+        ? workshops.find((w) => w.id === selectedWorkshopId) ?? null
+        : null,
     [selectedWorkshopId, workshops]
+  );
+
+  const workshopIds = useMemo(
+    () => new Set(workshops.map((w) => w.id)),
+    [workshops]
   );
 
   const filteredTickets = useMemo(() => {
     const term = ticketSearch.trim().toLowerCase();
     return tickets.filter((tk) => {
+      if (
+        activeDepartmentId &&
+        activeDepartmentId !== "all" &&
+        tk.dawarat_id &&
+        !workshopIds.has(tk.dawarat_id)
+      ) {
+        return false;
+      }
       if (selectedWorkshopId && tk.dawarat_id && tk.dawarat_id !== selectedWorkshopId) {
         return false;
       }
@@ -181,7 +202,7 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
       const title = `${tk.title || ""} ${tk.dawarat?.module || ""}`.toLowerCase();
       return studentName.includes(term) || title.includes(term);
     });
-  }, [selectedWorkshopId, ticketFilter, ticketSearch, tickets]);
+  }, [activeDepartmentId, selectedWorkshopId, ticketFilter, ticketSearch, tickets, workshopIds]);
 
   const summaryStats = useMemo(() => {
     const waitingTickets = tickets.filter((tk) => tk.status === "waiting").length;
@@ -427,7 +448,7 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
 
       <div
         data-label="desk-dawarat-portal"
-        className="grid h-full min-h-0 grid-cols-1 gap-3 overflow-hidden p-3 lg:grid-cols-12"
+        className="grid min-h-0 grid-cols-1 gap-3 p-3 lg:h-full lg:grid-cols-12 lg:overflow-hidden"
       >
         {/* Left: One-Time Dawarat Workshops Queue */}
         <section className="flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest lg:col-span-3">
@@ -567,13 +588,13 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
                   onChange={setTicketSearch}
                   placeholder={t("deskSearchTickets", { defaultValue: "Search student..." })}
                   dataLabel="desk-dawarat-ticket-search"
-                  className="h-7 w-36 text-xs"
+                  className="h-7 w-full sm:w-36 text-xs"
                 />
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-              <Table className="w-full table-fixed" data-label="desk-dawarat-tickets-table">
+            <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+              <Table className="w-full min-w-[540px] table-fixed" data-label="desk-dawarat-tickets-table">
                 <TableHead className="sticky top-0 z-10">
                   <TableRow tone="group">
                     <TableHeaderCell className="w-[32%] px-3 py-2">
@@ -655,7 +676,7 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
                                   {t("pay")}
                                 </ActionButton>
                               ) : null}
-                              {tk.status === "waiting" || tk.status === "paid" ? (
+                              {tk.status === "waiting" ? (
                                 <IconButton
                                   size="sm"
                                   tone="danger"
@@ -680,7 +701,7 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
 
           {/* Bottom: Dawarat Multi-Teacher Planned Payouts */}
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest">
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/60 px-4 py-2.5">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/60 px-4 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
                 <Banknote className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <h3 className="truncate text-xs font-semibold text-foreground">
@@ -702,8 +723,8 @@ export function DeskDawaratPortal({ selectedDate, activeDepartmentId }) {
               </ActionButton>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-              <Table className="w-full table-fixed" data-label="desk-dawarat-payouts-table">
+            <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+              <Table className="w-full min-w-[560px] table-fixed" data-label="desk-dawarat-payouts-table">
                 <TableHead className="sticky top-0 z-10">
                   <TableRow tone="group">
                     <TableHeaderCell className="w-[30%] px-3 py-2">

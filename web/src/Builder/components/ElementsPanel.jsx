@@ -110,7 +110,7 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
   };
 
   return (
-    <div className="flex h-full flex-col bg-[#1e2128] text-slate-200">
+    <div data-label="builder-elements-panel" className="flex h-full flex-col bg-[#1e2128] text-slate-200">
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3.5 py-2.5">
         <span className="text-xs font-semibold text-slate-100">
           {t("builderElements")}
@@ -136,6 +136,7 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
           />
           <input
             type="text"
+            data-label="builder-elements-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("builderSearchWidgetPlaceholder")}
@@ -199,6 +200,7 @@ export function ElementsPanel({ onAppendWidget, onSwitchToGlobal }) {
                             key={w.type}
                             variant="secondary"
                             size="sm"
+                            dataLabel={`builder-widget-card-${w.type}`}
                             draggable
                             onDragStart={(e) => {
                               e.dataTransfer.setData("niro/widget-type", w.type);

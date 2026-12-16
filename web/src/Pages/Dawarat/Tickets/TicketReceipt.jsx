@@ -7,7 +7,10 @@ export function TicketReceipt({ ticket, hide }) {
 	const { t } = useTranslation();
 	const titleLines = ticket?.title ? String(ticket.title).split(/\\n|\n/) : [];
 	const barcodeVal = import.meta.env.VITE_URL || "NIRO";
-	const priceAmount = Number(ticket?.price);
+	const totalAmount = Math.max(
+		0,
+		(Number(ticket?.price ?? 0) || 0) - (Number(ticket?.discount ?? 0) || 0)
+	);
 
 	return (
 		<div className="w-full">
@@ -26,7 +29,7 @@ export function TicketReceipt({ ticket, hide }) {
 					{ label: t("roleStudent"), value: ticket?.student?.user?.firstname || "—" },
 					{ label: t("rowSeatHeader"), value: ticket?.seat_label || `${ticket?.row ?? "—"} - ${ticket?.seat ?? "—"}` },
 				]}
-				total={formatCurrency(Number.isFinite(priceAmount) ? priceAmount : (ticket?.price ?? 0), "DZD")}
+				total={formatCurrency(totalAmount, "DZD")}
 				totalLabel={t("total")}
 				barcodeValue={barcodeVal}
 				barcodeText={import.meta.env.VITE_URL || undefined}

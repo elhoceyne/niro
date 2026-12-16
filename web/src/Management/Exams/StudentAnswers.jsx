@@ -34,12 +34,13 @@ export function StudentAnswers({ answers: answersProp }) {
       title={t("studentAnswersLoadError")}
       onReset={!isPropMode ? reload : undefined}
     >
-      <div className="flex w-full flex-col gap-4">
+      <div data-label="student-answers-page" className="flex w-full flex-col gap-4">
         {!isPropMode && student_id && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
             <ActionButton
               variant="primary"
               size="sm"
+              data-label="student-answers-back-btn"
               onClick={() => navigate(`/students/${student_id}/exams`)}
             >
               <i
@@ -84,7 +85,7 @@ export function StudentAnswers({ answers: answersProp }) {
             }
           >
             {answers.map((answer, index) => {
-              const isCorrect = answer.score === 1;
+              const isCorrect = Number(answer.score) > 0;
               const hasAnswer =
                 answer.answer !== undefined &&
                 answer.answer !== null &&

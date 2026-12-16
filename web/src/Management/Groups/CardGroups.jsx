@@ -45,6 +45,16 @@ const GROUP_TYPE_KEYS = {
   revision: "groupTypeRevision",
 };
 
+function formatPhones(phones) {
+  if (Array.isArray(phones)) {
+    return phones
+      .map((p) => (typeof p === "string" ? p : p?.value))
+      .filter(Boolean)
+      .join(", ");
+  }
+  return typeof phones === "string" ? phones : "";
+}
+
 export function CardGroups({ minimal }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -156,12 +166,16 @@ export function CardGroups({ minimal }) {
     () =>
       displayGroups
         .filter((teacher) => teacher.groups?.length > 0)
-        .map((teacher, i) => ({
-          key: teacher.id ?? teacher.user_id ?? i,
-          header: `${teacher.user?.firstname ?? ""} / ${teacher.user?.phone_numbers ?? ""}`.trim(),
-          onHeaderClick: () => navigate("/users/" + teacher.user_id),
-          rows: teacher.groups,
-        })),
+        .map((teacher, i) => {
+          const teacherName = teacher.user?.firstname ?? "";
+          const teacherPhones = formatPhones(teacher.user?.phone_numbers);
+          return {
+            key: teacher.id ?? teacher.user_id ?? i,
+            header: [teacherName, teacherPhones].filter(Boolean).join(" / "),
+            onHeaderClick: () => navigate("/users/" + teacher.user_id),
+            rows: teacher.groups,
+          };
+        }),
     [displayGroups, navigate],
   );
 
@@ -382,6 +396,7 @@ export function CardGroups({ minimal }) {
                   {t("groupLevelFilter")}
                 </label>
                 <SelectOption
+                  dataLabel="groups-level-filter"
                   placeholder={t("selectPlaceholder")}
                   value={level}
                   onChange={(option) => {
@@ -396,6 +411,7 @@ export function CardGroups({ minimal }) {
                   {t("groupTeacherFilter")}
                 </label>
                 <SelectOption
+                  dataLabel="groups-teacher-filter"
                   placeholder={t("selectPlaceholder")}
                   value={teacherId}
                   onChange={(option) => {

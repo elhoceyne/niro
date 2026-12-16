@@ -76,6 +76,18 @@ function parseTags(tags) {
 		.filter(Boolean);
 }
 
+function formatPhones(raw) {
+	if (Array.isArray(raw)) {
+		return (
+			raw
+				.map((p) => (typeof p === "string" ? p : p?.value))
+				.filter(Boolean)
+				.join(", ") || "—"
+		);
+	}
+	return raw ? String(raw) : "—";
+}
+
 export function Order() {
 	const { t, i18n } = useTranslation();
 	const dateLocale =
@@ -93,12 +105,16 @@ export function Order() {
 	const [previewProduct, setPreviewProduct] = useState(null);
 
 	const clientName =
-		order?.client?.user?.firstname || order?.client?.name || "—";
-	const clientPhone =
-		order?.client?.user?.phone_numbers ??
-		order?.client?.user?.phone_num ??
-		order?.client?.phone_numbers ??
+		[order?.client?.user?.firstname, order?.client?.user?.lastname]
+			.filter(Boolean)
+			.join(" ") ||
+		order?.client?.name ||
 		"—";
+	const clientPhone = formatPhones(
+		order?.client?.user?.phone_numbers ??
+			order?.client?.user?.phone_num ??
+			order?.client?.phone_numbers
+	);
 	const formattedDate = formatDateTime(order?.created_at, dateLocale);
 
 	const products = useMemo(
@@ -240,7 +256,7 @@ export function Order() {
 				align: "end",
 				mono: true,
 				cellClassName: "text-muted",
-				render: (product) => formatOrderCurrency(product?.price),
+				render: (product) => formatOrderCurrency(product?.pivot?.price ?? product?.price),
 			},
 			{
 				key: "qte",
@@ -257,7 +273,9 @@ export function Order() {
 				mono: true,
 				cellClassName: "font-semibold text-primary",
 				render: (product) => {
-					const price = Number(product?.price);
+					const rawPrice = product?.pivot?.price ?? product?.price;
+					if (rawPrice === null || rawPrice === undefined || rawPrice === "") return "—";
+					const price = Number(rawPrice);
 					if (!Number.isFinite(price)) return "—";
 					return formatOrderCurrency(price * getProductQuantity(product));
 				},
@@ -272,6 +290,7 @@ export function Order() {
 						<IconButton
 							tone="neutral"
 							size="sm"
+							dataLabel={`order-product-photos-${product.id}`}
 							onClick={() => setPreviewProduct(product)}
 							aria-label={t("viewPhotosForProduct", {
 								name: product?.name || t("product"),
@@ -284,6 +303,7 @@ export function Order() {
 							<IconButton
 								tone="info"
 								size="sm"
+								dataLabel={`order-open-product-${product.id}`}
 								onClick={() => navigate(`/library/buy/products/${product.id}`)}
 								aria-label={t("openProductNamed", {
 									name: product?.name || t("product"),
@@ -362,6 +382,7 @@ export function Order() {
 				open={receiptOpen}
 				onClose={() => setReceiptOpen(false)}
 				size="md"
+				dataLabel="order-receipt-dialog"
 				title={t("orderReceipt")}
 				closeLabel={t("close")}
 			>
@@ -378,8 +399,9 @@ export function Order() {
 				open={Boolean(previewProduct)}
 				onClose={() => setPreviewProduct(null)}
 				size="md"
+				dataLabel="order-product-preview-dialog"
 				title={previewProduct?.name || t("productPhotos")}
-				subtitle={formatOrderCurrency(previewProduct?.price)}
+				subtitle={formatOrderCurrency(previewProduct?.pivot?.price ?? previewProduct?.price)}
 				closeLabel={t("close")}
 				footer={
 					<>
@@ -454,6 +476,7 @@ export function Order() {
 					<>
 						<ActionButton
 							type="button"
+							dataLabel="order-back-btn"
 							variant="secondary"
 							size="sm"
 							onClick={() => navigate("/library/orders")}
@@ -466,6 +489,7 @@ export function Order() {
 								{order.status === "paid" ? (
 									<ActionButton
 										type="button"
+										dataLabel="order-print-receipt-btn"
 										variant="primary"
 										size="sm"
 										loading={busyAction === "receipt"}
@@ -475,9 +499,11 @@ export function Order() {
 										<Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 										<span>{t("printReceipt")}</span>
 									</ActionButton>
-								) : (
+								) : null}
+								{order.status === "pending" ? (
 									<ActionButton
 										type="button"
+										dataLabel="order-pay-btn"
 										variant="success"
 										size="sm"
 										loading={busyAction === "pay"}
@@ -487,10 +513,11 @@ export function Order() {
 										<DollarSign className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 										<span>{t("payOrder")}</span>
 									</ActionButton>
-								)}
+								) : null}
 								{order.status === "pending" ? (
 									<ActionButton
 										type="button"
+										dataLabel="order-cancel-btn"
 										variant="outline"
 										size="sm"
 										loading={busyAction === "cancel"}

@@ -118,6 +118,7 @@ export function ELearnWhiteboards() {
 
   const openCreate = () => {
     setEditingBoard(null);
+    setUserSearch("");
     setForm({
       title: "",
       description: "",
@@ -134,6 +135,7 @@ export function ELearnWhiteboards() {
 
   const openEdit = (wb) => {
     setEditingBoard(wb);
+    setUserSearch("");
     setForm({
       title: wb.title || "",
       description: wb.description || "",
@@ -214,9 +216,9 @@ export function ELearnWhiteboards() {
   const handleDelete = async (wb) => {
     const ok = await confirmAction({
       title: t("deleteConfirmTitle", { defaultValue: "Delete whiteboard?" }),
-      message: wb.title,
+      text: wb.title,
       confirmText: t("delete", { defaultValue: "Delete" }),
-      variant: "danger",
+      confirmTone: "danger",
     });
     if (!ok) return;
     try {
@@ -228,8 +230,12 @@ export function ELearnWhiteboards() {
     }
   };
 
-  const copyCode = (code) => {
-    navigator.clipboard?.writeText(code);
+  const copyCode = async (code) => {
+    try {
+      await navigator.clipboard?.writeText(code);
+    } catch {
+      // Clipboard write permission may be denied in sandboxed contexts
+    }
     notifySuccess(t("copied", { defaultValue: "Code copied." }));
   };
 
@@ -354,7 +360,7 @@ export function ELearnWhiteboards() {
                       className="h-9 w-36 rounded-full border border-md-outline-variant bg-md-surface-lowest ps-8 pe-3 font-mono text-xs uppercase text-foreground focus:border-primary focus:outline-none"
                     />
                   </div>
-                  <ActionButton variant="secondary" size="sm" type="submit" loading={joining}>
+                  <ActionButton variant="secondary" size="sm" type="submit" loading={joining} data-label="elearn-wb-join-submit">
                     {t("join", { defaultValue: "Join" })}
                   </ActionButton>
                 </form>
@@ -383,6 +389,7 @@ export function ELearnWhiteboards() {
               <select
                 value={accessFilter}
                 onChange={(e) => setAccessFilter(e.target.value)}
+                data-label="elearn-wb-access-filter"
                 className="h-9 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground focus:border-primary focus:outline-none"
               >
                 <option value="">{t("allAccessModes", { defaultValue: "All Access Modes" })}</option>
@@ -394,6 +401,7 @@ export function ELearnWhiteboards() {
               <select
                 value={deliveryFilter}
                 onChange={(e) => setDeliveryFilter(e.target.value)}
+                data-label="elearn-wb-delivery-filter"
                 className="h-9 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground focus:border-primary focus:outline-none"
               >
                 <option value="">{t("allDeliveryModes", { defaultValue: "All Modes" })}</option>

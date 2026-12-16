@@ -27,7 +27,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
@@ -100,13 +102,210 @@ class OrderController extends Controller
 
     public function show_order_products($id)
     {
-        $order = Order::with(['products.pictures', 'products.authorTeacher.user', 'client.user'])->findOrFail($id);
+        $order = Order::with(['products.pictures', 'products.authorTeacher.user', 'client.user.phone_numbers', 'receipt'])->findOrFail($id);
 
         if (!$order) {
             return response()->json(['message' => 'Order not found'], 404);
         }
 
         return response()->json($order, 200);
+    }
+
+    public function createGuest(Request $request)
+    {
+        $input = $request->all();
+
+        $rawRole = $input['role'] ?? null;
+        if (is_string($rawRole) && trim($rawRole) !== '') {
+            $input['role'] = strtolower(trim($rawRole));
+        } else {
+            $input['role'] = 'client';
+        }
+
+        if (array_key_exists('phone_numbers', $input) || array_key_exists('phone_number', $input)) {
+            $phones = $input['phone_numbers'] ?? $input['phone_number'] ?? [];
+            if (is_string($phones)) {
+                $trimmed = trim($phones);
+                $input['phone_numbers'] = $trimmed === '' ? [] : [$trimmed];
+            } elseif (is_array($phones)) {
+                $input['phone_numbers'] = array_values(array_filter(
+                    array_map(fn ($p) => is_scalar($p) ? trim((string) $p) : '', $phones),
+                    fn ($p) => $p !== ''
+                ));
+            }
+        }
+
+        $validated = Validator::make($input, [
+            'firstname' => ['required', 'string', 'max:255'],
+            'lastname' => ['required', 'string', 'max:255'],
+            'address' => ['required', 'string', 'max:255'],
+            'birthdate' => ['required', 'string', 'max:255'],
+            'birthplace' => ['required', 'string', 'max:255'],
+            'role' => ['required', 'string', Rule::in(['client', 'student', 'supervisor', 'parent'])],
+            'phone_numbers' => ['required', 'array', 'min:1'],
+            'phone_numbers.*' => ['required', 'string', 'max:20'],
+            'gender' => ['required', 'in:male,female'],
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'level_id' => ['required_if:role,student', 'nullable', 'exists:levels,id'],
+            'city' => ['nullable', 'string', 'max:255'],
+            'wilaya' => ['nullable', 'string', 'max:255'],
+            'street' => ['nullable', 'string', 'max:255'],
+            'products' => ['nullable', 'array'],
+            'products.*.id' => ['required', 'uuid'],
+            'products.*.qte' => ['required', 'integer', 'min:1'],
+        ])->validate();
+
+        $requestedProducts = $validated['products'] ?? [];
+        $authUser = auth('api')->user() ?? $request->user();
+        $activeSchoolId = app(TenantContext::class)->schoolId() ?? $authUser?->school_id;
+        $activeDepartmentId = app(TenantContext::class)->departmentId();
+
+        $resolvedProducts = [];
+        foreach ($requestedProducts as $item) {
+            $productQuery = $activeSchoolId
+                ? Product::query()
+                : Product::withoutGlobalScope('tenant');
+            $productModel = $productQuery->find($item['id']);
+            if (! $productModel) {
+                return response()->json(['message' => 'Product not found'], 404);
+            }
+            $pid = (string) $productModel->id;
+            if (isset($resolvedProducts[$pid])) {
+                $resolvedProducts[$pid]['qte'] += (int) $item['qte'];
+            } else {
+                $resolvedProducts[$pid] = [
+                    'model' => $productModel,
+                    'qte' => (int) $item['qte'],
+                ];
+            }
+        }
+        $resolvedProducts = array_values($resolvedProducts);
+
+        return DB::transaction(function () use ($validated, $resolvedProducts, $activeSchoolId, $activeDepartmentId) {
+            $orderSchoolId = $activeSchoolId ?: ($resolvedProducts[0]['model']->school_id ?? null);
+            $orderDepartmentId = $activeDepartmentId ?: ($resolvedProducts[0]['model']->department_id ?? null);
+
+            $normalizedEmail = strtolower(trim((string) $validated['email']));
+            $user = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])->first();
+
+            if ($user) {
+                if ($orderSchoolId) {
+                    $user->schools()->syncWithoutDetaching([
+                        $orderSchoolId => [
+                            'department_id' => $orderDepartmentId,
+                            'role' => $validated['role'] ?? $user->role ?? 'client',
+                            'is_default' => false,
+                        ],
+                    ]);
+                }
+                if ($user->phone_numbers()->count() === 0 && ! empty($validated['phone_numbers'])) {
+                    $user->phone_numbers()->createMany(
+                        collect($validated['phone_numbers'])
+                            ->map(fn ($phone) => ['value' => $phone])
+                            ->toArray()
+                    );
+                }
+            } else {
+                $password = Str::upper(Str::random(6));
+                $user = User::create([
+                    'email' => $validated['email'],
+                    'firstname' => $validated['firstname'],
+                    'lastname' => $validated['lastname'],
+                    'address' => $validated['address'],
+                    'birthplace' => $validated['birthplace'],
+                    'birthdate' => $validated['birthdate'],
+                    'role' => $validated['role'],
+                    'gender' => $validated['gender'],
+                    'school_id' => $orderSchoolId,
+                    'department_id' => $orderDepartmentId,
+                    'password' => Hash::make($password),
+                ]);
+
+                if ($orderSchoolId) {
+                    $user->schools()->syncWithoutDetaching([
+                        $orderSchoolId => [
+                            'department_id' => $orderDepartmentId,
+                            'role' => $user->role,
+                            'is_default' => true,
+                        ],
+                    ]);
+                }
+
+                $user->phone_numbers()->createMany(
+                    collect($validated['phone_numbers'] ?? [])
+                        ->map(fn ($phone) => ['value' => $phone])
+                        ->toArray()
+                );
+
+                if (! empty($validated['wilaya']) && ! empty($validated['city']) && ! empty($validated['street'])) {
+                    $user->address()->save(new Address([
+                        'city' => $validated['city'],
+                        'wilaya' => $validated['wilaya'],
+                        'street' => $validated['street'],
+                    ]));
+                }
+
+                $content = Storage::exists('default-profile-picture.jpeg')
+                    ? Storage::get('default-profile-picture.jpeg')
+                    : null;
+                if ($content !== null) {
+                    $fileName = substr(bin2hex(random_bytes(32)), 0, 64);
+                    $fileUrl = '/avatars/' . $fileName . '.jpeg';
+                    Storage::put($fileUrl, $content);
+                    $user->profile_picture()->updateOrCreate([], ['url' => $fileUrl]);
+                }
+
+                try {
+                    $mailData = [
+                        'url' => env('APP_URL') . '/api/email/verify?id=' . $user->id . '&code=' . $user->password,
+                        'firstname' => $validated['firstname'],
+                        'lastname' => $validated['lastname'],
+                        'birthplace' => $validated['birthplace'],
+                        'birthdate' => $validated['birthdate'],
+                        'email' => $user->email,
+                        'code' => $password,
+                        'gender' => $validated['gender'],
+                    ];
+                    Mail::to($user)->queue(new WelcomeEmail($mailData));
+                } catch (\Throwable $th) {
+                }
+            }
+
+            $client = $user->client ?: $user->client()->create([]);
+
+            $order = null;
+            if (! empty($resolvedProducts)) {
+                $order = Order::create([
+                    'status' => 'pending',
+                    'school_id' => $orderSchoolId,
+                ]);
+                $client->orders()->save($order);
+
+                $total = 0;
+                foreach ($resolvedProducts as $entry) {
+                    $productModel = $entry['model'];
+                    $qte = $entry['qte'];
+                    $price = $productModel->price;
+
+                    $order->products()->attach($productModel->id, [
+                        'qte' => $qte,
+                        'price' => $price,
+                    ]);
+
+                    $total += $qte * $price;
+                }
+
+                $order->total = $total;
+                $order->save();
+            }
+
+            $payload = $user->fresh(['client', 'phone_numbers'])->toArray();
+            if ($order) {
+                $payload['order'] = $order->load(['products', 'client.user.phone_numbers']);
+            }
+
+            return response()->json($payload, 201);
+        });
     }
 
     public function order_status(OrderStatusRequest $request, $id)
@@ -174,7 +373,7 @@ class OrderController extends Controller
 
             $this->recordLibraryOrderTransaction($order, $amount, $actor);
 
-            $order->load(['products.pictures', 'products.authorTeacher.user', 'client.user']);
+            $order->load(['products.pictures', 'products.authorTeacher.user', 'client.user.phone_numbers']);
             return response()->json(['receipt' => $receipt, 'order' => $order], 200);
         });
     }
@@ -337,7 +536,7 @@ class OrderController extends Controller
 
     public function order_receipt($id)
     {
-        $order = Order::with(['products.pictures', 'products.authorTeacher.user', 'client.user'])->findOrFail($id);
+        $order = Order::with(['products.pictures', 'products.authorTeacher.user', 'client.user.phone_numbers'])->findOrFail($id);
         return response()->json(['receipt' => $order->receipt, 'order' => $order], 200);
     }
 

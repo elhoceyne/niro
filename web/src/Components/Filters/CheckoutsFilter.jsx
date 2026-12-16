@@ -6,23 +6,18 @@ import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilien
 import { SearchInput } from "@/Components/UI/Primitives";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { useStudentOptions, useGroupOptions } from "@/hooks/useFilters.js";
-import { fetchCheckouts } from "@/services/financials.js";
 
 export function CheckoutsFilter({
 	hide,
-	setCheckouts,
 	group_id,
 	student_id,
 	search,
-	sortBy,
-	sortDirection,
 	setGroupId,
 	setStudentId,
 	setSearch,
 	type,
 	end_date,
 	start_date,
-	setTotalPages,
 	setType,
 	setEndDate,
 	setStartDate,
@@ -68,26 +63,13 @@ export function CheckoutsFilter({
 
 	const { execute, isPending, error, fieldErrors, setFieldErrors, setError } = useAsyncAction(
 		async () => {
-			const params = {
-				sortBy,
-				sortDirection,
-				search: draftSearch,
-				group_id: draftGroupId,
-				student_id: draftStudentId,
-				start_date: draftStartDate,
-				end_date: draftEndDate,
-				type: draftType,
-			};
-			const result = await fetchCheckouts(params);
 			setSearch?.(draftSearch);
 			setType?.(draftType);
 			setGroupId?.(draftGroupId);
 			setStudentId?.(draftStudentId);
 			setStartDate?.(draftStartDate);
 			setEndDate?.(draftEndDate);
-			setCheckouts?.(Array.isArray(result) ? result : (result?.data ?? []));
-			setTotalPages?.(result?.last_page);
-			return result;
+			return true;
 		},
 		{
 			schema: filterSchema,
@@ -116,7 +98,7 @@ export function CheckoutsFilter({
 	};
 
 	return (
-		<form onSubmit={handleSubmit} noValidate className="flex w-full flex-col gap-4">
+		<form onSubmit={handleSubmit} noValidate data-label="checkouts-filter-form" className="flex w-full flex-col gap-4">
 			<FormErrorBanner message={!Object.keys(fieldErrors).length ? error : ""} />
 
 			<div>
@@ -125,6 +107,7 @@ export function CheckoutsFilter({
 				</label>
 				<SearchInput
 					id="checkouts-filter-search"
+					dataLabel="checkouts-filter-search"
 					className="mt-1.5"
 					placeholder={t("searchCheckoutsPlaceholder")}
 					value={draftSearch}
@@ -138,6 +121,7 @@ export function CheckoutsFilter({
 				</label>
 				<select
 					id="checkouts-filter-type"
+					data-label="checkouts-filter-type"
 					className="mt-1.5 h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 					value={draftType}
 					onChange={(event) => setDraftType(event.target.value)}
@@ -155,6 +139,7 @@ export function CheckoutsFilter({
 						{t("groupFilterLabel")}
 					</label>
 					<SelectOption
+						dataLabel="checkouts-filter-group"
 						value={draftGroupId}
 						onChange={(option) => setDraftGroupId(option?.id ?? "")}
 						placeholder={t("allGroups")}
@@ -172,6 +157,7 @@ export function CheckoutsFilter({
 						{t("studentFilterLabel")}
 					</label>
 					<SelectOption
+						dataLabel="checkouts-filter-student"
 						value={draftStudentId}
 						onChange={(option) => setDraftStudentId(option?.id ?? "")}
 						placeholder={t("allStudents")}
@@ -190,6 +176,7 @@ export function CheckoutsFilter({
 					</label>
 					<input
 						id="checkouts-filter-start"
+						data-label="checkouts-filter-start"
 						className="mt-1.5 h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						type="date"
 						value={draftStartDate}
@@ -207,6 +194,7 @@ export function CheckoutsFilter({
 					</label>
 					<input
 						id="checkouts-filter-end"
+						data-label="checkouts-filter-end"
 						className="mt-1.5 h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
 						type="date"
 						value={draftEndDate}
@@ -220,12 +208,20 @@ export function CheckoutsFilter({
 			</div>
 
 			<div className="flex flex-wrap items-center justify-end gap-3 border-t border-md-outline-variant pt-4">
-				<ActionButton type="button" variant="secondary" size="md" disabled={isPending} onClick={handleReset}>
+				<ActionButton
+					type="button"
+					variant="secondary"
+					size="md"
+					dataLabel="checkouts-filter-reset-btn"
+					disabled={isPending}
+					onClick={handleReset}
+				>
 					{t("reset")}
 				</ActionButton>
 				<ActionButton
 					type="submit"
 					size="md"
+					dataLabel="checkouts-filter-apply-btn"
 					loading={isPending}
 					loadingText={t("applyingFilters")}
 					className="flex-1 sm:flex-none"

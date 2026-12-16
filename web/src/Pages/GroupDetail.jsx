@@ -5,6 +5,7 @@ import moment from "moment";
 import { ArrowLeft, ArrowRight, Banknote, Building2, CalendarDays, Users } from "lucide-react";
 import api, { extractApiErrors } from "@/config/axios.js";
 import { getFileUrl } from "@/services/files.js";
+import { fetchPublicSchools } from "@/services/schools.js";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
@@ -76,6 +77,7 @@ export function GroupDetail() {
 
   const [group, setGroup] = useState(stateGroup);
   const [teacher, setTeacher] = useState(stateTeacher ?? stateGroup?.teacher ?? null);
+  const [resolvedSchool, setResolvedSchool] = useState(stateSchool ?? stateGroup?.school ?? null);
   const [isLoading, setIsLoading] = useState(!stateGroup && Boolean(groupId));
   const [error, setError] = useState("");
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -97,6 +99,18 @@ export function GroupDetail() {
       });
       setGroup(data);
       setTeacher(data?.teacher ?? null);
+      if (data?.school) {
+        setResolvedSchool(data.school);
+      } else if (!schoolSlug && data?.school_id) {
+        try {
+          const schoolsRes = await fetchPublicSchools({ perPage: "all" });
+          const schools = Array.isArray(schoolsRes) ? schoolsRes : (schoolsRes?.data ?? []);
+          const matched = schools.find((s) => String(s.id) === String(data.school_id)) || null;
+          if (matched) setResolvedSchool(matched);
+        } catch {
+          // Non-fatal fallback
+        }
+      }
       setAvatarFailed(false);
     } catch (err) {
       const { message } = extractApiErrors(err);
@@ -179,7 +193,7 @@ export function GroupDetail() {
     [t]
   );
 
-  const resolvedSchoolSlug = schoolSlug || group?.school?.slug || "";
+  const resolvedSchoolSlug = schoolSlug || group?.school?.slug || resolvedSchool?.slug || "";
   const studentRegisterUrl = resolvedSchoolSlug
     ? `/register?school=${encodeURIComponent(resolvedSchoolSlug)}&role=student`
     : "/register?role=student";
@@ -227,7 +241,7 @@ export function GroupDetail() {
                 to={`/s/${encodeURIComponent(resolvedSchoolSlug)}`}
                 className="inline-flex items-center text-xs font-medium text-muted hover:text-foreground hover:underline"
               >
-                {stateSchool?.name || t("tenantCampusHome")}
+                {group?.school?.name || resolvedSchool?.name || stateSchool?.name || t("tenantCampusHome")}
               </Link>
             ) : null}
             <Link

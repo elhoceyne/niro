@@ -8,10 +8,12 @@ use App\Models\Expense;
 use App\Models\FeeInscription;
 use App\Models\Group;
 use App\Models\Level;
+use App\Models\School;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -26,22 +28,25 @@ class FinancialController extends Controller
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
             'type' => 'nullable|string',
+            'period' => 'nullable|string|in:all,1h,day,week,10days,month,year',
+            'grouping' => 'nullable|string|in:all,1h,day,week,month',
         ]);
 
         $userId = $this->resolveUserId($request);
-        $startsAt = $request->input('starts_at') ? Carbon::parse($request->input('starts_at')) : null;
-        $endsAt = $request->input('ends_at') ? Carbon::parse($request->input('ends_at')) : null;
-        $type = $request->query('type');
+        $period = $request->query('period');
+        $grouping = (string) ($request->query('grouping') ?: 'all');
+        [$startsAt, $endsAt] = $this->resolveDateRange($request, $period);
+        $type = $request->query('type') ?: $this->mapPeriodToRegisterType($period);
 
         return response()->json([
             'dashboard' => $this->getDashboardStats($userId),
-            'transactions' => $this->getTransactionReceipts($userId, $startsAt, $endsAt),
-            'checkouts' => $this->getCheckoutStats(),
+            'transactions' => $this->getTransactionReceipts($userId, $startsAt, $endsAt, $grouping),
+            'checkouts' => $this->getCheckoutStats($startsAt, $endsAt, $grouping),
             'students' => $this->getStudentStats(),
-            'employee_registers' => $this->getRegisterPerEmployee($type),
-            'inscription_fees' => $this->getFeeStats(),
-            'expenses' => $this->getExpenseStats(),
-            'employees' => $this->getEmployeeStats(),
+            'employee_registers' => $this->getRegisterPerEmployee($type, $startsAt, $endsAt),
+            'inscription_fees' => $this->getFeeStats($startsAt, $endsAt, $grouping),
+            'expenses' => $this->getExpenseStats($startsAt, $endsAt, $grouping),
+            'employees' => $this->getEmployeeStats($startsAt, $endsAt),
         ], 200);
     }
 
@@ -51,12 +56,25 @@ class FinancialController extends Controller
         $request->validate([
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
+            'search' => 'nullable|string',
         ]);
 
         $startsAt = $request->input('starts_at') ? Carbon::parse($request->input('starts_at')) : null;
         $endsAt = $request->input('ends_at') ? Carbon::parse($request->input('ends_at')) : null;
+        $search = trim((string) $request->query('search', ''));
 
-        $users = User::with($this->employeeReceiptRelations($startsAt, $endsAt))->get();
+        $users = User::with($this->employeeReceiptRelations($startsAt, $endsAt))
+            ->when($search !== '', function ($query) use ($search) {
+                $tokens = preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [$search];
+                foreach ($tokens as $token) {
+                    $query->where(function ($sub) use ($token) {
+                        $sub->where('firstname', 'like', "%{$token}%")
+                            ->orWhere('lastname', 'like', "%{$token}%")
+                            ->orWhere('email', 'like', "%{$token}%");
+                    });
+                }
+            })
+            ->get();
 
         $data = [];
         foreach ($users as $user) {
@@ -204,14 +222,88 @@ class FinancialController extends Controller
             return;
         }
 
-        if (
-            $user->role === 'employee'
-            && $user->permissions()->whereIn('name', ['statistics', 'financials'])->exists()
-        ) {
+        $schoolId = app(TenantContext::class)->schoolId() ?: $user->school_id;
+
+        if ($schoolId) {
+            if (School::query()->whereKey($schoolId)->where('owner_id', $user->id)->exists()) {
+                return;
+            }
+
+            $isSchoolAdminOrOwner = DB::table('school_user')
+                ->where('school_id', $schoolId)
+                ->where('user_id', $user->id)
+                ->whereIn('role', ['owner', 'admin'])
+                ->exists();
+
+            if ($isSchoolAdminOrOwner) {
+                return;
+            }
+        } elseif ($user->role === 'owner' && School::query()->where('owner_id', $user->id)->exists()) {
             return;
         }
 
+        if ($user->role === 'employee') {
+            $hasPermission = $user->permissions()
+                ->whereIn('name', ['statistics', 'financials'])
+                ->when($schoolId, function ($q) use ($schoolId, $user): void {
+                    $q->where(function ($sub) use ($schoolId, $user): void {
+                        $sub->where('school_id', $schoolId);
+                        if ((string) $user->school_id === (string) $schoolId) {
+                            $sub->orWhereNull('school_id');
+                        }
+                    });
+                })
+                ->exists();
+
+            if ($hasPermission) {
+                return;
+            }
+        }
+
         abort(403, 'You are not authorized to access financial statistics.');
+    }
+
+    /**
+     * @return array{0: ?Carbon, 1: ?Carbon}
+     */
+    protected function resolveDateRange(Request $request, ?string $period): array
+    {
+        $startsAt = $request->input('starts_at') ? Carbon::parse($request->input('starts_at')) : null;
+        $endsAt = $request->input('ends_at') ? Carbon::parse($request->input('ends_at')) : null;
+
+        if (! $startsAt && $period && $period !== 'all') {
+            $now = Carbon::now();
+            $startsAt = match ($period) {
+                '1h' => $now->copy()->subHour(),
+                'day' => $now->copy()->subDay(),
+                'week' => $now->copy()->subWeek(),
+                '10days' => $now->copy()->subDays(10),
+                'month' => $now->copy()->subMonth(),
+                'year' => $now->copy()->subYear(),
+                default => null,
+            };
+        }
+
+        return [$startsAt, $endsAt];
+    }
+
+    protected function mapPeriodToRegisterType(?string $period): ?string
+    {
+        return match ($period) {
+            'day', 'month', 'year' => $period,
+            default => null,
+        };
+    }
+
+    protected function formatBucketKey(Carbon $dt, string $grouping): string
+    {
+        return match ($grouping) {
+            '1h' => $dt->format('Y-m-d H:00'),
+            'day' => $dt->format('Y-m-d'),
+            'week' => $dt->copy()->startOfWeek()->format('Y-m-d'),
+            'month' => $dt->format('Y-m'),
+            default => $dt->format('Y-m-d H:i'),
+        };
     }
 
     protected function resolveUserId(Request $request): string|int|null
@@ -298,7 +390,7 @@ class FinancialController extends Controller
         ];
     }
 
-    protected function getTransactionReceipts(string|int|null $userId, ?Carbon $startsAt = null, ?Carbon $endsAt = null): Collection
+    protected function getTransactionReceipts(string|int|null $userId, ?Carbon $startsAt = null, ?Carbon $endsAt = null, string $grouping = 'all'): Collection
     {
         $user = User::with([
             'employee_receipts' => function ($query) use ($startsAt, $endsAt) {
@@ -310,18 +402,86 @@ class FinancialController extends Controller
                 }
                 $query->where(function ($q) {
                     $q->where('type', 'deposit')->orWhere('type', 'withdraw');
-                });
+                })->orderBy('created_at', 'asc');
             },
             'employee_receipts.user',
             'employee_receipts.services',
         ])->findOrFail($userId);
 
-        return $user->employee_receipts;
+        $receipts = $user->employee_receipts;
+
+        if ($grouping !== 'all') {
+            return $receipts
+                ->groupBy(fn ($receipt) => $this->formatBucketKey(Carbon::parse($receipt->created_at), $grouping))
+                ->sortKeys()
+                ->map(function (Collection $bucketReceipts, string $bucketLabel) {
+                    $bucketTotal = $bucketReceipts->sum(function ($r) {
+                        return $r->type === 'withdraw' ? -abs((float) $r->total) : (float) $r->total;
+                    });
+
+                    return [
+                        'date' => $bucketLabel,
+                        'name' => $bucketLabel,
+                        'total' => $bucketTotal,
+                        'type' => $bucketTotal >= 0 ? 'deposit' : 'withdraw',
+                        'count' => $bucketReceipts->count(),
+                        'created_at' => $bucketReceipts->first()?->created_at,
+                    ];
+                })
+                ->values();
+        }
+
+        return $receipts->map(function ($receipt) {
+            $formattedDate = $receipt->created_at
+                ? Carbon::parse($receipt->created_at)->format('Y-m-d H:i')
+                : '';
+            $userName = trim(($receipt->user?->firstname ?? '') . ' ' . ($receipt->user?->lastname ?? ''));
+            $signedTotal = $receipt->type === 'withdraw'
+                ? -abs((float) $receipt->total)
+                : (float) $receipt->total;
+
+            $receipt->total = $signedTotal;
+            $receipt->setAttribute('date', $formattedDate);
+            $receipt->setAttribute('name', $userName !== '' ? "{$userName} ({$formattedDate})" : $formattedDate);
+
+            return $receipt;
+        })->values();
     }
 
-    protected function getCheckoutStats(): array
+    protected function getCheckoutStats(?Carbon $startsAt = null, ?Carbon $endsAt = null, string $grouping = 'all'): array
     {
-        $rows = Checkout::selectRaw(
+        $baseQuery = Checkout::query()
+            ->when($startsAt, fn ($q) => $q->whereRaw('COALESCE(pay_date, created_at) >= ?', [$startsAt->toDateTimeString()]))
+            ->when($endsAt, fn ($q) => $q->whereRaw('COALESCE(pay_date, created_at) <= ?', [$endsAt->toDateTimeString()]));
+
+        if ($grouping !== 'all') {
+            $rows = $baseQuery
+                ->get(['price', 'discount', 'paid_price', 'pay_date', 'created_at'])
+                ->groupBy(fn ($row) => $this->formatBucketKey(Carbon::parse($row->pay_date ?? $row->created_at), $grouping))
+                ->sortKeys();
+
+            $stats = [];
+            $paid = [];
+            $notPaid = [];
+
+            foreach ($rows as $bucket => $groupRows) {
+                $totalPrice = $groupRows->sum(fn ($r) => (float) $r->price - (float) $r->discount);
+                $paidPrice = $groupRows->sum(fn ($r) => (float) $r->paid_price);
+                $notPaidPrice = $groupRows->sum(fn ($r) => (float) $r->price - (float) $r->discount - (float) $r->paid_price);
+
+                $stats[] = ['date' => $bucket, 'pay_date' => $bucket, 'total_price' => $totalPrice];
+                $paid[] = ['date' => $bucket, 'pay_date' => $bucket, 'total_price' => $paidPrice];
+                $notPaid[] = ['date' => $bucket, 'pay_date' => $bucket, 'total_price' => $notPaidPrice];
+            }
+
+            return [
+                'stats' => $stats,
+                'paid' => $paid,
+                'not_paid' => $notPaid,
+            ];
+        }
+
+        $rows = $baseQuery->selectRaw(
             'pay_date, SUM(price - discount) as total_price, SUM(paid_price) as paid_price, SUM(price - discount - paid_price) as not_paid_price'
         )
             ->groupBy('pay_date')
@@ -334,14 +494,17 @@ class FinancialController extends Controller
 
         foreach ($rows as $row) {
             $stats[] = [
+                'date' => $row->pay_date,
                 'pay_date' => $row->pay_date,
                 'total_price' => $row->total_price,
             ];
             $paid[] = [
+                'date' => $row->pay_date,
                 'pay_date' => $row->pay_date,
                 'total_price' => $row->paid_price,
             ];
             $notPaid[] = [
+                'date' => $row->pay_date,
                 'pay_date' => $row->pay_date,
                 'total_price' => $row->not_paid_price,
             ];
@@ -354,13 +517,20 @@ class FinancialController extends Controller
         ];
     }
 
-    protected function getRegisterPerEmployee(?string $type = null): array
+    protected function getRegisterPerEmployee(?string $type = null, ?Carbon $startsAt = null, ?Carbon $endsAt = null): array
     {
         $now = Carbon::now();
 
         $users = User::with([
-            'employee_receipts' => function ($query) use ($type, $now) {
-                if ($type === 'day') {
+            'employee_receipts' => function ($query) use ($type, $now, $startsAt, $endsAt) {
+                if ($startsAt || $endsAt) {
+                    if ($startsAt) {
+                        $query->where('created_at', '>=', $startsAt);
+                    }
+                    if ($endsAt) {
+                        $query->where('created_at', '<=', $endsAt);
+                    }
+                } elseif ($type === 'day') {
                     $query->whereDate('created_at', $now);
                 } elseif ($type === 'month') {
                     $query->whereMonth('created_at', $now->month)
@@ -369,8 +539,15 @@ class FinancialController extends Controller
                     $query->whereYear('created_at', $now->year);
                 }
             },
-            'expenses' => function ($query) use ($type, $now) {
-                if ($type === 'day') {
+            'expenses' => function ($query) use ($type, $now, $startsAt, $endsAt) {
+                if ($startsAt || $endsAt) {
+                    if ($startsAt) {
+                        $query->where('date', '>=', $startsAt);
+                    }
+                    if ($endsAt) {
+                        $query->where('date', '<=', $endsAt);
+                    }
+                } elseif ($type === 'day') {
                     $query->whereDate('date', $now);
                 } elseif ($type === 'month') {
                     $query->whereMonth('date', $now->month)
@@ -399,11 +576,27 @@ class FinancialController extends Controller
         return $data;
     }
 
-    protected function getEmployeeStats(): array
+    protected function getEmployeeStats(?Carbon $startsAt = null, ?Carbon $endsAt = null): array
     {
         $users = User::with([
-            'employee_receipts:id,employee_id,type,total',
-            'expenses:id,user_id,total',
+            'employee_receipts' => function ($query) use ($startsAt, $endsAt) {
+                $query->select('id', 'employee_id', 'type', 'total', 'created_at');
+                if ($startsAt) {
+                    $query->where('created_at', '>=', $startsAt);
+                }
+                if ($endsAt) {
+                    $query->where('created_at', '<=', $endsAt);
+                }
+            },
+            'expenses' => function ($query) use ($startsAt, $endsAt) {
+                $query->select('id', 'user_id', 'total', 'date');
+                if ($startsAt) {
+                    $query->where('date', '>=', $startsAt);
+                }
+                if ($endsAt) {
+                    $query->where('date', '<=', $endsAt);
+                }
+            },
         ])->get();
 
         $data = [
@@ -427,9 +620,15 @@ class FinancialController extends Controller
             }
         }
 
-        $totalCheckoutsNotPaid = Checkout::selectRaw('SUM(price - discount - paid_price) as total')
+        $totalCheckoutsNotPaid = Checkout::query()
+            ->when($startsAt, fn ($q) => $q->whereRaw('COALESCE(pay_date, created_at) >= ?', [$startsAt->toDateTimeString()]))
+            ->when($endsAt, fn ($q) => $q->whereRaw('COALESCE(pay_date, created_at) <= ?', [$endsAt->toDateTimeString()]))
+            ->selectRaw('SUM(price - discount - paid_price) as total')
             ->value('total');
-        $totalFeeInscriptionsNotPaid = FeeInscription::where('paid', false)
+        $totalFeeInscriptionsNotPaid = FeeInscription::query()
+            ->where('paid', false)
+            ->when($startsAt, fn ($q) => $q->whereRaw('COALESCE(date, created_at) >= ?', [$startsAt->toDateTimeString()]))
+            ->when($endsAt, fn ($q) => $q->whereRaw('COALESCE(date, created_at) <= ?', [$endsAt->toDateTimeString()]))
             ->sum('total');
 
         $data['checkouts_not_paid'] = -($totalCheckoutsNotPaid ?? 0);
@@ -438,9 +637,29 @@ class FinancialController extends Controller
         return $data;
     }
 
-    protected function getExpenseStats(): array
+    protected function getExpenseStats(?Carbon $startsAt = null, ?Carbon $endsAt = null, string $grouping = 'all'): array
     {
-        $expenses = Expense::selectRaw('date, SUM(total) as total_price')
+        $baseQuery = Expense::query()
+            ->when($startsAt, fn ($q) => $q->whereRaw('COALESCE(date, created_at) >= ?', [$startsAt->toDateTimeString()]))
+            ->when($endsAt, fn ($q) => $q->whereRaw('COALESCE(date, created_at) <= ?', [$endsAt->toDateTimeString()]));
+
+        if ($grouping !== 'all') {
+            $expenses = $baseQuery
+                ->get(['date', 'created_at', 'total'])
+                ->groupBy(fn ($row) => $this->formatBucketKey(Carbon::parse($row->date ?? $row->created_at), $grouping))
+                ->sortKeys()
+                ->map(fn (Collection $groupRows, string $bucket) => [
+                    'date' => $bucket,
+                    'total_price' => $groupRows->sum('total'),
+                ])
+                ->values();
+
+            return [
+                'expenses' => $expenses,
+            ];
+        }
+
+        $expenses = $baseQuery->selectRaw('date, SUM(total) as total_price')
             ->groupBy('date')
             ->orderBy('date', 'asc')
             ->get();
@@ -450,9 +669,51 @@ class FinancialController extends Controller
         ];
     }
 
-    protected function getFeeStats(): array
+    protected function getFeeStats(?Carbon $startsAt = null, ?Carbon $endsAt = null, string $grouping = 'all'): array
     {
-        $rows = FeeInscription::selectRaw(
+        $baseQuery = FeeInscription::query()
+            ->when($startsAt, fn ($q) => $q->whereRaw('COALESCE(date, created_at) >= ?', [$startsAt->toDateTimeString()]))
+            ->when($endsAt, fn ($q) => $q->whereRaw('COALESCE(date, created_at) <= ?', [$endsAt->toDateTimeString()]));
+
+        if ($grouping !== 'all') {
+            $rows = $baseQuery
+                ->get(['date', 'created_at', 'total', 'paid'])
+                ->groupBy(fn ($row) => $this->formatBucketKey(Carbon::parse($row->date ?? $row->created_at), $grouping))
+                ->sortKeys();
+
+            $total = [];
+            $paid = [];
+            $notPaid = [];
+
+            foreach ($rows as $bucket => $groupRows) {
+                $total[] = [
+                    'date' => $bucket,
+                    'total_price' => $groupRows->sum('total'),
+                ];
+                $paidRows = $groupRows->filter(fn ($r) => (bool) $r->paid);
+                if ($paidRows->isNotEmpty()) {
+                    $paid[] = [
+                        'date' => $bucket,
+                        'total_price' => $paidRows->sum('total'),
+                    ];
+                }
+                $unpaidRows = $groupRows->filter(fn ($r) => ! (bool) $r->paid);
+                if ($unpaidRows->isNotEmpty()) {
+                    $notPaid[] = [
+                        'date' => $bucket,
+                        'total_price' => $unpaidRows->sum('total'),
+                    ];
+                }
+            }
+
+            return [
+                'total' => $total,
+                'paid' => $paid,
+                'not_paid' => $notPaid,
+            ];
+        }
+
+        $rows = $baseQuery->selectRaw(
             'date, SUM(total) as total_price, '
             . 'SUM(CASE WHEN paid = true THEN total ELSE 0 END) as paid_price, '
             . 'SUM(CASE WHEN paid = false THEN total ELSE 0 END) as not_paid_price, '

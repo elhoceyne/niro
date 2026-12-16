@@ -330,13 +330,13 @@ export function InspectorPanel({
 
   const updateSettings = (patch) => {
     onUpdateNode?.(selectedNode.id, selectedType, {
-      settings: { ...settings, ...patch },
+      settings: patch,
     });
   };
 
   const updateStyles = (patch) => {
     onUpdateNode?.(selectedNode.id, selectedType, {
-      styles: { ...styles, ...patch },
+      styles: patch,
     });
   };
 
@@ -368,7 +368,7 @@ export function InspectorPanel({
   ];
 
   return (
-    <div className="flex h-full flex-col bg-[#1e2128] text-slate-200">
+    <div data-label="builder-inspector-panel" className="flex h-full flex-col bg-[#1e2128] text-slate-200">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
@@ -376,6 +376,7 @@ export function InspectorPanel({
             <IconButton
               size="sm"
               tone="neutral"
+              dataLabel="builder-inspector-back-btn"
               onClick={onBackToElements}
               aria-label={t("builderBackToElements")}
               className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
@@ -390,6 +391,7 @@ export function InspectorPanel({
           <IconButton
             size="sm"
             tone="neutral"
+            dataLabel="builder-inspector-duplicate-btn"
             onClick={() => onDuplicate?.(selectedNode.id, selectedType)}
             aria-label={t("builderDuplicate")}
             className="border-transparent! bg-transparent! text-xs! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-white!"
@@ -399,6 +401,7 @@ export function InspectorPanel({
           <IconButton
             size="sm"
             tone="danger"
+            dataLabel="builder-inspector-delete-btn"
             onClick={() => onDelete?.(selectedNode.id, selectedType)}
             aria-label={t("builderDelete")}
             className="border-transparent! bg-transparent! text-xs! text-rose-400! hover:border-rose-500/30! hover:bg-rose-500/15! hover:text-rose-300!"
@@ -421,6 +424,7 @@ export function InspectorPanel({
               key={tab.id}
               role="tab"
               aria-selected={active}
+              dataLabel={`builder-inspector-tab-${tab.id}`}
               variant="ghost"
               size="xs"
               onClick={() => setActiveTab(tab.id)}
@@ -479,6 +483,7 @@ export function InspectorPanel({
                           key={preset.id}
                           variant="secondary"
                           size="sm"
+                          dataLabel={`builder-column-preset-${preset.id}`}
                           tooltip={presetLabel}
                           aria-label={t("builderColumnLayoutAria", { label: presetLabel })}
                           onClick={() =>
@@ -689,16 +694,29 @@ export function InspectorPanel({
 
         {activeTab === "style" && (
           <>
-            <BackgroundControl styles={styles} onChange={updateStyles} />
+            <BackgroundControl
+              key={`bg-${selectedNode.id}`}
+              styles={styles}
+              onChange={updateStyles}
+            />
             <TypographyControl
+              key={`typo-${selectedNode.id}`}
               styles={styles}
               onChange={updateStyles}
               device={device}
               onDeviceChange={onDeviceChange}
             />
-            <BorderShadowControl styles={styles} onChange={updateStyles} />
+            <BorderShadowControl
+              key={`border-${selectedNode.id}`}
+              styles={styles}
+              onChange={updateStyles}
+            />
             {selectedType === "section" && (
-              <ShapeDividerControl settings={settings} onChange={updateSettings} />
+              <ShapeDividerControl
+                key={`shape-${selectedNode.id}`}
+                settings={settings}
+                onChange={updateSettings}
+              />
             )}
           </>
         )}
@@ -707,6 +725,7 @@ export function InspectorPanel({
           <>
             <ControlSection title={t("builderSpacingMarginPadding")} icon="fa-solid fa-expand">
               <BoxModelControl
+                key={`margin-${selectedNode.id}-${device}`}
                 label={t("builderMargin")}
                 prefix="margin"
                 styles={styles}
@@ -716,6 +735,7 @@ export function InspectorPanel({
               />
               <div className="border-t border-[#2d313d] pt-3">
                 <BoxModelControl
+                  key={`padding-${selectedNode.id}-${device}`}
                   label={t("builderPadding")}
                   prefix="padding"
                   styles={styles}

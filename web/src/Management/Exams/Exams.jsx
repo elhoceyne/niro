@@ -215,7 +215,7 @@ export function Exams() {
                     </div>
                   </div>
 
-                  {exam.status === "opened" && (
+                  {role === "student" && exam.status === "opened" && (
                     <ActionButton
                       variant="primary"
                       className="w-full"

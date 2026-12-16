@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 import QRCode from "react-qr-code";
 import {
@@ -65,16 +65,24 @@ const generalInfoSchema = z.object({
 		),
 });
 
-const passwordFormSchema = z
-	.object({
-		old_password: requiredString("Current password"),
-		password: passwordSchema,
-		password_confirmation: requiredString("Password confirmation"),
-	})
-	.refine((vals) => vals.password === vals.password_confirmation, {
-		path: ["password_confirmation"],
-		message: "Passwords do not match",
-	});
+function buildPasswordFormSchema(t) {
+	return z
+		.object({
+			old_password: z
+				.string({ error: t("valFieldRequired", { field: t("currentPassword") }) })
+				.trim()
+				.min(1, t("valFieldRequired", { field: t("currentPassword") })),
+			password: passwordSchema,
+			password_confirmation: z
+				.string({ error: t("authConfirmPasswordRequired") })
+				.trim()
+				.min(1, t("authConfirmPasswordRequired")),
+		})
+		.refine((vals) => vals.password === vals.password_confirmation, {
+			path: ["password_confirmation"],
+			message: "Passwords do not match",
+		});
+}
 
 const INPUT_BASE =
 	"w-full rounded-xl border bg-md-surface-lowest px-3 py-2 text-sm text-foreground placeholder:text-placeholder transition-colors focus:outline-none focus:ring-2";
@@ -158,6 +166,7 @@ function PasswordInput({
 	autoComplete,
 	showLabel,
 	hideLabel,
+	dataLabel,
 }) {
 	const [visible, setVisible] = useState(false);
 
@@ -171,6 +180,7 @@ function PasswordInput({
 					type={visible ? "text" : "password"}
 					name={name}
 					id={id}
+					data-label={dataLabel}
 					autoComplete={autoComplete}
 					aria-invalid={Boolean(error) || undefined}
 					className={`${inputClass(error)} pe-11`}
@@ -181,6 +191,7 @@ function PasswordInput({
 				<IconButton
 					tone="neutral"
 					size="sm"
+					data-label={dataLabel ? `${dataLabel}-toggle` : undefined}
 					onClick={() => setVisible((prev) => !prev)}
 					aria-label={visible ? hideLabel : showLabel}
 					aria-pressed={visible}
@@ -200,20 +211,28 @@ function PasswordInput({
 
 export function Settings() {
 	const { t } = useTranslation();
+	const passwordFormSchema = useMemo(() => buildPasswordFormSchema(t), [t]);
 	const authUser = useAtomValue(userAtom);
+	const setAuthUser = useSetAtom(userAtom);
 	const { user: remoteUser, isLoading, error, reload } = useProfile({ include: "full" });
 	const user = remoteUser?.id ? remoteUser : authUser?.id ? authUser : remoteUser;
+	const syncUpdatedUser = useCallback(async () => {
+		const fresh = await reload();
+		if (fresh?.id) {
+			setAuthUser((prev) => ({ ...(prev || {}), ...fresh }));
+		}
+	}, [reload, setAuthUser]);
 	const {
 		dispatch: updateDispatch,
 		isPending: updatingProfile,
 		error: profileError,
 		fieldErrors: profileHookErrors,
-	} = useUpdateProfile(reload);
+	} = useUpdateProfile(syncUpdatedUser);
 	const {
 		dispatch: photoDispatch,
 		isPending: changingPhoto,
 		error: photoError,
-	} = useChangePhoto(reload);
+	} = useChangePhoto(syncUpdatedUser);
 	const {
 		dispatch: passwordDispatch,
 		isPending: changingPassword,
@@ -273,6 +292,7 @@ export function Settings() {
 		if (localPasswordBanner) setLocalPasswordBanner("");
 	};
 
+	const phoneKey = extractFirstPhone(user?.phone_numbers);
 	useEffect(() => {
 		if (!user?.id) return;
 		setFirstname(user.firstname ?? "");
@@ -280,10 +300,20 @@ export function Settings() {
 		setAddress(user.address ?? "");
 		setBirthdate(user.birthdate ?? "");
 		setBirthplace(user.birthplace ?? "");
-		setPhoneNumbers(extractFirstPhone(user.phone_numbers));
+		setPhoneNumbers(phoneKey);
 		setGender(user.gender || "male");
 		setAvatarError(false);
-	}, [user]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [
+		user?.id,
+		user?.firstname,
+		user?.lastname,
+		user?.address,
+		user?.birthdate,
+		user?.birthplace,
+		user?.gender,
+		phoneKey,
+	]);
 
 	if (isLoading && !user?.id) {
 		return <SettingsSkeleton label={t("loadingSettings")} />;
@@ -372,6 +402,7 @@ export function Settings() {
 				action={
 					<Link
 						to="/profile"
+						data-label="settings-profile-link"
 						className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none whitespace-nowrap text-foreground transition-[border-radius,background-color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 					>
 						<span>{t("profile")}</span>
@@ -387,6 +418,7 @@ export function Settings() {
 						type="button"
 						variant="secondary"
 						size="sm"
+						data-label="settings-retry-btn"
 						onClick={reload}
 						className="shrink-0"
 					>
@@ -443,6 +475,7 @@ export function Settings() {
 						<input
 							type="file"
 							accept="image/*"
+							data-label="settings-avatar-input"
 							aria-label={t("uploadProfilePicture")}
 							onChange={(event) => {
 								const file = event.target.files?.[0];
@@ -529,6 +562,7 @@ export function Settings() {
 								<input
 									type="text"
 									id="settings-firstname"
+									data-label="settings-firstname-input"
 									autoComplete="given-name"
 									aria-invalid={Boolean(mergedProfileErrors.firstname) || undefined}
 									className={inputClass(mergedProfileErrors.firstname)}
@@ -549,6 +583,7 @@ export function Settings() {
 								<input
 									type="text"
 									id="settings-lastname"
+									data-label="settings-lastname-input"
 									autoComplete="family-name"
 									aria-invalid={Boolean(mergedProfileErrors.lastname) || undefined}
 									className={inputClass(mergedProfileErrors.lastname)}
@@ -569,6 +604,7 @@ export function Settings() {
 								<input
 									type="date"
 									id="settings-birthdate"
+									data-label="settings-birthdate-input"
 									autoComplete="bday"
 									aria-invalid={Boolean(mergedProfileErrors.birthdate) || undefined}
 									className={inputClass(mergedProfileErrors.birthdate)}
@@ -588,6 +624,7 @@ export function Settings() {
 								<input
 									type="text"
 									id="settings-birthplace"
+									data-label="settings-birthplace-input"
 									aria-invalid={Boolean(mergedProfileErrors.birthplace) || undefined}
 									className={inputClass(mergedProfileErrors.birthplace)}
 									placeholder={t("birthplace")}
@@ -607,6 +644,7 @@ export function Settings() {
 								<input
 									type="text"
 									id="settings-address"
+									data-label="settings-address-input"
 									autoComplete="street-address"
 									aria-invalid={Boolean(mergedProfileErrors.address) || undefined}
 									className={inputClass(mergedProfileErrors.address)}
@@ -626,6 +664,7 @@ export function Settings() {
 								</label>
 								<select
 									id="settings-gender"
+									data-label="settings-gender-select"
 									aria-invalid={Boolean(mergedProfileErrors.gender) || undefined}
 									className={inputClass(mergedProfileErrors.gender)}
 									value={gender}
@@ -647,6 +686,7 @@ export function Settings() {
 								<input
 									type="tel"
 									id="settings-phone"
+									data-label="settings-phone-input"
 									autoComplete="tel"
 									aria-invalid={Boolean(mergedProfileErrors.phone_numbers) || undefined}
 									className={inputClass(mergedProfileErrors.phone_numbers)}
@@ -665,6 +705,7 @@ export function Settings() {
 							<ActionButton
 								type="submit"
 								variant="primary"
+								data-label="settings-save-profile-btn"
 								loading={updatingProfile}
 								loadingText={t("saving")}
 							>
@@ -695,6 +736,7 @@ export function Settings() {
 						<PasswordInput
 							id="old_password"
 							name="old_password"
+							dataLabel="settings-old-password-input"
 							label={t("currentPassword")}
 							autoComplete="current-password"
 							value={old_password}
@@ -710,6 +752,7 @@ export function Settings() {
 						<PasswordInput
 							id="password"
 							name="password"
+							dataLabel="settings-new-password-input"
 							label={t("newPassword")}
 							autoComplete="new-password"
 							value={password}
@@ -725,6 +768,7 @@ export function Settings() {
 						<PasswordInput
 							id="password_confirmation"
 							name="password_confirmation"
+							dataLabel="settings-confirm-password-input"
 							label={t("authConfirmPassword")}
 							autoComplete="new-password"
 							value={password_confirmation}
@@ -741,6 +785,7 @@ export function Settings() {
 							<ActionButton
 								type="submit"
 								variant="primary"
+								data-label="settings-update-password-btn"
 								loading={changingPassword}
 								loadingText={t("updating")}
 							>

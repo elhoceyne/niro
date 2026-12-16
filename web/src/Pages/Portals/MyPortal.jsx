@@ -66,7 +66,7 @@ export function MyPortal() {
       <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6" data-label="my-portal-page">
         <SectionHeader
           title={t("myPortalTitle", { defaultValue: "My Learning & Orders Portal" })}
-          description={t("myPortalDesc", {
+          subtitle={t("myPortalDesc", {
             defaultValue: "View your school enrollments, wallets, library orders, dawarat event tickets, and e-learn progress across all schools.",
           })}
         />

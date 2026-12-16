@@ -79,18 +79,31 @@ function useAsyncMutation(executor, onSuccess) {
   };
 }
 
-export function useUsers({ page, sortBy, sortDirection, perPage, search, gender, role } = {}) {
-  const setUsers = useSetAtom(usersAtom);
-  const setIsLoading = useSetAtom(usersLoadingAtom);
-  const setError = useSetAtom(usersErrorAtom);
+function useUsersState(
+  { page, sortBy, sortDirection, perPage, search, gender, role } = {},
+  { isolated = false } = {}
+) {
+  const [sharedUsers, setSharedUsers] = useAtom(usersAtom);
+  const [sharedLoading, setSharedLoading] = useAtom(usersLoadingAtom);
+  const [sharedError, setSharedError] = useAtom(usersErrorAtom);
+  const [localUsers, setLocalUsers] = useState([]);
+  const [localLoading, setLocalLoading] = useState(Boolean(isolated));
+  const [localError, setLocalError] = useState(null);
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
-  const [refresh] = useAtom(usersRefreshAtom);
+  const [refresh, incrementRefresh] = useAtom(usersRefreshAtom);
   const [totalPages, setTotalPages] = useState(1);
+
+  const setUsers = isolated ? setLocalUsers : setSharedUsers;
+  const setIsLoading = isolated ? setLocalLoading : setSharedLoading;
+  const setError = isolated ? setLocalError : setSharedError;
 
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
     setError(null);
+    if (isolated) {
+      setLocalUsers([]);
+    }
 
     fetchUsers({ page, sortBy, sortDirection, perPage, search, gender, role })
       .then((data) => {
@@ -109,23 +122,28 @@ export function useUsers({ page, sortBy, sortDirection, perPage, search, gender,
     return () => {
       cancelled = true;
     };
-  }, [refresh, activeSchoolId, page, sortBy, sortDirection, perPage, search, gender, role, setError, setIsLoading, setUsers]);
-
-  return totalPages;
-}
-
-export function useUsersQuery(params = {}) {
-  const [users] = useAtom(usersAtom);
-  const [isLoading] = useAtom(usersLoadingAtom);
-  const [error] = useAtom(usersErrorAtom);
-  const increment = useSetAtom(usersRefreshAtom);
-  const totalPages = useUsers(params);
+  }, [isolated, refresh, activeSchoolId, page, sortBy, sortDirection, perPage, search, gender, role, setError, setIsLoading, setUsers]);
 
   const reload = useCallback(() => {
-    increment((r) => r + 1);
-  }, [increment]);
+    incrementRefresh((r) => r + 1);
+  }, [incrementRefresh]);
 
-  return { users, totalPages, isLoading, error, reload, refetch: reload };
+  return {
+    users: isolated ? localUsers : sharedUsers,
+    totalPages,
+    isLoading: isolated ? localLoading : sharedLoading,
+    error: isolated ? localError : sharedError,
+    reload,
+    refetch: reload,
+  };
+}
+
+export function useUsers(params = {}) {
+  return useUsersState(params, { isolated: false }).totalPages;
+}
+
+export function useUsersQuery(params = {}, options = {}) {
+  return useUsersState(params, options);
 }
 
 export function useUserMutation(action, data, onSuccess) {

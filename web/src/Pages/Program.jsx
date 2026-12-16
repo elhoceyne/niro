@@ -13,8 +13,9 @@ import {
   X,
 } from "lucide-react";
 import api, { extractApiErrors } from "@/config/axios.js";
+import { getStoredSchoolId } from "@/config/tenantAtoms.js";
 import { getFileUrl } from "@/services/files.js";
-import { fetchPublicSchoolCatalog } from "@/services/schools.js";
+import { fetchPublicSchoolCatalog, fetchPublicSchools } from "@/services/schools.js";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
 import { NiroProgram } from "@/Components/Carousels/NiroProgram";
@@ -116,6 +117,30 @@ export function Program() {
           silent: true,
         });
         const list = Array.isArray(data) ? data : (data?.data ?? []);
+        const token = typeof window !== "undefined" ? window.localStorage.getItem("token") : null;
+        const hasToken = Boolean(token && token !== "null" && token !== "undefined");
+        if (list.length === 0 && !hasToken && !getStoredSchoolId()) {
+          const schoolsRes = await fetchPublicSchools({ perPage: "all" });
+          const schools = Array.isArray(schoolsRes) ? schoolsRes : (schoolsRes?.data ?? []);
+          if (schools.length > 0) {
+            const catalogResults = await Promise.allSettled(
+              schools.map((school) =>
+                fetchPublicSchoolCatalog(school.slug, { silentAuth: true, silent: true })
+              )
+            );
+            const publicGroups = catalogResults.flatMap((res, idx) => {
+              if (res.status !== "fulfilled") return [];
+              const school = res.value?.school || schools[idx];
+              const items = Array.isArray(res.value?.groups) ? res.value.groups : [];
+              return items.map((item) => ({
+                ...item,
+                school: item.school || (school ? { id: school.id, name: school.name, slug: school.slug } : undefined),
+              }));
+            });
+            setGroups(publicGroups);
+            return;
+          }
+        }
         setGroups(list);
       }
     } catch (err) {
@@ -429,8 +454,9 @@ export function Program() {
                       : null;
                 const isFull = capacity > 0 && remainingSeats !== null && remainingSeats <= 0;
 
-                const detailHref = schoolSlug
-                  ? `/group/${group.id}?school=${encodeURIComponent(schoolSlug)}`
+                const groupSchoolSlug = schoolSlug || group?.school?.slug || "";
+                const detailHref = groupSchoolSlug
+                  ? `/group/${group.id}?school=${encodeURIComponent(groupSchoolSlug)}`
                   : `/group/${group.id}`;
 
                 return (

@@ -6,23 +6,18 @@ import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilien
 import { SearchInput } from "@/Components/UI/Primitives";
 import { useAsyncAction } from "@/hooks/useAsyncAction.js";
 import { useStudentOptions, useGroupOptions } from "@/hooks/useFilters.js";
-import { fetchInscriptionFees } from "@/services/financials.js";
 
 export function FeesFilter({
 	hide,
-	setInscriptionFees,
 	group_id,
 	student_id,
 	search,
-	sortBy,
-	sortDirection,
 	setGroupId,
 	setStudentId,
 	setSearch,
 	type,
 	end_date,
 	start_date,
-	setTotalPages,
 	setType,
 	setEndDate,
 	setStartDate,
@@ -68,26 +63,13 @@ export function FeesFilter({
 
 	const { execute, isPending, error, fieldErrors, setFieldErrors, setError } = useAsyncAction(
 		async () => {
-			const params = {
-				sortBy,
-				sortDirection,
-				search: draftSearch,
-				group_id: draftGroupId,
-				student_id: draftStudentId,
-				start_date: draftStartDate,
-				end_date: draftEndDate,
-				type: draftType,
-			};
-			const result = await fetchInscriptionFees(params);
 			setSearch?.(draftSearch);
 			setType?.(draftType);
 			setGroupId?.(draftGroupId);
 			setStudentId?.(draftStudentId);
 			setStartDate?.(draftStartDate);
 			setEndDate?.(draftEndDate);
-			setInscriptionFees?.(Array.isArray(result) ? result : (result?.data ?? []));
-			setTotalPages?.(result?.last_page);
-			return result;
+			return true;
 		},
 		{
 			schema: filterSchema,
@@ -116,7 +98,7 @@ export function FeesFilter({
 	};
 
 	return (
-		<form onSubmit={handleSubmit} noValidate className="flex w-full flex-col gap-4">
+		<form onSubmit={handleSubmit} noValidate data-label="fees-filter-form" className="flex w-full flex-col gap-4">
 			<FormErrorBanner message={!Object.keys(fieldErrors).length ? error : ""} />
 
 			<div>
@@ -125,6 +107,7 @@ export function FeesFilter({
 				</label>
 				<SearchInput
 					id="fees-filter-search"
+					dataLabel="fees-filter-search"
 					className="mt-1.5"
 					placeholder={t("searchFeesPlaceholder")}
 					value={draftSearch}
@@ -138,6 +121,7 @@ export function FeesFilter({
 				</label>
 				<select
 					id="fees-filter-type"
+					data-label="fees-filter-type"
 					className="mt-1.5 h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
 					value={draftType}
 					onChange={(event) => setDraftType(event.target.value)}
@@ -155,6 +139,7 @@ export function FeesFilter({
 						{t("groupFilterLabel")}
 					</label>
 					<SelectOption
+						dataLabel="fees-filter-group"
 						value={draftGroupId}
 						onChange={(option) => setDraftGroupId(option?.id ?? "")}
 						data={groups}
@@ -172,6 +157,7 @@ export function FeesFilter({
 						{t("studentFilterLabel")}
 					</label>
 					<SelectOption
+						dataLabel="fees-filter-student"
 						value={draftStudentId}
 						onChange={(option) => setDraftStudentId(option?.id ?? "")}
 						data={students}
@@ -190,6 +176,7 @@ export function FeesFilter({
 					</label>
 					<input
 						id="fees-filter-start"
+						data-label="fees-filter-start"
 						className="mt-1.5 h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
 						type="date"
 						value={draftStartDate}
@@ -207,6 +194,7 @@ export function FeesFilter({
 					</label>
 					<input
 						id="fees-filter-end"
+						data-label="fees-filter-end"
 						className="mt-1.5 h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
 						type="date"
 						value={draftEndDate}
@@ -220,12 +208,20 @@ export function FeesFilter({
 			</div>
 
 			<div className="flex flex-wrap items-center justify-end gap-3 border-t border-md-outline-variant pt-4">
-				<ActionButton type="button" variant="secondary" size="md" disabled={isPending} onClick={handleReset}>
+				<ActionButton
+					type="button"
+					variant="secondary"
+					size="md"
+					dataLabel="fees-filter-reset-btn"
+					disabled={isPending}
+					onClick={handleReset}
+				>
 					{t("reset")}
 				</ActionButton>
 				<ActionButton
 					type="submit"
 					size="md"
+					dataLabel="fees-filter-apply-btn"
 					loading={isPending}
 					loadingText={t("applyingFilters")}
 					className="flex-1 sm:flex-none"

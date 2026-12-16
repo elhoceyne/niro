@@ -7,6 +7,7 @@ export function GoogleSignInButton({
   loading = false,
   disabled = false,
   label,
+  dataLabel = "auth-google-signin",
 }) {
   const { t } = useTranslation();
   const displayLabel = label || t("authContinueWithGoogle");
@@ -25,6 +26,7 @@ export function GoogleSignInButton({
         type="button"
         variant="secondary"
         size="lg"
+        dataLabel={dataLabel}
         loading={loading}
         disabled={disabled}
         loadingText={t("authConnectingGoogle")}

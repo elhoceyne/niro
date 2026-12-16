@@ -126,16 +126,39 @@ export function MeetingRoom() {
   const [chatInput, setChatInput] = useState("");
 
   const localStreamRef = useRef(null);
+  const displayStreamRef = useRef(null);
   const localVideoRef = useRef(null);
   const peersRef = useRef(new Map());
   const politeStateRef = useRef(new Map());
   const channelRef = useRef(null);
   const lastSignalIdRef = useRef(0);
+  const seenSignalsRef = useRef(new Set());
   const joinedRef = useRef(false);
+  const micOnRef = useRef(micOn);
+  const camOnRef = useRef(camOn);
+  const screenOnRef = useRef(screenOn);
+  const mediaPromiseRef = useRef(null);
 
   useEffect(() => {
     joinedRef.current = joined;
   }, [joined]);
+  useEffect(() => {
+    micOnRef.current = micOn;
+  }, [micOn]);
+  useEffect(() => {
+    camOnRef.current = camOn;
+  }, [camOn]);
+  useEffect(() => {
+    screenOnRef.current = screenOn;
+  }, [screenOn]);
+
+  useEffect(() => {
+    if (!localVideoRef.current) return;
+    const activeStream = screenOn && displayStreamRef.current ? displayStreamRef.current : localStreamRef.current;
+    if (activeStream && localVideoRef.current.srcObject !== activeStream) {
+      localVideoRef.current.srcObject = activeStream;
+    }
+  }, [joined, camOn, screenOn]);
 
   const isHost = Boolean(meeting?.is_host || meeting?.host_user_id === myId);
 
@@ -161,6 +184,10 @@ export function MeetingRoom() {
   }, [loadRoomMeta]);
 
   const stopMediaTracks = useCallback(() => {
+    if (displayStreamRef.current) {
+      displayStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      displayStreamRef.current = null;
+    }
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((tr) => tr.stop());
       localStreamRef.current = null;
@@ -169,27 +196,65 @@ export function MeetingRoom() {
     peersRef.current.clear();
   }, []);
 
-  const acquireLocalMedia = useCallback(async (audio = true, video = true) => {
-    if (!navigator?.mediaDevices?.getUserMedia) {
-      return null;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio,
-        video: video ? { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } } : false,
+  const syncStreamToPeers = useCallback((stream) => {
+    if (!stream) return;
+    peersRef.current.forEach((pc) => {
+      const senders = pc.getSenders ? pc.getSenders() : [];
+      const transceivers = pc.getTransceivers ? pc.getTransceivers() : [];
+      stream.getTracks().forEach((track) => {
+        if (senders.some((s) => s.track?.id === track.id)) return;
+        const matchingTransceiver = transceivers.find(
+          (tr) => tr.receiver?.track?.kind === track.kind && (!tr.sender?.track || tr.sender.track.readyState === "ended")
+        );
+        if (matchingTransceiver?.sender) {
+          if (matchingTransceiver.direction === "recvonly") {
+            matchingTransceiver.direction = "sendrecv";
+          }
+          matchingTransceiver.sender.replaceTrack(track).catch(() => {});
+        } else {
+          pc.addTrack(track, stream);
+        }
       });
-      localStreamRef.current = stream;
-      if (localVideoRef.current) {
-        localVideoRef.current.srcObject = stream;
-      }
-      return stream;
-    } catch {
-      return null;
-    }
+    });
   }, []);
 
+  const acquireLocalMedia = useCallback(
+    async (audio = true, video = true) => {
+      if (!audio && !video) {
+        return null;
+      }
+      if (!navigator?.mediaDevices?.getUserMedia) {
+        return null;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio,
+          video: video ? { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } } : false,
+        });
+        if (localStreamRef.current && localStreamRef.current !== stream) {
+          localStreamRef.current.getTracks().forEach((tr) => tr.stop());
+        }
+        stream.getAudioTracks().forEach((tr) => {
+          tr.enabled = micOnRef.current;
+        });
+        stream.getVideoTracks().forEach((tr) => {
+          tr.enabled = camOnRef.current;
+        });
+        localStreamRef.current = stream;
+        if (localVideoRef.current && !screenOnRef.current) {
+          localVideoRef.current.srcObject = stream;
+        }
+        syncStreamToPeers(stream);
+        return stream;
+      } catch {
+        return null;
+      }
+    },
+    [syncStreamToPeers]
+  );
+
   useEffect(() => {
-    acquireLocalMedia(true, true);
+    mediaPromiseRef.current = acquireLocalMedia(true, true);
     return () => {
       stopMediaTracks();
       if (joinedRef.current) {
@@ -200,12 +265,16 @@ export function MeetingRoom() {
 
   const emitSignal = useCallback(
     async (type, payload, toUserId = null) => {
+      const clientMsgId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${myId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const enrichedPayload = { ...(payload || {}), client_msg_id: clientMsgId };
       const msg = {
-        id: Date.now(),
         from_user_id: myId,
         to_user_id: toUserId,
         type,
-        payload,
+        payload: enrichedPayload,
       };
       if (channelRef.current?.whisper) {
         try {
@@ -215,7 +284,7 @@ export function MeetingRoom() {
         }
       }
       try {
-        await sendMeetingSignal(id, { to_user_id: toUserId, type, payload });
+        await sendMeetingSignal(id, { to_user_id: toUserId, type, payload: enrichedPayload });
       } catch {
         // best-effort signal
       }
@@ -236,6 +305,24 @@ export function MeetingRoom() {
         localStreamRef.current.getTracks().forEach((track) => {
           pc.addTrack(track, localStreamRef.current);
         });
+      } else if (typeof pc.addTransceiver === "function") {
+        pc.addTransceiver("audio", { direction: "recvonly" });
+        pc.addTransceiver("video", { direction: "recvonly" });
+      }
+
+      if (displayStreamRef.current) {
+        const screenTrack = displayStreamRef.current.getVideoTracks()?.[0];
+        if (screenTrack) {
+          const videoTransceiver = pc.getTransceivers?.().find((tr) => tr.receiver?.track?.kind === "video");
+          if (videoTransceiver?.sender) {
+            if (videoTransceiver.direction === "recvonly") {
+              videoTransceiver.direction = "sendrecv";
+            }
+            videoTransceiver.sender.replaceTrack(screenTrack).catch(() => {});
+          } else {
+            pc.addTrack(screenTrack, displayStreamRef.current);
+          }
+        }
       }
 
       pc.onicecandidate = (evt) => {
@@ -287,8 +374,30 @@ export function MeetingRoom() {
       if (sig.to_user_id && String(sig.to_user_id) !== myId) return;
       const payload = sig.payload || sig.payload_json || {};
 
+      const dedupKey = payload.client_msg_id
+        ? `c:${payload.client_msg_id}`
+        : sig.id
+          ? `db:${sig.id}`
+          : null;
+      if (dedupKey) {
+        if (seenSignalsRef.current.has(dedupKey)) return;
+        seenSignalsRef.current.add(dedupKey);
+        if (seenSignalsRef.current.size > 500) {
+          const oldest = seenSignalsRef.current.values().next().value;
+          seenSignalsRef.current.delete(oldest);
+        }
+      }
+
+      if (sig.type === "media" && typeof payload.room_locked === "boolean") {
+        setMeeting((prev) => (prev ? { ...prev, is_locked: payload.room_locked } : prev));
+        return;
+      }
+
       if (sig.type === "chat") {
-        setChatMessages((prev) => [...prev, { id: sig.id || Date.now(), sender: payload.name || "Member", text: payload.text || "" }]);
+        setChatMessages((prev) => [
+          ...prev,
+          { id: sig.id || payload.client_msg_id || Date.now(), sender: payload.name || "Member", text: payload.text || "" },
+        ]);
         return;
       }
 
@@ -394,6 +503,17 @@ export function MeetingRoom() {
         const res = await pollMeetingSignals(id, lastSignalIdRef.current);
         if (!active) return;
         if (Array.isArray(res.participants)) setParticipants(res.participants);
+        if (typeof res.is_locked === "boolean" || res.meeting_status) {
+          setMeeting((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  ...(typeof res.is_locked === "boolean" ? { is_locked: res.is_locked } : {}),
+                  ...(res.meeting_status ? { status: res.meeting_status } : {}),
+                }
+              : prev
+          );
+        }
         if (Array.isArray(res.signals)) {
           for (const sig of res.signals) {
             if (sig.id > lastSignalIdRef.current) lastSignalIdRef.current = sig.id;
@@ -418,6 +538,12 @@ export function MeetingRoom() {
   const handleJoinNow = async () => {
     setJoining(true);
     try {
+      if (!localStreamRef.current && mediaPromiseRef.current) {
+        await Promise.race([
+          mediaPromiseRef.current,
+          new Promise((resolve) => setTimeout(resolve, 400)),
+        ]);
+      }
       const res = await joinMeeting(id, { is_muted: !micOn, is_camera_off: !camOn });
       setMeeting(res.meeting);
       setParticipants(res.participants || []);
@@ -464,24 +590,61 @@ export function MeetingRoom() {
     if (joined) emitSignal("media", { is_muted: !micOn, is_camera_off: !next });
   };
 
+  const stopScreenShare = useCallback(async () => {
+    if (displayStreamRef.current) {
+      displayStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      displayStreamRef.current = null;
+    }
+    setScreenOn(false);
+
+    const wantAudio = micOnRef.current;
+    const wantVideo = camOnRef.current;
+    let nextStream = null;
+    if (wantAudio || wantVideo) {
+      nextStream = await acquireLocalMedia(wantAudio, wantVideo);
+    }
+
+    const nextVideoTrack = wantVideo ? nextStream?.getVideoTracks()?.[0] || null : null;
+    peersRef.current.forEach((pc) => {
+      const videoTransceiver = pc.getTransceivers?.().find((tr) => tr.receiver?.track?.kind === "video");
+      const videoSender =
+        videoTransceiver?.sender || pc.getSenders?.().find((s) => s.track?.kind === "video");
+      if (videoSender) {
+        videoSender.replaceTrack(nextVideoTrack).catch(() => {});
+      }
+    });
+
+    if (localVideoRef.current) {
+      localVideoRef.current.srcObject = nextStream || localStreamRef.current || null;
+    }
+  }, [acquireLocalMedia]);
+
   const toggleScreenShare = async () => {
     if (!navigator?.mediaDevices?.getDisplayMedia) return;
     if (screenOn) {
-      setScreenOn(false);
-      await acquireLocalMedia(micOn, camOn);
+      await stopScreenShare();
       return;
     }
     try {
       const displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
       const screenTrack = displayStream.getVideoTracks()[0];
       if (!screenTrack) return;
+      displayStreamRef.current = displayStream;
       screenTrack.onended = () => {
-        setScreenOn(false);
-        acquireLocalMedia(micOn, camOn);
+        stopScreenShare();
       };
       peersRef.current.forEach((pc) => {
-        const sender = pc.getSenders().find((s) => s.track?.kind === "video");
-        if (sender) sender.replaceTrack(screenTrack);
+        const videoTransceiver = pc.getTransceivers?.().find((tr) => tr.receiver?.track?.kind === "video");
+        const sender =
+          videoTransceiver?.sender || pc.getSenders?.().find((s) => s.track?.kind === "video");
+        if (sender) {
+          if (videoTransceiver && videoTransceiver.direction === "recvonly") {
+            videoTransceiver.direction = "sendrecv";
+          }
+          sender.replaceTrack(screenTrack).catch(() => {});
+        } else {
+          pc.addTrack(screenTrack, displayStream);
+        }
       });
       if (localVideoRef.current) localVideoRef.current.srcObject = displayStream;
       setScreenOn(true);
@@ -489,6 +652,25 @@ export function MeetingRoom() {
       // user cancelled picker
     }
   };
+
+  const handleHostAction = useCallback(
+    async (action, targetUserId = null) => {
+      try {
+        const res = await sendMeetingHostAction(id, action, targetUserId);
+        if (res?.meeting) {
+          setMeeting((prev) => ({
+            ...(prev || {}),
+            ...res.meeting,
+            is_host: res.meeting.is_host ?? prev?.is_host,
+            whiteboard: res.meeting.whiteboard ?? prev?.whiteboard,
+          }));
+        }
+      } catch (err) {
+        notifyError(extractApiErrors(err).message);
+      }
+    },
+    [id]
+  );
 
   const toggleRaiseHand = () => {
     const next = !handRaised;
@@ -539,7 +721,7 @@ export function MeetingRoom() {
                   {myName.slice(0, 2).toUpperCase()}
                 </div>
               )}
-              <div className="absolute bottom-3 start-1/2 flex -translate-x-1/2 items-center gap-2">
+              <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
                 <ActionTooltip
                   label={
                     micOn
@@ -627,8 +809,12 @@ export function MeetingRoom() {
           {meeting?.join_code && (
             <button
               type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText(meeting.join_code);
+              onClick={async () => {
+                try {
+                  await navigator.clipboard?.writeText(meeting.join_code);
+                } catch {
+                  // Clipboard write permission may be denied in sandboxed contexts
+                }
                 notifySuccess(t("copied", { defaultValue: "Code copied." }));
               }}
               className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2.5 py-0.5 font-mono text-xs text-sky-300"
@@ -639,22 +825,22 @@ export function MeetingRoom() {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {isHost && (
             <>
               <button
                 type="button"
-                onClick={() => sendMeetingHostAction(id, "mute_all")}
-                className="hidden rounded-full bg-slate-800 px-3 py-1 text-xs font-medium hover:bg-slate-700 sm:inline-flex"
+                onClick={() => handleHostAction("mute_all")}
+                data-label="meet-mute-all-btn"
+                className="inline-flex items-center rounded-full bg-slate-800 px-2.5 py-1 text-xs font-medium hover:bg-slate-700 sm:px-3"
               >
                 {t("muteAll", { defaultValue: "Mute All" })}
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  sendMeetingHostAction(id, "toggle_lock").then((r) => setMeeting(r.meeting))
-                }
-                className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-3 py-1 text-xs font-medium hover:bg-slate-700"
+                onClick={() => handleHostAction("toggle_lock")}
+                data-label="meet-toggle-lock-btn"
+                className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2.5 py-1 text-xs font-medium hover:bg-slate-700 sm:px-3"
               >
                 {meeting?.is_locked ? <Lock className="h-3 w-3 text-amber-400" /> : <Unlock className="h-3 w-3" />}
                 <span>{meeting?.is_locked ? t("unlock", { defaultValue: "Unlock" }) : t("lock", { defaultValue: "Lock" })}</span>
@@ -665,10 +851,10 @@ export function MeetingRoom() {
       </header>
 
       {/* Main Call Stage + Optional Split Whiteboard & Drawer */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <div
           className={`flex min-w-0 flex-1 flex-col p-3 ${
-            showWhiteboard ? "lg:w-1/3 lg:max-w-md lg:flex-none" : ""
+            showWhiteboard ? "max-h-[36vh] shrink-0 lg:max-h-none lg:w-1/3 lg:max-w-md lg:flex-none" : ""
           }`}
         >
           <div className={`grid flex-1 gap-3 overflow-y-auto ${remoteParticipants.length === 0 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"}`}>
@@ -693,8 +879,8 @@ export function MeetingRoom() {
                 participant={p}
                 stream={remoteStreams[String(p.user_id)]}
                 isHostView={isHost}
-                onMutePeer={(uid) => sendMeetingHostAction(id, "mute_user", uid)}
-                onKickPeer={(uid) => sendMeetingHostAction(id, "kick_user", uid)}
+                onMutePeer={(uid) => handleHostAction("mute_user", uid)}
+                onKickPeer={(uid) => handleHostAction("kick_user", uid)}
               />
             ))}
           </div>
@@ -702,7 +888,7 @@ export function MeetingRoom() {
 
         {/* Integrated Split Miro Whiteboard */}
         {showWhiteboard && meeting?.whiteboard_id && (
-          <div className="min-w-0 flex-1 border-s border-slate-800">
+          <div className="min-h-0 min-w-0 flex-1 border-t border-slate-800 lg:border-t-0 lg:border-s">
             <WhiteboardStudio
               embeddedBoardId={meeting.whiteboard_id}
               onCloseEmbedded={() => setShowWhiteboard(false)}
@@ -712,7 +898,7 @@ export function MeetingRoom() {
 
         {/* Right Side Drawer: Chat or People */}
         {drawer && (
-          <aside className="flex w-72 shrink-0 flex-col border-s border-slate-800 bg-slate-900 sm:w-80">
+          <aside className="fixed inset-y-12 end-0 z-30 flex w-72 max-w-[85vw] shrink-0 flex-col border-s border-slate-800 bg-slate-900 shadow-2xl sm:static sm:inset-auto sm:z-auto sm:w-80 sm:shadow-none">
             <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3 text-xs font-bold">
               <span>{drawer === "chat" ? t("chat", { defaultValue: "In-Call Chat" }) : t("participants", { defaultValue: "Participants" })}</span>
               <ActionTooltip label={t("close", { defaultValue: "Close" })}>
@@ -773,7 +959,7 @@ export function MeetingRoom() {
       </div>
 
       {/* Bottom Meet Control Dock */}
-      <footer className="flex h-16 shrink-0 items-center justify-center gap-2.5 border-t border-slate-800 bg-slate-900 px-4">
+      <footer className="flex h-16 shrink-0 items-center justify-start gap-1.5 overflow-x-auto border-t border-slate-800 bg-slate-900 px-3 sm:justify-center sm:gap-2.5 sm:px-4">
         <ActionTooltip
           label={
             micOn
@@ -790,7 +976,7 @@ export function MeetingRoom() {
             }
             onClick={toggleMic}
             data-label="meet-toggle-mic"
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:h-11 sm:w-11 ${
               micOn ? "bg-slate-800 hover:bg-slate-700" : "bg-rose-600 hover:bg-rose-700"
             }`}
           >
@@ -814,7 +1000,7 @@ export function MeetingRoom() {
             }
             onClick={toggleCam}
             data-label="meet-toggle-cam"
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:h-11 sm:w-11 ${
               camOn ? "bg-slate-800 hover:bg-slate-700" : "bg-rose-600 hover:bg-rose-700"
             }`}
           >
@@ -837,7 +1023,8 @@ export function MeetingRoom() {
                 : t("shareScreen", { defaultValue: "Share screen" })
             }
             onClick={toggleScreenShare}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+            data-label="meet-toggle-screen"
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:h-11 sm:w-11 ${
               screenOn ? "bg-primary text-on-primary" : "bg-slate-800 hover:bg-slate-700"
             }`}
           >
@@ -860,7 +1047,8 @@ export function MeetingRoom() {
                 : t("raiseHand", { defaultValue: "Raise hand" })
             }
             onClick={toggleRaiseHand}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+            data-label="meet-toggle-hand"
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:h-11 sm:w-11 ${
               handRaised ? "bg-amber-500 text-slate-950" : "bg-slate-800 hover:bg-slate-700"
             }`}
           >
@@ -873,7 +1061,7 @@ export function MeetingRoom() {
             type="button"
             onClick={() => setShowWhiteboard((s) => !s)}
             data-label="meet-toggle-wb"
-            className={`inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors ${
+            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors sm:h-11 sm:px-4 ${
               showWhiteboard ? "bg-primary text-on-primary" : "bg-slate-800 hover:bg-slate-700"
             }`}
           >
@@ -887,7 +1075,8 @@ export function MeetingRoom() {
             type="button"
             aria-label={t("chat", { defaultValue: "Chat" })}
             onClick={() => setDrawer((d) => (d === "chat" ? null : "chat"))}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+            data-label="meet-toggle-chat"
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:h-11 sm:w-11 ${
               drawer === "chat" ? "bg-primary text-on-primary" : "bg-slate-800 hover:bg-slate-700"
             }`}
           >
@@ -900,7 +1089,8 @@ export function MeetingRoom() {
             type="button"
             aria-label={t("participants", { defaultValue: "Participants" })}
             onClick={() => setDrawer((d) => (d === "people" ? null : "people"))}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+            data-label="meet-toggle-people"
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors sm:h-11 sm:w-11 ${
               drawer === "people" ? "bg-primary text-on-primary" : "bg-slate-800 hover:bg-slate-700"
             }`}
           >
@@ -912,7 +1102,7 @@ export function MeetingRoom() {
           type="button"
           onClick={handleLeave}
           data-label="meet-leave-btn"
-          className="inline-flex h-11 items-center gap-1.5 rounded-full bg-rose-600 px-5 text-xs font-bold text-white hover:bg-rose-700"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-rose-600 px-3.5 text-xs font-bold text-white hover:bg-rose-700 sm:h-11 sm:px-5"
         >
           <PhoneOff className="h-4 w-4" />
           <span className="hidden sm:inline">{t("leave", { defaultValue: "Leave" })}</span>

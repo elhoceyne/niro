@@ -477,7 +477,22 @@ class MeetingController extends Controller
             }
         }
 
-        return response()->json(['meeting' => $meeting->fresh(['participants.user'])], 200);
+        $freshMeeting = $meeting->fresh([
+            'host',
+            'department',
+            'whiteboard',
+            'sessionGroups.group',
+            'invites.user',
+            'participants' => fn ($q) => $q->whereNull('left_at')->with('user')->orderBy('joined_at'),
+        ]);
+        if ($freshMeeting) {
+            $freshMeeting->setAttribute(
+                'is_host',
+                $freshMeeting->host_user_id === $user->id || $this->access->canManageELearn($user, $freshMeeting->school_id)
+            );
+        }
+
+        return response()->json(['meeting' => $freshMeeting], 200);
     }
 
     private function performJoin(Request $request, $user, ELearnMeeting $meeting): JsonResponse

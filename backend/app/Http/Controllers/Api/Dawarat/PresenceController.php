@@ -157,7 +157,7 @@ class PresenceController extends Controller
             if ($request->ids) {
                 $presence_sheets = Presence::with(['group.teacher.user', 'students.user'])
                     ->whereIn('id', $request->ids)
-                    ->where(function ($query) use ($request) {
+                    ->when(filled($request->search), function ($query) use ($request) {
                         $query->whereHas('students.user', function ($userQuery) use ($request) {
                             $userQuery->where('firstname', 'like', '%' . $request->search . '%')
                                 ->orWhere('lastname', 'like', '%' . $request->search . '%');

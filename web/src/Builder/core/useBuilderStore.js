@@ -506,8 +506,14 @@ export const builderActions = {
       const found = findNodeById(draft.sections, elementId);
       if (!found) return false;
       const currentStyles = found.node.styles || {};
+      const targetsBreakpoint =
+        stylesPatch &&
+        typeof stylesPatch === "object" &&
+        (Object.prototype.hasOwnProperty.call(stylesPatch, "tablet") ||
+          Object.prototype.hasOwnProperty.call(stylesPatch, "mobile") ||
+          Object.prototype.hasOwnProperty.call(stylesPatch, "desktop"));
 
-      if (device === "tablet" || device === "mobile") {
+      if ((device === "tablet" || device === "mobile") && !targetsBreakpoint) {
         found.node.styles = {
           ...currentStyles,
           [device]: mergePlainObjects(currentStyles[device] || {}, stylesPatch),

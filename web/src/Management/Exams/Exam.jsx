@@ -12,6 +12,7 @@ import { Dialog } from "@/Components/UI/Dialog";
 import { EmptyState, IconButton, StatusBadge } from "@/Components/UI/Primitives";
 import { StudentAnswers } from "./StudentAnswers";
 import { useExam } from "@/hooks/useExams.js";
+import { getFileUrl } from "@/services/files.js";
 import { translateApiMessage, translateStatus } from "@/utils/i18nDynamic.js";
 
 const EDUCATION_KEYS = {
@@ -33,8 +34,14 @@ const SPECIALTY_KEYS = {
   philosophy: "levelSpecPhil",
 };
 
-function getStudentScorePct(student, nbQuestions) {
-  const totalScore = (student?.answers ?? []).reduce(
+function getExamAnswersForStudent(student, examId) {
+  const answers = student?.answers ?? [];
+  if (!examId) return answers;
+  return answers.filter((a) => !a?.exam_id || String(a.exam_id) === String(examId));
+}
+
+function getStudentScorePct(student, nbQuestions, examId) {
+  const totalScore = getExamAnswersForStudent(student, examId).reduce(
     (total, answer) => total + (answer.score ?? 0),
     0,
   );
@@ -109,12 +116,13 @@ export function Exam() {
 
     if (!sortBy) return filtered;
 
+    const examId = exam.id ?? exam_id;
     const dir = sortDirection === "asc" ? 1 : -1;
     return filtered.sort((a, b) => {
       if (sortBy === "score") {
         return (
-          (getStudentScorePct(a, exam.nb_question) -
-            getStudentScorePct(b, exam.nb_question)) *
+          (getStudentScorePct(a, exam.nb_question, examId) -
+            getStudentScorePct(b, exam.nb_question, examId)) *
           dir
         );
       }
@@ -138,7 +146,7 @@ export function Exam() {
         }) * dir
       );
     });
-  }, [students, search, sortBy, sortDirection, exam.nb_question, formatLevel]);
+  }, [students, search, sortBy, sortDirection, exam.id, exam_id, exam.nb_question, formatLevel]);
 
   const columns = [
     {
@@ -168,7 +176,7 @@ export function Exam() {
       align: "end",
       mono: true,
       cellClassName: "font-semibold",
-      render: (s) => `${getStudentScorePct(s, exam.nb_question)}%`,
+      render: (s) => `${getStudentScorePct(s, exam.nb_question, exam.id ?? exam_id)}%`,
     },
     {
       key: "actions",
@@ -180,6 +188,7 @@ export function Exam() {
         <IconButton
           tone="info"
           size="sm"
+          dataLabel={`exam-student-answers-${s.id}`}
           onClick={(e) => {
             e.stopPropagation();
             setSelectedStudent(s);
@@ -207,15 +216,18 @@ export function Exam() {
         size="xl"
         fixedHeight
       >
-        <StudentAnswers answers={selectedStudent?.answers ?? []} />
+        <StudentAnswers
+          answers={getExamAnswersForStudent(selectedStudent, exam.id ?? exam_id)}
+        />
       </Dialog>
 
-      <div className="flex w-full flex-col gap-5">
+      <div data-label="exam-detail-page" className="flex w-full flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
           <div className="flex flex-wrap items-center gap-3">
             <ActionButton
               variant="secondary"
               size="sm"
+              data-label="exam-detail-back-btn"
               onClick={(e) => {
                 e.stopPropagation();
                 navigate("/exams");
@@ -283,6 +295,10 @@ export function Exam() {
                   : String(question.answer)
                 : "—";
 
+              const audioSrc =
+                question.audio_url ||
+                (question.audio?.url ? getFileUrl(question.audio.url) : "");
+
               return (
                 <div
                   key={question.id ?? index}
@@ -294,9 +310,9 @@ export function Exam() {
                   <p className="text-sm leading-relaxed text-foreground">
                     {question.content || "—"}
                   </p>
-                  {question.audio && (
+                  {audioSrc && (
                     <div className="w-full">
-                      <audio controls className="w-full" src={question.audio_url}>
+                      <audio controls className="w-full" src={audioSrc}>
                         {t("audioNotSupported")}
                       </audio>
                     </div>

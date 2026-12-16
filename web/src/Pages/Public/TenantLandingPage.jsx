@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
 import {
@@ -35,6 +35,7 @@ import { Translate } from "@/Components/Translate";
 import { ThemeSwitcher } from "@/Components/Dropdowns/ThemeSwitcher";
 import { SchoolAiChatWidget } from "@/Components/AiAgent/SchoolAiChatWidget";
 import { ProductPhotos } from "@/Components/Carousels/ProductPhotos";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { cartCountAtom, cartProductsAtom } from "@/Components/Atoms/CartFormAtoms";
 import {
   ActionButton,
@@ -174,6 +175,7 @@ export function TenantLandingPage() {
   const [, setCartProducts] = useAtom(cartProductsAtom);
 
   const isAuthenticated = hasAuthToken();
+  const currentUser = useAtomValue(userAtom);
 
   const loadPage = useCallback(async () => {
     if (!schoolSlug) {
@@ -258,6 +260,15 @@ export function TenantLandingPage() {
   }, [payload?.departments, catalog?.school?.departments]);
 
   const page = payload?.page || null;
+  const storedRole = typeof window !== "undefined" ? window.localStorage.getItem("role") : "";
+  const storedUserId = typeof window !== "undefined" ? window.localStorage.getItem("user_id") : "";
+  const resolvedRole = String(currentUser?.role || currentUser?.user?.role || storedRole || "").toLowerCase();
+  const resolvedUserId = currentUser?.id || currentUser?.user?.id || storedUserId || "";
+  const isSchoolOwner = Boolean(
+    school?.owner_id && resolvedUserId && String(school.owner_id) === String(resolvedUserId)
+  );
+  const canEditInBuilder =
+    isAuthenticated && (isSchoolOwner || ["admin", "owner", "employee"].includes(resolvedRole));
   const liveData = useMemo(
     () => ({
       ...(payload?.live_data || {}),
@@ -469,6 +480,7 @@ export function TenantLandingPage() {
           >
             <Link
               to={`/s/${school.slug}`}
+              data-label="tenant-nav-home"
               className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                 !department ? "bg-md-primary-container font-semibold text-md-on-primary-container" : "text-muted hover:text-foreground"
               }`}
@@ -482,6 +494,7 @@ export function TenantLandingPage() {
                 <Link
                   key={dept.id || dept.slug}
                   to={`/s/${school.slug}/${dept.slug}`}
+                  data-label={`tenant-nav-dept-${dept.slug}`}
                   className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                     active ? "bg-md-primary-container font-semibold text-md-on-primary-container" : "text-muted hover:text-foreground"
                   }`}
@@ -545,10 +558,11 @@ export function TenantLandingPage() {
             <IconButton
               tone="neutral"
               size="md"
+              data-label="tenant-mobile-menu-toggle"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={t("toggleNavMenu")}
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden"
+              className="xl:hidden"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
             </IconButton>
@@ -557,10 +571,11 @@ export function TenantLandingPage() {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen ? (
-          <div className="border-t border-md-outline-variant bg-md-surface-lowest px-4 py-3 lg:hidden">
+          <div className="border-t border-md-outline-variant bg-md-surface-lowest px-4 py-3 xl:hidden">
             <div className="flex flex-col gap-1">
               <Link
                 to={`/s/${school.slug}`}
+                data-label="tenant-mobile-nav-home"
                 onClick={() => setMobileMenuOpen(false)}
                 className={`rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
                   !department
@@ -576,6 +591,7 @@ export function TenantLandingPage() {
                   <Link
                     key={dept.id || dept.slug}
                     to={`/s/${school.slug}/${dept.slug}`}
+                    data-label={`tenant-mobile-nav-dept-${dept.slug}`}
                     onClick={() => setMobileMenuOpen(false)}
                     className={`rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
                       active
@@ -1389,6 +1405,7 @@ export function TenantLandingPage() {
                       <div className="border-t border-md-outline-variant bg-md-surface-low/40 p-4">
                         <Link
                           to={isAuthenticated ? `/elearn/learn/${course.id}` : `/register?school=${encodeURIComponent(school.slug)}&role=student`}
+                          data-label={`elearn-course-cta-${course.id}`}
                           className="inline-flex h-9 w-full items-center justify-center rounded-full bg-primary px-4 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover"
                         >
                           {isAuthenticated
@@ -1474,9 +1491,10 @@ export function TenantLandingPage() {
       </footer>
 
       {/* Floating Builder Shortcut for Authenticated Staff */}
-      {isAuthenticated && page?.id ? (
+      {canEditInBuilder && page?.id ? (
         <Link
           to={`/builder/${page.id}`}
+          data-label="tenant-edit-builder"
           className="fixed bottom-5 start-5 z-40 inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium leading-none shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           style={{
             backgroundColor: brandColor,
@@ -1494,7 +1512,7 @@ export function TenantLandingPage() {
         <SchoolAiChatWidget
           school={school}
           department={department}
-          hasBottomStartFloatingAction={Boolean(isAuthenticated && page?.id)}
+          hasBottomStartFloatingAction={Boolean(canEditInBuilder && page?.id)}
         />
       </SafeBoundary>
     </div>

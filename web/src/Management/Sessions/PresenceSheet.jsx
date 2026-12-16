@@ -28,10 +28,11 @@ function formatPresenceSlot(startsAt, endsAt, language) {
     : language?.startsWith("fr")
       ? "fr-FR"
       : "en-US";
-  const start = moment(startsAt);
-  const end = moment(endsAt);
+  const start = moment.utc(startsAt);
+  const end = moment.utc(endsAt);
   const startLabel = start.isValid()
     ? new Intl.DateTimeFormat(locale, {
+        timeZone: "UTC",
         weekday: "long",
         hour: "2-digit",
         minute: "2-digit",
@@ -40,6 +41,7 @@ function formatPresenceSlot(startsAt, endsAt, language) {
     : "—";
   const endLabel = end.isValid()
     ? new Intl.DateTimeFormat(locale, {
+        timeZone: "UTC",
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,
@@ -237,6 +239,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
       <div className="flex w-full items-center gap-2">
         <SearchInput
           value={searchTerm}
+          dataLabel={`presence-search-${presence.id}`}
           placeholder={t("searchStudentPlaceholder")}
           onChange={setSearchTerm}
           className="flex-1"
@@ -246,6 +249,7 @@ export function PresenceSheet({ getPresences, presence, setIds, ids }) {
             <IconButton
               tone="neutral"
               size="lg"
+              dataLabel={`presence-print-${presence.id}`}
               aria-label={t("presenceSheetPrint")}
             >
               <i className="fa-solid fa-print" aria-hidden="true" />

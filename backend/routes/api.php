@@ -69,6 +69,8 @@ Route::prefix('contacts')
 
 Route::post('/password/forgot', [AuthController::class, 'forgotpassword']);
 Route::post('/password/reset', [AuthController::class, 'restpassword']);
+Route::post('/email/verify', [AuthController::class, 'verify']);
+Route::post('/email/resent/code', [AuthController::class, 'resent_verification']);
 
 Route::prefix('posts')
     ->controller(PostController::class)
@@ -87,8 +89,6 @@ Route::prefix('notifications')
 Route::middleware(['auth:api'])->group(function () {
     Route::get('/bootstrap', [AuthController::class, 'bootstrap']);
     Route::get('/users/{id}/avatar', [AuthController::class, 'getFile']);
-    Route::post('/email/verify', [AuthController::class, 'verify']);
-    Route::post('/email/resent/code', [AuthController::class, 'resent_verification',]);
     Route::get('/email/isverified', [AuthController::class, 'email_verified']);
     Route::get('/logout', [AuthController::class, 'logout']);
     Route::delete('/activities/revoke/{id}', [AuthController::class, 'revoke']);
@@ -139,7 +139,7 @@ Route::get('/dawarat/all-details', [DawaratController::class, 'all']);
 Route::get('/dawarat/{id}/seating', [DawaratController::class, 'seating']);
 Route::get('/files', [AuthController::class, 'getFile']);
 Route::post('/guest-ticket', [TicketController::class, 'createGuest']);
-Route::post('/guest-order', [UserController::class, 'create']);
+Route::post('/guest-order', [OrderController::class, 'createGuest']);
 
 // Public SaaS Directory & Tenant Landing Pages
 Route::prefix('public')->group(function () {

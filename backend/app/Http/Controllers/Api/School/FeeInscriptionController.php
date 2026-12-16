@@ -33,6 +33,11 @@ class FeeInscriptionController extends Controller
             'sortBy' => 'nullable|string',
             'sortDirection' => 'nullable|string',
             'search' => 'nullable|string',
+            'group_id' => 'nullable|string',
+            'student_id' => 'nullable|string',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date',
+            'type' => 'nullable|string',
         ]);
         [$sortBy, $sortDirection] = $this->validatedSorting(
             $request,
@@ -40,14 +45,61 @@ class FeeInscriptionController extends Controller
             'created_at',
             'desc'
         );
-        $search = $request->query('search', '');
+        $search = trim((string) $request->query('search', ''));
+        $groupId = trim((string) $request->query('group_id', ''));
+        $studentId = trim((string) $request->query('student_id', ''));
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
+        $type = $request->query('type');
 
-        $feeInscriptionsQuery = FeeInscription::when($search, function ($query) use ($search) {
-            return $query->where(function ($subQuery) use ($search) {
-                $subQuery->where('total', 'like', "%$search%")
-                    ->orWhere('date', 'like', "%$search%");
+        $feeInscriptionsQuery = FeeInscription::query()
+            ->when($studentId !== '', fn ($query) => $query->where('student_id', $studentId))
+            ->when($groupId !== '', function ($query) use ($groupId) {
+                $query->whereHas('student.groups', function ($groupQuery) use ($groupId) {
+                    $groupQuery->where('groups.id', $groupId);
+                });
+            })
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('total', 'like', "%$search%")
+                        ->orWhere('date', 'like', "%$search%")
+                        ->orWhereHas('student.user', function ($userQuery) use ($search) {
+                            $userQuery->where('firstname', 'like', "%$search%")
+                                ->orWhere('lastname', 'like', "%$search%")
+                                ->orWhere('email', 'like', "%$search%");
+                        });
+                });
             });
-        });
+
+        if ($startDate && $endDate) {
+            $from = Carbon::parse($startDate)->startOfDay()->toDateTimeString();
+            $to = Carbon::parse($endDate)->endOfDay()->toDateTimeString();
+            $feeInscriptionsQuery->whereRaw('COALESCE(date, created_at) BETWEEN ? AND ?', [$from, $to]);
+        } elseif ($startDate) {
+            $from = Carbon::parse($startDate)->startOfDay()->toDateTimeString();
+            $feeInscriptionsQuery->whereRaw('COALESCE(date, created_at) >= ?', [$from]);
+        } elseif ($endDate) {
+            $to = Carbon::parse($endDate)->endOfDay()->toDateTimeString();
+            $feeInscriptionsQuery->whereRaw('COALESCE(date, created_at) <= ?', [$to]);
+        }
+
+        $now = Carbon::now();
+        if ($type === 'day') {
+            $feeInscriptionsQuery->whereRaw('COALESCE(date, created_at) BETWEEN ? AND ?', [
+                $now->copy()->startOfDay()->toDateTimeString(),
+                $now->copy()->endOfDay()->toDateTimeString(),
+            ]);
+        } elseif ($type === 'month') {
+            $feeInscriptionsQuery->whereRaw('COALESCE(date, created_at) BETWEEN ? AND ?', [
+                $now->copy()->startOfMonth()->toDateTimeString(),
+                $now->copy()->endOfMonth()->toDateTimeString(),
+            ]);
+        } elseif ($type === 'year') {
+            $feeInscriptionsQuery->whereRaw('COALESCE(date, created_at) BETWEEN ? AND ?', [
+                $now->copy()->startOfYear()->toDateTimeString(),
+                $now->copy()->endOfYear()->toDateTimeString(),
+            ]);
+        }
 
         $feeInscriptions = $feeInscriptionsQuery->orderBy($sortBy, $sortDirection)->with(['student.user'])
             ->get();

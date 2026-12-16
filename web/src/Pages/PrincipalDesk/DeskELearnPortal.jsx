@@ -27,16 +27,21 @@ export function DeskELearnPortal({ activeDepartmentId }) {
   const [loading, setLoading] = useState(true);
   const [planBlocked, setPlanBlocked] = useState(false);
   const [settlingKey, setSettlingKey] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setPlanBlocked(false);
     try {
+      const deptParam =
+        activeDepartmentId && activeDepartmentId !== "all"
+          ? { department_id: activeDepartmentId }
+          : {};
       const [ov, payRes] = await Promise.all([
         fetchELearnOverview(),
         previewPayouts({
           category: "elearn_course_teacher",
-          ...(activeDepartmentId ? { department_id: activeDepartmentId } : {}),
+          ...deptParam,
         }).catch(() => ({ data: [] })),
       ]);
       setOverview(ov);
@@ -79,6 +84,29 @@ export function DeskELearnPortal({ activeDepartmentId }) {
     }
   };
 
+  const handleExportCsv = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      await exportPayoutsCsv(
+        {
+          category: "elearn_course_teacher",
+          ...(activeDepartmentId && activeDepartmentId !== "all"
+            ? { department_id: activeDepartmentId }
+            : {}),
+        },
+        "elearn-payouts.csv"
+      );
+      notifySuccess(
+        t("deskPayoutsExported", { defaultValue: "Course teacher payouts CSV exported." })
+      );
+    } catch (err) {
+      notifyError(extractApiErrors(err).message);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   if (planBlocked) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
@@ -91,7 +119,11 @@ export function DeskELearnPortal({ activeDepartmentId }) {
               defaultValue: "Activate the E-Learn or Enterprise plan for this school to use Whiteboards, WebRTC Meetings, and Courses.",
             })}
           </p>
-          <ActionButton size="sm" onClick={() => navigate("/saas/schools")}>
+          <ActionButton
+            size="sm"
+            dataLabel="desk-elearn-manage-plan"
+            onClick={() => navigate("/saas/schools")}
+          >
             {t("elearnActivatePlanCta", { defaultValue: "Manage School Plan" })}
           </ActionButton>
         </div>
@@ -121,19 +153,37 @@ export function DeskELearnPortal({ activeDepartmentId }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <ActionButton variant="secondary" size="xs" onClick={loadData} loading={loading}>
+          <ActionButton
+            variant="secondary"
+            size="xs"
+            dataLabel="desk-elearn-refresh"
+            onClick={loadData}
+            loading={loading}
+          >
             <RefreshCw className="h-3 w-3" />
             <span>{t("refresh", { defaultValue: "Refresh" })}</span>
           </ActionButton>
-          <ActionButton size="xs" onClick={() => navigate("/elearn/whiteboards")}>
+          <ActionButton
+            size="xs"
+            dataLabel="desk-elearn-whiteboards"
+            onClick={() => navigate("/elearn/whiteboards")}
+          >
             <PenTool className="h-3 w-3" />
             <span>{t("elearnWhiteboards", { defaultValue: "Whiteboards" })}</span>
           </ActionButton>
-          <ActionButton size="xs" onClick={() => navigate("/elearn/meetings")}>
+          <ActionButton
+            size="xs"
+            dataLabel="desk-elearn-meetings"
+            onClick={() => navigate("/elearn/meetings")}
+          >
             <Video className="h-3 w-3" />
             <span>{t("elearnMeetings", { defaultValue: "Meetings" })}</span>
           </ActionButton>
-          <ActionButton size="xs" onClick={() => navigate("/elearn/courses")}>
+          <ActionButton
+            size="xs"
+            dataLabel="desk-elearn-courses"
+            onClick={() => navigate("/elearn/courses")}
+          >
             <BookOpen className="h-3 w-3" />
             <span>{t("elearnCourses", { defaultValue: "Courses" })}</span>
           </ActionButton>
@@ -159,6 +209,7 @@ export function DeskELearnPortal({ activeDepartmentId }) {
                 </div>
                 <ActionButton
                   size="icon-sm"
+                  dataLabel={`desk-elearn-open-board-${wb.id}`}
                   onClick={() => navigate(`/elearn/whiteboards/${wb.id}`)}
                   aria-label={t("elearnOpenStudio", { defaultValue: "Open Board" })}
                   tooltip={t("elearnOpenStudio", { defaultValue: "Open Board" })}
@@ -175,6 +226,7 @@ export function DeskELearnPortal({ activeDepartmentId }) {
                 </div>
                 <ActionButton
                   size="icon-sm"
+                  dataLabel={`desk-elearn-join-meeting-${mt.id}`}
                   onClick={() => navigate(`/elearn/meetings/${mt.id}`)}
                   aria-label={t("elearnJoinRoom", { defaultValue: "Join Meeting" })}
                   tooltip={t("elearnJoinRoom", { defaultValue: "Join Meeting" })}
@@ -203,7 +255,12 @@ export function DeskELearnPortal({ activeDepartmentId }) {
                     {c.lessons_count ?? 0} {t("lessons", { defaultValue: "steps" })} · {formatCurrency(c.effective_price ?? c.price ?? 0)}
                   </div>
                 </div>
-                <ActionButton size="xs" variant="secondary" onClick={() => navigate(`/elearn/courses/${c.id}/edit`)}>
+                <ActionButton
+                  size="xs"
+                  variant="secondary"
+                  dataLabel={`desk-elearn-edit-course-${c.id}`}
+                  onClick={() => navigate(`/elearn/courses/${c.id}/edit`)}
+                >
                   {t("edit", { defaultValue: "Edit" })}
                 </ActionButton>
               </div>
@@ -213,15 +270,17 @@ export function DeskELearnPortal({ activeDepartmentId }) {
 
         {/* Course Teacher Payouts */}
         <section className="flex min-h-0 flex-col rounded-[20px] border border-md-outline-variant bg-md-surface-lowest p-3.5">
-          <div className="mb-2 flex items-center justify-between border-b border-md-outline-variant pb-2">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant pb-2">
             <h3 className="flex items-center gap-1.5 text-xs font-bold text-foreground">
               <Wallet className="h-3.5 w-3.5 text-primary" />
               <span>{t("elearnCourseTeacherPayouts", { defaultValue: "Course Teacher Payouts" })}</span>
             </h3>
             <button
               type="button"
-              onClick={() => exportPayoutsCsv({ category: "elearn_course_teacher" }, "elearn-payouts.csv")}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+              data-label="desk-elearn-export-csv"
+              disabled={isExporting}
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-55"
             >
               <Download className="h-3 w-3" />
               <span>CSV</span>
@@ -245,6 +304,7 @@ export function DeskELearnPortal({ activeDepartmentId }) {
                   {Number(row.unpaid_balance) > 0 ? (
                     <ActionButton
                       size="xs"
+                      dataLabel={`desk-elearn-pay-payout-${row.recipient_key}`}
                       loading={settlingKey === row.recipient_key}
                       onClick={() => handleSettle(row)}
                     >

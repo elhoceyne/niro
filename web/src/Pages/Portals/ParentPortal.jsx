@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRightLeft,
@@ -29,7 +29,7 @@ import {
   fetchParentPortal,
   payParentChildCheckouts,
 } from "@/services/niroPlatform.js";
-import { notifyError, notifySuccess } from "@/utils/feedback.js";
+import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import { formatCurrency, translateMonth, translateStatus } from "@/utils/i18nDynamic.js";
 
 export function ParentPortal() {
@@ -49,6 +49,8 @@ export function ParentPortal() {
   const [allocateAmount, setAllocateAmount] = useState("2000");
   const [allocateAutoSettle, setAllocateAutoSettle] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [payingSchoolKey, setPayingSchoolKey] = useState(null);
+  const payingRef = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -133,8 +135,24 @@ export function ParentPortal() {
     const unpaidIds = (schoolSection.checkouts || [])
       .filter((c) => Number(c.remaining ?? 0) > 0 && c.status !== "paid")
       .map((c) => c.id);
-    if (unpaidIds.length === 0) return;
+    if (unpaidIds.length === 0 || payingRef.current || payingSchoolKey) return;
 
+    const confirmed = await confirmAction({
+      title: t("parentPayCheckoutsConfirmTitle", { defaultValue: "Pay pending checkouts?" }),
+      text: t("parentPayCheckoutsConfirmText", {
+        defaultValue: "Settle {{count}} pending checkout(s) for {{school}}?",
+        count: unpaidIds.length,
+        school: schoolSection.school?.name || "",
+      }),
+      confirmText: t("confirmPayment", { defaultValue: "Confirm Payment" }),
+      cancelText: t("cancel"),
+      confirmButtonColor: "var(--primary)",
+    });
+    if (!confirmed) return;
+
+    const lockKey = `${child.student_id}-${schoolSection.school.id}-${method}`;
+    payingRef.current = true;
+    setPayingSchoolKey(lockKey);
     try {
       await payParentChildCheckouts({
         student_id: child.student_id,
@@ -146,6 +164,9 @@ export function ParentPortal() {
       await load();
     } catch (err) {
       notifyError(extractApiErrors(err).message);
+    } finally {
+      payingRef.current = false;
+      setPayingSchoolKey(null);
     }
   };
 
@@ -157,7 +178,7 @@ export function ParentPortal() {
       <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6" data-label="parent-portal-page">
         <SectionHeader
           title={t("parentPortalTitle", { defaultValue: "Parent Multi-School Portal" })}
-          description={t("parentPortalDesc", {
+          subtitle={t("parentPortalDesc", {
             defaultValue: "Monitor your children's attendance, school wallets, and pending fees privately across each enrolled school.",
           })}
         />
@@ -185,6 +206,7 @@ export function ParentPortal() {
             dataLabel="parent-global-topup-btn"
             onClick={() => {
               setGlobalTopupAmount("5000");
+              setGlobalTopupMethod("baridimob");
               setGlobalTopupOpen(true);
             }}
           >
@@ -327,6 +349,8 @@ export function ParentPortal() {
                             onClick={() => {
                               setDepositTarget({ child, schoolSection: sc });
                               setDepositAmount("2000");
+                              setDepositMethod("baridimob");
+                              setAutoSettle(true);
                             }}
                           >
                             <Wallet className="h-3.5 w-3.5" />
@@ -339,7 +363,8 @@ export function ParentPortal() {
                               dataLabel={`parent-allocate-${child.student_id}-${sc.school.id}`}
                               onClick={() => {
                                 setAllocateTarget({ child, schoolSection: sc });
-                                setAllocateAmount("2000");
+                                setAllocateAmount(String(Math.min(2000, parentWalletBalance)));
+                                setAllocateAutoSettle(true);
                               }}
                             >
                               <ArrowRightLeft className="h-3.5 w-3.5" />
@@ -352,6 +377,8 @@ export function ParentPortal() {
                                 size="xs"
                                 variant="primary"
                                 dataLabel={`parent-pay-${child.student_id}-${sc.school.id}`}
+                                loading={payingSchoolKey === `${child.student_id}-${sc.school.id}-wallet`}
+                                disabled={Boolean(payingSchoolKey)}
                                 onClick={() => handlePaySchoolCheckouts(child, sc, "wallet")}
                               >
                                 <CreditCard className="h-3.5 w-3.5" />
@@ -362,6 +389,8 @@ export function ParentPortal() {
                                   size="xs"
                                   variant="primary"
                                   dataLabel={`parent-pay-global-${child.student_id}-${sc.school.id}`}
+                                  loading={payingSchoolKey === `${child.student_id}-${sc.school.id}-parent_wallet`}
+                                  disabled={Boolean(payingSchoolKey)}
                                   onClick={() => handlePaySchoolCheckouts(child, sc, "parent_wallet")}
                                 >
                                   <Wallet className="h-3.5 w-3.5" />
@@ -382,8 +411,9 @@ export function ParentPortal() {
 
         <Dialog
           open={Boolean(depositTarget)}
-          onClose={() => setDepositTarget(null)}
+          onClose={() => !submitting && setDepositTarget(null)}
           size="sm"
+          dataLabel="parent-deposit-dialog"
           title={`${t("depositWallet", { defaultValue: "Deposit to Child Wallet" })} — ${depositTarget?.schoolSection?.school?.name || ""}`}
         >
           <form onSubmit={handleDepositSubmit} className="space-y-3 text-xs">
@@ -393,12 +423,14 @@ export function ParentPortal() {
               value={depositAmount}
               onChange={(e) => setDepositAmount(e.target.value)}
               className="h-9 w-full rounded-xl border border-md-outline-variant px-3 font-mono-num"
+              data-label="parent-deposit-amount"
               required
             />
             <select
               value={depositMethod}
               onChange={(e) => setDepositMethod(e.target.value)}
               className="h-9 w-full rounded-xl border border-md-outline-variant px-3"
+              data-label="parent-deposit-method"
             >
               <option value="baridimob">BaridiMob</option>
               <option value="ccp">CCP</option>
@@ -410,14 +442,28 @@ export function ParentPortal() {
                 type="checkbox"
                 checked={autoSettle}
                 onChange={(e) => setAutoSettle(e.target.checked)}
+                data-label="parent-deposit-auto-settle"
               />
               <span>{t("autoSettlePending", { defaultValue: "Automatically settle pending checkouts" })}</span>
             </label>
             <div className="flex justify-end gap-2 pt-2">
-              <ActionButton type="button" variant="secondary" size="sm" onClick={() => setDepositTarget(null)}>
+              <ActionButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                dataLabel="parent-deposit-cancel"
+                disabled={submitting}
+                onClick={() => setDepositTarget(null)}
+              >
                 {t("cancel")}
               </ActionButton>
-              <ActionButton type="submit" variant="primary" size="sm" loading={submitting}>
+              <ActionButton
+                type="submit"
+                variant="primary"
+                size="sm"
+                loading={submitting}
+                dataLabel="parent-deposit-confirm"
+              >
                 {t("confirmDeposit", { defaultValue: "Confirm Deposit" })}
               </ActionButton>
             </div>
@@ -426,7 +472,7 @@ export function ParentPortal() {
 
         <Dialog
           open={globalTopupOpen}
-          onClose={() => setGlobalTopupOpen(false)}
+          onClose={() => !submitting && setGlobalTopupOpen(false)}
           size="sm"
           dataLabel="parent-global-topup-dialog"
           title={t("topUpGlobalWallet", { defaultValue: "Top Up Global Wallet" })}
@@ -453,7 +499,14 @@ export function ParentPortal() {
               <option value="cash">Cash</option>
             </select>
             <div className="flex justify-end gap-2 pt-2">
-              <ActionButton type="button" variant="secondary" size="sm" onClick={() => setGlobalTopupOpen(false)}>
+              <ActionButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                dataLabel="parent-global-topup-cancel"
+                disabled={submitting}
+                onClick={() => setGlobalTopupOpen(false)}
+              >
                 {t("cancel")}
               </ActionButton>
               <ActionButton type="submit" variant="primary" size="sm" loading={submitting} dataLabel="parent-global-topup-confirm">
@@ -465,7 +518,7 @@ export function ParentPortal() {
 
         <Dialog
           open={Boolean(allocateTarget)}
-          onClose={() => setAllocateTarget(null)}
+          onClose={() => !submitting && setAllocateTarget(null)}
           size="sm"
           dataLabel="parent-allocate-dialog"
           title={`${t("allocateToSchool", { defaultValue: "Allocate from Parent Wallet" })} — ${allocateTarget?.schoolSection?.school?.name || ""}`}
@@ -492,11 +545,19 @@ export function ParentPortal() {
                 type="checkbox"
                 checked={allocateAutoSettle}
                 onChange={(e) => setAllocateAutoSettle(e.target.checked)}
+                data-label="parent-allocate-auto-settle"
               />
               <span>{t("autoSettlePending", { defaultValue: "Automatically settle pending checkouts" })}</span>
             </label>
             <div className="flex justify-end gap-2 pt-2">
-              <ActionButton type="button" variant="secondary" size="sm" onClick={() => setAllocateTarget(null)}>
+              <ActionButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                dataLabel="parent-allocate-cancel"
+                disabled={submitting}
+                onClick={() => setAllocateTarget(null)}
+              >
                 {t("cancel")}
               </ActionButton>
               <ActionButton type="submit" variant="primary" size="sm" loading={submitting} dataLabel="parent-allocate-confirm">

@@ -175,6 +175,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
           </label>
           <input
             id="page-title"
+            data-label="page-title-input"
             type="text"
             value={form.title}
             onChange={(e) => updateField("title", e.target.value)}
@@ -190,6 +191,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
           </label>
           <input
             id="page-slug"
+            data-label="page-slug-input"
             type="text"
             value={form.slug}
             onChange={(e) => updateField("slug", e.target.value)}
@@ -205,6 +207,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
           </label>
           <select
             id="page-department"
+            data-label="page-department-select"
             value={form.department_id}
             onChange={(e) => updateField("department_id", e.target.value)}
             className={inputClass}
@@ -223,6 +226,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
       <label className="flex cursor-pointer items-center gap-2.5 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-3.5 py-3">
         <input
           type="checkbox"
+          data-label="page-is-home-toggle"
           checked={Boolean(form.is_home)}
           onChange={(e) => updateField("is_home", e.target.checked)}
           className="h-4 w-4 rounded border-md-outline-variant text-primary focus:ring-primary"
@@ -255,6 +259,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
         <div className="grid max-h-64 grid-cols-1 gap-2.5 overflow-y-auto pe-1 sm:grid-cols-2 lg:grid-cols-3">
           <button
             type="button"
+            data-label="page-template-blank"
             aria-pressed={form.template_selection === ""}
             onClick={() => updateField("template_selection", "")}
             className={`flex flex-col items-start rounded-[20px] border p-3.5 text-start transition-[border-radius,border-color,background-color] active:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
@@ -285,6 +290,7 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
               <button
                 key={tpl.id}
                 type="button"
+                data-label={`page-template-${tpl.id}`}
                 aria-pressed={isSelected}
                 onClick={() => updateField("template_selection", String(tpl.id))}
                 className={`flex flex-col items-start rounded-[20px] border p-3.5 text-start transition-[border-radius,border-color,background-color] active:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
@@ -318,11 +324,12 @@ function CreatePageForm({ schoolId, departments, defaultDepartmentId, onClose })
       </div>
 
       <div className="flex items-center justify-end gap-2 border-t border-md-outline-variant pt-4">
-        <ActionButton variant="secondary" onClick={onClose} disabled={isPending}>
+        <ActionButton variant="secondary" dataLabel="page-create-cancel-btn" onClick={onClose} disabled={isPending}>
           {t("builderCancel")}
         </ActionButton>
         <ActionButton
           type="submit"
+          dataLabel="page-create-submit-btn"
           loading={isPending}
           loadingText={t("saasCreatingPage")}
         >
@@ -575,6 +582,7 @@ export function PagesManager() {
             <>
               <Link
                 to={`/builder/${page.id}`}
+                data-label={`page-builder-link-${page.id}`}
                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-xs font-medium leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl"
               >
                 <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
@@ -586,6 +594,7 @@ export function PagesManager() {
                   to={liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-label={`page-live-link-${page.id}`}
                   className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl"
                 >
                   <span>{t("saasViewLive")}</span>
@@ -596,6 +605,7 @@ export function PagesManager() {
               <ActionButton
                 variant="secondary"
                 size="sm"
+                dataLabel={`page-toggle-publish-${page.id}`}
                 disabled={isActioning}
                 loading={busyType === "toggle"}
                 onClick={() =>
@@ -612,6 +622,7 @@ export function PagesManager() {
               <ActionButton
                 variant="secondary"
                 size="sm"
+                dataLabel={`page-duplicate-${page.id}`}
                 disabled={isActioning}
                 loading={busyType === "duplicate"}
                 onClick={() => runPageAction(page.id, "duplicate", duplicate)}
@@ -624,6 +635,7 @@ export function PagesManager() {
               <ActionButton
                 variant="danger-subtle"
                 size="sm"
+                dataLabel={`page-delete-${page.id}`}
                 disabled={isActioning}
                 loading={busyType === "delete"}
                 onClick={() => runPageAction(page.id, "delete", remove)}
@@ -646,6 +658,7 @@ export function PagesManager() {
         <Dialog
           open={Boolean(createOpen && effectiveSchoolId)}
           size="lg"
+          dataLabel="pages-create-dialog"
           closeLabel={t("close")}
           title={t("saasCreateNewLandingPage")}
           subtitle={currentSchool?.name ? t("saasScopeLabel", { name: currentSchool.name }) : undefined}
@@ -693,6 +706,7 @@ export function PagesManager() {
               </Link>
             )}
             <ActionButton
+              dataLabel="pages-create-btn"
               onClick={() => setCreateOpen(true)}
               disabled={!effectiveSchoolId}
             >
@@ -709,6 +723,7 @@ export function PagesManager() {
             </label>
             <select
               id="pages-school-filter"
+              data-label="pages-school-filter"
               value={effectiveSchoolId}
               onChange={(e) => handleSchoolChange(e.target.value)}
               className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -731,6 +746,7 @@ export function PagesManager() {
             </label>
             <select
               id="pages-dept-filter"
+              data-label="pages-dept-filter"
               value={departmentFilter}
               onChange={(e) => handleDepartmentFilterChange(e.target.value)}
               className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -751,6 +767,7 @@ export function PagesManager() {
             </label>
             <select
               id="pages-status-filter"
+              data-label="pages-status-filter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -768,6 +785,7 @@ export function PagesManager() {
             <div className="flex items-center gap-2">
               <SearchInput
                 id="pages-search"
+                data-label="pages-search-input"
                 value={search}
                 onChange={(val) => setSearch(val)}
                 placeholder={t("saasSearchTitleOrSlug")}
@@ -781,6 +799,7 @@ export function PagesManager() {
               >
                 <IconButton
                   size="sm"
+                  dataLabel="pages-view-cards"
                   tone={viewMode === "cards" ? "primary" : "neutral"}
                   aria-label={t("saasCardView")}
                   aria-pressed={viewMode === "cards"}
@@ -790,6 +809,7 @@ export function PagesManager() {
                 </IconButton>
                 <IconButton
                   size="sm"
+                  dataLabel="pages-view-table"
                   tone={viewMode === "table" ? "primary" : "neutral"}
                   aria-label={t("saasTableView")}
                   aria-pressed={viewMode === "table"}
@@ -929,6 +949,7 @@ export function PagesManager() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/builder/${page.id}`}
+                            data-label={`page-builder-link-${page.id}`}
                             className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-xs font-semibold leading-none text-on-primary transition-[border-radius,background-color,border-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl"
                           >
                             <i className="fa-solid fa-wand-magic-sparkles text-xs" aria-hidden="true" />
@@ -940,6 +961,7 @@ export function PagesManager() {
                               to={liveUrl}
                               target="_blank"
                               rel="noopener noreferrer"
+                              data-label={`page-live-link-${page.id}`}
                               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color,border-color] hover:border-md-outline hover:bg-md-surface-highest active:rounded-xl"
                             >
                               <span>{t("saasViewLive")}</span>
@@ -952,6 +974,7 @@ export function PagesManager() {
                           <ActionButton
                             variant="secondary"
                             size="sm"
+                            dataLabel={`page-toggle-publish-${page.id}`}
                             disabled={isActioning}
                             loading={busyType === "toggle"}
                             onClick={() =>
@@ -975,6 +998,7 @@ export function PagesManager() {
                             <ActionButton
                               variant="secondary"
                               size="sm"
+                              dataLabel={`page-duplicate-${page.id}`}
                               disabled={isActioning}
                               loading={busyType === "duplicate"}
                               onClick={() => runPageAction(page.id, "duplicate", duplicate)}
@@ -986,6 +1010,7 @@ export function PagesManager() {
                             <ActionButton
                               variant="danger-subtle"
                               size="sm"
+                              dataLabel={`page-delete-${page.id}`}
                               disabled={isActioning}
                               loading={busyType === "delete"}
                               onClick={() => runPageAction(page.id, "delete", remove)}

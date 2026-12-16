@@ -85,6 +85,15 @@ export const ACTORS = {
 };
 
 export function attachDiagnostics(page, { allowStatuses = [] } = {}) {
+  if (!IS_PROD_SAFE && !page.__niroExternalFontsStubbed) {
+    page.__niroExternalFontsStubbed = true;
+    page
+      .route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//i, (route) =>
+        route.fulfill({ status: 200, contentType: "text/css", body: "" })
+      )
+      .catch(() => {});
+  }
+
   const errors = [];
   const consoleErrors = [];
   const serverErrors = [];

@@ -104,6 +104,7 @@ export function SessionAccessFields({
             max={300}
             value={maxParticipants}
             onChange={(e) => onMaxParticipantsChange(e.target.value)}
+            data-label="elearn-max-participants-input"
             className={inputClass}
           />
         </div>
@@ -138,6 +139,7 @@ export function SessionAccessFields({
                       name="elearn_group_select"
                       checked={checked}
                       onChange={() => toggleGroup(grp.id)}
+                      data-label={`elearn-group-option-${grp.id}`}
                       className="accent-primary"
                     />
                     <span className="truncate">{grp.name}</span>
@@ -160,6 +162,7 @@ export function SessionAccessFields({
               value={userSearch}
               onChange={(e) => onUserSearchChange?.(e.target.value)}
               placeholder={t("search", { defaultValue: "Search..." })}
+              data-label="elearn-invite-user-search"
               className="h-8 rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground focus:border-primary focus:outline-none"
             />
           </div>
@@ -181,6 +184,7 @@ export function SessionAccessFields({
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleUser(uid)}
+                    data-label={`elearn-invite-user-${uid}`}
                     className="accent-primary"
                   />
                   <span className="truncate">{name}</span>
@@ -200,6 +204,7 @@ export function SessionAccessFields({
               value={invitedEmailsText}
               onChange={(e) => onInvitedEmailsTextChange(e.target.value)}
               placeholder="student1@example.com, guest@example.com"
+              data-label="elearn-invite-emails-input"
               className={inputClass}
             />
           </div>

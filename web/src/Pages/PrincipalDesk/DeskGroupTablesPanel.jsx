@@ -300,7 +300,7 @@ export function DeskGroupTablesPanel({ session, selectedDate, onRefresh }) {
     >
       <div
         data-label="desk-group-tables-panel"
-        className="flex h-full min-h-0 flex-col gap-3 overflow-hidden"
+        className="flex h-full min-h-0 flex-col gap-3 lg:overflow-hidden"
       >
         {/* Header Strip */}
         <div className="shrink-0 rounded-[20px] border border-md-outline-variant bg-md-surface-low px-4 py-3">
@@ -345,7 +345,7 @@ export function DeskGroupTablesPanel({ session, selectedDate, onRefresh }) {
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {!effectivePresenceId ? (
                 <ActionButton
                   type="button"
@@ -414,7 +414,7 @@ export function DeskGroupTablesPanel({ session, selectedDate, onRefresh }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-0.5">
+              <div className="flex flex-wrap items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-0.5">
                 {[
                   { id: "all", label: t("deskFilterAll", { defaultValue: "All" }) },
                   { id: "present", label: t("deskStatusPresent", { defaultValue: "Present" }) },
@@ -444,13 +444,13 @@ export function DeskGroupTablesPanel({ session, selectedDate, onRefresh }) {
                   defaultValue: "Search student...",
                 })}
                 dataLabel="desk-group-roster-search"
-                className="h-8 w-44 text-xs"
+                className="h-8 w-full sm:w-44 text-xs"
               />
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-            <Table className="w-full table-fixed" data-label="desk-group-roster-table">
+          <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+            <Table className="w-full min-w-[540px] table-fixed" data-label="desk-group-roster-table">
               <TableHead className="sticky top-0 z-10">
                 <TableRow tone="group">
                   <TableHeaderCell className="w-[38%] px-3 py-2">
@@ -573,9 +573,9 @@ export function DeskGroupTablesPanel({ session, selectedDate, onRefresh }) {
         {/* Bottom Group Sessions Summary Strip */}
         <div
           data-label="desk-group-summary-strip"
-          className="shrink-0 overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low"
+          className="shrink-0 overflow-x-auto rounded-[20px] border border-md-outline-variant bg-md-surface-low"
         >
-          <Table className="w-full table-fixed">
+          <Table className="w-full min-w-[540px] table-fixed">
             <TableHead>
               <TableRow tone="group">
                 <TableHeaderCell className="w-[24%] px-3 py-1.5 text-[11px]">

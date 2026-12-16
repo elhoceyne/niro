@@ -116,6 +116,7 @@ export function ELearnMeetings() {
 
   const openCreate = () => {
     setEditingMeeting(null);
+    setUserSearch("");
     setForm({
       title: "",
       description: "",
@@ -133,6 +134,7 @@ export function ELearnMeetings() {
 
   const openEdit = (mt) => {
     setEditingMeeting(mt);
+    setUserSearch("");
     setForm({
       title: mt.title || "",
       description: mt.description || "",
@@ -216,9 +218,9 @@ export function ELearnMeetings() {
   const handleDelete = async (mt) => {
     const ok = await confirmAction({
       title: t("deleteConfirmTitle", { defaultValue: "Delete meeting?" }),
-      message: mt.title,
+      text: mt.title,
       confirmText: t("delete", { defaultValue: "Delete" }),
-      variant: "danger",
+      confirmTone: "danger",
     });
     if (!ok) return;
     try {
@@ -230,8 +232,12 @@ export function ELearnMeetings() {
     }
   };
 
-  const copyCode = (code) => {
-    navigator.clipboard?.writeText(code);
+  const copyCode = async (code) => {
+    try {
+      await navigator.clipboard?.writeText(code);
+    } catch {
+      // Clipboard write permission may be denied in sandboxed contexts
+    }
     notifySuccess(t("copied", { defaultValue: "Code copied." }));
   };
 
@@ -274,6 +280,7 @@ export function ELearnMeetings() {
                 <select
                   value={form.room_mode}
                   onChange={(e) => setForm((p) => ({ ...p, room_mode: e.target.value }))}
+                  data-label="elearn-mt-room-mode-select"
                   className="mt-1.5 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 >
                   <option value="interactive">{t("elearnModeInteractive", { defaultValue: "Interactive Class (All Cams/Mics)" })}</option>
@@ -319,6 +326,7 @@ export function ELearnMeetings() {
                   type="checkbox"
                   checked={form.auto_create_whiteboard}
                   onChange={(e) => setForm((p) => ({ ...p, auto_create_whiteboard: e.target.checked }))}
+                  data-label="elearn-mt-auto-wb-checkbox"
                   className="accent-primary"
                 />
                 <span className="font-medium text-foreground">
@@ -360,7 +368,7 @@ export function ELearnMeetings() {
                       className="h-9 w-36 rounded-full border border-md-outline-variant bg-md-surface-lowest ps-8 pe-3 font-mono text-xs uppercase text-foreground focus:border-primary focus:outline-none"
                     />
                   </div>
-                  <ActionButton variant="secondary" size="sm" type="submit" loading={joining}>
+                  <ActionButton variant="secondary" size="sm" type="submit" loading={joining} data-label="elearn-mt-join-submit">
                     {t("join", { defaultValue: "Join" })}
                   </ActionButton>
                 </form>
@@ -389,6 +397,7 @@ export function ELearnMeetings() {
               <select
                 value={accessFilter}
                 onChange={(e) => setAccessFilter(e.target.value)}
+                data-label="elearn-mt-access-filter"
                 className="h-9 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground focus:border-primary focus:outline-none"
               >
                 <option value="">{t("allAccessModes", { defaultValue: "All Access Modes" })}</option>

@@ -2,6 +2,7 @@ import { lazy, useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
+import moment from "moment";
 import {
   Area,
   AreaChart,
@@ -129,15 +130,26 @@ export function Cards() {
   }, [reload]);
 
   const cashflowSeries = useMemo(() => {
+    const formatBucket = (rawDate) => {
+      if (!rawDate) return "—";
+      const parsed = moment(rawDate);
+      if (!parsed.isValid()) return String(rawDate);
+      if (range === "month") return parsed.format("YYYY-MM");
+      if (range === "week") {
+        return `${parsed.isoWeekYear()}-W${String(parsed.isoWeek()).padStart(2, "0")}`;
+      }
+      return parsed.format("YYYY-MM-DD");
+    };
+
     const map = new Map();
     for (const item of checkouts ?? []) {
-      const label = item.date || "—";
+      const label = formatBucket(item.date);
       const existing = map.get(label) || { label, revenue: 0, expenses: 0 };
       existing.revenue += Number(item.total_price_paid ?? item.total_price ?? 0);
       map.set(label, existing);
     }
     for (const exp of expenses ?? []) {
-      const label = exp.date || "—";
+      const label = formatBucket(exp.date);
       const existing = map.get(label) || { label, revenue: 0, expenses: 0 };
       existing.expenses += Number(exp.total_price ?? 0);
       map.set(label, existing);
@@ -145,16 +157,19 @@ export function Cards() {
     return Array.from(map.values())
       .sort((a, b) => String(a.label).localeCompare(String(b.label)))
       .slice(-12);
-  }, [checkouts, expenses]);
+  }, [checkouts, expenses, range]);
 
   const deptSplitData = useMemo(() => {
     const depts = Array.isArray(activeSchool?.departments)
       ? activeSchool.departments
       : [];
-    if (depts.length > 0) {
+    const hasDepartmentCounts = depts.some(
+      (d) => d?.groups_count != null || d?.students_count != null
+    );
+    if (depts.length > 0 && hasDepartmentCounts) {
       return depts.slice(0, 6).map((d, idx) => ({
         name: (d.name || `${t("deptSingular")} ${idx + 1}`).split(" ")[0],
-        value: d.groups_count ?? d.students_count ?? (idx + 1) * 10,
+        value: Number(d.groups_count ?? d.students_count ?? 0),
       }));
     }
     return [
@@ -223,6 +238,7 @@ export function Cards() {
               <ActionButton
                 variant="primary"
                 size="md"
+                data-label="manage-students-btn"
                 onClick={() => open(6, "students")}
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -457,6 +473,7 @@ export function Cards() {
                 <button
                   key={mod.key}
                   type="button"
+                  data-label={`quick-module-${mod.key}`}
                   onClick={() => open(idx + 1, mod.key)}
                   className="flex cursor-pointer items-center justify-between gap-3 rounded-[20px] border border-md-outline-variant bg-md-surface-low p-3.5 text-start transition-colors hover:border-primary/40 hover:bg-md-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >

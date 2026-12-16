@@ -19,7 +19,7 @@ class StoreTemplateRequest extends FormRequest
         return [
             'school_id' => ['nullable', 'uuid', 'exists:schools,id'],
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['nullable', 'in:page,section,hero,pricing,features'],
+            'category' => ['nullable', 'in:page,section,hero,pricing,features,school,academy,profession,dawarat,library'],
             'description' => ['nullable', 'string'],
             'thumbnail' => ['nullable', 'string', 'max:500'],
             'schema' => ['required', 'array'],

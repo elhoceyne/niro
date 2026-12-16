@@ -67,23 +67,23 @@ export function FinancialStats() {
 
 	const periodItems = useMemo(
 		() => [
-			{ id: "all", label: t("periodAllTime") },
-			{ id: "1h", label: t("periodPastHour") },
-			{ id: "day", label: t("periodPastDay") },
-			{ id: "week", label: t("periodLastWeek") },
-			{ id: "10days", label: t("periodPast10Days") },
-			{ id: "month", label: t("periodLastMonth") },
+			{ id: "all", label: t("periodAllTime"), dataLabel: "stats-period-all" },
+			{ id: "1h", label: t("periodPastHour"), dataLabel: "stats-period-1h" },
+			{ id: "day", label: t("periodPastDay"), dataLabel: "stats-period-day" },
+			{ id: "week", label: t("periodLastWeek"), dataLabel: "stats-period-week" },
+			{ id: "10days", label: t("periodPast10Days"), dataLabel: "stats-period-10days" },
+			{ id: "month", label: t("periodLastMonth"), dataLabel: "stats-period-month" },
 		],
 		[t]
 	);
 
 	const groupingItems = useMemo(
 		() => [
-			{ id: "all", label: t("groupIndividually") },
-			{ id: "1h", label: t("groupBy1Hour") },
-			{ id: "day", label: t("groupByDay") },
-			{ id: "week", label: t("groupByWeek") },
-			{ id: "month", label: t("groupByMonth") },
+			{ id: "all", label: t("groupIndividually"), dataLabel: "stats-group-all" },
+			{ id: "1h", label: t("groupBy1Hour"), dataLabel: "stats-group-1h" },
+			{ id: "day", label: t("groupByDay"), dataLabel: "stats-group-day" },
+			{ id: "week", label: t("groupByWeek"), dataLabel: "stats-group-week" },
+			{ id: "month", label: t("groupByMonth"), dataLabel: "stats-group-month" },
 		],
 		[t]
 	);
@@ -140,6 +140,7 @@ export function FinancialStats() {
 						type="button"
 						variant="secondary"
 						size="sm"
+						dataLabel="stats-chart-toggle"
 						onClick={(e) => {
 							e.preventDefault();
 							setChart((prev) => (prev === "bar" ? "line" : "bar"));
@@ -157,7 +158,7 @@ export function FinancialStats() {
 			{error && !isLoading ? (
 				<div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3">
 					<FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
-					<ActionButton variant="secondary" size="sm" onClick={reload}>
+					<ActionButton variant="secondary" size="sm" dataLabel="stats-retry-btn" onClick={reload}>
 						{t("retry")}
 					</ActionButton>
 				</div>

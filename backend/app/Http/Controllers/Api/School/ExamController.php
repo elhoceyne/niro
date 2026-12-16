@@ -72,35 +72,45 @@ class ExamController extends Controller
         return DB::transaction(function () use ($request, $data, $exam) {
             $exam = Exam::findOrFail($exam);
 
-            $userId = $request->input('user.id') ?? auth('api')->id();
+            $userId = auth('api')->id() ?? $request->input('user.id');
             $user = User::findOrFail($userId);
 
-            if ($user->student) {
-                $studentId = $user->student->id;
+            if (! $user->student) {
+                return response()->json(['message' => 'Only students can submit exam answers.'], 403);
+            }
 
-                $existingAnswer = Answer::where('student_id', $studentId)
-                    ->where('exam_id', $exam->id)
-                    ->exists();
+            if ($exam->status !== 'opened') {
+                return response()->json(['message' => 'This exam is not currently open.'], 403);
+            }
 
-                if ($existingAnswer) {
-                    return response()->json(['message' => 'You have already answered this exam.'], 403);
-                }
+            $studentId = $user->student->id;
 
-                foreach ($data['answers'] as $answerData) {
-                    $question = $exam->questions()->findOrFail($answerData['question_id']);
+            $existingAnswer = Answer::where('student_id', $studentId)
+                ->where('exam_id', $exam->id)
+                ->exists();
 
-                    $answer = new Answer([
-                        'answer' => (string) ($answerData['answer'] ?? ''),
-                        'score' => $answerData['score'],
-                        'student_id' => $studentId,
-                        'exam_id' => $exam->id,
-                    ]);
+            if ($existingAnswer) {
+                return response()->json(['message' => 'You have already answered this exam.'], 403);
+            }
 
-                    $answer->save();
+            foreach ($data['answers'] as $answerData) {
+                $question = $exam->questions()->findOrFail($answerData['question_id']);
+                $submittedAnswer = (string) ($answerData['answer'] ?? '');
+                $isCorrect = $submittedAnswer !== '' && $question->isCorrect($submittedAnswer);
+                $submittedScore = (float) ($answerData['score'] ?? 0);
+                $score = $isCorrect ? ($submittedScore > 0 ? $submittedScore : 1) : 0;
 
-                    $question->answers()->save($answer);
-                    $exam->answers()->save($answer);
-                }
+                $answer = new Answer([
+                    'answer' => $submittedAnswer,
+                    'score' => $score,
+                    'student_id' => $studentId,
+                    'exam_id' => $exam->id,
+                ]);
+
+                $answer->save();
+
+                $question->answers()->save($answer);
+                $exam->answers()->save($answer);
             }
 
             return response()->json(['message' => 'Answers submitted successfully'], 200);
@@ -147,8 +157,20 @@ class ExamController extends Controller
 
     public function show($exam)
     {
-        $exam = Exam::with(['questions.choices', 'questions.audio', 'students.answers.question.choices', 'students.user', "students.level"])->findOrFail($exam);
-        return response()->json($exam, 200);
+        $examModel = Exam::with([
+            'questions.choices',
+            'questions.audio',
+            'students.answers' => fn ($q) => $q->where('exam_id', $exam)->with('question.choices'),
+            'students.user',
+            'students.level',
+        ])->findOrFail($exam);
+
+        $user = auth('api')->user();
+        if ($user && in_array($user->role, ['student', 'parent', 'supervisor'], true)) {
+            $examModel->questions->makeHidden(['answer']);
+        }
+
+        return response()->json($examModel, 200);
     }
 
     public function update(UpdateExamRequest $request, $exam)

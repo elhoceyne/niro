@@ -102,6 +102,7 @@ export function TakeExam() {
   const allowLeaveRef = useRef(false);
   const autoSubmittedRef = useRef(false);
   const maxTabSwitchRef = useRef(INITIAL_MAX_TAB_SWITCHES);
+  const initializedExamIdRef = useRef(null);
   const questionRefs = useRef([]);
 
   const { exam_id } = useParams();
@@ -131,10 +132,12 @@ export function TakeExam() {
   );
   const unansweredCount = Math.max(0, totalQuestions - answeredCount);
 
-  const submitAnswersNow = useCallback(
-    () => dispatch({ answers: answersRef.current }),
-    [dispatch],
-  );
+  const isExamOpened = rawExam.status === "opened";
+
+  const submitAnswersNow = useCallback(() => {
+    if (!isExamOpened) return Promise.resolve({ success: false });
+    return dispatch({ answers: answersRef.current });
+  }, [dispatch, isExamOpened]);
 
   const handleFinish = () => {
     if (unansweredCount > 0) {
@@ -162,15 +165,20 @@ export function TakeExam() {
   }, [answers]);
 
   useEffect(() => {
+    const loadedExamId = rawExam.exam?.id;
+    if (!loadedExamId || rawExam.status !== "opened") return;
+    if (initializedExamIdRef.current === loadedExamId) return;
+
     const count =
-      (Array.isArray(rawExam.questions) ? rawExam.questions.length : 0) ||
+      (Array.isArray(questions) ? questions.length : 0) ||
       parseInt(rawExam.nb_question, 10) ||
       0;
     if (!count) return;
 
+    initializedExamIdRef.current = loadedExamId;
     const initialAnswers = Array.from({ length: count }, (_, index) => ({
       answer: "",
-      question_id: rawExam.questions?.[index]?.id,
+      question_id: questions?.[index]?.id,
       score: 0,
     }));
     answersRef.current = initialAnswers;
@@ -183,7 +191,7 @@ export function TakeExam() {
     allowLeaveRef.current = false;
     setExamLoaded(true);
     setBlocked(true);
-  }, [rawExam]);
+  }, [rawExam.exam?.id, rawExam.status, rawExam.nb_question, rawExam.duration, questions]);
 
   useEffect(() => {
     if (blocker.state === "blocked" && !blocked) {
@@ -194,17 +202,21 @@ export function TakeExam() {
   useEffect(() => {
     const handleVisibilityChange = async () => {
       if (document.visibilityState === "hidden") {
-        if (maxTabSwitchRef.current <= 0) {
-          allowLeaveRef.current = true;
-          setBlocked(false);
-          setTabSwitchWarningOpen(false);
-          document.title = "Niro";
-          await submitAnswersNow();
-          return;
-        }
-        const nextRemaining = maxTabSwitchRef.current - 1;
+        if (autoSubmittedRef.current) return;
+        const nextRemaining = Math.max(0, maxTabSwitchRef.current - 1);
         maxTabSwitchRef.current = nextRemaining;
         setMaxTabSwitch(nextRemaining);
+
+        if (nextRemaining <= 0) {
+          autoSubmittedRef.current = true;
+          setTabSwitchWarningOpen(false);
+          document.title = "Niro";
+          const res = await submitAnswersNow();
+          if (!res?.success) {
+            autoSubmittedRef.current = false;
+          }
+          return;
+        }
         document.title = t("examInProgressTitle");
 
         try {
@@ -296,6 +308,7 @@ export function TakeExam() {
               type="button"
               variant="secondary"
               size="sm"
+              data-label="take-exam-leave-stay"
               onClick={() => blocker.reset?.()}
             >
               {t("examStay")}
@@ -304,11 +317,11 @@ export function TakeExam() {
               type="button"
               variant="danger"
               size="sm"
+              data-label="take-exam-leave-confirm"
               onClick={() => {
                 allowLeaveRef.current = true;
                 setBlocked(false);
                 document.title = "Niro";
-                blocker.proceed?.();
               }}
             >
               {t("examConfirmLeave")}
@@ -336,6 +349,7 @@ export function TakeExam() {
             type="button"
             variant="primary"
             size="sm"
+            data-label="take-exam-tab-continue"
             onClick={() => setTabSwitchWarningOpen(false)}
           >
             {t("examContinue")}
@@ -371,6 +385,7 @@ export function TakeExam() {
               type="button"
               variant="secondary"
               size="sm"
+              data-label="take-exam-finish-cancel"
               disabled={isPending}
               onClick={() => setConfirmFinishOpen(false)}
             >
@@ -380,6 +395,7 @@ export function TakeExam() {
               type="button"
               variant="primary"
               size="sm"
+              data-label="take-exam-finish-confirm"
               loading={isPending}
               loadingText={t("examSubmitting")}
               onClick={async () => {
@@ -411,6 +427,7 @@ export function TakeExam() {
           <ActionButton
             variant="secondary"
             size="sm"
+            data-label="take-exam-back-btn"
             onClick={(e) => {
               e.stopPropagation();
               navigate("/exams");
@@ -436,10 +453,11 @@ export function TakeExam() {
                 <span>{formatRemainingTime(remainingTime)}</span>
               </div>
             )}
-            {totalQuestions > 1 && (
+            {totalQuestions > 1 && isExamOpened && (
               <IconButton
                 tone={viewAll ? "primary" : "neutral"}
                 size="lg"
+                dataLabel="take-exam-view-toggle-btn"
                 onClick={() => setViewAll((prev) => !prev)}
                 aria-pressed={viewAll}
                 aria-label={viewAll ? t("examSwitchSingleView") : t("examSwitchAllView")}
@@ -471,7 +489,16 @@ export function TakeExam() {
 
         {rawExam.isLoading ? (
           <ExamLoadingSkeleton ariaLabel={t("examLoadingAria")} />
-        ) : rawExam.error ? null : questions.length === 0 ? (
+        ) : rawExam.error ? null : !isExamOpened ? (
+          <EmptyState
+            title={t("examNotOpenedTitle", { defaultValue: "Exam is not open" })}
+            description={t("examNotOpenedDesc", {
+              defaultValue: "This exam must be opened before it can be taken.",
+            })}
+            actionLabel={t("returnToExams")}
+            onAction={() => navigate("/exams")}
+          />
+        ) : questions.length === 0 ? (
           <EmptyState
             title={t("examNoQuestionsAvailableTitle")}
             description={t("examNoQuestionsAvailableDesc")}
@@ -494,6 +521,7 @@ export function TakeExam() {
                       <button
                         key={question.id ?? idx}
                         type="button"
+                        data-label={`take-exam-stepper-${idx}`}
                         onClick={() => handleSelectQuestion(idx)}
                         aria-label={
                           isAnswered
@@ -627,6 +655,7 @@ export function TakeExam() {
                       type="button"
                       variant="secondary"
                       size="md"
+                      data-label="take-exam-prev-btn"
                       onClick={() => setCurrentQuestion((p) => (p > 0 ? p - 1 : p))}
                     >
                       <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />

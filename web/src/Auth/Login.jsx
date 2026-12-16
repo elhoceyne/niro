@@ -103,12 +103,14 @@ export function Login() {
           <Link
             to={`/login/${annex}`}
             aria-current="page"
+            data-label="auth-tab-login"
             className="rounded-full border border-md-outline-variant/60 bg-md-secondary-container py-2 text-center text-sm font-semibold text-md-on-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {t("login")}
           </Link>
           <Link
             to={`/register/${annex}`}
+            data-label="auth-tab-register"
             className="rounded-full border border-transparent py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-md-surface-high hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {t("register")}
@@ -126,6 +128,7 @@ export function Login() {
           <input
             id="login-email"
             name="email"
+            data-label="login-email"
             type="email"
             autoComplete="email"
             aria-invalid={Boolean(fieldErrors.email) || undefined}
@@ -147,6 +150,7 @@ export function Login() {
             </label>
             <Link
               to="/forgot.password"
+              data-label="login-forgot-password"
               className="rounded-xs text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("authForgotLink")}
@@ -156,6 +160,7 @@ export function Login() {
             <input
               id="login-password"
               name="password"
+              data-label="login-password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               aria-invalid={Boolean(fieldErrors.password) || undefined}
@@ -170,6 +175,7 @@ export function Login() {
             <IconButton
               tone="neutral"
               size="sm"
+              data-label="login-toggle-password"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? t("authHidePassword") : t("authShowPassword")}
               aria-pressed={showPassword}
@@ -184,6 +190,7 @@ export function Login() {
         <ActionButton
           type="submit"
           size="lg"
+          dataLabel="login-submit"
           loading={isPending}
           disabled={isPending || isGooglePending}
           loadingText={t("authSigningIn")}
@@ -204,6 +211,7 @@ export function Login() {
               {t("authSubscribingPrompt", { defaultValue: "Subscribing a school to Niro?" })}{" "}
               <Link
                 to="/#niro-contact"
+                data-label="login-request-school"
                 className="font-medium text-primary underline-offset-4 hover:underline"
               >
                 {t("authRequestSchoolSetup", { defaultValue: "Request school setup" })}
@@ -213,6 +221,7 @@ export function Login() {
               {t("authInvitedPrompt", { defaultValue: "Invited by a school?" })}{" "}
               <Link
                 to="/register"
+                data-label="login-portal-register"
                 className="font-medium text-primary underline-offset-4 hover:underline"
               >
                 {t("authPortalRegistration", { defaultValue: "Portal registration" })}

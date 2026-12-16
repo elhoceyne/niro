@@ -92,6 +92,7 @@ export function Posts() {
             type="button"
             variant="primary"
             size="md"
+            data-label="create-post-btn"
             onClick={() => showForm("add", {})}
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -151,6 +152,7 @@ export function Posts() {
                         <IconButton
                           tone="neutral"
                           size="sm"
+                          data-label={`edit-post-${item.id}`}
                           onClick={() => showForm("edit", item)}
                           aria-label={t("editPost")}
                         >
@@ -159,6 +161,7 @@ export function Posts() {
                         <IconButton
                           tone="danger"
                           size="sm"
+                          data-label={`delete-post-${item.id}`}
                           loading={deletingId === item.id}
                           disabled={deletingId === item.id}
                           onClick={() => deletePost(item.id)}
@@ -211,6 +214,7 @@ export function Posts() {
                       type="button"
                       variant="secondary"
                       size="xs"
+                      data-label={`read-more-post-${item.id}`}
                       onClick={() => navigate(`/posts/${item.id}`)}
                     >
                       <span>{t("readMore")}</span>

@@ -41,7 +41,7 @@ export function Checkouts() {
 	const [type, setType] = useState("all");
 	const [filterOpen, setFilterOpen] = useState(false);
 
-	const { checkouts, setCheckouts, isLoading, error, reload } = useCheckouts({
+	const { checkouts, isLoading, error, reload } = useCheckouts({
 		sortBy,
 		sortDirection,
 		search,
@@ -55,7 +55,7 @@ export function Checkouts() {
 	const ComponentRef = useRef(null);
 
 	const toggleSort = useCallback(() => {
-		setSortBy("date");
+		setSortBy("created_at");
 		setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
 	}, []);
 
@@ -185,31 +185,29 @@ export function Checkouts() {
 			<Dialog
 				open={filterOpen}
 				onClose={() => setFilterOpen(false)}
+				dataLabel="checkouts-filter-dialog"
 				title={t("filterCheckoutsTitle")}
 				subtitle={t("filterCheckoutsSubtitle")}
 				closeLabel={t("close")}
 				size="sm"
 			>
-				<CheckoutsFilter
-					setCheckouts={setCheckouts}
-					group_id={group_id}
-					student_id={student_id}
-					search={search}
-					sortBy={sortBy}
-					sortDirection={sortDirection}
-					setGroupId={setGroupId}
-					setStudentId={setStudentId}
-					setSearch={setSearch}
-					setSortBy={setSortBy}
-					setSortDirection={setSortDirection}
-					type={type}
-					end_date={end_date}
-					start_date={start_date}
-					setType={setType}
-					setEndDate={setEndDate}
-					setStartDate={setStartDate}
-					hide={() => setFilterOpen(false)}
-				/>
+				{filterOpen ? (
+					<CheckoutsFilter
+						group_id={group_id}
+						student_id={student_id}
+						search={search}
+						setGroupId={setGroupId}
+						setStudentId={setStudentId}
+						setSearch={setSearch}
+						type={type}
+						end_date={end_date}
+						start_date={start_date}
+						setType={setType}
+						setEndDate={setEndDate}
+						setStartDate={setStartDate}
+						hide={() => setFilterOpen(false)}
+					/>
+				) : null}
 			</Dialog>
 
 			<div className="hidden print:block">
@@ -290,6 +288,7 @@ export function Checkouts() {
 				onReset={reload}
 			>
 				<DataTable
+					dataLabel="checkouts-table"
 					title={t("checkoutsTitle")}
 					subtitle={t("checkoutsSubtitle")}
 					retryLabel={t("retry")}
@@ -299,6 +298,7 @@ export function Checkouts() {
 								type="button"
 								variant={hasActiveFilters ? "primary" : "secondary"}
 								size="sm"
+								dataLabel="checkouts-filter-btn"
 								onClick={() => setFilterOpen(true)}
 							>
 								<SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -310,6 +310,7 @@ export function Checkouts() {
 										tone="neutral"
 										size="md"
 										aria-label={t("printCheckouts")}
+										dataLabel="print-checkouts-btn"
 									>
 										<Printer className="h-4 w-4" aria-hidden="true" />
 									</IconButton>
@@ -325,6 +326,7 @@ export function Checkouts() {
 								type="button"
 								variant="ghost"
 								size="sm"
+								dataLabel="checkouts-clear-filters-btn"
 								onClick={clearFilters}
 							>
 								<X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

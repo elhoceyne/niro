@@ -66,6 +66,8 @@ export function Inbox({ embedded = false } = {}) {
   } = useNotifications();
 
   const busy = isPending || deletingId !== null || pendingAction !== null;
+  const hasUnreadNotifications = notifications.some((n) => !n?.displayed);
+  const hasReadNotifications = notifications.some((n) => Boolean(n?.displayed));
 
   const runAction = async (key, fn) => {
     setPendingAction(key);
@@ -82,8 +84,9 @@ export function Inbox({ embedded = false } = {}) {
         type="button"
         variant="secondary"
         size="sm"
+        data-label="inbox-mark-all-seen-btn"
         loading={pendingAction === "markAll"}
-        disabled={busy || notifications.length === 0}
+        disabled={busy || !hasUnreadNotifications}
         onClick={() => runAction("markAll", markAllSeen)}
       >
         {t("markAllSeen")}
@@ -92,8 +95,9 @@ export function Inbox({ embedded = false } = {}) {
         type="button"
         variant="danger"
         size="sm"
+        data-label="inbox-clear-all-btn"
         loading={pendingAction === "clearAll"}
-        disabled={busy || notifications.length === 0}
+        disabled={busy || !hasReadNotifications}
         onClick={() => runAction("clearAll", clearAll)}
       >
         {t("clearAll")}
@@ -126,7 +130,14 @@ export function Inbox({ embedded = false } = {}) {
         {error ? (
           <div className="flex flex-col gap-3 rounded-[20px] border border-danger/30 bg-danger/10 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <FormErrorBanner message={error} className="flex-1 border-0 bg-transparent p-0" />
-            <ActionButton type="button" variant="secondary" size="sm" onClick={reload} className="shrink-0">
+            <ActionButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              data-label="inbox-retry-btn"
+              onClick={reload}
+              className="shrink-0"
+            >
               {t("commonRetry")}
             </ActionButton>
           </div>
@@ -147,6 +158,37 @@ export function Inbox({ embedded = false } = {}) {
           >
             {notifications.map((notification, idx) => {
               const isUnread = !notification.displayed;
+              const internalUrl =
+                typeof notification.url === "string" && notification.url.startsWith("/")
+                  ? notification.url
+                  : null;
+              const rowBody = (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Bell
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        isUnread ? "text-primary" : "text-muted"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs font-semibold text-foreground">
+                      {notification.title}
+                    </span>
+                    {isUnread ? (
+                      <StatusBadge tone="primary">{t("unread")}</StatusBadge>
+                    ) : null}
+                    {notification.type ? (
+                      <StatusBadge tone={TYPE_TONE[notification.type] || "neutral"}>
+                        {typeLabels[notification.type] || notification.type}
+                      </StatusBadge>
+                    ) : null}
+                  </div>
+                  {notification.content ? (
+                    <p className="text-xs text-muted">{notification.content}</p>
+                  ) : null}
+                </>
+              );
+
               return (
                 <div
                   key={notification.id ?? idx}
@@ -154,33 +196,19 @@ export function Inbox({ embedded = false } = {}) {
                     isUnread ? "bg-md-primary-container/25" : ""
                   }`}
                 >
-                  <Link
-                    to={notification.url || "#"}
-                    className="min-w-0 flex-1 space-y-1 text-start"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Bell
-                        className={`h-3.5 w-3.5 shrink-0 ${
-                          isUnread ? "text-primary" : "text-muted"
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className="text-xs font-semibold text-foreground">
-                        {notification.title}
-                      </span>
-                      {isUnread ? (
-                        <StatusBadge tone="primary">{t("unread")}</StatusBadge>
-                      ) : null}
-                      {notification.type ? (
-                        <StatusBadge tone={TYPE_TONE[notification.type] || "neutral"}>
-                          {typeLabels[notification.type] || notification.type}
-                        </StatusBadge>
-                      ) : null}
-                    </div>
-                    {notification.content ? (
-                      <p className="text-xs text-muted">{notification.content}</p>
-                    ) : null}
-                  </Link>
+                  {internalUrl ? (
+                    <Link
+                      to={internalUrl}
+                      onClick={() => {
+                        if (isUnread) markSeen(notification.id);
+                      }}
+                      className="min-w-0 flex-1 space-y-1 text-start"
+                    >
+                      {rowBody}
+                    </Link>
+                  ) : (
+                    <div className="min-w-0 flex-1 space-y-1 text-start">{rowBody}</div>
+                  )}
 
                   <div className="flex shrink-0 items-center gap-2">
                     {isUnread ? (
@@ -188,6 +216,7 @@ export function Inbox({ embedded = false } = {}) {
                         type="button"
                         variant="secondary"
                         size="sm"
+                        data-label={`mark-seen-${notification.id}`}
                         loading={pendingAction === `seen-${notification.id}`}
                         disabled={busy}
                         onClick={() => runAction(`seen-${notification.id}`, () => markSeen(notification.id))}
@@ -199,6 +228,7 @@ export function Inbox({ embedded = false } = {}) {
                     <IconButton
                       tone="danger"
                       size="md"
+                      data-label={`delete-notification-${notification.id}`}
                       loading={deletingId === notification.id}
                       disabled={busy}
                       aria-label={t("deleteNotification")}

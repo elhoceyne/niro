@@ -45,7 +45,6 @@ export function InscriptionFees() {
 
 	const {
 		fees,
-		setFees: setInscriptionFees,
 		isLoading,
 		error,
 		reload,
@@ -131,6 +130,7 @@ export function InscriptionFees() {
 			<Dialog
 				open={filter}
 				onClose={() => openFilter(false)}
+				dataLabel="fees-filter-dialog"
 				title={t("filterFeesTitle")}
 				subtitle={t("filterFeesSubtitle")}
 				closeLabel={t("close")}
@@ -138,17 +138,12 @@ export function InscriptionFees() {
 			>
 				{filter ? (
 					<FeesFilter
-						setInscriptionFees={setInscriptionFees}
 						group_id={group_id}
 						student_id={student_id}
 						search={search}
-						sortBy={sortBy}
-						sortDirection={sortDirection}
 						setGroupId={setGroupId}
 						setStudentId={setStudentId}
 						setSearch={setSearch}
-						setSortBy={setSortBy}
-						setSortDirection={setSortDirection}
 						type={type}
 						end_date={end_date}
 						start_date={start_date}
@@ -194,6 +189,7 @@ export function InscriptionFees() {
 
 			<SafeBoundary variant="section" title={t("inscriptionFeesRenderError")}>
 				<DataTable
+					dataLabel="inscription-fees-table"
 					title={t("inscriptionFeesTitle")}
 					subtitle={
 						!isLoading && !error
@@ -213,6 +209,7 @@ export function InscriptionFees() {
 								type="button"
 								variant={hasActiveFilters ? "primary" : "secondary"}
 								size="sm"
+								dataLabel="fees-filter-btn"
 								onClick={() => openFilter(true)}
 							>
 								<SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -229,6 +226,7 @@ export function InscriptionFees() {
 										tone="neutral"
 										size="md"
 										aria-label={t("printInscriptionFees")}
+										dataLabel="print-fees-btn"
 									>
 										<Printer className="h-4 w-4 shrink-0" aria-hidden="true" />
 									</IconButton>
@@ -246,7 +244,13 @@ export function InscriptionFees() {
 										? t("activeFilterOne", { count: activeFilterCount })
 										: t("activeFilterMany", { count: activeFilterCount })}
 								</span>
-								<ActionButton type="button" variant="ghost" size="xs" onClick={clearAllFilters}>
+								<ActionButton
+									type="button"
+									variant="ghost"
+									size="xs"
+									dataLabel="fees-clear-filters-btn"
+									onClick={clearAllFilters}
+								>
 									{t("clearAll")}
 								</ActionButton>
 							</div>

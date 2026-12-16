@@ -185,10 +185,15 @@ export function CartPageForm() {
 		try {
 			await createGuestOrder({
 				name: `${lastName.trim()} ${firstName.trim()}`.trim(),
+				firstname: firstName.trim(),
+				lastname: lastName.trim(),
+				address: "Campus Pickup",
+				birthdate: "2000-01-01",
+				birthplace: "Algiers",
 				email: email.trim(),
 				phone_numbers: phone_numbers.trim(),
 				gender,
-				products: cartProducts.map((item) => ({ ...item, qte: Number(item.qte) })),
+				products: cartProducts.map((item) => ({ id: item.id, qte: Number(item.qte) })),
 			});
 			setForm(false);
 			notifySuccess(t("orderPlacedSuccess"));
@@ -258,6 +263,7 @@ export function CartPageForm() {
 											</label>
 											<input
 												id={`cart-page-qty-${product.id ?? index}`}
+												data-label={`cart-page-qty-${product.id ?? index}`}
 												type="number"
 												min={1}
 												onWheel={(e) => e.target.blur()}
@@ -268,6 +274,7 @@ export function CartPageForm() {
 											<IconButton
 												tone="danger"
 												size="lg"
+												dataLabel={`cart-page-remove-product-${product.id}`}
 												aria-label={t("removeProduct")}
 												title={t("removeProduct")}
 												onClick={() => handleRemoveProduct(product.id)}
@@ -298,6 +305,7 @@ export function CartPageForm() {
 						</label>
 						<input
 							id="cart-page-last-name"
+							data-label="cart-page-last-name"
 							type="text"
 							className={inputCls}
 							placeholder={t("lastName")}
@@ -315,6 +323,7 @@ export function CartPageForm() {
 						</label>
 						<input
 							id="cart-page-first-name"
+							data-label="cart-page-first-name"
 							type="text"
 							className={inputCls}
 							placeholder={t("contactFirstName")}
@@ -332,6 +341,7 @@ export function CartPageForm() {
 						</label>
 						<input
 							id="cart-page-phone"
+							data-label="cart-page-phone"
 							type="tel"
 							inputMode="tel"
 							className={inputCls}
@@ -350,6 +360,7 @@ export function CartPageForm() {
 						</label>
 						<input
 							id="cart-page-email"
+							data-label="cart-page-email"
 							type="email"
 							className={inputCls}
 							placeholder={t("colEmail")}
@@ -367,6 +378,7 @@ export function CartPageForm() {
 						</label>
 						<select
 							id="cart-page-gender"
+							data-label="cart-page-gender"
 							className={inputCls}
 							onChange={(e) => {
 								setGender(e.target.value);
@@ -391,6 +403,7 @@ export function CartPageForm() {
 					<div className="pt-1 sm:col-span-2">
 						<ActionButton
 							type="submit"
+							dataLabel="cart-submit-order"
 							size="lg"
 							loading={loading}
 							loadingText={t("ordering")}

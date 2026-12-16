@@ -209,7 +209,11 @@ export function EmployeeDashboard() {
         title={t("frontDeskTitle")}
         subtitle={t("frontDeskSub")}
         action={
-          <ActionButton type="button" onClick={() => setForm(true)}>
+          <ActionButton
+            type="button"
+            data-label="register-student-btn"
+            onClick={() => setForm(true)}
+          >
             <i className="fa-solid fa-user-plus" aria-hidden="true" />
             <span>{t("registerStudent")}</span>
           </ActionButton>
@@ -416,6 +420,7 @@ export function EmployeeDashboard() {
                       type="button"
                       variant="secondary"
                       size="sm"
+                      data-label="wallet-deposit-btn"
                       onClick={(event) => {
                         event.preventDefault();
                         setOption("deposit");
@@ -431,6 +436,7 @@ export function EmployeeDashboard() {
                       type="button"
                       variant="secondary"
                       size="sm"
+                      data-label="wallet-withdraw-btn"
                       onClick={(event) => {
                         event.preventDefault();
                         setOption("withdraw");
@@ -543,6 +549,7 @@ export function EmployeeDashboard() {
                         type="button"
                         variant="primary"
                         size="sm"
+                        data-label="register-group-btn"
                         onClick={() => setStep("register")}
                         className="no-print"
                       >
@@ -574,6 +581,7 @@ export function EmployeeDashboard() {
                         type="button"
                         variant="ghost"
                         size="xs"
+                        data-label="clear-group-filter-btn"
                         onClick={() => setGroup(null)}
                         className="no-print"
                       >

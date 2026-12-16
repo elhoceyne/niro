@@ -41,7 +41,7 @@ export function DeskDaySessionsCard({
       className="min-h-0 flex flex-1 flex-col overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-lowest"
     >
       {/* Compact Header with Level Selector */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/65 px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/65 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-md-secondary-container text-md-on-secondary-container">
             <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
@@ -62,7 +62,7 @@ export function DeskDaySessionsCard({
           onChange={(e) => onLevelFilterChange?.(e.target.value)}
           aria-label={t("deskFilterByLevelAria")}
           data-label="desk-sessions-level-filter"
-          className="h-7 max-w-[132px] min-w-0 shrink-0 truncate rounded-full border border-md-outline-variant bg-md-surface-lowest px-2.5 text-[11px] font-medium text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="h-7 max-w-full sm:max-w-[132px] min-w-0 shrink-0 truncate rounded-full border border-md-outline-variant bg-md-surface-lowest px-2.5 text-[11px] font-medium text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
         >
           <option value="all">{t("allLevels")}</option>
           {(Array.isArray(levels) ? levels : []).map((lv) => (

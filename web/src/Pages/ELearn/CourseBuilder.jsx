@@ -81,19 +81,21 @@ export function CourseBuilder() {
   const [uploadPct, setUploadPct] = useState(0);
   const [savingLesson, setSavingLesson] = useState(false);
 
-  const loadCourse = useCallback(async () => {
-    setLoading(true);
+  const loadCourse = useCallback(async (syncDetails = true) => {
+    if (syncDetails) setLoading(true);
     try {
       const [cRes, optRes] = await Promise.all([
         getCourse(courseId),
-        fetchSchoolOptions(["levels", "teachers"]),
+        syncDetails ? fetchSchoolOptions(["levels", "teachers"]) : Promise.resolve(null),
       ]);
       const c = cRes?.course;
       setCourse(c);
-      setLevels(optRes?.levels || []);
-      setTeachers(optRes?.teachers || []);
+      if (optRes) {
+        setLevels(optRes?.levels || []);
+        setTeachers(optRes?.teachers || []);
+      }
 
-      if (c) {
+      if (c && syncDetails) {
         setDetails({
           title: c.title || "",
           target_audience: c.target_audience || "",
@@ -112,19 +114,19 @@ export function CourseBuilder() {
             is_primary: Boolean(ct.is_primary),
           })),
         });
-        if (c.sections?.length > 0 && !selectedSectionId) {
-          setSelectedSectionId(c.sections[0].id);
+        if (c.sections?.length > 0) {
+          setSelectedSectionId((prev) => prev || c.sections[0].id);
         }
       }
     } catch (err) {
       notifyError(extractApiErrors(err).message);
     } finally {
-      setLoading(false);
+      if (syncDetails) setLoading(false);
     }
-  }, [courseId, selectedSectionId]);
+  }, [courseId]);
 
   useEffect(() => {
-    loadCourse();
+    loadCourse(true);
   }, [loadCourse]);
 
   const handleSaveDetails = async (e) => {
@@ -135,50 +137,57 @@ export function CourseBuilder() {
     }
     setSaving(true);
     try {
-      let payload;
+      const jsonPayload = {
+        title: details.title.trim(),
+        target_audience: details.target_audience || null,
+        description: details.description || null,
+        delivery_mode: details.delivery_mode,
+        status: details.status,
+        has_certificate: Boolean(details.has_certificate),
+        price: Number(details.price || 0),
+        discount_price: details.discount_price !== "" ? Number(details.discount_price) : null,
+        discount_percent: details.discount_percent !== "" ? Number(details.discount_percent) : null,
+        level_ids: details.level_ids,
+        teachers: details.teachers.map((tc) => ({
+          teacher_id: tc.teacher_id,
+          cut_type: tc.cut_type,
+          cut_value: Number(tc.cut_value || 0),
+          is_primary: Boolean(tc.is_primary),
+        })),
+      };
+
       if (coverFile) {
-        payload = new FormData();
-        payload.append("cover_file", coverFile);
-        payload.append("title", details.title.trim());
-        payload.append("target_audience", details.target_audience || "");
-        payload.append("description", details.description || "");
-        payload.append("delivery_mode", details.delivery_mode);
-        payload.append("status", details.status);
-        payload.append("has_certificate", details.has_certificate ? "1" : "0");
-        payload.append("price", String(Number(details.price || 0)));
-        if (details.discount_price !== "") payload.append("discount_price", details.discount_price);
-        if (details.discount_percent !== "") payload.append("discount_percent", details.discount_percent);
-        details.level_ids.forEach((lid, idx) => payload.append(`level_ids[${idx}]`, lid));
+        const formPayload = new FormData();
+        formPayload.append("cover_file", coverFile);
+        formPayload.append("title", details.title.trim());
+        formPayload.append("target_audience", details.target_audience || "");
+        formPayload.append("description", details.description || "");
+        formPayload.append("delivery_mode", details.delivery_mode);
+        formPayload.append("status", details.status);
+        formPayload.append("has_certificate", details.has_certificate ? "1" : "0");
+        formPayload.append("price", String(Number(details.price || 0)));
+        formPayload.append("discount_price", details.discount_price ?? "");
+        formPayload.append("discount_percent", details.discount_percent ?? "");
+        details.level_ids.forEach((lid, idx) => formPayload.append(`level_ids[${idx}]`, lid));
         details.teachers.forEach((tc, idx) => {
-          payload.append(`teachers[${idx}][teacher_id]`, tc.teacher_id);
-          payload.append(`teachers[${idx}][cut_type]`, tc.cut_type);
-          payload.append(`teachers[${idx}][cut_value]`, String(Number(tc.cut_value || 0)));
-          payload.append(`teachers[${idx}][is_primary]`, tc.is_primary ? "1" : "0");
+          formPayload.append(`teachers[${idx}][teacher_id]`, tc.teacher_id);
+          formPayload.append(`teachers[${idx}][cut_type]`, tc.cut_type);
+          formPayload.append(`teachers[${idx}][cut_value]`, String(Number(tc.cut_value || 0)));
+          formPayload.append(`teachers[${idx}][is_primary]`, tc.is_primary ? "1" : "0");
         });
+        await updateCourse(courseId, formPayload);
+        if (details.level_ids.length === 0 || details.teachers.length === 0) {
+          await updateCourse(courseId, {
+            level_ids: details.level_ids,
+            teachers: jsonPayload.teachers,
+          });
+        }
       } else {
-        payload = {
-          title: details.title.trim(),
-          target_audience: details.target_audience || null,
-          description: details.description || null,
-          delivery_mode: details.delivery_mode,
-          status: details.status,
-          has_certificate: Boolean(details.has_certificate),
-          price: Number(details.price || 0),
-          discount_price: details.discount_price !== "" ? Number(details.discount_price) : null,
-          discount_percent: details.discount_percent !== "" ? Number(details.discount_percent) : null,
-          level_ids: details.level_ids,
-          teachers: details.teachers.map((tc) => ({
-            teacher_id: tc.teacher_id,
-            cut_type: tc.cut_type,
-            cut_value: Number(tc.cut_value || 0),
-            is_primary: Boolean(tc.is_primary),
-          })),
-        };
+        await updateCourse(courseId, jsonPayload);
       }
-      await updateCourse(courseId, payload);
       setCoverFile(null);
       notifySuccess(t("saved", { defaultValue: "Course saved." }));
-      loadCourse();
+      await loadCourse(false);
     } catch (err) {
       notifyError(extractApiErrors(err).message);
     } finally {
@@ -193,7 +202,7 @@ export function CourseBuilder() {
       const res = await createCourseSection(courseId, { title: newSectionTitle.trim() });
       setNewSectionTitle("");
       if (res?.section?.id) setSelectedSectionId(res.section.id);
-      loadCourse();
+      loadCourse(false);
     } catch (err) {
       notifyError(extractApiErrors(err).message);
     }
@@ -202,13 +211,13 @@ export function CourseBuilder() {
   const handleDeleteSection = async (sectionId) => {
     const ok = await confirmAction({
       title: t("deleteConfirmTitle", { defaultValue: "Delete section?" }),
-      message: t("elearnDeleteSectionMsg", { defaultValue: "Lessons remain accessible if moved." }),
-      variant: "danger",
+      text: t("elearnDeleteSectionMsg", { defaultValue: "Lessons remain accessible if moved." }),
+      confirmTone: "danger",
     });
     if (!ok) return;
     try {
       await deleteCourseSection(sectionId);
-      loadCourse();
+      loadCourse(false);
     } catch (err) {
       notifyError(extractApiErrors(err).message);
     }
@@ -279,12 +288,12 @@ export function CourseBuilder() {
     setUploadPct(0);
     try {
       const formData = new FormData();
-      if (lessonForm.section_id) formData.append("section_id", lessonForm.section_id);
+      formData.append("section_id", lessonForm.section_id || "");
       formData.append("title", lessonForm.title.trim());
       formData.append("description", lessonForm.description || "");
       formData.append("content_type", lessonForm.content_type);
       formData.append("content_md", lessonForm.content_md || "");
-      if (lessonForm.stream_url) formData.append("stream_url", lessonForm.stream_url);
+      formData.append("stream_url", lessonForm.stream_url || "");
       formData.append("duration_seconds", String(Math.max(0, Number(lessonForm.duration_seconds) || 0)));
       formData.append("is_preview", lessonForm.is_preview ? "1" : "0");
       if (lessonForm.content_type === "slides") {
@@ -308,7 +317,7 @@ export function CourseBuilder() {
         if (res?.lesson) selectLessonToEdit(res.lesson);
       }
       setLessonFile(null);
-      loadCourse();
+      loadCourse(false);
     } catch (err) {
       notifyError(extractApiErrors(err).message);
     } finally {
@@ -319,13 +328,13 @@ export function CourseBuilder() {
   const handleDeleteLesson = async (lessonId) => {
     const ok = await confirmAction({
       title: t("deleteConfirmTitle", { defaultValue: "Delete step?" }),
-      variant: "danger",
+      confirmTone: "danger",
     });
     if (!ok) return;
     try {
       await deleteCourseLesson(lessonId);
       if (editingLessonId === lessonId) resetLessonEditor();
-      loadCourse();
+      loadCourse(false);
     } catch (err) {
       notifyError(extractApiErrors(err).message);
     }
@@ -792,6 +801,53 @@ export function CourseBuilder() {
                     </div>
                   </div>
                 ))}
+
+                {((course?.lessons || []).some((ls) => !ls.section_id)) && (
+                  <div data-label="course-unassigned-steps" className="overflow-hidden rounded-2xl border border-md-outline-variant bg-md-surface-low">
+                    <div className="border-b border-md-outline-variant px-3 py-2">
+                      <span className="truncate text-xs font-bold text-foreground">
+                        {t("elearnUnassignedSteps", { defaultValue: "Unassigned Steps" })}
+                      </span>
+                    </div>
+                    <div className="divide-y divide-md-outline-variant/60">
+                      {(course?.lessons || [])
+                        .filter((ls) => !ls.section_id)
+                        .map((ls) => (
+                          <div
+                            key={ls.id}
+                            className={`flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors ${
+                              editingLessonId === ls.id ? "bg-md-primary-container/50 font-semibold text-foreground" : "hover:bg-md-surface-high"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => selectLessonToEdit(ls)}
+                              className="flex min-w-0 flex-1 items-center gap-2 text-start"
+                            >
+                              {ls.content_type === "slides" ? (
+                                <Presentation className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                              ) : ls.content_type === "video" || ls.content_type === "stream" ? (
+                                <Video className="h-3.5 w-3.5 shrink-0 text-primary" />
+                              ) : (
+                                <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                              )}
+                              <span className="truncate">{ls.title}</span>
+                            </button>
+                            <ActionTooltip label={t("elearnDeleteStep", { defaultValue: "Delete step" })}>
+                              <button
+                                type="button"
+                                aria-label={t("elearnDeleteStep", { defaultValue: "Delete step" })}
+                                onClick={() => handleDeleteLesson(ls.id)}
+                                className="text-muted hover:text-danger"
+                              >
+                                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                            </ActionTooltip>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

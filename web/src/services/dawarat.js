@@ -15,13 +15,13 @@ export async function fetchDawarat(id, params = {}) {
   return data;
 }
 
-export async function fetchDawaratPublic(id) {
-  const { data } = await api.get(`/groups/${id}/all-details`);
+export async function fetchDawaratPublic(id, config = { silent404: true, silent: true }) {
+  const { data } = await api.get(`/groups/${id}/all-details`, config);
   return data;
 }
 
-export async function fetchDawaratSeating(id) {
-  const { data } = await api.get(`/dawarat/${id}/seating`);
+export async function fetchDawaratSeating(id, config = { silent404: true, silent: true }) {
+  const { data } = await api.get(`/dawarat/${id}/seating`, config);
   return data?.data ?? data;
 }
 
@@ -33,7 +33,7 @@ export async function createDawarat(payload) {
 }
 
 export async function updateDawarat(id, payload) {
-  const { data } = await api.put(`/dawarat/${id}`, payload, {
+  const { data } = await api.post(`/dawarat/${id}`, payload, {
     headers: { "Content-Type": "multipart/form-data" },
   });
   return data;

@@ -760,7 +760,7 @@ export function InfoDawarat({ id }) {
 									aria-label={t("editTicket")}
 									dataLabel={`info-edit-ticket-${row.id}`}
 									disabled={isAnyActioning}
-									onClick={() => showForm("edit", row)}
+									onClick={() => showForm("edit", { ...row, dawarat: row.dawarat ?? dawarat })}
 								>
 									<i className="fa-solid fa-pen-to-square" aria-hidden="true" />
 								</IconButton>
@@ -783,6 +783,7 @@ export function InfoDawarat({ id }) {
 									tone="neutral"
 									size="md"
 									aria-label={t("printTicket")}
+									dataLabel={`dawarat-print-ticket-${row.id}`}
 									disabled={isAnyActioning}
 									onClick={() => {
 										setTicket(row);
@@ -797,7 +798,7 @@ export function InfoDawarat({ id }) {
 				},
 			},
 		],
-		[pay, cancel, deletingId, isAnyActioning, showForm, handleDelete, t]
+		[pay, cancel, deletingId, isAnyActioning, showForm, handleDelete, dawarat, t]
 	);
 
 	const sessionColumns = useMemo(
@@ -868,7 +869,7 @@ export function InfoDawarat({ id }) {
 				),
 			},
 		],
-		[dateLocale, t]
+		[dateLocale, t, dawarat, isAnyActioning]
 	);
 
 	return (
@@ -957,7 +958,12 @@ export function InfoDawarat({ id }) {
 						<SegmentedTabs
 							items={dawaratTabs}
 							activeId={option}
-							onChange={setOption}
+							onChange={(nextTab) => {
+								setOption(nextTab);
+								if (nextTab === "sessions" || nextTab === "tickets") {
+									reload();
+								}
+							}}
 						/>
 					</div>
 

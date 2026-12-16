@@ -49,7 +49,7 @@ export function CardLevels() {
     page: currentPage,
     sortBy,
     sortDirection,
-    perPage,
+    perPage: perPage === "all" ? "1000" : perPage,
     search,
   });
 
@@ -187,7 +187,7 @@ export function CardLevels() {
                 setCurrentPage(1);
               }}
             >
-              <option value={Math.max(1, (totalPages || 1) * Number(perPage || 5))}>{t("all")}</option>
+              <option value="all">{t("all")}</option>
               <option value="5">5</option>
               <option value="10">10</option>
               <option value="20">20</option>

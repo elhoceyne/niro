@@ -61,6 +61,7 @@ export function GroupPayModal({
 
   const handlePrint = useReactToPrint({
     contentRef: receiptRef,
+    suppressErrors: true,
     onAfterPrint: () => {
       notifySuccess(t("printingCompletedSuccess", { defaultValue: "Receipt printed." }));
     },
@@ -167,12 +168,16 @@ export function GroupPayModal({
   };
 
   const handleExclusionChange = (nextExcl) => {
+    if (mode === "by_sessions") {
+      setExclusionStatus("none");
+      return;
+    }
     setExclusionStatus(nextExcl);
     if (nextExcl !== "none") {
       const targetPrice =
         mode === "settle_existing" && activeCheckout
           ? Math.max(0, Number(activeCheckout.price ?? 0) - Number(activeCheckout.paid_price ?? 0))
-          : Number(group?.price_per_month ?? 0) * periodsCount;
+          : Number(group?.price_per_month ?? 0) * Math.max(1, Number(periodsCount || 1));
       setDiscount(String(targetPrice));
       setAmount("0");
     }
@@ -191,10 +196,14 @@ export function GroupPayModal({
         mode,
         payment_method: paymentMethod,
         discount: Number(discount || 0),
-        discount_bearer: discountBearer,
-        discount_reason: discountReason.trim() || undefined,
-        exclusion_status: exclusionStatus,
-        notes: notes.trim() || undefined,
+        ...(mode !== "by_sessions"
+          ? {
+              discount_bearer: discountBearer,
+              discount_reason: discountReason.trim() || undefined,
+              exclusion_status: exclusionStatus,
+              notes: notes.trim() || undefined,
+            }
+          : {}),
       };
       if (mode === "settle_existing") {
         if (!activeCheckout?.id) {
@@ -283,7 +292,9 @@ export function GroupPayModal({
             </StatusBadge>
           </div>
           <div className="max-h-[380px] overflow-auto rounded-2xl border border-md-outline-variant bg-white p-3">
-            <CheckoutReceipt ref={receiptRef} receipt={receipt} />
+            <div ref={receiptRef}>
+              <CheckoutReceipt receipt={receipt} />
+            </div>
           </div>
           <div className="flex items-center justify-end gap-2">
             <ActionButton
@@ -519,7 +530,11 @@ export function GroupPayModal({
                     ? Math.max(0, Number(activeCheckout.price ?? 0) - Number(activeCheckout.paid_price ?? 0))
                     : mode === "advance_periods"
                       ? Number(group?.price_per_month ?? 0) * Math.max(1, Number(periodsCount || 1))
-                      : undefined
+                      : Math.round(
+                          (Number(group?.price_per_month ?? 0) /
+                            Math.max(1, Number(group?.nb_session ?? 4))) *
+                            Math.max(1, Number(sessionsCount || 1))
+                        )
                 }
                 sessionPrice={sessionPrice}
                 showHint
@@ -544,8 +559,9 @@ export function GroupPayModal({
               <select
                 data-label="group-pay-bearer-select"
                 value={discountBearer}
+                disabled={mode === "by_sessions"}
                 onChange={(e) => setDiscountBearer(e.target.value)}
-                className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground"
+                className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <option value="both">{t("bearerBoth", { defaultValue: "Both (Shared)" })}</option>
                 <option value="school">{t("bearerSchool", { defaultValue: "School Only (Teacher keeps full share)" })}</option>
@@ -561,9 +577,10 @@ export function GroupPayModal({
               </label>
               <select
                 data-label="group-pay-exclusion-select"
-                value={exclusionStatus}
+                value={mode === "by_sessions" ? "none" : exclusionStatus}
+                disabled={mode === "by_sessions"}
                 onChange={(e) => handleExclusionChange(e.target.value)}
-                className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground"
+                className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <option value="none">{t("exclusionNone", { defaultValue: "None (Normal)" })}</option>
                 <option value="client_excluded">{t("exclusionClient", { defaultValue: "Client Excluded (School waives fee)" })}</option>
@@ -604,6 +621,7 @@ export function GroupPayModal({
               type="button"
               variant="secondary"
               size="sm"
+              dataLabel="group-pay-cancel"
               onClick={onClose}
               disabled={submitting}
             >

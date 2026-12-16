@@ -51,9 +51,16 @@ export function MyStudents() {
 	};
 
 	const visibleStudents = useMemo(() => {
+		const deduped = Array.from(
+			new Map(
+				(Array.isArray(students) ? students : [])
+					.filter(Boolean)
+					.map((s) => [s.id ?? s.user_id, s])
+			).values()
+		);
 		const term = search.trim().toLowerCase();
 		const filtered = term
-			? students.filter((student) => {
+			? deduped.filter((student) => {
 					const name = getStudentName(student).toLowerCase();
 					const email = (student.user?.email || "").toLowerCase();
 					const level = getStudentLevel(student).toLowerCase();
@@ -65,7 +72,7 @@ export function MyStudents() {
 						phone.includes(term)
 					);
 				})
-			: [...students];
+			: deduped;
 
 		const dir = sortDirection === "asc" ? 1 : -1;
 		return filtered.sort((a, b) => {

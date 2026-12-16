@@ -28,6 +28,7 @@ export function Error404() {
           <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
             <Link
               to="/"
+              data-label="error-go-home"
               className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-primary bg-primary px-4 text-xs font-medium leading-none whitespace-nowrap text-on-primary transition-[border-radius,background-color] hover:border-primary-hover hover:bg-primary-hover active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -37,6 +38,7 @@ export function Error404() {
               type="button"
               variant="secondary"
               size="md"
+              dataLabel="error-go-back"
               onClick={() => navigate(-1)}
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -46,6 +48,7 @@ export function Error404() {
               type="button"
               variant="outline"
               size="md"
+              dataLabel="error-try-again"
               onClick={() => window.location.reload()}
             >
               <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

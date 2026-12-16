@@ -210,8 +210,13 @@ export function useRegister() {
         ...(address ? { address } : {}),
       };
 
+      const headers =
+        input && !(input instanceof FormData) && typeof input === "object"
+          ? input.headers
+          : undefined;
+
       try {
-        await authService.register(payload);
+        await authService.register(payload, headers ? { headers } : undefined);
         notifySuccess("Registration successful. Please verify your email.");
         navigate("/login");
         return { success: true, error: null, fieldErrors: {} };
@@ -338,7 +343,9 @@ export function useEmailVerification() {
       try {
         await authService.verifyEmail(validation.data.email, validation.data.code);
         notifySuccess("Email verified successfully.");
-        navigate("/dashboard");
+        const token = window.localStorage.getItem("token");
+        const hasToken = Boolean(token && token !== "null" && token !== "undefined");
+        navigate(hasToken ? "/dashboard" : "/login");
         return { success: true, error: null, fieldErrors: {} };
       } catch (err) {
         const { message, fieldErrors } = extractApiErrors(err);
@@ -405,7 +412,7 @@ export function useGoogleLogin() {
   const [error, setError] = useState("");
 
   const signInWithGoogle = useCallback(
-    async ({ location = "unknown", role } = {}) => {
+    async ({ location = "unknown", role, headers } = {}) => {
       if (inFlightRef.current) return { success: false, blocked: true };
 
       inFlightRef.current = true;
@@ -416,12 +423,15 @@ export function useGoogleLogin() {
         const result = await signInWithPopup(auth, googleProvider);
         const id_token = await result.user.getIdToken();
 
-        const data = await authService.firebaseGoogleLogin({
-          id_token,
-          location,
-          userAgent: navigator.userAgent,
-          ...(role ? { role } : {}),
-        });
+        const data = await authService.firebaseGoogleLogin(
+          {
+            id_token,
+            location,
+            userAgent: navigator.userAgent,
+            ...(role ? { role } : {}),
+          },
+          headers ? { headers } : undefined
+        );
 
         syncStoredAvatar(data?.profile_picture);
         if (data?.token) window.localStorage.setItem("token", data.token);
@@ -471,20 +481,29 @@ export function useLogout() {
   const navigate = useNavigate();
   const setUser = useSetAtom(userAtom);
   const setBootstrap = useSetAtom(bootstrapAtom);
+  const setSchools = useSetAtom(schoolsAtom);
+  const setActiveSchoolId = useSetAtom(activeSchoolIdAtom);
+  const setActiveDepartmentId = useSetAtom(activeDepartmentIdAtom);
 
   useEffect(() => {
     Promise.allSettled([authService.logout(), signOut(auth)]).finally(() => {
       clearSessionStorage();
       setUser({});
       setBootstrap(null);
+      setSchools([]);
+      setActiveSchoolId(null);
+      setActiveDepartmentId(null);
       navigate("/login");
     });
-  }, [navigate, setBootstrap, setUser]);
+  }, [navigate, setActiveDepartmentId, setActiveSchoolId, setBootstrap, setSchools, setUser]);
 }
 
 export function useVerifyToken() {
   const setUser = useSetAtom(userAtom);
   const setBootstrap = useSetAtom(bootstrapAtom);
+  const setSchools = useSetAtom(schoolsAtom);
+  const setActiveSchoolId = useSetAtom(activeSchoolIdAtom);
+  const setActiveDepartmentId = useSetAtom(activeDepartmentIdAtom);
 
   useEffect(() => {
     const token = window.localStorage.getItem("token");
@@ -495,15 +514,21 @@ export function useVerifyToken() {
         clearSessionStorage();
         setUser({});
         setBootstrap(null);
+        setSchools([]);
+        setActiveSchoolId(null);
+        setActiveDepartmentId(null);
       }
     });
-  }, [setBootstrap, setUser]);
+  }, [setActiveDepartmentId, setActiveSchoolId, setBootstrap, setSchools, setUser]);
 }
 
 export function useVerifyTokenGuard() {
   const navigate = useNavigate();
   const setUser = useSetAtom(userAtom);
   const setBootstrap = useSetAtom(bootstrapAtom);
+  const setSchools = useSetAtom(schoolsAtom);
+  const setActiveSchoolId = useSetAtom(activeSchoolIdAtom);
+  const setActiveDepartmentId = useSetAtom(activeDepartmentIdAtom);
 
   useEffect(() => {
     const token = window.localStorage.getItem("token");
@@ -517,9 +542,12 @@ export function useVerifyTokenGuard() {
           clearSessionStorage();
           setUser({});
           setBootstrap(null);
+          setSchools([]);
+          setActiveSchoolId(null);
+          setActiveDepartmentId(null);
         }
       });
-  }, [navigate, setBootstrap, setUser]);
+  }, [navigate, setActiveDepartmentId, setActiveSchoolId, setBootstrap, setSchools, setUser]);
 }
 
 export function useBootstrap({ enabled = true } = {}) {
@@ -589,7 +617,7 @@ export function useBootstrap({ enabled = true } = {}) {
   };
 }
 
-export function useLevels({ page = 1, search = "" } = {}) {
+export function useLevels({ page = 1, search = "", schoolSlug = "" } = {}) {
   const [levels, setLevels] = useState([]);
   const [lastPage, setLastPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
@@ -626,7 +654,7 @@ export function useLevels({ page = 1, search = "" } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [page, search, refreshTick]);
+  }, [page, search, schoolSlug, refreshTick]);
 
   return { levels, lastPage, isLoading, error, reload, refetch: reload };
 }

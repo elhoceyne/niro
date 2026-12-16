@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useReactToPrint } from "react-to-print";
 import { CheckCircle2, Sparkles, Wallet } from "lucide-react";
+import { userAtom } from "@/Components/Atoms/AuthAtoms";
 import { CheckoutReceipt } from "@/Components/Receipts/CheckoutReceipt";
 import {
   ActionButton,
@@ -74,8 +76,11 @@ export function Checkouts({
   title,
   headerActions,
   hideWalletBar = false,
+  readOnly = false,
 }) {
   const { t } = useTranslation();
+  const authUser = useAtomValue(userAtom);
+  const isReadOnly = Boolean(readOnly || authUser?.role === "student");
   const [receipts, setReceipts] = useState([]);
   const [step, setStep] = useState("checkouts");
   const [paid, setPaid] = useState({});
@@ -214,6 +219,7 @@ export function Checkouts({
 
   const handlePrint = useReactToPrint({
     contentRef: componentRef,
+    suppressErrors: true,
     onAfterPrint: () => {
       notifySuccess(t("printingCompletedSuccess"));
       if (getUser) {
@@ -228,6 +234,7 @@ export function Checkouts({
 
   const handlePay = async (event) => {
     event.preventDefault();
+    if (isReadOnly) return;
     setRowErrors({});
     setFormError("");
 
@@ -310,6 +317,11 @@ export function Checkouts({
       return;
     }
 
+    if (groupsToPay.length > 0 && !student?.id) {
+      setFormError(t("unableToLoadCheckouts"));
+      return;
+    }
+
     if (checkoutsToPay.length > 0) {
       await payDebt({ checkouts: checkoutsToPay });
     }
@@ -334,51 +346,55 @@ export function Checkouts({
 
         return (
           <div className="flex items-center gap-3">
-            {remaining > 0 ? (
-              <input
-                type="checkbox"
-                checked={Boolean(paid[checkout.id])}
-                aria-label={t("selectItem", { name: groupObj?.module || t("checkoutLabel") })}
-                className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
-                onChange={(event) => {
-                  setPaid((prev) => {
-                    const newPaid = { ...prev };
-                    if (event.target.checked) {
-                      newPaid[checkout.id] = {
-                        ...checkout,
-                        paid_price: remaining,
-                      };
-                    } else {
-                      delete newPaid[checkout.id];
-                    }
-                    return newPaid;
-                  });
-                }}
-              />
-            ) : (
-              <input
-                type="checkbox"
-                checked={Boolean(groupObj?.id && groups[groupObj.id])}
-                disabled={!groupObj?.id}
-                aria-label={t("selectItem", { name: groupObj?.module || t("sessionLabel") })}
-                className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
-                onChange={(event) => {
-                  if (!groupObj?.id) return;
-                  setGroups((prev) => {
-                    const newGroup = { ...prev };
-                    if (event.target.checked) {
-                      newGroup[groupObj.id] = {
-                        paid_price: groupObj.price_per_month ?? 0,
-                        nb_paid_session: groupObj.nb_session ?? 0,
-                      };
-                    } else {
-                      delete newGroup[groupObj.id];
-                    }
-                    return newGroup;
-                  });
-                }}
-              />
-            )}
+            {!isReadOnly ? (
+              remaining > 0 ? (
+                <input
+                  type="checkbox"
+                  checked={Boolean(paid[checkout.id])}
+                  data-label={`checkout-select-${checkout.id}`}
+                  aria-label={t("selectItem", { name: groupObj?.module || t("checkoutLabel") })}
+                  className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
+                  onChange={(event) => {
+                    setPaid((prev) => {
+                      const newPaid = { ...prev };
+                      if (event.target.checked) {
+                        newPaid[checkout.id] = {
+                          ...checkout,
+                          paid_price: remaining,
+                        };
+                      } else {
+                        delete newPaid[checkout.id];
+                      }
+                      return newPaid;
+                    });
+                  }}
+                />
+              ) : (
+                <input
+                  type="checkbox"
+                  checked={Boolean(groupObj?.id && groups[groupObj.id])}
+                  disabled={!groupObj?.id}
+                  data-label={`checkout-session-select-${groupObj?.id ?? checkout.id}`}
+                  aria-label={t("selectItem", { name: groupObj?.module || t("sessionLabel") })}
+                  className="h-4 w-4 rounded border-md-outline-variant accent-primary text-primary focus:ring-2 focus:ring-primary"
+                  onChange={(event) => {
+                    if (!groupObj?.id) return;
+                    setGroups((prev) => {
+                      const newGroup = { ...prev };
+                      if (event.target.checked) {
+                        newGroup[groupObj.id] = {
+                          paid_price: groupObj.price_per_month ?? 0,
+                          nb_paid_session: groupObj.nb_session ?? 0,
+                        };
+                      } else {
+                        delete newGroup[groupObj.id];
+                      }
+                      return newGroup;
+                    });
+                  }}
+                />
+              )
+            ) : null}
             <div>
               <span className="font-semibold text-foreground">
                 {groupObj?.module} {groupObj?.type} {groupObj?.teacher?.user?.firstname}
@@ -399,7 +415,7 @@ export function Checkouts({
         const groupObj = checkout.group;
         const sessionPrice = getCheckoutSessionPrice(checkout, groupObj);
 
-        if (paid[checkout.id]) {
+        if (!isReadOnly && paid[checkout.id]) {
           const maxAllowed = Math.max(
             0,
             (checkout.price ?? 0) -
@@ -428,7 +444,7 @@ export function Checkouts({
           );
         }
 
-        if (groupObj?.id && groups[groupObj.id]) {
+        if (!isReadOnly && groupObj?.id && groups[groupObj.id]) {
           const packStep =
             Math.round(
               (Number(groupObj.price_per_month ?? 0) / Math.max(1, Number(groupObj.nb_session || 1))) *
@@ -439,6 +455,7 @@ export function Checkouts({
               <IconButton
                 tone="neutral"
                 size="sm"
+                dataLabel={`checkout-session-minus-${groupObj.id}`}
                 aria-label={t("checkoutStepMinusSession", {
                   defaultValue: "Remove 1 session (−{{amount}})",
                   amount: formatCurrency(packStep, "DZD"),
@@ -469,6 +486,7 @@ export function Checkouts({
               <IconButton
                 tone="neutral"
                 size="sm"
+                dataLabel={`checkout-session-plus-${groupObj.id}`}
                 aria-label={t("checkoutStepPlusSession", {
                   defaultValue: "Add 1 session (+{{amount}})",
                   amount: formatCurrency(packStep, "DZD"),
@@ -507,7 +525,7 @@ export function Checkouts({
       header: t("discount"),
       mono: true,
       render: (checkout) => {
-        if (!paid[checkout.id]) {
+        if (isReadOnly || !paid[checkout.id]) {
           return checkout.discount;
         }
         const groupObj = checkout.group;
@@ -778,10 +796,11 @@ export function Checkouts({
               emptyMessage={t("noCheckoutsFound")}
             />
 
-            {(Object.keys(paid).length > 0 || Object.keys(groups).length > 0) && (
+            {!isReadOnly && (Object.keys(paid).length > 0 || Object.keys(groups).length > 0) && (
               <div className="mt-4 flex justify-center gap-4">
                 <ActionButton
                   type="button"
+                  dataLabel="checkouts-pay-btn"
                   loading={loading}
                   onClick={handlePay}
                   className="w-full"
@@ -803,6 +822,7 @@ export function Checkouts({
             <div className="flex w-full flex-row gap-4">
               <ActionButton
                 type="button"
+                dataLabel="checkouts-print-btn"
                 onClick={handlePrint}
                 className="w-full"
               >
@@ -812,6 +832,7 @@ export function Checkouts({
               <ActionButton
                 type="button"
                 variant="secondary"
+                dataLabel="checkouts-done-btn"
                 onClick={() => {
                   setStep("checkouts");
                   setReceipts([]);

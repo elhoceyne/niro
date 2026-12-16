@@ -22,11 +22,13 @@ export function Teachers() {
 	const [sortBy, setSortBy] = useState("created_at");
 	const [sortDirection, setSortDirection] = useState("desc");
 
+	const effectivePerPage = perPage === "all" ? 10000 : perPage;
+
 	const { totalPages, isLoading, error, reload } = useTeachers({
 		page: currentPage,
 		sortBy,
 		sortDirection,
-		perPage,
+		perPage: effectivePerPage,
 		search,
 		gender,
 	});
@@ -48,8 +50,6 @@ export function Teachers() {
 			setSortDirection("asc");
 		}
 	};
-
-	const allPerPage = Math.max(1, (Number(totalPages) || 1) * (Number(perPage) || 5));
 
 	const columns = [
 		{
@@ -183,7 +183,7 @@ export function Teachers() {
 									setPerPage(e.target.value);
 								}}
 							>
-								<option value={allPerPage}>{t("all")}</option>
+								<option value="all">{t("all")}</option>
 								<option value="5">5</option>
 								<option value="10">10</option>
 								<option value="20">20</option>

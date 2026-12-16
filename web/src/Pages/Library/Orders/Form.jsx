@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { z } from "zod";
@@ -45,13 +45,18 @@ function buildOrderSchema(t) {
 export function Form({ hide }) {
 	const { t } = useTranslation();
 	const orderSchema = useMemo(() => buildOrderSchema(t), [t]);
-	const [products, setProducts] = useState([{ id: "", price: "", qte: 1 }]);
+	const nextRowIdRef = useRef(1);
+	const [products, setProducts] = useState([{ rowId: "order-row-0", id: "", price: "", qte: 1 }]);
 	const [availableProducts, setAvailableProducts] = useState([]);
 	const [form, setForm] = useState(false);
 	const [client, setClient] = useState({});
 	const [clients, setClients] = useState([]);
 	const [clientPage, setClientPage] = useState(1);
 	const [productPage, setProductPage] = useState(1);
+	const [clientSearch, setClientSearch] = useState("");
+	const [debouncedClientSearch, setDebouncedClientSearch] = useState("");
+	const [productSearch, setProductSearch] = useState("");
+	const [debouncedProductSearch, setDebouncedProductSearch] = useState("");
 	const [lastClientPage, setLastClientPage] = useState(1);
 	const [lastProductPage, setLastProductPage] = useState(1);
 	const [clientErrors, setClientErrors] = useState({});
@@ -64,8 +69,25 @@ export function Form({ hide }) {
 		fieldErrors: serverFieldErrors,
 	} = useOrderMutation(client?.id, hide);
 
+	useEffect(() => {
+		const timer = window.setTimeout(() => {
+			setDebouncedClientSearch(clientSearch.trim());
+		}, 200);
+		return () => window.clearTimeout(timer);
+	}, [clientSearch]);
+
+	useEffect(() => {
+		const timer = window.setTimeout(() => {
+			setDebouncedProductSearch(productSearch.trim());
+		}, 200);
+		return () => window.clearTimeout(timer);
+	}, [productSearch]);
+
 	const loadClients = useCallback(() => {
-		fetchClients({ page: clientPage })
+		fetchClients({
+			page: clientPage,
+			...(debouncedClientSearch ? { search: debouncedClientSearch } : {}),
+		})
 			.then((res) => {
 				setClients(
 					(res?.data ?? []).map((c) => ({
@@ -80,16 +102,19 @@ export function Form({ hide }) {
 				setLastClientPage(res?.last_page ?? 1);
 			})
 			.catch(() => {});
-	}, [clientPage, t]);
+	}, [clientPage, debouncedClientSearch, t]);
 
 	const loadProducts = useCallback(() => {
-		fetchProducts({ page: productPage })
+		fetchProducts({
+			page: productPage,
+			...(debouncedProductSearch ? { search: debouncedProductSearch } : {}),
+		})
 			.then((res) => {
 				setAvailableProducts((res?.data ?? []).map((p) => ({ ...p, label: p.name })));
 				setLastProductPage(res?.last_page ?? 1);
 			})
 			.catch(() => {});
-	}, [productPage]);
+	}, [productPage, debouncedProductSearch]);
 
 	useEffect(() => {
 		loadClients();
@@ -176,12 +201,13 @@ export function Form({ hide }) {
 					loadClients();
 				}}
 				size="md"
+				dataLabel="order-client-dialog"
 				title={t("addClient")}
 				closeLabel={t("close")}
 			>
 				<ClientForm
 					action="add"
-					data={{}}
+					data={null}
 					hide={() => {
 						setForm(false);
 						loadClients();
@@ -206,12 +232,17 @@ export function Form({ hide }) {
 									}}
 									page={clientPage}
 									setPage={setClientPage}
+									setSearch={(val) => {
+										setClientSearch(val);
+										setClientPage(1);
+									}}
 									withPagination={true}
 									lastPage={lastClientPage}
 								/>
 							</div>
 							<ActionButton
 								type="button"
+								dataLabel="order-add-client-btn"
 								variant="secondary"
 								size="md"
 								onClick={() => setForm(true)}
@@ -227,10 +258,12 @@ export function Form({ hide }) {
 							<label className={labelCls}>{t("products")}</label>
 							<ActionButton
 								type="button"
+								dataLabel="order-add-product-btn"
 								variant="secondary"
 								size="sm"
 								onClick={() => {
-									setProducts((prev) => [...prev, { id: "", price: "", qte: 1 }]);
+									const rowId = `order-row-${nextRowIdRef.current++}`;
+									setProducts((prev) => [...prev, { rowId, id: "", price: "", qte: 1 }]);
 									clearFieldError("products");
 								}}
 							>
@@ -241,7 +274,7 @@ export function Form({ hide }) {
 						<FieldError error={fieldErrors.products} />
 						<div className="divide-y divide-md-outline-variant overflow-hidden rounded-[20px] border border-md-outline-variant bg-md-surface-low">
 							{products.map((product, index) => (
-								<div key={index} className="p-3">
+								<div key={product.rowId ?? index} className="p-3">
 									<div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12">
 										<div className="sm:col-span-6">
 											<SelectOption
@@ -252,6 +285,10 @@ export function Form({ hide }) {
 												onChange={(option) => handleSelectProduct(index, option)}
 												page={productPage}
 												setPage={setProductPage}
+												setSearch={(val) => {
+													setProductSearch(val);
+													setProductPage(1);
+												}}
 												withPagination={true}
 												lastPage={lastProductPage}
 											/>
@@ -285,6 +322,7 @@ export function Form({ hide }) {
 											<IconButton
 												tone="danger"
 												size="lg"
+												dataLabel={`order-remove-product-${index + 1}`}
 												aria-label={t("removeProductRow")}
 												title={t("removeProductRow")}
 												onClick={() => {

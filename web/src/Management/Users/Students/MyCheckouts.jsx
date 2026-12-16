@@ -76,12 +76,13 @@ export function MyCheckouts() {
       if (Array.isArray(data)) {
         setStudent({
           user_id: authUser?.id,
-          id: authUser?.student?.id,
+          id: authUser?.student?.id ?? data[0]?.student_id,
           checkouts: data,
         });
       } else {
         setStudent({
           ...(data?.student ?? {}),
+          id: data?.student?.id ?? authUser?.student?.id,
           user_id: data?.student?.user_id ?? authUser?.id,
         });
       }
@@ -403,7 +404,7 @@ export function MyCheckouts() {
             emptyMessage={t("noCheckoutsFound")}
           />
         ) : (
-          <Checkouts student={student} getUser={loadCheckouts} hideWalletBar />
+          <Checkouts student={student} getUser={loadCheckouts} hideWalletBar readOnly />
         )}
       </div>
     </SafeBoundary>

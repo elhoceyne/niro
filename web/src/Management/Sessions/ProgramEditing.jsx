@@ -104,7 +104,16 @@ export function ProgramEditing({ defaultGroup }) {
 
   const sessions = useMemo(
     () =>
-      rawSessions.map((option) => {
+      rawSessions
+        .filter(
+          (option) =>
+            !(
+              option.repeating === "once" &&
+              Array.isArray(option.exceptions) &&
+              option.exceptions.length > 0
+            ),
+        )
+        .map((option) => {
         const exceptions = Array.isArray(option.exceptions) ? option.exceptions : [];
         const typeKey = option.group?.type
           ? GROUP_TYPE_KEYS[String(option.group.type).trim().toLowerCase()]
@@ -162,6 +171,7 @@ export function ProgramEditing({ defaultGroup }) {
   const handleEventClick = async (eventInfo) => {
     if (mutatingRef.current) return;
     const event = eventInfo.event;
+    const isOneTime = event.extendedProps.session?.repeating === "once";
     const result = await niroAlert.fire({
       title: t("areYouSure"),
       text: t("sessionDeleteRecurringText"),
@@ -170,7 +180,7 @@ export function ProgramEditing({ defaultGroup }) {
       denyButtonColor: "#3085d6",
       confirmButtonText: t("delete"),
       denyButtonText: t("sessionDeleteThis"),
-      showDenyButton: true,
+      showDenyButton: !isOneTime,
       showCloseButton: true,
     });
 
@@ -233,6 +243,11 @@ export function ProgramEditing({ defaultGroup }) {
       });
       if (!res?.success) {
         info.revert();
+      } else if (res.data) {
+        info.event.setExtendedProp("session", {
+          ...info.event.extendedProps.session,
+          ...res.data,
+        });
       }
     } catch {
       info.revert();
@@ -250,15 +265,22 @@ export function ProgramEditing({ defaultGroup }) {
     mutatingRef.current = true;
     setIsMutating(true);
     try {
+      const nextClassroom = info.newResource
+        ? info.newResource.id
+        : info.event.extendedProps.session.classroom;
       const res = await updateSession(info.event.extendedProps.session.id, {
-        classroom: info.newResource
-          ? info.newResource.id
-          : info.event.extendedProps.session.classroom,
+        classroom: nextClassroom,
         starts_at: info.event.startStr,
         ends_at: info.event.endStr,
       });
       if (!res?.success) {
         info.revert();
+      } else {
+        info.event.setExtendedProp("session", {
+          ...info.event.extendedProps.session,
+          ...(res.data ?? {}),
+          classroom: nextClassroom,
+        });
       }
     } catch {
       info.revert();

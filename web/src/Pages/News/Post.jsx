@@ -154,6 +154,7 @@ export function Post() {
 								type="button"
 								variant="ghost"
 								size="sm"
+								data-label="lightbox-previous-btn"
 								className="!border-[#353945] !bg-[#262932] !text-slate-100 hover:!border-slate-500 hover:!bg-[#2d313d] hover:!text-white"
 								disabled={activePhotoIndex <= 0}
 								onClick={() => setActivePhotoIndex((idx) => Math.max(0, (idx ?? 0) - 1))}
@@ -168,6 +169,7 @@ export function Post() {
 								type="button"
 								variant="ghost"
 								size="sm"
+								data-label="lightbox-next-btn"
 								className="!border-[#353945] !bg-[#262932] !text-slate-100 hover:!border-slate-500 hover:!bg-[#2d313d] hover:!text-white"
 								disabled={activePhotoIndex >= photos.length - 1}
 								onClick={() =>
@@ -200,6 +202,7 @@ export function Post() {
 					type="button"
 					variant="secondary"
 					size="sm"
+					data-label="back-to-news-btn"
 					onClick={() => navigate("/news")}
 				>
 					<ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -244,6 +247,7 @@ export function Post() {
 									<IconButton
 										tone="neutral"
 										size="md"
+										data-label="post-edit-btn"
 										aria-label={t("editPost")}
 										onClick={() => setForm(true)}
 									>
@@ -252,6 +256,7 @@ export function Post() {
 									<IconButton
 										tone="danger"
 										size="md"
+										data-label="post-delete-btn"
 										aria-label={t("deletePost")}
 										loading={isDeleting}
 										disabled={isDeleting}
@@ -275,6 +280,7 @@ export function Post() {
 									<button
 										key={photo.id ?? index}
 										type="button"
+										data-label={`post-photo-${index}`}
 										onClick={() => setActivePhotoIndex(index)}
 										aria-label={t("viewPhotoCounter", {
 											current: index + 1,

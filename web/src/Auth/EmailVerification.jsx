@@ -89,6 +89,7 @@ export function EmailVerification() {
           <input
             id="verify-email"
             name="email"
+            data-label="verify-email"
             type="email"
             autoComplete="email"
             aria-invalid={Boolean(fieldErrors.email) || undefined}
@@ -123,6 +124,7 @@ export function EmailVerification() {
           type="submit"
           variant="primary"
           size="lg"
+          dataLabel="verify-submit"
           loading={isPending}
           loadingText={t("authVerifyingEmail", { defaultValue: "Verifying email..." })}
           className="w-full font-semibold"
@@ -134,6 +136,7 @@ export function EmailVerification() {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-md-outline-variant pt-4 text-xs">
         <Link
           to="/login"
+          data-label="auth-back-to-login"
           className="inline-flex items-center justify-center gap-1.5 rounded-xs font-medium leading-none text-muted underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -141,6 +144,7 @@ export function EmailVerification() {
         </Link>
         <Link
           to="/email.resent.code"
+          data-label="auth-go-resend-code"
           className="rounded-xs font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-blue-400"
         >
           {t("authResendTitle")}

@@ -49,6 +49,8 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 	const [students, setStudents] = useState([]);
 	const [groupPage, setGroupPage] = useState(1);
 	const [studentPage, setStudentPage] = useState(1);
+	const [groupSearch, setGroupSearch] = useState("");
+	const [studentSearch, setStudentSearch] = useState("");
 	const [lastStudentPage, setLastStudentPage] = useState(1);
 	const [lastGroupPage, setLastGroupPage] = useState(1);
 	const [clientErrors, setClientErrors] = useState({});
@@ -78,7 +80,7 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 	};
 
 	const loadStudents = useCallback(() => {
-		fetchStudents({ page: studentPage })
+		fetchStudents({ page: studentPage, search: studentSearch })
 			.then((res) => {
 				setStudents(
 					(res.data ?? []).map((item) => ({
@@ -89,14 +91,14 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 				setLastStudentPage(res.last_page ?? 1);
 			})
 			.catch(() => {});
-	}, [studentPage]);
+	}, [studentPage, studentSearch]);
 
 	useEffect(() => {
 		loadStudents();
 	}, [loadStudents]);
 
 	useEffect(() => {
-		fetchAllDawarats({ page: groupPage })
+		fetchAllDawarats({ page: groupPage, search: groupSearch })
 			.then((res) => {
 				setGroups(
 					(res.data ?? []).map((item) => ({
@@ -107,7 +109,7 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 				setLastGroupPage(res.last_page ?? 1);
 			})
 			.catch(() => {});
-	}, [groupPage]);
+	}, [groupPage, groupSearch]);
 
 	useEffect(() => {
 		if (!dawarat?.id) {
@@ -151,7 +153,21 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 				});
 			}
 			setStudentId(data.student_id ?? "");
-			setDawarat(data.dawarat ?? {});
+			const prefill =
+				data.dawarat ??
+				data.group ??
+				(data.dawarat_id || data.group_id ? { id: data.dawarat_id ?? data.group_id } : {});
+			setDawarat(
+				prefill?.id
+					? {
+							...prefill,
+							label:
+								`${prefill.module ? `${prefill.module} ` : ""}${prefill.teacher?.user?.firstname ?? ""}`.trim() ||
+								prefill.name ||
+								"",
+						}
+					: {}
+			);
 			setDiscount(data.discount ?? 0);
 		} else if (action === "add" && data?.dawarat?.id) {
 			const prefill = data.dawarat;
@@ -252,6 +268,10 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 						data={groups}
 						page={groupPage}
 						setPage={setGroupPage}
+						setSearch={(val) => {
+							setGroupPage(1);
+							setGroupSearch(val);
+						}}
 						withPagination
 						lastPage={lastGroupPage}
 					/>
@@ -275,6 +295,10 @@ export function TicketForm({ action, data, hide, getDawarat }) {
 								data={students}
 								page={studentPage}
 								setPage={setStudentPage}
+								setSearch={(val) => {
+									setStudentPage(1);
+									setStudentSearch(val);
+								}}
 								withPagination
 								lastPage={lastStudentPage}
 							/>

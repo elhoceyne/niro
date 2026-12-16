@@ -144,6 +144,7 @@ export function Product() {
 				open={Boolean(form && hasProduct)}
 				onClose={hide}
 				size="md"
+				dataLabel="product-edit-dialog"
 				title={t("editProduct")}
 				subtitle={product?.name || undefined}
 				closeLabel={t("close")}
@@ -156,6 +157,7 @@ export function Product() {
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<ActionButton
 					type="button"
+					dataLabel="product-back-btn"
 					variant="secondary"
 					size="sm"
 					onClick={() => navigate("/library/products")}
@@ -167,6 +169,7 @@ export function Product() {
 				{hasProduct ? (
 					<Link
 						to={`/library/buy/products/${product.id}`}
+						data-label="product-checkout-link"
 						className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-3.5 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl"
 					>
 						<span>{t("openCheckoutPage")}</span>
@@ -247,6 +250,7 @@ export function Product() {
 										<IconButton
 											tone="warning"
 											size="md"
+											dataLabel="product-edit-btn"
 											onClick={() => showForm("edit")}
 											aria-label={t("editProduct")}
 											title={t("editProduct")}
@@ -256,6 +260,7 @@ export function Product() {
 										<IconButton
 											tone="danger"
 											size="md"
+											dataLabel="product-delete-btn"
 											loading={destroy.deletingId === product.id}
 											disabled={destroy.deletingId === product.id}
 											onClick={handleDelete}

@@ -5,12 +5,12 @@ export { fetchStudents as fetchStudentOptions } from "@/services/students.js";
 export { fetchStatisticsOverview } from "@/services/stats.js";
 
 export async function fetchTransactions(params = {}) {
-  const { data } = await api.get("/transactions", { params });
+  const { data } = await api.get("/transactions", { params, silent: true });
   return data;
 }
 
 export async function fetchLedgerTransactions(params = {}) {
-  const { data } = await api.get("/ledger/transactions", { params });
+  const { data } = await api.get("/ledger/transactions", { params, silent: true });
   return data;
 }
 
@@ -34,22 +34,22 @@ export async function updateWalletSettings(walletId, payload) {
 }
 
 export async function fetchCheckouts(params = {}) {
-  const { data } = await api.get("/checkouts", { params });
+  const { data } = await api.get("/checkouts", { params, silent: true });
   return data;
 }
 
 export async function fetchPaidSessions(params = {}) {
-  const { data } = await api.get("/statistics/paid_sessions", { params });
+  const { data } = await api.get("/statistics/paid_sessions", { params, silent: true });
   return data;
 }
 
 export async function fetchInscriptionFees(params = {}) {
-  const { data } = await api.get("/inscription_fees", { params });
+  const { data } = await api.get("/inscription_fees", { params, silent: true });
   return data;
 }
 
 export async function fetchExpenses(params = {}) {
-  const { data } = await api.get("/expenses", { params });
+  const { data } = await api.get("/expenses", { params, silent: true });
   return data;
 }
 

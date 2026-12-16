@@ -30,9 +30,29 @@ export function OtpCodeInput({
     }
 
     if (cleaned.length > 1) {
-      const next = Array.from({ length }, (_, idx) => cleaned[idx] || normalized[idx] || "");
+      const prevChar = normalized[index] || "";
+      if (cleaned.length === 2 && prevChar) {
+        let typedChar = cleaned.slice(-1);
+        if (cleaned[0] === prevChar) {
+          typedChar = cleaned[1];
+        } else if (cleaned[1] === prevChar) {
+          typedChar = cleaned[0];
+        }
+        const next = getChars();
+        next[index] = typedChar;
+        emit(next);
+        if (index < length - 1) {
+          inputRefs.current[index + 1]?.focus();
+        }
+        return;
+      }
+
+      const next = getChars();
+      for (let offset = 0; offset < cleaned.length && index + offset < length; offset += 1) {
+        next[index + offset] = cleaned[offset];
+      }
       emit(next);
-      const focusIdx = Math.min(cleaned.length, length - 1);
+      const focusIdx = Math.min(index + cleaned.length, length - 1);
       inputRefs.current[focusIdx]?.focus();
       return;
     }
@@ -68,7 +88,7 @@ export function OtpCodeInput({
   };
 
   return (
-    <div dir="ltr" className="flex w-full justify-between gap-1.5 sm:gap-2">
+    <div dir="ltr" data-label={id} className="flex w-full justify-between gap-1.5 sm:gap-2">
       {Array.from({ length }, (_, idx) => (
         <input
           key={idx}
@@ -77,8 +97,9 @@ export function OtpCodeInput({
           }}
           id={idx === 0 ? id : `${id}-${idx}`}
           data-slot="otp-digit"
+          data-label={`${id}-digit-${idx}`}
           type="text"
-          inputMode="numeric"
+          inputMode="text"
           autoComplete={idx === 0 ? "one-time-code" : "off"}
           maxLength={length}
           aria-label={t("otpDigitAria", { defaultValue: "Verification digit {{index}}", index: idx + 1 })}

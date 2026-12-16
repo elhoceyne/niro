@@ -17,9 +17,15 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
-export const analyticsPromise =
-  typeof window !== "undefined"
-    ? isSupported()
-        .then((supported) => (supported ? getAnalytics(app) : null))
-        .catch(() => null)
-    : Promise.resolve(null);
+const shouldInitAnalytics =
+  typeof window !== "undefined" &&
+  typeof navigator !== "undefined" &&
+  navigator.onLine !== false &&
+  !navigator.webdriver &&
+  !["127.0.0.1", "localhost"].includes(window.location.hostname);
+
+export const analyticsPromise = shouldInitAnalytics
+  ? isSupported()
+      .then((supported) => (supported ? getAnalytics(app) : null))
+      .catch(() => null)
+  : Promise.resolve(null);

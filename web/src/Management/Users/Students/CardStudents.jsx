@@ -74,21 +74,27 @@ export function CardStudents() {
 		isLoading: usersLoading,
 		error: usersError,
 		reload: reloadUsers,
-	} = useUsersQuery({
-		page: currentPage,
-		sortBy,
-		sortDirection,
-		perPage,
-		search: userSearch,
-		role: "student",
-	});
+	} = useUsersQuery(
+		{
+			page: currentPage,
+			sortBy,
+			sortDirection,
+			perPage,
+			search: userSearch,
+			role: "student",
+		},
+		{ isolated: true }
+	);
 
 	// Automatically focus first loaded student so the page never shows an empty void
 	useEffect(() => {
-		if (!selectedUserId && Array.isArray(users) && users.length > 0) {
-			setSelectedUserId(users[0].id);
+		if (usersLoading) return;
+		const list = Array.isArray(users) ? users : [];
+		if (list.length === 0) return;
+		if (!selectedUserId) {
+			setSelectedUserId(list[0].id);
 		}
-	}, [users, selectedUserId]);
+	}, [users, usersLoading, selectedUserId]);
 
 	const {
 		user,
@@ -129,7 +135,8 @@ export function CardStudents() {
 
 	const handleDelete = async (targetId) => {
 		if (!targetId || deletingId === targetId) return;
-		await deleteUser(targetId);
+		const res = await deleteUser(targetId);
+		if (!res?.success) return;
 		if (String(selectedUserId) === String(targetId)) {
 			setSelectedUserId(null);
 		}
@@ -288,6 +295,7 @@ export function CardStudents() {
 			<Dialog
 				open={info === "fees"}
 				size="md"
+				dataLabel="student-fees-dialog"
 				title={t("inscriptionFee")}
 				closeLabel={t("close")}
 				onClose={() => {
@@ -530,26 +538,26 @@ export function CardStudents() {
 														{formatCurrency(user.wallet?.balance ?? 0, "DZD")}
 													</p>
 												</div>
-												{(user.wallet?.balance ?? 0) >= 0 ? (
-													<div className="flex shrink-0 items-center gap-1.5">
-														<IconButton
-															tone="primary"
-															size="md"
-															aria-label={t("deposit")}
-															onClick={() => setOption("deposit")}
-														>
-															<i className="fa-solid fa-plus" aria-hidden="true" />
-														</IconButton>
-														<IconButton
-															tone="warning"
-															size="md"
-															aria-label={t("withdraw")}
-															onClick={() => setOption("withdraw")}
-														>
-															<i className="fa-solid fa-minus" aria-hidden="true" />
-														</IconButton>
-													</div>
-												) : null}
+												<div className="flex shrink-0 items-center gap-1.5">
+													<IconButton
+														tone="primary"
+														size="md"
+														aria-label={t("deposit")}
+														dataLabel="student-wallet-deposit-btn"
+														onClick={() => setOption("deposit")}
+													>
+														<i className="fa-solid fa-plus" aria-hidden="true" />
+													</IconButton>
+													<IconButton
+														tone="warning"
+														size="md"
+														aria-label={t("withdraw")}
+														dataLabel="student-wallet-withdraw-btn"
+														onClick={() => setOption("withdraw")}
+													>
+														<i className="fa-solid fa-minus" aria-hidden="true" />
+													</IconButton>
+												</div>
 											</div>
 										</div>
 

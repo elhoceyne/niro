@@ -97,7 +97,8 @@ export function PostForm({ action, data, hide, onSuccess }) {
 		const compressed = await imageCompression(file, {
 			maxSizeMB: 1,
 			maxWidthOrHeight: 1920,
-		}).catch(() => null);
+			useWebWorker: false,
+		}).catch(() => file);
 		if (compressed) {
 			const previewUrl = URL.createObjectURL(compressed);
 			setNewImages((prev) => [...prev, { file: compressed, previewUrl }]);
@@ -183,6 +184,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 						<input
 							id="post-title"
 							type="text"
+							data-label="post-title-input"
 							aria-invalid={fieldErrors.title ? "true" : undefined}
 							className={inputCls}
 							placeholder={t("postTitlePlaceholder")}
@@ -200,6 +202,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 						</label>
 						<textarea
 							id="post-content"
+							data-label="post-content-input"
 							aria-invalid={fieldErrors.content ? "true" : undefined}
 							className={`${inputCls} min-h-28 resize-y`}
 							placeholder={t("postContentPlaceholder")}
@@ -242,6 +245,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 									type="file"
 									multiple
 									accept="image/*"
+									data-label="post-photos-input"
 									onChange={handleFileUpload}
 									className="sr-only"
 								/>
@@ -292,6 +296,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 							type="button"
 							variant="secondary"
 							size="md"
+							data-label="post-cancel-btn"
 							disabled={isPending}
 							onClick={hide}
 						>
@@ -302,6 +307,7 @@ export function PostForm({ action, data, hide, onSuccess }) {
 						type="submit"
 						variant="primary"
 						size="md"
+						data-label="post-submit-btn"
 						loading={isPending}
 						disabled={imagesLoading}
 						loadingText={t("saving")}

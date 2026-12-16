@@ -163,7 +163,7 @@ class GroupController extends Controller
             $query->orderBy($sortBy, $sortDirection)
                 ->withCount('students')
                 ->with(['level']);
-        }, 'user'])
+        }, 'user.phone_numbers'])
             ->when(! $request->user() && ! $schoolScopeId, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($schoolScopeId, function ($q) use ($schoolScopeId) {
                 $q->whereHas('user', function ($u) use ($schoolScopeId) {
@@ -190,7 +190,7 @@ class GroupController extends Controller
     public function groupDetails($id)
     {
         $group = Group::withoutGlobalScope('tenant')
-            ->with(['teacher.user', 'level', 'sessions.exceptions', 'photos', 'amphi.sections'])
+            ->with(['school:id,name,slug', 'teacher.user', 'level', 'sessions.exceptions', 'photos', 'amphi.sections'])
             ->findOrFail($id);
 
         return response()->json($group, 200);
@@ -251,6 +251,23 @@ class GroupController extends Controller
         return DB::transaction(function () use ($id) {
             $group = Group::findOrFail($id);
 
+            $hasPaidCheckouts = Checkout::withoutGlobalScope('tenant')
+                ->where('group_id', $group->id)
+                ->where('paid_price', '>', 0)
+                ->exists();
+            $hasPaidTickets = $group->tickets()->where('status', 'paid')->exists();
+
+            if ($hasPaidCheckouts || $hasPaidTickets) {
+                return response()->json([
+                    'message' => 'Cannot delete group with paid checkouts or paid tickets.',
+                ], 422);
+            }
+
+            Checkout::withoutGlobalScope('tenant')->where('group_id', $group->id)->delete();
+            $group->tickets()->delete();
+            $group->presences()->delete();
+            $group->sessions()->delete();
+            $group->students()->detach();
             $group->delete();
 
             return response()->json(200);
@@ -339,6 +356,7 @@ class GroupController extends Controller
                     $students[$studentId] = [
                         'first_session' => $group->current_nb_session,
                         'first_month' => $group->current_month,
+                        'status' => 'active',
                         'debt' => $student->groups()->where('group_id', $id)->first()?->pivot?->debt ?? 0,
                     ];
                 }
@@ -372,7 +390,7 @@ class GroupController extends Controller
                     'last_month' => $group->current_month,
                     'status' => 'stopped',
                     'debt' => $checkoutToRemove
-                        ? $existingDebt + $checkoutToRemove->price - $checkoutToRemove->discount
+                        ? max(0, $existingDebt - ($checkoutToRemove->price - $checkoutToRemove->discount))
                         : $existingDebt,
                 ];
             }
@@ -390,8 +408,7 @@ class GroupController extends Controller
         return DB::transaction(function () use ($id, $student_id) {
             $group = Group::findOrFail($id);
             $student = $group->students()->where("student_id", $student_id)->firstOrFail();
-
-            $student->groups()->updateExistingPivot($group->id, ['status' => 'stopped', 'last_session' => $group->current_nb_session, 'last_month' => $group->current_month]);
+            $existingDebt = $student->pivot?->debt ?? 0;
 
             $checkoutToRemove = Checkout::where('student_id', $student_id)
                 ->where('group_id', $group->id)
@@ -414,16 +431,16 @@ class GroupController extends Controller
                 $checkoutToRemove->delete();
             }
 
-            $existingDebt = $student->groups()->where('group_id', $id)->first()?->pivot?->debt ?? 0;
-            $students[$student_id] = [
-                'first_session' => $group->current_nb_session,
-                'first_month' => $group->current_month,
-                'debt' => $checkoutToRemove
-                    ? $existingDebt + $checkoutToRemove->price - $checkoutToRemove->discount
-                    : $existingDebt,
-            ];
+            $newDebt = $checkoutToRemove
+                ? max(0, $existingDebt - ($checkoutToRemove->price - $checkoutToRemove->discount))
+                : $existingDebt;
 
-            $group->students()->syncWithoutDetaching($students);
+            $group->students()->updateExistingPivot($student_id, [
+                'status' => 'stopped',
+                'last_session' => $group->current_nb_session,
+                'last_month' => $group->current_month,
+                'debt' => $newDebt,
+            ]);
 
             return response()->json(200);
         });

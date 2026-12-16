@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import moment from "moment";
@@ -34,17 +34,23 @@ import { formatCurrency } from "@/utils/i18nDynamic.js";
 const LEDGER_TYPES = [
   "all",
   "wallet_deposit",
+  "wallet_withdraw",
   "wallet_auto_checkout",
   "group_checkout",
+  "checkout_waiver",
   "session_payment",
   "inscription_fee",
   "teacher_payout",
   "dawarat_payout",
   "author_payout",
+  "course_teacher_payout",
   "payout_reversal",
   "expense",
-  "order",
-  "ticket",
+  "expense_reversal",
+  "library_order",
+  "dawarat_ticket",
+  "course_enrollment",
+  "saas_subscription",
 ];
 
 const PAYMENT_METHODS = [
@@ -103,6 +109,17 @@ export function Transactions() {
     return activeSchool?.departments ?? [];
   }, [schools, activeSchoolId]);
 
+  const isGlobalScope = isSuperAdmin && scope === "global";
+
+  const prevSchoolIdRef = useRef(activeSchoolId);
+  useEffect(() => {
+    if (prevSchoolIdRef.current !== activeSchoolId) {
+      prevSchoolIdRef.current = activeSchoolId;
+      setDepartmentId("all");
+      setPage(1);
+    }
+  }, [activeSchoolId]);
+
   const queryParams = useMemo(() => {
     const params = {
       page,
@@ -110,11 +127,11 @@ export function Transactions() {
       sortBy,
       sortDirection,
     };
-    if (isSuperAdmin && scope === "global") params.scope = "global";
+    if (isGlobalScope) params.scope = "global";
     if (direction !== "all") params.direction = direction;
     if (typeFilter !== "all") params.type = typeFilter;
     if (paymentMethod !== "all") params.payment_method = paymentMethod;
-    if (departmentId !== "all") params.department_id = departmentId;
+    if (!isGlobalScope && departmentId !== "all") params.department_id = departmentId;
     if (dateFrom) params.date_from = dateFrom;
     if (dateTo) params.date_to = dateTo;
     if (search.trim()) params.search = search.trim();
@@ -123,8 +140,7 @@ export function Transactions() {
     page,
     sortBy,
     sortDirection,
-    isSuperAdmin,
-    scope,
+    isGlobalScope,
     direction,
     typeFilter,
     paymentMethod,
@@ -196,7 +212,7 @@ export function Transactions() {
     direction !== "all" ||
       typeFilter !== "all" ||
       paymentMethod !== "all" ||
-      departmentId !== "all" ||
+      (!isGlobalScope && departmentId !== "all") ||
       dateFrom ||
       dateTo ||
       search.trim()
@@ -403,6 +419,9 @@ export function Transactions() {
                   activeId={scope}
                   onChange={(nextScope) => {
                     setScope(nextScope);
+                    if (nextScope === "global") {
+                      setDepartmentId("all");
+                    }
                     setPage(1);
                   }}
                 />
@@ -542,7 +561,7 @@ export function Transactions() {
                 ))}
               </select>
 
-              {departments.length > 0 && scope !== "global" ? (
+              {departments.length > 0 && !isGlobalScope ? (
                 <select
                   aria-label={t("department")}
                   data-label="ledger-department-filter"

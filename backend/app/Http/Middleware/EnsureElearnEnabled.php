@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ELearnCourseLesson;
 use App\Models\School;
 use App\Services\TenantContext;
 use Closure;
@@ -17,9 +18,18 @@ class EnsureElearnEnabled
 
         $user = auth('api')->user() ?? $request->user();
         if (! $school && $user) {
-            $schoolId = trim((string) ($request->header('X-School-Id', '') ?: $request->query('school_id', '') ?: $user->school_id));
-            if ($schoolId !== '') {
-                $school = School::query()->find($schoolId);
+            $explicitSchoolId = trim((string) ($request->header('X-School-Id', '') ?: $request->query('school_id', '')));
+            if ($explicitSchoolId !== '') {
+                $school = School::query()->find($explicitSchoolId);
+            } elseif ($lessonId = $request->route('lessonId')) {
+                $lesson = ELearnCourseLesson::with('course')->find($lessonId);
+                if ($lesson?->course?->school_id) {
+                    $school = School::query()->find($lesson->course->school_id);
+                }
+            }
+
+            if (! $school && $user->school_id) {
+                $school = School::query()->find($user->school_id);
             }
         }
 

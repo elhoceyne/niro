@@ -7,13 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Dawarat\DawaratSessionRequest;
 use App\Http\Requests\Dawarat\StoreDawaratRequest;
 use App\Http\Requests\Dawarat\UpdateDawaratRequest;
+use App\Models\Amphi;
+use App\Models\Annex;
 use App\Models\Checkout;
 use App\Models\Group;
 use App\Models\Level;
 use App\Models\Session;
 use App\Models\SessionTeacher;
 use App\Models\Teacher;
-use App\Models\Amphi;
 use App\Models\Transaction;
 use App\Services\TenantContext;
 use Carbon\Carbon;
@@ -120,7 +121,7 @@ class DawaratController extends Controller
 
         $perPage = $request->query('perPage', 10);
         [$sortBy, $sortDirection] = $this->validatedSorting($request, self::ALLOWED_GROUP_SORT_COLUMNS);
-        $search = $request->query('search', "");
+        $search = strtolower(trim((string) $request->query('search', '')));
         $levelId = $request->query('level_id');
         $teacherId = $request->query('teacher_id');
 
@@ -139,7 +140,7 @@ class DawaratController extends Controller
                 $q->where('level_id', $levelId);
             })
             ->where('type', 'dawarat')
-            ->whereRaw('LOWER(module) LIKE ?', ["%$search%"])
+            ->when($search !== '', fn ($q) => $q->whereRaw('LOWER(module) LIKE ?', ["%$search%"]))
             ->orderBy($sortBy, $sortDirection);
 
         if ($teacherId) {
@@ -232,13 +233,17 @@ class DawaratController extends Controller
             $teacher = Teacher::findOrFail($validated['teacher_id']);
             $level = Level::findOrFail($validated['level_id']);
             $amphi = isset($validated['amphi_id']) ? Amphi::find($validated['amphi_id']) : null;
+            $annex = trim((string) ($validated['annex'] ?? ''));
+            if ($annex !== '') {
+                Annex::updateOrCreate(['annex' => $annex], []);
+            }
             $cutType = $validated['teacher_cut_type'] ?? 'percentage';
             $fixedCut = $cutType === 'fixed'
                 ? (float) ($validated['teacher_fixed_cut'] ?? 0)
                 : (isset($validated['teacher_fixed_cut']) ? (float) $validated['teacher_fixed_cut'] : null);
 
             $group = Group::create([
-                'annex' => $validated['annex'],
+                'annex' => $annex,
                 'module' => $validated['module'],
                 'capacity' => $validated['capacity'],
                 'price_per_month' => $validated['price_per_month'],
@@ -318,9 +323,14 @@ class DawaratController extends Controller
                 ? ($validated['teacher_fixed_cut'] !== null ? (float) $validated['teacher_fixed_cut'] : null)
                 : $group->teacher_fixed_cut;
 
+            $annex = trim((string) ($validated['annex'] ?? ''));
+            if ($annex !== '') {
+                Annex::updateOrCreate(['annex' => $annex], []);
+            }
+
             // Update the group with the new data from the request
             $group->update([
-                'annex' => $validated['annex'],
+                'annex' => $annex,
                 'module' => $validated['module'],
                 'price_per_month' => $validated['price_per_month'],
                 'capacity' => $validated['capacity'],
@@ -619,6 +629,7 @@ class DawaratController extends Controller
 
         $teachersQuery = Teacher::join('users', 'teachers.user_id', '=', 'users.id')
             ->select('teachers.*', "users.$sortBy as sorted_column")
+            ->whereNull('users.deleted_at')
             ->when(! $request->user() && ! $schoolScopeId, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($schoolScopeId, function ($q) use ($schoolScopeId) {
                 $q->where(function ($sub) use ($schoolScopeId) {

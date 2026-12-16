@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useOptimistic, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { atom, useAtom, useSetAtom } from "jotai";
 import { z } from "zod";
 import { extractApiErrors } from "@/config/axios.js";
@@ -130,7 +130,7 @@ export function usePostMutation(action, postData, onSuccess) {
         } else {
           await updatePost(postData?.id, payload);
         }
-        notifySuccess(action === "add" ? "Post created successfully." : "Post updated successfully.");
+        notifySuccess(action === "add" ? "Post created successfully" : "Post updated successfully");
         increment((r) => r + 1);
         const nextState = { success: true, error: null, fieldErrors: {} };
         setState(nextState);
@@ -160,12 +160,14 @@ export function usePostMutation(action, postData, onSuccess) {
 }
 
 export function useDeletePost() {
-  const [posts] = useAtom(postsAtom);
+  const [posts, setPosts] = useAtom(postsAtom);
   const increment = useSetAtom(postsRefreshAtom);
   const [deletingId, setDeletingId] = useState(null);
   const deletingRef = useRef(null);
-  const [optimisticPosts, removeOptimistic] = useOptimistic(posts, (state, id) =>
-    state.filter((p) => p.id !== id)
+
+  const optimisticPosts = useMemo(
+    () => (deletingId == null ? posts : posts.filter((p) => p.id !== deletingId)),
+    [posts, deletingId]
   );
 
   const handleDelete = useCallback(
@@ -181,10 +183,10 @@ export function useDeletePost() {
 
       deletingRef.current = id;
       setDeletingId(id);
-      startTransition(() => removeOptimistic(id));
       try {
         await deletePost(id);
-        notifySuccess("Post deleted successfully.");
+        setPosts((prev) => prev.filter((p) => p.id !== id));
+        notifySuccess("Post deleted successfully");
         increment((r) => r + 1);
       } catch (err) {
         notifyError(extractApiErrors(err).message);
@@ -194,7 +196,7 @@ export function useDeletePost() {
         setDeletingId(null);
       }
     },
-    [increment, removeOptimistic]
+    [increment, setPosts]
   );
 
   return {

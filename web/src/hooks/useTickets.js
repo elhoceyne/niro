@@ -31,6 +31,7 @@ export function useTickets(params = {}) {
   const [refresh] = useAtom(ticketsRefreshAtom);
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
   const activeDepartmentId = useAtomValue(activeDepartmentIdAtom);
+  const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
@@ -46,6 +47,7 @@ export function useTickets(params = {}) {
       const res = await fetchTickets(stableParams);
       if (requestId === requestIdRef.current) {
         setTickets(res?.data ?? []);
+        setTotalPages(res?.last_page ?? 1);
       }
       return res;
     } catch (err) {
@@ -68,11 +70,12 @@ export function useTickets(params = {}) {
   return useMemo(() => {
     const callable = () => reload();
     callable.tickets = tickets;
+    callable.totalPages = totalPages;
     callable.isLoading = isLoading;
     callable.error = error;
     callable.reload = reload;
     return callable;
-  }, [reload, tickets, isLoading, error]);
+  }, [reload, tickets, totalPages, isLoading, error]);
 }
 
 export function useWaitingTickets(params = {}) {
@@ -80,6 +83,7 @@ export function useWaitingTickets(params = {}) {
   const [refresh] = useAtom(ticketsRefreshAtom);
   const activeSchoolId = useAtomValue(activeSchoolIdAtom);
   const activeDepartmentId = useAtomValue(activeDepartmentIdAtom);
+  const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
@@ -95,6 +99,7 @@ export function useWaitingTickets(params = {}) {
       const res = await fetchWaitingTickets(stableParams);
       if (requestId === requestIdRef.current) {
         setTickets(res?.data ?? []);
+        setTotalPages(res?.last_page ?? 1);
       }
       return res;
     } catch (err) {
@@ -114,7 +119,7 @@ export function useWaitingTickets(params = {}) {
     reload();
   }, [refresh, activeSchoolId, activeDepartmentId, reload]);
 
-  return { tickets, isLoading, error, reload };
+  return { tickets, totalPages, isLoading, error, reload };
 }
 
 export function useTicketMutation(action, ticketData, onSuccess) {

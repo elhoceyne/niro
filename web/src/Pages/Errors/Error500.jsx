@@ -30,6 +30,7 @@ export function Error500() {
               type="button"
               variant="primary"
               size="md"
+              dataLabel="error-try-again"
               onClick={() => window.location.reload()}
             >
               <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -37,6 +38,7 @@ export function Error500() {
             </ActionButton>
             <Link
               to="/"
+              data-label="error-go-home"
               className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-4 text-xs font-medium leading-none whitespace-nowrap text-md-on-secondary-container transition-[border-radius,background-color] hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -46,6 +48,7 @@ export function Error500() {
               type="button"
               variant="outline"
               size="md"
+              dataLabel="error-go-back"
               onClick={() => navigate(-1)}
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />

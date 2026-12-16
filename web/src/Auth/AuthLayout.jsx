@@ -78,10 +78,11 @@ export function AuthLayout({
 
         {/* Main Auth Surface */}
         <main className="flex flex-col justify-between px-4 py-6 sm:px-8 lg:col-span-7 lg:px-12 lg:py-8">
-          <header className="mx-auto flex w-full max-w-lg items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+          <header className="mx-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <Link
                 to="/"
+                data-label="auth-home-link"
                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3.5 text-xs font-medium leading-none text-foreground whitespace-nowrap transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -118,21 +119,24 @@ export function AuthLayout({
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-lg items-center justify-center gap-5 text-xs text-muted">
+          <div className="mx-auto flex w-full max-w-lg flex-wrap items-center justify-center gap-5 text-xs text-muted">
             <Link
               to="/#niro-plans"
+              data-label="auth-footer-plans"
               className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("navPlans")}
             </Link>
             <Link
               to="/about"
+              data-label="auth-footer-about"
               className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("about")}
             </Link>
             <Link
               to="/#niro-contact"
+              data-label="auth-footer-enroll"
               className="rounded-xs transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {t("locationEnroll")}

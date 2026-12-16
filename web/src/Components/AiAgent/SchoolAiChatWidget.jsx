@@ -529,6 +529,7 @@ function ChatDrawerContent({
         <div className="flex items-center gap-2">
           <input
             type="text"
+            data-label="ai-chat-input"
             value={inputValue}
             onChange={(e) => {
               setInputValue(e.target.value);
@@ -545,6 +546,7 @@ function ChatDrawerContent({
           <ActionButton
             type="submit"
             size="icon-lg"
+            dataLabel="ai-chat-send"
             loading={isSending}
             aria-label={t("sendMessage")}
             style={{

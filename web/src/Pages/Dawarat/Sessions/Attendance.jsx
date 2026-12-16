@@ -40,6 +40,7 @@ export function Attendance() {
             type="button"
             variant="primary"
             size="sm"
+            dataLabel="new-presence-sheet-btn"
             aria-label={t("createPresenceSheet")}
             onClick={() => setForm(true)}
           >

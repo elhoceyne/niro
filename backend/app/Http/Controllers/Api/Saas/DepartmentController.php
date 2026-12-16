@@ -64,6 +64,11 @@ class DepartmentController extends Controller
         $departments = $school->departments()
             ->orderBy('sort_order')
             ->orderBy('created_at')
+            ->with(['landingPages' => function ($query) {
+                $query->select('id', 'department_id', 'slug', 'status', 'is_home')
+                    ->orderByDesc('is_home')
+                    ->orderBy('created_at');
+            }])
             ->withCount('landingPages')
             ->get();
 
@@ -199,7 +204,11 @@ class DepartmentController extends Controller
         }
 
         $department->update($validated);
-        $department->loadCount('landingPages');
+        $department->load(['landingPages' => function ($query) {
+            $query->select('id', 'department_id', 'slug', 'status', 'is_home')
+                ->orderByDesc('is_home')
+                ->orderBy('created_at');
+        }])->loadCount('landingPages');
 
         return response()->json($department, 200);
     }
@@ -260,6 +269,11 @@ class DepartmentController extends Controller
         $departments = $school->departments()
             ->orderBy('sort_order')
             ->orderBy('created_at')
+            ->with(['landingPages' => function ($query) {
+                $query->select('id', 'department_id', 'slug', 'status', 'is_home')
+                    ->orderByDesc('is_home')
+                    ->orderBy('created_at');
+            }])
             ->withCount('landingPages')
             ->get();
 

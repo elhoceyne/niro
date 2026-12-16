@@ -365,6 +365,7 @@ export function KillSwitchPanel({
                     </label>
                     <input
                       id="ks-global-reason"
+                      data-label="ks-global-reason-input"
                       type="text"
                       value={globalReason}
                       onChange={(e) => setGlobalReason(e.target.value)}
@@ -383,6 +384,7 @@ export function KillSwitchPanel({
                     </label>
                     <select
                       id="ks-global-duration"
+                      data-label="ks-global-duration-select"
                       value={globalDuration}
                       onChange={(e) => setGlobalDuration(e.target.value)}
                       className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -400,6 +402,7 @@ export function KillSwitchPanel({
                   {!globalState.killed ? (
                     <ActionButton
                       variant="danger"
+                      dataLabel="ks-global-kill-btn"
                       loading={isPending && actioningId === "global"}
                       disabled={isPending}
                       onClick={() => handleGlobalAction(true)}
@@ -412,6 +415,7 @@ export function KillSwitchPanel({
                   ) : (
                     <ActionButton
                       variant="success"
+                      dataLabel="ks-global-resume-btn"
                       loading={isPending && actioningId === "global"}
                       disabled={isPending || Boolean(globalState.env_forced)}
                       onClick={() => handleGlobalAction(false)}
@@ -517,6 +521,7 @@ export function KillSwitchPanel({
                 </label>
                 <input
                   id="ks-school-reason"
+                  data-label="ks-school-reason-input"
                   type="text"
                   value={schoolReason}
                   onChange={(e) => setSchoolReason(e.target.value)}
@@ -535,6 +540,7 @@ export function KillSwitchPanel({
                 </label>
                 <select
                   id="ks-school-duration"
+                  data-label="ks-school-duration-select"
                   value={schoolDuration}
                   onChange={(e) => setSchoolDuration(e.target.value)}
                   className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -552,6 +558,7 @@ export function KillSwitchPanel({
               {!schoolState.killed ? (
                 <ActionButton
                   variant="danger"
+                  dataLabel="ks-school-kill-btn"
                   loading={isPending && actioningId === "school"}
                   disabled={isPending || !schoolId}
                   onClick={() => handleSchoolAction(true)}
@@ -562,6 +569,7 @@ export function KillSwitchPanel({
               ) : (
                 <ActionButton
                   variant="success"
+                  dataLabel="ks-school-resume-btn"
                   loading={isPending && actioningId === "school"}
                   disabled={isPending || !schoolId}
                   onClick={() => handleSchoolAction(false)}
@@ -604,6 +612,7 @@ export function KillSwitchPanel({
                 </label>
                 <input
                   id="ks-user-target"
+                  data-label="ks-user-target-input"
                   type="text"
                   value={userForm.target_id}
                   onChange={(e) => {
@@ -627,6 +636,7 @@ export function KillSwitchPanel({
                 </label>
                 <select
                   id="ks-user-duration"
+                  data-label="ks-user-duration-select"
                   value={userForm.duration_minutes}
                   onChange={(e) => setUserForm((p) => ({ ...p, duration_minutes: e.target.value }))}
                   className="w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -649,6 +659,7 @@ export function KillSwitchPanel({
               </label>
               <input
                 id="ks-user-reason"
+                data-label="ks-user-reason-input"
                 type="text"
                 value={userForm.reason}
                 onChange={(e) => setUserForm((p) => ({ ...p, reason: e.target.value }))}
@@ -664,6 +675,7 @@ export function KillSwitchPanel({
               <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
                 <input
                   type="checkbox"
+                  data-label="ks-user-global-checkbox"
                   checked={userForm.global}
                   onChange={(e) => setUserForm((p) => ({ ...p, global: e.target.checked }))}
                   className="h-4 w-4 rounded-md border-md-outline-variant text-danger accent-danger"
@@ -679,6 +691,7 @@ export function KillSwitchPanel({
             <ActionButton
               type="submit"
               variant="danger"
+              dataLabel="ks-user-block-btn"
               loading={isPending && actioningId?.startsWith("user:")}
               disabled={isPending}
             >

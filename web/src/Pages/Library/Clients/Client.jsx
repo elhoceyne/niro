@@ -43,11 +43,23 @@ export function Client() {
 		? getFileUrl(client.profile_picture.url)
 		: "";
 	const showAvatar = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
+	const clientName =
+		[client?.firstname, client?.lastname].filter(Boolean).join(" ") ||
+		client?.name ||
+		t("unnamedClient");
 	const phoneDisplay = formatPhones(client?.phone_numbers);
-	const addressDisplay = [client?.address?.city, client?.address?.wilaya]
-		.filter(Boolean)
-		.join(", ");
-	const orders = Array.isArray(client?.client?.orders) ? client.client.orders : [];
+	const addressDisplay =
+		typeof client?.address === "string"
+			? client.address
+			: [client?.address?.city, client?.address?.wilaya].filter(Boolean).join(", ");
+	const rawOrders = Array.isArray(client?.client?.orders)
+		? client.client.orders
+		: Array.isArray(client?.orders)
+			? client.orders
+			: [];
+	const orders = rawOrders.map((o) =>
+		o?.client ? o : { ...o, client: { ...(client?.client || {}), user: client } }
+	);
 	const paidTotal = orders.reduce(
 		(sum, o) => (o?.status === "paid" ? sum + (Number(o.total) || 0) : sum),
 		0
@@ -59,6 +71,7 @@ export function Client() {
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<ActionButton
 						type="button"
+						dataLabel="client-back-btn"
 						variant="outline"
 						size="sm"
 						onClick={() => navigate("/library/clients")}
@@ -71,6 +84,7 @@ export function Client() {
 						<div className="flex flex-wrap items-center gap-2">
 							<ActionButton
 								type="button"
+								dataLabel="client-edit-btn"
 								variant="secondary"
 								size="sm"
 								onClick={() => setEditOpen(true)}
@@ -82,6 +96,7 @@ export function Client() {
 								trigger={() => (
 									<ActionButton
 										type="button"
+										dataLabel="client-print-badge-btn"
 										variant="outline"
 										size="sm"
 										aria-label={t("printClientBadge")}
@@ -126,6 +141,7 @@ export function Client() {
 							open={editOpen}
 							onClose={() => setEditOpen(false)}
 							size="md"
+							dataLabel="client-edit-dialog"
 							title={t("editClient")}
 							closeLabel={t("close")}
 						>
@@ -152,7 +168,7 @@ export function Client() {
 										<img
 											className="h-full w-full object-cover"
 											src={avatarUrl}
-											alt={client.name || t("clientProfileAlt")}
+											alt={clientName}
 											onError={() => setFailedAvatarUrl(avatarUrl)}
 										/>
 									) : (
@@ -165,7 +181,7 @@ export function Client() {
 								<div className="flex min-w-0 flex-1 flex-col gap-3">
 									<div className="flex flex-wrap items-center gap-2">
 										<h1 className="font-display text-xl font-semibold capitalize tracking-tight text-foreground">
-											{client.name || t("unnamedClient")}
+											{clientName}
 										</h1>
 										<StatusBadge tone="primary">{t("client")}</StatusBadge>
 										{client.gender ? (

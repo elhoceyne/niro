@@ -93,7 +93,11 @@ function aggregateTransactions(rawTransactions, period, grouping) {
 		else if (grouping === "month") key = created.format("YYYY-MM");
 
 		const prev = grouped.get(key) ?? 0;
-		grouped.set(key, prev + Number(tx.amount ?? 0));
+		const signed =
+			tx.direction === "out"
+				? -Math.abs(Number(tx.amount ?? 0))
+				: Number(tx.amount ?? 0);
+		grouped.set(key, prev + signed);
 	}
 
 	const list = Array.from(grouped, ([date, total]) => ({ date, total }));
@@ -306,6 +310,7 @@ export function User({ userId }) {
 					setInfo("none");
 				}}
 				size="md"
+				dataLabel="user-fees-dialog"
 				title={t("inscriptionFee")}
 				closeLabel={t("close")}
 			>
@@ -325,6 +330,7 @@ export function User({ userId }) {
 					setOption("");
 				}}
 				size="md"
+				dataLabel="user-wallet-dialog"
 				title={option === "deposit" ? t("walletDeposit") : t("walletWithdraw")}
 				closeLabel={t("close")}
 			>
@@ -622,6 +628,7 @@ export function User({ userId }) {
 											type="button"
 											variant="secondary"
 											size="sm"
+											dataLabel="user-wallet-deposit-btn"
 											onClick={() => setOption("deposit")}
 										>
 											{t("deposit")}
@@ -630,6 +637,7 @@ export function User({ userId }) {
 											type="button"
 											variant="secondary"
 											size="sm"
+											dataLabel="user-wallet-withdraw-btn"
 											onClick={() => setOption("withdraw")}
 										>
 											{t("withdraw")}
@@ -657,6 +665,7 @@ export function User({ userId }) {
 											<IconButton
 												tone="success"
 												size="md"
+												dataLabel="user-pay-inscription-fee-btn"
 												aria-label={t("payInscriptionFee")}
 												onClick={() => setInfo("fees")}
 											>
@@ -714,6 +723,7 @@ export function User({ userId }) {
 										<input
 											type="text"
 											id="user-edit-firstname"
+											data-label="user-edit-firstname-input"
 											className={inputCls}
 											placeholder={t("firstName")}
 											value={firstname}
@@ -732,6 +742,7 @@ export function User({ userId }) {
 										<input
 											type="text"
 											id="user-edit-lastname"
+											data-label="user-edit-lastname-input"
 											className={inputCls}
 											placeholder={t("lastName")}
 											value={lastname}
@@ -750,6 +761,7 @@ export function User({ userId }) {
 										<input
 											type="date"
 											id="user-edit-birthdate"
+											data-label="user-edit-birthdate-input"
 											className={inputCls}
 											value={birthdate}
 											onChange={(event) => {
@@ -767,6 +779,7 @@ export function User({ userId }) {
 										<input
 											type="text"
 											id="user-edit-birthplace"
+											data-label="user-edit-birthplace-input"
 											className={inputCls}
 											placeholder={t("birthplace")}
 											value={birthplace}
@@ -785,6 +798,7 @@ export function User({ userId }) {
 										<input
 											type="text"
 											id="user-edit-address"
+											data-label="user-edit-address-input"
 											className={inputCls}
 											placeholder={t("addressLabel")}
 											value={address}
@@ -802,6 +816,7 @@ export function User({ userId }) {
 										</label>
 										<select
 											id="user-edit-gender"
+											data-label="user-edit-gender-select"
 											className={inputCls}
 											value={gender}
 											onChange={(event) => setGender(event.target.value)}
@@ -819,6 +834,7 @@ export function User({ userId }) {
 										<input
 											type="tel"
 											id="user-edit-phone"
+											data-label="user-edit-phone-input"
 											className={inputCls}
 											placeholder={t("contactPhoneNumber")}
 											value={phone_numbers}
@@ -832,7 +848,12 @@ export function User({ userId }) {
 								</div>
 
 								<div className="mt-4 flex w-full items-center justify-end">
-									<ActionButton type="submit" loading={profilePending} className="w-full sm:w-auto">
+									<ActionButton
+										type="submit"
+										dataLabel="user-edit-submit-btn"
+										loading={profilePending}
+										className="w-full sm:w-auto"
+									>
 										{t("saveChanges")}
 									</ActionButton>
 								</div>

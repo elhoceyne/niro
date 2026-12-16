@@ -339,7 +339,7 @@ export function MyStudents() {
               }}
             >
               <Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t("wallet")}</span>
+              <span>{t("wallet", { defaultValue: t("walletColumnHeader", { defaultValue: "Wallet" }) })}</span>
             </ActionButton>
           ) : null}
           {student.user_id ? (

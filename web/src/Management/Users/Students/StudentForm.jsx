@@ -323,6 +323,7 @@ export function StudentForm({ action, hide, data }) {
 							<IconButton
 								tone="neutral"
 								size="lg"
+								dataLabel="student-generate-email-btn"
 								aria-label={t("generateEmail")}
 								onClick={generateEmail}
 								className="h-[42px] w-[42px]"
@@ -373,6 +374,7 @@ export function StudentForm({ action, hide, data }) {
 								<IconButton
 									tone="danger"
 									size="lg"
+									dataLabel={`student-remove-phone-${index + 1}`}
 									aria-label={t("removePhone")}
 									onClick={() => removePhoneNumber(index)}
 									disabled={phoneNumbers.length === 1}
@@ -387,6 +389,7 @@ export function StudentForm({ action, hide, data }) {
 						type="button"
 						variant="secondary"
 						size="sm"
+						dataLabel="student-add-phone-btn"
 						onClick={addPhoneNumber}
 						className="mt-2"
 					>

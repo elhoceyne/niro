@@ -239,7 +239,7 @@ function OrdersTable({ displayOrders = [], isLoading = false, error = null, onRe
 							>
 								<Info className="h-3.5 w-3.5" aria-hidden="true" />
 							</IconButton>
-							{o.status !== "paid" && (
+							{o.status === "pending" && (
 								<IconButton
 									tone="success"
 									size="sm"

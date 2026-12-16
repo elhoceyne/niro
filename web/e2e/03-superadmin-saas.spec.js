@@ -371,17 +371,8 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
       await page.waitForURL(/\/saas\/pages/);
       await waitForAllLoadingDone(page);
 
-      // 3d. Negative path: non-existent page ID in Builder shows 404 alert dialog & error banner without crash
+      // 3d. Negative path: non-existent page ID in Builder shows error banner without crash
       await page.goto("/builder/999999");
-      const notFoundOk = page.locator('[data-label="niro-alert-confirm"], .swal2-confirm').first();
-      await expect(notFoundOk).toBeVisible({ timeout: 20_000 });
-      await notFoundOk.click();
-      // In React StrictMode dev builds a second queued 404 alert can appear once the first is dismissed
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        if (await notFoundOk.isVisible({ timeout: 800 }).catch(() => false)) {
-          await notFoundOk.click();
-        }
-      }
       await waitForAllLoadingDone(page);
       await expect(page.getByRole("alert")).toBeVisible();
       await expect(page.getByRole("link", { name: /Back to Pages/i })).toBeVisible();

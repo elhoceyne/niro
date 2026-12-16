@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Ban,
@@ -7,7 +7,7 @@ import {
   Layers,
   Receipt,
 } from "lucide-react";
-import { ActionButton, TableSkeleton } from "@/Components/Resilience";
+import { ActionButton, FormErrorBanner, TableSkeleton } from "@/Components/Resilience";
 import { Dialog } from "@/Components/UI/Dialog";
 import { EmptyState, SegmentedTabs, StatusBadge } from "@/Components/UI/Primitives";
 import { SessionPriceStepper } from "@/Components/UI/SessionPriceStepper";
@@ -58,6 +58,7 @@ export function DeskStudentTablesPanel({
   const [stopPartialAmount, setStopPartialAmount] = useState("0");
   const [stopReason, setStopReason] = useState("");
   const [stopBearer, setStopBearer] = useState("both");
+  const [stopError, setStopError] = useState("");
 
   const student = summary?.student || null;
   const wallet = summary?.wallet || null;
@@ -71,6 +72,12 @@ export function DeskStudentTablesPanel({
     () => summary?.recent_presences ?? [],
     [summary?.recent_presences]
   );
+
+  useEffect(() => {
+    setPayingGroup(null);
+    setStopDialogGroup(null);
+    setStopError("");
+  }, [student?.id]);
 
   const triggerRefresh = async () => {
     await Promise.all([
@@ -88,18 +95,30 @@ export function DeskStudentTablesPanel({
     setStopPartialAmount(String(groupDebt));
     setStopReason("");
     setStopBearer("both");
+    setStopError("");
   };
 
   const handleConfirmStop = async (e) => {
     e.preventDefault();
     if (!student?.id || !stopDialogGroup?.id || stoppingGroupId) return;
 
+    const partialAmount = Number(stopPartialAmount || 0);
+    if (stopMode === "pay_partial" && (!Number.isFinite(partialAmount) || partialAmount <= 0)) {
+      const msg = t("deskStopPartialAmountRequired", {
+        defaultValue: "Enter a partial payment amount greater than 0.",
+      });
+      setStopError(msg);
+      notifyError(msg);
+      return;
+    }
+
+    setStopError("");
     setStoppingGroupId(stopDialogGroup.id);
     try {
       await stopStudentGroupWithSettlement(student.id, stopDialogGroup.id, {
         stop_settlement_mode: stopMode,
         payment_method: stopMethod,
-        partial_amount: stopMode === "pay_partial" ? Number(stopPartialAmount || 0) : undefined,
+        partial_amount: stopMode === "pay_partial" ? partialAmount : undefined,
         discount_bearer: stopBearer,
         discount_reason: stopReason.trim() || undefined,
       });
@@ -109,7 +128,9 @@ export function DeskStudentTablesPanel({
       setStopDialogGroup(null);
       await triggerRefresh();
     } catch (err) {
-      notifyError(extractApiErrors(err).message);
+      const msg = extractApiErrors(err).message;
+      setStopError(msg);
+      notifyError(msg);
     } finally {
       setStoppingGroupId(null);
     }
@@ -182,7 +203,7 @@ export function DeskStudentTablesPanel({
         data-label="desk-enrolled-groups-section"
         className="min-h-0 flex-[48] flex flex-col overflow-hidden rounded-[22px] border border-md-outline-variant bg-md-surface-lowest"
       >
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/65 px-4 py-2.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant bg-md-surface-low/65 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
             <Layers className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <h3 className="truncate text-xs font-semibold text-foreground">
@@ -196,7 +217,7 @@ export function DeskStudentTablesPanel({
           </StatusBadge>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
           {groups.length === 0 ? (
             <div className="flex h-full min-h-[120px] items-center justify-center px-4 py-6 text-center text-xs text-muted">
               {t("deskNoEnrolledGroups", {
@@ -206,7 +227,7 @@ export function DeskStudentTablesPanel({
           ) : (
             <table
               data-label="desk-enrolled-groups-table"
-              className="w-full table-fixed border-collapse text-start text-xs"
+              className="w-full min-w-[580px] table-fixed border-collapse text-start text-xs"
             >
               <colgroup>
                 <col className="w-[26%]" />
@@ -374,7 +395,7 @@ export function DeskStudentTablesPanel({
           />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="min-h-0 flex-1 overflow-x-auto overflow-y-auto">
           {activeTab === "monthly" ? (
             monthlyPayments.length === 0 ? (
               <div className="flex h-full min-h-[120px] items-center justify-center px-4 py-6 text-center text-xs text-muted">
@@ -385,7 +406,7 @@ export function DeskStudentTablesPanel({
             ) : (
               <table
                 data-label="desk-monthly-payments-table"
-                className="w-full table-fixed border-collapse text-start text-xs"
+                className="w-full min-w-[560px] table-fixed border-collapse text-start text-xs"
               >
                 <colgroup>
                   <col className="w-[18%]" />
@@ -472,7 +493,7 @@ export function DeskStudentTablesPanel({
             ) : (
               <table
                 data-label="desk-checkouts-history-table"
-                className="w-full table-fixed border-collapse text-start text-xs"
+                className="w-full min-w-[580px] table-fixed border-collapse text-start text-xs"
               >
                 <colgroup>
                   <col className="w-[13%]" />
@@ -560,7 +581,7 @@ export function DeskStudentTablesPanel({
             ) : (
               <table
                 data-label="desk-attendance-log-table"
-                className="w-full table-fixed border-collapse text-start text-xs"
+                className="w-full min-w-[520px] table-fixed border-collapse text-start text-xs"
               >
                 <colgroup>
                   <col className="w-[24%]" />
@@ -639,12 +660,14 @@ export function DeskStudentTablesPanel({
 
       <Dialog
         open={Boolean(stopDialogGroup)}
-        onClose={() => setStopDialogGroup(null)}
+        onClose={() => !stoppingGroupId && setStopDialogGroup(null)}
         size="md"
         dataLabel="desk-stop-settlement-dialog"
         title={t("deskStopGroupConfirmTitle", { defaultValue: "Stop Group Subscription" })}
       >
         <form onSubmit={handleConfirmStop} className="space-y-4 text-xs">
+          <FormErrorBanner message={stopError} />
+
           <div className="rounded-2xl border border-md-outline-variant bg-md-surface-low p-3">
             <div className="font-semibold text-foreground">{stopDialogGroup?.name}</div>
             <div className="text-muted">
@@ -662,7 +685,10 @@ export function DeskStudentTablesPanel({
             <select
               data-label="desk-stop-mode-select"
               value={stopMode}
-              onChange={(e) => setStopMode(e.target.value)}
+              onChange={(e) => {
+                setStopMode(e.target.value);
+                setStopError("");
+              }}
               className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground"
             >
               <option value="keep_debt">
@@ -687,6 +713,7 @@ export function DeskStudentTablesPanel({
                   {t("paymentMethod", { defaultValue: "Payment Method" })}
                 </label>
                 <select
+                  data-label="desk-stop-method-select"
                   value={stopMethod}
                   onChange={(e) => setStopMethod(e.target.value)}
                   className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground"
@@ -714,7 +741,10 @@ export function DeskStudentTablesPanel({
                       Math.max(1, Number(stopDialogGroup?.nb_session ?? 4))
                     }
                     showHint
-                    onChange={(nextVal) => setStopPartialAmount(nextVal)}
+                    onChange={(nextVal) => {
+                      setStopPartialAmount(nextVal);
+                      setStopError("");
+                    }}
                   />
                 </div>
               )}
@@ -728,6 +758,7 @@ export function DeskStudentTablesPanel({
                   {t("discountBearer", { defaultValue: "Waiver Absorbed By" })}
                 </label>
                 <select
+                  data-label="desk-stop-bearer-select"
                   value={stopBearer}
                   onChange={(e) => setStopBearer(e.target.value)}
                   className="h-9 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3 text-xs text-foreground"
@@ -742,6 +773,7 @@ export function DeskStudentTablesPanel({
                   {t("discountReason", { defaultValue: "Reason" })}
                 </label>
                 <input
+                  data-label="desk-stop-reason-input"
                   type="text"
                   value={stopReason}
                   onChange={(e) => setStopReason(e.target.value)}
@@ -756,6 +788,7 @@ export function DeskStudentTablesPanel({
               type="button"
               variant="secondary"
               size="sm"
+              dataLabel="desk-stop-cancel-btn"
               onClick={() => setStopDialogGroup(null)}
             >
               {t("cancel", { defaultValue: "Cancel" })}

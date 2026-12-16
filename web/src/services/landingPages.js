@@ -1,12 +1,15 @@
 import api from "@/config/axios.js";
 
 export async function fetchLandingPages(params = {}) {
-  const { data } = await api.get("/landing-pages", { params });
+  const { data } = await api.get("/landing-pages", { params, silent: true });
   return data;
 }
 
 export async function fetchLandingPage(id) {
-  const { data } = await api.get(`/landing-pages/${id}`);
+  const { data } = await api.get(`/landing-pages/${id}`, {
+    silent404: true,
+    silent: true,
+  });
   return data;
 }
 

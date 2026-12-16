@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { atom, useAtom, useSetAtom } from "jotai";
 import chroma from "chroma-js";
+import moment from "moment";
 import { extractApiErrors } from "@/config/axios.js";
 import { confirmAction, notifyError, notifySuccess } from "@/utils/feedback.js";
 import * as financialsService from "@/services/financials.js";
@@ -212,7 +213,7 @@ export function useExpenses(params = {}) {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.sortBy, params.sortDirection, params.search, params.student_id, refreshKey, setExpenses]);
+  }, [params.sortBy, params.sortDirection, params.search, params.department_id, refreshKey, setExpenses]);
 
   return { expenses, isLoading, error, reload };
 }
@@ -327,6 +328,29 @@ export function useDeleteExpense() {
 // Financial stats (FinancialStats page)
 // ---------------------------------------------------------------------------
 
+function buildStatsOverviewParams(period, grouping) {
+  const params = {};
+  if (period && period !== "all") {
+    params.period = period;
+    const now = new Date();
+    const start = new Date(now.getTime());
+    if (period === "1h") start.setHours(start.getHours() - 1);
+    else if (period === "day") start.setDate(start.getDate() - 1);
+    else if (period === "week") start.setDate(start.getDate() - 7);
+    else if (period === "10days") start.setDate(start.getDate() - 10);
+    else if (period === "month") start.setMonth(start.getMonth() - 1);
+    params.starts_at = start.toISOString();
+    params.ends_at = now.toISOString();
+    if (period === "day" || period === "month") {
+      params.type = period;
+    }
+  }
+  if (grouping && grouping !== "all") {
+    params.grouping = grouping;
+  }
+  return params;
+}
+
 export function useFinancialStats(period, grouping) {
   const [dashboard, setDashboard] = useState(null);
   const [checkouts, setCheckouts] = useState([]);
@@ -349,13 +373,24 @@ export function useFinancialStats(period, grouping) {
     setIsLoading(true);
     setError(null);
 
-    fetchStatisticsOverview({ period, grouping })
+    fetchStatisticsOverview(buildStatsOverviewParams(period, grouping))
       .then((data) => {
         if (!active) return;
 
         setDashboard(data?.dashboard ?? null);
 
-        const txList = Array.isArray(data?.transactions) ? data.transactions : [];
+        const txList = (Array.isArray(data?.transactions) ? data.transactions : []).map((tx) => {
+          const parsedDate = tx?.created_at ? moment(tx.created_at) : null;
+          const fallbackDate = parsedDate?.isValid() ? parsedDate.format("YYYY-MM-DD HH:mm") : "";
+          const formattedDate = tx?.date ?? fallbackDate;
+          const labelName = tx?.name ?? (formattedDate || tx?.type || "—");
+          return {
+            ...tx,
+            date: formattedDate,
+            name: labelName,
+            total: Number(tx?.total ?? 0),
+          };
+        });
         setDomain(computeTransactionDomain(txList));
         setTransactions(txList);
 
@@ -465,10 +500,15 @@ export function useFinancialStats(period, grouping) {
 // ---------------------------------------------------------------------------
 
 export function useEmployeeFinancials(search) {
-  const { items: employees } = useFinancialList(
-    () => financialsService.fetchEmployeeFinancials({ search }),
+  const {
+    items: employees,
+    isLoading,
+    error,
+    reload,
+  } = useFinancialList(
+    () => financialsService.fetchEmployeeFinancials(search ? { search } : {}),
     [search],
   );
 
-  return employees;
+  return { employees, isLoading, error, reload };
 }

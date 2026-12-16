@@ -1117,28 +1117,13 @@ function GalleryWidget({ settings, isEditor }) {
         {items.map((item, idx) => {
           const src = resolveMediaUrl(item?.src || item?.url);
           const canOpenLightbox = !isEditor && lightboxEnabled && Boolean(src);
-          return (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                if (canOpenLightbox) setActiveIndex(idx);
-              }}
-              aria-label={
-                canOpenLightbox
-                  ? t("widgetViewGalleryImage", {
-                      target:
-                        item?.caption ||
-                        item?.alt ||
-                        t("widgetGalleryImageIndex", { index: idx + 1 }),
-                    })
-                  : undefined
-              }
-              className={`group relative overflow-hidden rounded-[20px] border border-slate-200/80 bg-slate-100 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-primary,#1d4ed8)] ${aspectCls} ${
-                canOpenLightbox ? "cursor-zoom-in" : "cursor-default"
-              }`}
-              style={{ borderRadius: "var(--el-radius, 20px)" }}
-            >
+          const itemClassName = `group relative overflow-hidden rounded-[20px] border border-slate-200/80 bg-slate-100 text-start ${aspectCls} ${
+            canOpenLightbox
+              ? "cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--el-primary,#1d4ed8)]"
+              : "cursor-default"
+          }`;
+          const itemContent = (
+            <>
               {src ? (
                 <img
                   src={src}
@@ -1156,6 +1141,36 @@ function GalleryWidget({ settings, isEditor }) {
                   {item.caption}
                 </div>
               ) : null}
+            </>
+          );
+
+          if (!canOpenLightbox) {
+            return (
+              <div
+                key={idx}
+                className={itemClassName}
+                style={{ borderRadius: "var(--el-radius, 20px)" }}
+              >
+                {itemContent}
+              </div>
+            );
+          }
+
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setActiveIndex(idx)}
+              aria-label={t("widgetViewGalleryImage", {
+                target:
+                  item?.caption ||
+                  item?.alt ||
+                  t("widgetGalleryImageIndex", { index: idx + 1 }),
+              })}
+              className={itemClassName}
+              style={{ borderRadius: "var(--el-radius, 20px)" }}
+            >
+              {itemContent}
             </button>
           );
         })}
@@ -2529,7 +2544,11 @@ export function WidgetRenderer({
                     </div>
 
                     <SmartLink
-                      href={`/group/${g.id}`}
+                      href={
+                        school?.slug
+                          ? `/group/${g.id}?school=${encodeURIComponent(school.slug)}`
+                          : `/group/${g.id}`
+                      }
                       isEditor={isEditor}
                       className="mt-5 inline-flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
                       style={{

@@ -302,7 +302,7 @@ function PrincipalDeskShell() {
 
   if (!role && bootstrapLoading) {
     return (
-      <div className="flex h-dvh w-screen items-center justify-center bg-md-surface text-foreground">
+      <div className="flex h-dvh w-full min-w-0 items-center justify-center bg-md-surface text-foreground">
         <InlineSpinner className="h-6 w-6 text-primary" />
       </div>
     );
@@ -319,7 +319,7 @@ function PrincipalDeskShell() {
   return (
     <div
       data-label="principal-desk-shell"
-      className="flex w-screen flex-col bg-md-surface text-foreground lg:h-dvh lg:overflow-hidden max-lg:min-h-dvh max-lg:overflow-y-auto"
+      className="flex w-full min-w-0 flex-col overflow-x-hidden bg-md-surface text-foreground lg:h-dvh lg:overflow-hidden max-lg:min-h-dvh max-lg:overflow-y-auto"
     >
       <DeskTopBar
         school={activeSchoolFallback}
@@ -426,7 +426,7 @@ function PrincipalDeskShell() {
                   onChange={setCenterTab}
                 />
 
-                <div className="flex min-w-0 items-center gap-1.5">
+                <div className="flex min-w-0 max-w-full items-center gap-1.5">
                   <span
                     data-label="desk-center-context"
                     className="max-w-[180px] truncate rounded-full border border-md-outline-variant bg-md-surface-low px-2.5 py-1 text-[11px] font-medium text-foreground"

@@ -28,6 +28,11 @@ function buildDawaratSchema(t) {
 		z.coerce
 			.number({ error: t("valMustBeNumber", { field }) })
 			.refine((n) => Number.isFinite(n) && n >= 0, t("valCannotBeNegative", { field }));
+	const nonNegInt = (field) =>
+		z.coerce
+			.number({ error: t("valMustBeNumber", { field }) })
+			.int(t("valFieldMustBeWholeNumber", { field }))
+			.min(0, t("valCannotBeNegative", { field }));
 
 	return z.object({
 		name: req(t("colName")),
@@ -35,9 +40,9 @@ function buildDawaratSchema(t) {
 		level_id: idField(t("level")),
 		teacher_id: idField(t("roleTeacher")),
 		module: req(t("module")),
-		nb_session: nonNegNum(t("fixedSessionsCount")),
-		capacity: nonNegNum(t("memberCapacity")),
-		price_per_month: nonNegNum(t("workshopTicketPrice")),
+		nb_session: nonNegInt(t("fixedSessionsCount")),
+		capacity: nonNegInt(t("memberCapacity")),
+		price_per_month: nonNegInt(t("workshopTicketPrice")),
 		teacher_cut_type: z.enum(["percentage", "fixed"]).default("percentage"),
 		percentage: nonNegNum(t("percentage")).refine(
 			(n) => n <= 100,
@@ -80,6 +85,9 @@ export function DawaratForm({ action, data, hide }) {
 	const [levelPage, setLevelPage] = useState(1);
 	const [amphiPage, setAmphiPage] = useState(1);
 	const [teacherPage, setTeacherPage] = useState(1);
+	const [levelSearch, setLevelSearch] = useState("");
+	const [amphiSearch, setAmphiSearch] = useState("");
+	const [teacherSearch, setTeacherSearch] = useState("");
 	const [lastAmphiPage, setLastAmphiPage] = useState(1);
 	const [lastLevelPage, setLastLevelPage] = useState(1);
 	const [lastTeacherPage, setLastTeacherPage] = useState(1);
@@ -116,7 +124,8 @@ export function DawaratForm({ action, data, hide }) {
 		const compressed = await imageCompression(file, {
 			maxSizeMB: 1,
 			maxWidthOrHeight: 1920,
-		}).catch(() => null);
+			useWebWorker: false,
+		}).catch(() => file);
 		if (compressed) {
 			const previewUrl = URL.createObjectURL(compressed);
 			setNewImages((prev) => [...prev, { file: compressed, previewUrl }]);
@@ -164,7 +173,7 @@ export function DawaratForm({ action, data, hide }) {
 
 	useEffect(() => {
 		let cancelled = false;
-		fetchLevels({ page: levelPage })
+		fetchLevels({ page: levelPage, search: levelSearch })
 			.then((res) => {
 				if (cancelled) return;
 				setLevels(
@@ -179,11 +188,11 @@ export function DawaratForm({ action, data, hide }) {
 		return () => {
 			cancelled = true;
 		};
-	}, [levelPage]);
+	}, [levelPage, levelSearch]);
 
 	useEffect(() => {
 		let cancelled = false;
-		fetchAmphitheaters({ page: amphiPage })
+		fetchAmphitheaters({ page: amphiPage, search: amphiSearch })
 			.then((res) => {
 				if (cancelled) return;
 				setAmphitheaters(
@@ -198,7 +207,15 @@ export function DawaratForm({ action, data, hide }) {
 		return () => {
 			cancelled = true;
 		};
-	}, [amphiPage]);
+	}, [amphiPage, amphiSearch]);
+
+	const levelFilter =
+		formData.level?.label ||
+		[formData.level?.education, formData.level?.year, formData.level?.specialty]
+			.filter(Boolean)
+			.join(" ") ||
+		formData.level?.id ||
+		"";
 
 	useEffect(() => {
 		if (!formData.level?.id) {
@@ -206,7 +223,7 @@ export function DawaratForm({ action, data, hide }) {
 			return;
 		}
 		let cancelled = false;
-		fetchTeachers({ level: formData.level, page: teacherPage })
+		fetchTeachers({ level: levelFilter, page: teacherPage, search: teacherSearch })
 			.then((res) => {
 				if (cancelled) return;
 				setTeachers(
@@ -221,7 +238,7 @@ export function DawaratForm({ action, data, hide }) {
 		return () => {
 			cancelled = true;
 		};
-	}, [formData.level, teacherPage]);
+	}, [formData.level?.id, levelFilter, teacherPage, teacherSearch]);
 
 	useEffect(() => {
 		if (action === "edit" && data) {
@@ -391,6 +408,10 @@ export function DawaratForm({ action, data, hide }) {
 								data={amphitheaters}
 								page={amphiPage}
 								setPage={setAmphiPage}
+								setSearch={(val) => {
+									setAmphiPage(1);
+									setAmphiSearch(val);
+								}}
 								withPagination={true}
 								lastPage={lastAmphiPage}
 							/>
@@ -404,12 +425,22 @@ export function DawaratForm({ action, data, hide }) {
 								placeholder={t("selectLevel")}
 								value={formData.level}
 								onChange={(option) => {
-									handleInputChange("level", option || {});
+									setFormData((prev) => ({
+										...prev,
+										level: option || {},
+										module: "",
+									}));
+									setTeacherPage(1);
 									clearFieldError("level_id");
+									clearFieldError("module");
 								}}
 								data={levels}
 								page={levelPage}
 								setPage={setLevelPage}
+								setSearch={(val) => {
+									setLevelPage(1);
+									setLevelSearch(val);
+								}}
 								withPagination={true}
 								lastPage={lastLevelPage}
 							/>
@@ -423,23 +454,29 @@ export function DawaratForm({ action, data, hide }) {
 								placeholder={t("selectTeacher")}
 								value={formData.teacher_id}
 								onChange={(option) => {
-									handleInputChange("teacher_id", option?.id ?? "");
-									if (option?.percentage !== undefined) {
-										handleInputChange("percentage", option.percentage);
-									}
-									handleInputChange(
-										"modules",
-										option?.modules
-											? option.modules
-													.split("|")
-													.filter(Boolean)
-													.map((m) => ({ id: m, label: m }))
-											: []
-									);
+									const nextModules = option?.modules
+										? option.modules
+												.split("|")
+												.filter(Boolean)
+												.map((m) => ({ id: m, label: m }))
+										: [];
+									setFormData((prev) => ({
+										...prev,
+										teacher_id: option?.id ?? "",
+										...(option?.percentage !== undefined ? { percentage: option.percentage } : {}),
+										modules: nextModules,
+										module: "",
+									}));
+									clearFieldError("teacher_id");
+									clearFieldError("module");
 								}}
 								data={teachers}
 								page={teacherPage}
 								setPage={setTeacherPage}
+								setSearch={(val) => {
+									setTeacherPage(1);
+									setTeacherSearch(val);
+								}}
 								withPagination={true}
 								lastPage={lastTeacherPage}
 							/>

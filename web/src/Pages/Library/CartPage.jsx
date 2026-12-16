@@ -54,14 +54,25 @@ export function CartPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   const loadProducts = useCallback(async () => {
     setIsLoading(true);
     setError("");
     try {
-      const res = await fetchProducts({ page: currentPage });
+      const res = await fetchProducts({
+        page: currentPage,
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      });
       setProducts(res?.data ?? []);
       setTotalPages(res?.last_page ?? 1);
     } catch (err) {
@@ -70,15 +81,11 @@ export function CartPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, t]);
+  }, [currentPage, debouncedSearch, t]);
 
   useEffect(() => {
     loadProducts();
   }, [loadProducts]);
-
-  const filteredProducts = products.filter((p) =>
-    (p.name ?? "").toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-md-surface text-foreground">
@@ -97,6 +104,7 @@ export function CartPage() {
             </div>
             <Link
               to="/library"
+              data-label="cart-back-to-library"
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-lowest px-4 text-xs font-medium leading-none text-foreground transition-[border-radius,background-color] hover:border-md-outline hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -117,7 +125,10 @@ export function CartPage() {
             <SearchInput
               id="cart-catalog-search"
               value={searchQuery}
-              onChange={(val) => setSearchQuery(val)}
+              onChange={(val) => {
+                setSearchQuery(val);
+                setCurrentPage(1);
+              }}
               placeholder={t("searchPlaceholder")}
               ariaLabel={t("searchPlaceholder")}
               className="w-full sm:max-w-xs"
@@ -144,7 +155,7 @@ export function CartPage() {
               </div>
             ) : (
               <Products
-                products={filteredProducts}
+                products={products}
                 setProducts={setProducts}
                 currentPage={currentPage}
                 setCurrentPage={setCurrentPage}

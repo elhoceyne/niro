@@ -148,7 +148,13 @@ export function Register() {
 
   const { action, isPending, error: serverError, fieldErrors: serverFieldErrors } = useRegister();
   const { signInWithGoogle, isPending: isGooglePending, error: googleError } = useGoogleLogin();
-  const { levels, lastPage } = useLevels({ page, search: levelSearch });
+  const { levels, lastPage } = useLevels({ page, search: levelSearch, schoolSlug });
+
+  useEffect(() => {
+    setPage(1);
+    setLevelSearch("");
+    setForm((prev) => (prev.level_id ? { ...prev, level_id: "" } : prev));
+  }, [schoolSlug]);
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -208,6 +214,11 @@ export function Register() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+
+    if (step === 1) {
+      handleNextStep();
+      return;
+    }
 
     const step1Check = validateSchema(step1Schema, {
       role: form.role,
@@ -348,6 +359,7 @@ export function Register() {
       <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-md-outline-variant bg-md-surface-container p-1">
         <Link
           to={loginLink}
+          data-label="auth-tab-login"
           className="rounded-full py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-md-surface-high hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("login")}
@@ -355,6 +367,7 @@ export function Register() {
         <Link
           to={registerLink}
           aria-current="page"
+          data-label="auth-tab-register"
           className="rounded-full border border-md-outline-variant/60 bg-md-secondary-container py-2 text-center text-sm font-semibold text-md-on-secondary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {t("register")}
@@ -364,15 +377,16 @@ export function Register() {
       {/* Step progress indicator */}
       <nav
         aria-label={t("regStepsAria", { defaultValue: "Registration steps" })}
-        className="mb-5 flex items-center justify-between gap-2.5 rounded-full border border-md-outline-variant bg-md-surface-container/60 px-3.5 py-2 text-xs"
+        className="mb-5 flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-md-outline-variant bg-md-surface-container/60 px-2.5 py-2 text-xs sm:flex-nowrap sm:gap-2.5 sm:rounded-full sm:px-3.5"
       >
         <ActionButton
           type="button"
           variant="ghost"
           size="sm"
+          dataLabel="register-step-1"
           onClick={() => setStep(1)}
           aria-current={step === 1 ? "step" : undefined}
-          className={`px-2! hover:bg-surface! ${
+          className={`min-w-0 px-2! whitespace-normal! text-start hover:bg-surface! ${
             step === 1 ? "font-semibold text-primary" : "font-semibold text-foreground"
           }`}
         >
@@ -383,12 +397,12 @@ export function Register() {
           >
             {step === 1 ? "1" : <Check className="h-3 w-3" aria-hidden="true" />}
           </span>
-          <span>{t("regStepPersonal", { defaultValue: "Personal details" })}</span>
+          <span className="min-w-0">{t("regStepPersonal", { defaultValue: "Personal details" })}</span>
         </ActionButton>
-        <span className="h-px flex-1 bg-border" aria-hidden="true" />
+        <span className="hidden h-px flex-1 bg-border sm:block" aria-hidden="true" />
         <span
           aria-current={step === 2 ? "step" : undefined}
-          className={`inline-flex items-center gap-2 px-2 py-1 font-semibold whitespace-nowrap ${
+          className={`inline-flex min-w-0 items-center gap-2 px-2 py-1 font-semibold ${
             step === 2 ? "text-primary" : "text-muted"
           }`}
         >
@@ -401,7 +415,7 @@ export function Register() {
           >
             2
           </span>
-          <span>{t("regStepCredentials", { defaultValue: "Account credentials" })}</span>
+          <span className="min-w-0">{t("regStepCredentials", { defaultValue: "Account credentials" })}</span>
         </span>
       </nav>
 
@@ -435,6 +449,7 @@ export function Register() {
                 <select
                   id="reg-role"
                   name="role"
+                  data-label="reg-role"
                   value={form.role}
                   aria-invalid={Boolean(fieldErrors.role) || undefined}
                   onChange={(e) => {
@@ -459,6 +474,7 @@ export function Register() {
                   </label>
                   <SelectOption
                     value={form.level_id}
+                    dataLabel="reg-level"
                     placeholder={t("regSelectLevel", { defaultValue: "Select level..." })}
                     onChange={(option) => updateField("level_id", option?.id ? String(option.id) : "")}
                     data={levels}
@@ -466,7 +482,10 @@ export function Register() {
                     setPage={setPage}
                     withPagination={true}
                     lastPage={lastPage}
-                    setSearch={setLevelSearch}
+                    setSearch={(val) => {
+                      setLevelSearch(val);
+                      setPage(1);
+                    }}
                   />
                   <FieldError error={fieldErrors.level_id} />
                 </div>
@@ -481,6 +500,7 @@ export function Register() {
                 <input
                   id="reg-firstname"
                   name="firstname"
+                  data-label="reg-firstname"
                   type="text"
                   value={form.firstname}
                   aria-invalid={Boolean(fieldErrors.firstname) || undefined}
@@ -497,6 +517,7 @@ export function Register() {
                 <input
                   id="reg-lastname"
                   name="lastname"
+                  data-label="reg-lastname"
                   type="text"
                   value={form.lastname}
                   aria-invalid={Boolean(fieldErrors.lastname) || undefined}
@@ -516,6 +537,7 @@ export function Register() {
                 <input
                   id="reg-phone"
                   name="phone_numbers"
+                  data-label="reg-phone"
                   type="tel"
                   inputMode="tel"
                   value={form.phone_numbers}
@@ -533,6 +555,7 @@ export function Register() {
                 <select
                   id="reg-gender"
                   name="gender"
+                  data-label="reg-gender"
                   value={form.gender}
                   aria-invalid={Boolean(fieldErrors.gender) || undefined}
                   onChange={(e) => updateField("gender", e.target.value)}
@@ -553,6 +576,7 @@ export function Register() {
                 <input
                   id="reg-birthdate"
                   name="birthdate"
+                  data-label="reg-birthdate"
                   type="date"
                   value={form.birthdate}
                   aria-invalid={Boolean(fieldErrors.birthdate) || undefined}
@@ -568,6 +592,7 @@ export function Register() {
                 <input
                   id="reg-birthplace"
                   name="birthplace"
+                  data-label="reg-birthplace"
                   type="text"
                   value={form.birthplace}
                   aria-invalid={Boolean(fieldErrors.birthplace) || undefined}
@@ -589,6 +614,7 @@ export function Register() {
               <input
                 id="reg-address"
                 name="address"
+                data-label="reg-address"
                 type="text"
                 value={form.address}
                 aria-invalid={Boolean(fieldErrors.address) || undefined}
@@ -602,6 +628,7 @@ export function Register() {
             <ActionButton
               type="button"
               size="lg"
+              dataLabel="register-continue"
               disabled={isGooglePending}
               onClick={handleNextStep}
               className="w-full font-semibold"
@@ -628,6 +655,7 @@ export function Register() {
                 type="button"
                 variant="outline"
                 size="xs"
+                dataLabel="register-edit-step1"
                 onClick={() => setStep(1)}
                 className="shrink-0"
               >
@@ -642,6 +670,7 @@ export function Register() {
               <input
                 id="reg-email"
                 name="email"
+                data-label="reg-email"
                 type="email"
                 autoComplete="email"
                 value={form.email}
@@ -661,6 +690,7 @@ export function Register() {
                 <input
                   id="reg-password"
                   name="password"
+                  data-label="reg-password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   value={form.password}
@@ -672,6 +702,7 @@ export function Register() {
                 <IconButton
                   tone="neutral"
                   size="sm"
+                  data-label="reg-toggle-password"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? t("authHidePassword") : t("authShowPassword")}
                   aria-pressed={showPassword}
@@ -694,6 +725,7 @@ export function Register() {
               <input
                 id="reg-password-confirm"
                 name="password_confirmation"
+                data-label="reg-password-confirm"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
                 value={form.password_confirmation}
@@ -710,6 +742,7 @@ export function Register() {
                 type="button"
                 variant="secondary"
                 size="lg"
+                dataLabel="register-back"
                 disabled={isPending || isGooglePending}
                 onClick={() => setStep(1)}
                 className="w-full"
@@ -720,6 +753,7 @@ export function Register() {
               <ActionButton
                 type="submit"
                 size="lg"
+                dataLabel="register-submit"
                 loading={isPending}
                 disabled={isPending || isGooglePending}
                 loadingText={t("walkthroughSending")}

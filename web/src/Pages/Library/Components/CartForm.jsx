@@ -145,13 +145,18 @@ export function CartForm() {
 		try {
 			await createGuestOrder({
 				name: `${lastName.trim()} ${firstName.trim()}`.trim(),
+				firstname: firstName.trim(),
+				lastname: lastName.trim(),
+				address: [street, city, wilaya].map((v) => v?.trim()).filter(Boolean).join(", ") || "Campus Pickup",
+				birthdate: "2000-01-01",
+				birthplace: wilaya?.trim() || city?.trim() || "Algiers",
 				email: email.trim(),
 				phone_numbers: phone_numbers.trim(),
 				gender,
 				city,
 				wilaya,
 				street,
-				products: cartProducts.map((item) => ({ ...item, qte: Number(item.qte) })),
+				products: cartProducts.map((item) => ({ id: item.id, qte: Number(item.qte) })),
 			});
 			setCartProducts([]);
 			setCartCount(0);
@@ -213,6 +218,7 @@ export function CartForm() {
 											</label>
 											<input
 												id={`cart-qty-${product.id ?? index}`}
+												data-label={`cart-qty-${product.id ?? index}`}
 												type="number"
 												min={1}
 												onWheel={(e) => e.target.blur()}
@@ -223,6 +229,7 @@ export function CartForm() {
 											<IconButton
 												tone="danger"
 												size="lg"
+												dataLabel={`cart-remove-product-${product.id}`}
 												aria-label={t("removeProduct")}
 												title={t("removeProduct")}
 												onClick={() => handleRemoveProduct(product.id)}
@@ -253,6 +260,7 @@ export function CartForm() {
 						</label>
 						<input
 							id="cart-last-name"
+							data-label="cart-last-name"
 							type="text"
 							className={inputCls}
 							placeholder={t("lastName")}
@@ -270,6 +278,7 @@ export function CartForm() {
 						</label>
 						<input
 							id="cart-first-name"
+							data-label="cart-first-name"
 							type="text"
 							className={inputCls}
 							placeholder={t("contactFirstName")}
@@ -287,6 +296,7 @@ export function CartForm() {
 						</label>
 						<input
 							id="cart-phone"
+							data-label="cart-phone"
 							type="tel"
 							inputMode="tel"
 							className={inputCls}
@@ -306,6 +316,7 @@ export function CartForm() {
 						<div className="flex items-center gap-2">
 							<input
 								id="cart-email"
+								data-label="cart-email"
 								type="email"
 								className={inputCls}
 								placeholder={t("colEmail")}
@@ -318,6 +329,7 @@ export function CartForm() {
 							<IconButton
 								tone="neutral"
 								size="lg"
+								dataLabel="cart-generate-email"
 								onClick={generateEmail}
 								aria-label={t("generateEmail")}
 								title={t("generateEmail")}
@@ -333,6 +345,7 @@ export function CartForm() {
 						</label>
 						<select
 							id="cart-gender"
+							data-label="cart-gender"
 							className={inputCls}
 							onChange={(e) => {
 								setGender(e.target.value);
@@ -352,6 +365,7 @@ export function CartForm() {
 						</label>
 						<input
 							id="cart-wilaya"
+							data-label="cart-wilaya"
 							type="text"
 							className={inputCls}
 							placeholder={t("wilaya")}
@@ -365,6 +379,7 @@ export function CartForm() {
 						</label>
 						<input
 							id="cart-city"
+							data-label="cart-city"
 							type="text"
 							className={inputCls}
 							placeholder={t("city")}
@@ -378,6 +393,7 @@ export function CartForm() {
 						</label>
 						<input
 							id="cart-street"
+							data-label="cart-street"
 							type="text"
 							className={inputCls}
 							placeholder={t("street")}
@@ -396,6 +412,7 @@ export function CartForm() {
 					<div className="pt-1 sm:col-span-2">
 						<ActionButton
 							type="submit"
+							dataLabel="cart-submit-order"
 							size="lg"
 							loading={loading}
 							loadingText={t("ordering")}

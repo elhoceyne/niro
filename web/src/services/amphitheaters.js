@@ -6,9 +6,7 @@ export async function fetchAmphitheaters(params = {}) {
 }
 
 export async function createAmphitheater(payload) {
-  const { data } = await api.post("/amphitheaters", payload, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+  const { data } = await api.post("/amphitheaters", payload);
   return data;
 }
 

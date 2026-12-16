@@ -74,7 +74,7 @@ export function ELearnDashboard() {
           })}
           action={
             <div className="flex flex-wrap items-center gap-2">
-              <ActionButton variant="secondary" size="sm" onClick={load} loading={loading}>
+              <ActionButton variant="secondary" size="sm" onClick={load} loading={loading} data-label="elearn-dashboard-refresh-btn">
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t("refresh", { defaultValue: "Refresh" })}</span>
               </ActionButton>
@@ -187,6 +187,7 @@ export function ELearnDashboard() {
                       <ActionButton
                         size="sm"
                         onClick={() => navigate(`/elearn/learn/${item.course_id}`)}
+                        data-label={`elearn-resume-course-${item.course_id}`}
                         className="w-full"
                       >
                         <Play className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,7 +236,7 @@ export function ELearnDashboard() {
                             <span>{wb.delivery_mode === "in_class" ? t("elearnInClass", { defaultValue: "In-Class" }) : t("elearnOnline", { defaultValue: "Online" })}</span>
                           </div>
                         </div>
-                        <ActionButton size="xs" onClick={() => navigate(`/elearn/whiteboards/${wb.id}`)}>
+                        <ActionButton size="xs" onClick={() => navigate(`/elearn/whiteboards/${wb.id}`)} data-label={`elearn-dash-open-wb-${wb.id}`}>
                           <span>{t("elearnOpenBoard", { defaultValue: "Open" })}</span>
                         </ActionButton>
                       </div>
@@ -284,7 +285,7 @@ export function ELearnDashboard() {
                             <span>{mt.active_participants_count ?? 0}/{mt.max_participants}</span>
                           </div>
                         </div>
-                        <ActionButton size="xs" onClick={() => navigate(`/elearn/meetings/${mt.id}`)}>
+                        <ActionButton size="xs" onClick={() => navigate(`/elearn/meetings/${mt.id}`)} data-label={`elearn-dash-join-mt-${mt.id}`}>
                           <span>{t("elearnJoinRoom", { defaultValue: "Join" })}</span>
                         </ActionButton>
                       </div>
@@ -359,12 +360,13 @@ export function ELearnDashboard() {
                                 variant="secondary"
                                 size="xs"
                                 onClick={() => navigate(`/elearn/courses/${course.id}/edit`)}
+                                data-label={`elearn-dash-edit-course-${course.id}`}
                               >
                                 <Plus className="h-3 w-3" aria-hidden="true" />
                                 <span>{t("edit", { defaultValue: "Edit" })}</span>
                               </ActionButton>
                             )}
-                            <ActionButton size="xs" onClick={() => navigate(`/elearn/courses`)}>
+                            <ActionButton size="xs" onClick={() => navigate(`/elearn/courses`)} data-label={`elearn-dash-view-course-${course.id}`}>
                               <span>{t("view", { defaultValue: "View" })}</span>
                             </ActionButton>
                           </div>

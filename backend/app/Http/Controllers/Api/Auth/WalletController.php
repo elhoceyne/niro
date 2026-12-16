@@ -25,28 +25,41 @@ class WalletController extends Controller
     public function add(WalletAddRequest $request)
     {
         $validated = $request->validated();
+        $actor = auth('api')->user() ?? $request->user();
+        if (! $actor instanceof User) {
+            abort(401, 'Unauthorized');
+        }
 
-        return DB::transaction(function () use ($request, $validated) {
-            $actor = auth('api')->user() ?? $request->user();
-            $userId = $request->user()?->id ?? ($request->user['id'] ?? null);
-            $user = User::findOrFail($userId);
+        $targetUserId = $request->input('user.id') ?: $request->input('user_id') ?: $actor->id;
+        $user = User::with('student')->findOrFail($targetUserId);
 
-            $schoolId = app(TenantContext::class)->schoolId() ?: $user->school_id;
+        $schoolId = app(TenantContext::class)->schoolId() ?: $user->school_id ?: $actor->school_id;
+        $this->authorizeWalletAccess($actor, $user, $user->student, $schoolId);
+
+        if ($schoolId && $actor->role !== 'admin' && (string) $user->id !== (string) $actor->id && ! $user->belongsToSchool((string) $schoolId)) {
+            abort(403, 'Forbidden');
+        }
+
+        $type = ($validated['type'] ?? 'deposit') === 'withdraw' ? 'withdraw' : 'deposit';
+        $absAmount = abs((float) $validated['amount']);
+        $signedAmount = $type === 'withdraw' ? -$absAmount : $absAmount;
+
+        return DB::transaction(function () use ($request, $validated, $actor, $user, $schoolId, $type, $absAmount, $signedAmount) {
             $wallet = $this->ledger->schoolWalletForUser($user, $schoolId);
+            $wallet = Wallet::query()->whereKey($wallet->id)->lockForUpdate()->firstOrFail();
 
-            $amount = (float) $validated['amount'];
-            $wallet->balance = (int) $wallet->balance + (int) round($amount);
+            $wallet->balance = (int) $wallet->balance + (int) round($signedAmount);
             $wallet->save();
 
             $this->ledger->record([
                 'user_id' => $user->id,
                 'school_id' => $schoolId,
                 'department_id' => app(TenantContext::class)->departmentId() ?: $user->department_id,
-                'actor_id' => $actor?->id ?? $user->id,
-                'direction' => $amount >= 0 ? 'in' : 'out',
-                'type' => $amount >= 0 ? 'wallet_deposit' : 'wallet_withdraw',
+                'actor_id' => $actor->id,
+                'direction' => $type === 'withdraw' ? 'out' : 'in',
+                'type' => $type === 'withdraw' ? 'wallet_withdraw' : 'wallet_deposit',
                 'payment_method' => (string) $request->input('payment_method', 'cash'),
-                'amount' => $amount,
+                'amount' => $absAmount,
                 'reference_type' => 'wallet',
                 'reference_id' => $wallet->id,
                 'occurred_at' => ! empty($validated['date']) ? Carbon::parse($validated['date']) : Carbon::now(),

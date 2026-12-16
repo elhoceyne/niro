@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { IndexNavbar } from "@/Components/Navbars/IndexNavbar";
 import { Footer } from "@/Components/Footers/Footer";
-import { ActionButton, FormErrorBanner } from "@/Components/Resilience";
+import { ActionButton, FieldError, FormErrorBanner } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { SafeImage, StatusBadge } from "@/Components/UI/Primitives";
 import { sendContact } from "@/services/contacts.js";
@@ -71,7 +71,7 @@ export function Index() {
   const [orgName, setOrgName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [deptCount, setDeptCount] = useState("1-3");
+  const [deptCount, setDeptCount] = useState("2-3");
   const [prefDepartments, setPrefDepartments] = useState("5");
   const [prefStudents, setPrefStudents] = useState("3000");
   const [prefGroups, setPrefGroups] = useState("200");
@@ -515,6 +515,7 @@ export function Index() {
                       </a>
                       <a
                         href="#niro-contact"
+                        data-label="hero-walkthrough-cta"
                         onClick={() => setContactMode("walkthrough")}
                         className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-md-outline-variant bg-md-surface-lowest px-5 text-sm font-medium leading-none text-foreground whitespace-nowrap transition-[border-radius,background-color] hover:bg-md-surface-high active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
@@ -524,6 +525,7 @@ export function Index() {
                   )}
                   <a
                     href="#niro-plans"
+                    data-label="hero-plans-cta"
                     className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-md-outline-variant/60 bg-md-secondary-container px-5 text-sm font-medium leading-none text-md-on-secondary-container whitespace-nowrap transition-[border-radius,background-color] hover:bg-md-surface-highest active:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     {t("heroSecondaryCta")}
@@ -910,7 +912,7 @@ export function Index() {
               <div
                 role="tablist"
                 aria-label={t("onboardingModeLabel", { defaultValue: "Onboarding Mode" })}
-                className="inline-flex items-center gap-1 rounded-full border border-md-outline-variant bg-md-surface-lowest p-1"
+                className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-md-outline-variant bg-md-surface-lowest p-1 sm:rounded-full"
               >
                 <button
                   type="button"
@@ -1072,9 +1074,7 @@ export function Index() {
                             placeholder={t("walkthroughEmailPlaceholder")}
                             className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
                           />
-                          {regFieldErrors?.email?.[0] && (
-                            <span className="block text-[11px] text-danger">{regFieldErrors.email[0]}</span>
-                          )}
+                          <FieldError error={regFieldErrors?.email} />
                         </label>
 
                         <label className="space-y-1.5">
@@ -1221,6 +1221,7 @@ export function Index() {
                 <form
                   onSubmit={handleLeadSubmit}
                   noValidate
+                  data-label="walkthrough-form"
                   className="space-y-4 rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-7 text-xs sm:p-8"
                 >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-md-outline-variant pb-3">
@@ -1268,6 +1269,7 @@ export function Index() {
                         </span>
                         <input
                           required
+                          data-label="walkthrough-org-name"
                           value={orgName}
                           onChange={(e) => setOrgName(e.target.value)}
                           placeholder={t("walkthroughOrgPlaceholder")}
@@ -1281,6 +1283,7 @@ export function Index() {
                         <input
                           required
                           type="email"
+                          data-label="walkthrough-email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder={t("walkthroughEmailPlaceholder")}
@@ -1293,6 +1296,7 @@ export function Index() {
                         </span>
                         <input
                           required
+                          data-label="walkthrough-phone"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+213 550 00 00 00"
@@ -1304,6 +1308,7 @@ export function Index() {
                           {t("planSelectorLabel")}
                         </span>
                         <select
+                          data-label="walkthrough-plan"
                           value={selectedPlanId}
                           onChange={(e) => setSelectedPlanId(e.target.value)}
                           className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1322,6 +1327,7 @@ export function Index() {
                             {t("walkthroughDeptLabel")}
                           </span>
                           <select
+                            data-label="walkthrough-dept-count"
                             value={deptCount}
                             onChange={(e) => setDeptCount(e.target.value)}
                             className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-low px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:bg-md-surface-lowest focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1349,6 +1355,7 @@ export function Index() {
                             <input
                               type="number"
                               min={1}
+                              data-label="walkthrough-pref-departments"
                               value={prefDepartments}
                               onChange={(e) => setPrefDepartments(e.target.value)}
                               className="font-mono-num h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1361,6 +1368,7 @@ export function Index() {
                             <input
                               type="number"
                               min={50}
+                              data-label="walkthrough-pref-students"
                               value={prefStudents}
                               onChange={(e) => setPrefStudents(e.target.value)}
                               className="font-mono-num h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1373,6 +1381,7 @@ export function Index() {
                             <input
                               type="number"
                               min={10}
+                              data-label="walkthrough-pref-groups"
                               value={prefGroups}
                               onChange={(e) => setPrefGroups(e.target.value)}
                               className="font-mono-num h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1385,6 +1394,7 @@ export function Index() {
                             <input
                               type="number"
                               min={50}
+                              data-label="walkthrough-pref-library"
                               value={prefLibrary}
                               onChange={(e) => setPrefLibrary(e.target.value)}
                               className="font-mono-num h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1397,6 +1407,7 @@ export function Index() {
                             <input
                               type="number"
                               min={1}
+                              data-label="walkthrough-pref-dawarat"
                               value={prefDawarat}
                               onChange={(e) => setPrefDawarat(e.target.value)}
                               className="font-mono-num h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1407,6 +1418,7 @@ export function Index() {
                               {t("prefSharingLabel")}
                             </span>
                             <select
+                              data-label="walkthrough-pref-sharing"
                               value={prefSharing}
                               onChange={(e) => setPrefSharing(e.target.value)}
                               className="h-10 w-full rounded-xl border border-md-outline-variant bg-md-surface-lowest px-3.5 text-sm text-foreground transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
@@ -1428,6 +1440,7 @@ export function Index() {
                         type="submit"
                         variant="primary"
                         size="lg"
+                        dataLabel="walkthrough-submit"
                         loading={submitting}
                         loadingText={t("walkthroughSending")}
                       >

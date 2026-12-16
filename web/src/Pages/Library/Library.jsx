@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Info, LayoutGrid, Pencil, Plus, Trash2, Wallet } from "lucide-react";
@@ -26,12 +26,23 @@ export function Library() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") === "author-payouts" ? "author-payouts" : "overview";
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [method, setMethod] = useState("add");
   const [form, setForm] = useState(false);
   const [product, setProduct] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
 
-  const productsQuery = useProducts({ page: currentPage });
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const productsQuery = useProducts({
+    page: currentPage,
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+  });
   const destroy = useDeleteProduct();
 
   const tabItems = useMemo(
@@ -69,9 +80,7 @@ export function Library() {
   };
   const hide = () => setForm(false);
 
-  const filteredProducts = (productsQuery.products ?? []).filter((p) =>
-    (p.name ?? "").toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const products = productsQuery.products ?? [];
 
   const hasSearch = searchQuery.trim().length > 0;
 
@@ -127,8 +136,12 @@ export function Library() {
             {t("libraryCatalogTitle")}
           </h2>
           <SearchInput
+            id="library-dashboard-products-search"
             value={searchQuery}
-            onChange={(val) => setSearchQuery(val)}
+            onChange={(val) => {
+              setSearchQuery(val);
+              setCurrentPage(1);
+            }}
             placeholder={t("searchPlaceholder")}
             ariaLabel={t("searchPlaceholder")}
             className="w-full sm:max-w-xs"
@@ -177,13 +190,16 @@ export function Library() {
                 </div>
               ))}
             </div>
-          ) : !productsQuery.error && filteredProducts.length === 0 ? (
+          ) : !productsQuery.error && products.length === 0 ? (
             hasSearch ? (
               <EmptyState
                 title={t("noMatchingProducts")}
                 description={t("noMatchingProductsSub")}
                 actionLabel={t("clearSearch")}
-                onAction={() => setSearchQuery("")}
+                onAction={() => {
+                  setSearchQuery("");
+                  setCurrentPage(1);
+                }}
               />
             ) : (
               <EmptyState
@@ -195,7 +211,7 @@ export function Library() {
             )
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredProducts.map((p) => (
+              {products.map((p) => (
                 <div
                   key={p.id}
                   className="flex flex-col justify-between overflow-hidden rounded-[24px] border border-md-outline-variant bg-md-surface-lowest transition-colors hover:border-primary/40 hover:bg-md-surface-low/40"
@@ -268,6 +284,7 @@ export function Library() {
                     <ActionTooltip label={t("productDetails")}>
                       <Link
                         to={`/library/products/${p.id}`}
+                        data-label={`product-details-${p.id}`}
                         aria-label={t("productDetails")}
                         className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-info/30 bg-info/10 text-info leading-none transition-[border-radius,background-color] hover:border-info/50 hover:bg-info/20 active:rounded-lg"
                       >
@@ -277,6 +294,7 @@ export function Library() {
                     <IconButton
                       tone="warning"
                       size="sm"
+                      dataLabel={`edit-product-${p.id}`}
                       onClick={() => showForm("edit", p)}
                       aria-label={t("editProduct")}
                     >
@@ -285,6 +303,7 @@ export function Library() {
                     <IconButton
                       tone="danger"
                       size="sm"
+                      dataLabel={`delete-product-${p.id}`}
                       loading={destroy.deletingId === p.id}
                       disabled={destroy.deletingId === p.id}
                       onClick={() => destroy(p.id)}
@@ -299,7 +318,7 @@ export function Library() {
           )}
         </SafeBoundary>
 
-        {!productsQuery.error && (filteredProducts.length > 0 || currentPage > 1) ? (
+        {!productsQuery.error && (products.length > 0 || currentPage > 1) ? (
           <TablePagination
             currentPage={currentPage}
             totalPages={productsQuery.totalPages || 1}

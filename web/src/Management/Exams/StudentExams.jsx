@@ -153,6 +153,7 @@ export function StudentExams() {
         <IconButton
           tone="info"
           size="sm"
+          dataLabel={`student-exam-answers-${exam.id}`}
           onClick={(e) => {
             e.stopPropagation();
             setSelectedExam(exam);
@@ -179,7 +180,7 @@ export function StudentExams() {
         <StudentAnswers answers={selectedExam?.answers ?? []} />
       </Dialog>
 
-      <div className="flex w-full flex-col gap-4">
+      <div data-label="student-exams-page" className="flex w-full flex-col gap-4">
         {student.isLoading ? (
           <div className="flex w-full animate-pulse flex-col-reverse justify-between gap-4 rounded-[24px] border border-md-outline-variant bg-md-surface-low p-5 md:flex-row md:items-center">
             <div className="flex flex-1 flex-col gap-2.5">
@@ -229,6 +230,7 @@ export function StudentExams() {
                   <ActionButton
                     variant="secondary"
                     size="sm"
+                    data-label="student-profile-btn"
                     onClick={() => navigate(`/users/${student.user_id}`)}
                   >
                     <span>{t("viewProfile")}</span>
@@ -260,6 +262,7 @@ export function StudentExams() {
               type="button"
               variant="secondary"
               size="sm"
+              data-label="student-exams-refresh-btn"
               loading={student.isLoading}
               loadingText={t("refreshing")}
               onClick={student.reload}

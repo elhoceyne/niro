@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { extractApiErrors } from "@/config/axios.js";
-import { notifyError, notifySuccess } from "@/utils/feedback.js";
+import { notifyError, notifySuccess, notifyWarning } from "@/utils/feedback.js";
 import * as sessionsService from "@/services/sessions.js";
 import { fetchAllGroups } from "@/services/groups.js";
 
@@ -68,6 +68,7 @@ export function useSessionActions(refresh) {
     try {
       const data = await sessionsService.updateSession(id, params);
       notifySuccess("Session Updated");
+      await refreshRef.current?.();
       return { success: true, data, error: null, fieldErrors: {} };
     } catch (err) {
       const { message, fieldErrors } = extractApiErrors(err);
@@ -337,8 +338,8 @@ export function usePresenceActions() {
     try {
       const res = await fn();
       if (res?.message) {
-        notifyError(res.message);
-        return { success: false, error: res.message, fieldErrors: {} };
+        notifyWarning(res.message);
+        return { success: true, warning: res.message, data: res, error: null, fieldErrors: {} };
       }
       notifySuccess("Action Completed successfully");
       return { success: true, data: res, error: null, fieldErrors: {} };

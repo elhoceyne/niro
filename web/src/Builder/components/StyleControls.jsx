@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionButton } from "@/Components/Resilience";
 import { IconButton } from "@/Components/UI/Primitives";
@@ -514,6 +514,10 @@ export function BackgroundControl({ styles = {}, onChange }) {
 
   const [mode, setMode] = useState(isGradient ? "gradient" : "classic");
 
+  useEffect(() => {
+    setMode(isGradient ? "gradient" : "classic");
+  }, [isGradient]);
+
   const gradStart = styles.gradientStart || "#1d4ed8";
   const gradEnd = styles.gradientEnd || "#7c3aed";
   const gradAngle = Number(styles.gradientAngle ?? 135);
@@ -685,13 +689,29 @@ export function BackgroundControl({ styles = {}, onChange }) {
 
 export function BorderShadowControl({ styles = {}, onChange }) {
   const { t } = useTranslation();
-  const [radiusLinked, setRadiusLinked] = useState(true);
-  const [shadowMode, setShadowMode] = useState(() => {
-    if (styles.shadowPreset) return styles.shadowPreset;
-    if (styles.shadow && SHADOW_PRESETS[styles.shadow]) return styles.shadow;
-    if (styles.boxShadow) return "custom";
-    return "none";
+  const derivedShadowMode = styles.shadowPreset
+    ? styles.shadowPreset
+    : styles.shadow && SHADOW_PRESETS[styles.shadow]
+      ? styles.shadow
+      : styles.boxShadow
+        ? "custom"
+        : "none";
+
+  const [radiusLinked, setRadiusLinked] = useState(() => {
+    const vals = [
+      styles.borderTopLeftRadius,
+      styles.borderTopRightRadius,
+      styles.borderBottomRightRadius,
+      styles.borderBottomLeftRadius,
+    ];
+    if (vals.every((v) => v === undefined || v === "")) return true;
+    return vals.every((v) => v === vals[0]);
   });
+  const [shadowMode, setShadowMode] = useState(derivedShadowMode);
+
+  useEffect(() => {
+    setShadowMode(derivedShadowMode);
+  }, [derivedShadowMode]);
 
   const [customShadow, setCustomShadow] = useState({
     x: 0,

@@ -87,6 +87,7 @@ export function EditorPage() {
 
   const initializedIdRef = useRef(null);
   const [leftMode, setLeftMode] = useState("elements"); // "elements" | "inspector" | "global"
+  const [mobileStudioOpen, setMobileStudioOpen] = useState(false);
   const [appendTargetColId, setAppendTargetColId] = useState(null);
   const [showNavigator, setShowNavigator] = useState(false);
   const [showRevisions, setShowRevisions] = useState(false);
@@ -121,7 +122,7 @@ export function EditorPage() {
     const pageSlug = landingPage?.is_home ? null : landingPage?.slug || null;
 
     landingPagesService
-      .fetchPublicPage(schoolSlug, deptSlug, pageSlug)
+      .fetchPublicPage(schoolSlug, deptSlug, pageSlug, { silent404: true, silent: true })
       .then((res) => {
         if (!active || !res) return;
         if (res.live_data) setLiveData(res.live_data);
@@ -320,7 +321,7 @@ export function EditorPage() {
           });
         }
         if (patch.styles) {
-          updateElementStyles(nodeId, patch.styles, device);
+          updateElementStyles(nodeId, patch.styles);
         }
         if (patch.settings) {
           updateElementAdvanced(nodeId, patch.settings);
@@ -332,7 +333,7 @@ export function EditorPage() {
           updateWidgetSettings(nodeId, patch.settings);
         }
         if (patch.styles) {
-          updateElementStyles(nodeId, patch.styles, device);
+          updateElementStyles(nodeId, patch.styles);
         }
       }
     },
@@ -343,7 +344,6 @@ export function EditorPage() {
       updateElementStyles,
       updateElementAdvanced,
       updateWidgetSettings,
-      device,
     ]
   );
 
@@ -392,6 +392,17 @@ export function EditorPage() {
       });
     },
     [importJson, globalStyles]
+  );
+
+  const mergedLiveData = useMemo(
+    () => ({
+      ...(liveData || {}),
+      departments:
+        Array.isArray(publicDepartments) && publicDepartments.length > 0
+          ? publicDepartments
+          : liveData?.departments || [],
+    }),
+    [liveData, publicDepartments]
   );
 
   const liveUrl = useMemo(() => {
@@ -445,6 +456,7 @@ export function EditorPage() {
   return (
     <div
       data-theme="dark"
+      data-label="builder-studio-page"
       className="flex h-screen w-screen flex-col overflow-hidden bg-[#14161b] text-slate-100"
     >
       <BuilderToolbar
@@ -470,9 +482,12 @@ export function EditorPage() {
           setShowTemplatesModal(true);
         }}
         showGlobalSettings={effectiveLeftMode === "global"}
-        onToggleGlobalSettings={() =>
-          setLeftMode((m) => (m === "global" ? "elements" : "global"))
-        }
+        onToggleGlobalSettings={() => {
+          setLeftMode((m) => (m === "global" ? "elements" : "global"));
+          setMobileStudioOpen(true);
+        }}
+        mobileStudioOpen={mobileStudioOpen}
+        onToggleMobileStudio={() => setMobileStudioOpen((p) => !p)}
         isSaving={isSaving}
         isPublishing={isPublishing || isActionPending}
         onSaveDraft={handleSaveDraft}
@@ -480,40 +495,65 @@ export function EditorPage() {
         onBack={handleBack}
       />
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {mobileStudioOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileStudioOpen(false)}
+            className="fixed inset-0 z-30 bg-black/50 md:hidden"
+          />
+        )}
+
         {/* Left Studio Drawer */}
-        <aside className="flex h-full w-[310px] shrink-0 flex-col border-e border-[#2d313d] bg-[#1e2128]">
+        <aside
+          data-label="builder-left-drawer"
+          className={`${
+            mobileStudioOpen ? "flex fixed inset-y-0 start-0 z-40 w-[300px] max-w-[85vw] shadow-2xl" : "hidden"
+          } h-full shrink-0 flex-col border-e border-[#2d313d] bg-[#1e2128] md:static md:z-auto md:flex md:w-[310px] md:shadow-none`}
+        >
           {/* Quick Mode Switcher */}
           <div
             role="tablist"
             aria-label={t("builderPanelModeAria")}
-            className="grid grid-cols-3 gap-1 border-b border-[#2d313d] bg-[#16181e] p-1"
+            className="flex items-center gap-1 border-b border-[#2d313d] bg-[#16181e] p-1"
           >
-            {[
-              { id: "elements", label: t("builderElements"), icon: "fa-solid fa-grip" },
-              { id: "inspector", label: t("builderInspector"), icon: "fa-solid fa-sliders" },
-              { id: "global", label: t("builderSite"), icon: "fa-solid fa-palette" },
-            ].map((item) => {
-              const isActive = effectiveLeftMode === item.id;
-              return (
-                <ActionButton
-                  key={item.id}
-                  role="tab"
-                  aria-selected={isActive}
-                  variant={isActive ? "secondary" : "ghost"}
-                  size="xs"
-                  onClick={() => setLeftMode(item.id)}
-                  className={
-                    isActive
-                      ? "border-[#353945]! bg-[#262932]! text-indigo-300!"
-                      : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#222630]! hover:text-slate-100!"
-                  }
-                >
-                  <i className={`${item.icon} text-xs`} aria-hidden="true" />
-                  <span>{item.label}</span>
-                </ActionButton>
-              );
-            })}
+            <div className="grid flex-1 grid-cols-3 gap-1">
+              {[
+                { id: "elements", label: t("builderElements"), icon: "fa-solid fa-grip" },
+                { id: "inspector", label: t("builderInspector"), icon: "fa-solid fa-sliders" },
+                { id: "global", label: t("builderSite"), icon: "fa-solid fa-palette" },
+              ].map((item) => {
+                const isActive = effectiveLeftMode === item.id;
+                return (
+                  <ActionButton
+                    key={item.id}
+                    role="tab"
+                    aria-selected={isActive}
+                    dataLabel={`builder-mode-tab-${item.id}`}
+                    variant={isActive ? "secondary" : "ghost"}
+                    size="xs"
+                    onClick={() => setLeftMode(item.id)}
+                    className={
+                      isActive
+                        ? "border-[#353945]! bg-[#262932]! text-indigo-300!"
+                        : "border-transparent! bg-transparent! text-slate-400! hover:bg-[#222630]! hover:text-slate-100!"
+                    }
+                  >
+                    <i className={`${item.icon} text-xs`} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </ActionButton>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              data-label="builder-mobile-drawer-close"
+              onClick={() => setMobileStudioOpen(false)}
+              aria-label={t("close", { defaultValue: "Close" })}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-[#262932] hover:text-white md:hidden"
+            >
+              <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
+            </button>
           </div>
 
           <div className="min-h-0 flex-1">
@@ -568,7 +608,7 @@ export function EditorPage() {
             globalStyles={globalStyles}
             device={device}
             selectedId={selectedId}
-            liveData={liveData}
+            liveData={mergedLiveData}
             school={publicSchool || landingPage.school}
             department={landingPage.department}
             departments={publicDepartments}
@@ -612,40 +652,44 @@ export function EditorPage() {
 
         {/* Optional Docked Navigator */}
         {showNavigator && (
-          <SafeBoundary>
-            <NavigatorPanel
-              sections={sections}
-              selectedId={selectedId}
-              onSelect={(elId) => handleSelectElement(elId)}
-              onRename={(elId, _type, nextName) => renameElement(elId, nextName)}
-              onToggleVisibility={(elId) => toggleVisibility(elId)}
-              onDuplicate={(elId) => duplicateElement(elId)}
-              onDelete={(elId) => deleteElement(elId)}
-              onClose={() => setShowNavigator(false)}
-            />
-          </SafeBoundary>
+          <div className="fixed inset-y-0 end-0 z-40 flex h-full shadow-2xl md:static md:z-auto md:shadow-none">
+            <SafeBoundary>
+              <NavigatorPanel
+                sections={sections}
+                selectedId={selectedId}
+                onSelect={(elId) => handleSelectElement(elId)}
+                onRename={(elId, _type, nextName) => renameElement(elId, nextName)}
+                onToggleVisibility={(elId) => toggleVisibility(elId)}
+                onDuplicate={(elId) => duplicateElement(elId)}
+                onDelete={(elId) => deleteElement(elId)}
+                onClose={() => setShowNavigator(false)}
+              />
+            </SafeBoundary>
+          </div>
         )}
 
         {/* Optional Docked Revisions & History */}
         {showRevisions && (
-          <SafeBoundary>
-            <RevisionsPanel
-              pageId={resolvedId}
-              initialRevisions={landingPage.revisions || []}
-              pastSnapshots={history?.past || []}
-              futureSnapshots={history?.future || []}
-              onUndo={undo}
-              onRedo={redo}
-              restoreAction={restoreRevision}
-              restoringId={actioningId}
-              onRestoreRevision={(restoredPage) => {
-                if (restoredPage) {
-                  initDocument(restoredPage);
-                }
-              }}
-              onClose={() => setShowRevisions(false)}
-            />
-          </SafeBoundary>
+          <div className="fixed inset-y-0 end-0 z-40 flex h-full shadow-2xl md:static md:z-auto md:shadow-none">
+            <SafeBoundary>
+              <RevisionsPanel
+                pageId={resolvedId}
+                initialRevisions={landingPage.revisions || []}
+                pastSnapshots={history?.past || []}
+                futureSnapshots={history?.future || []}
+                onUndo={undo}
+                onRedo={redo}
+                restoreAction={restoreRevision}
+                restoringId={actioningId}
+                onRestoreRevision={(restoredPage) => {
+                  if (restoredPage) {
+                    initDocument(restoredPage);
+                  }
+                }}
+                onClose={() => setShowRevisions(false)}
+              />
+            </SafeBoundary>
+          </div>
         )}
       </div>
 

@@ -9,33 +9,50 @@ export async function login(emailOrPayload, password, location, userAgent) {
   return data;
 }
 
-export async function firebaseGoogleLogin(payload) {
-  const { data } = await api.post("/auth/firebase/google", payload);
+export async function firebaseGoogleLogin(payload, config = {}) {
+  const { data } = await api.post("/auth/firebase/google", payload, config);
   return data;
 }
 
-export async function register(formData) {
-  const { data } = await api.post("/register", formData);
+export async function register(formData, config = {}) {
+  const { data } = await api.post("/register", formData, config);
   return data;
 }
 
-export async function forgotPassword(email) {
-  const { data } = await api.post("/password/forgot", { email });
+export async function forgotPassword(email, config = {}) {
+  const { data } = await api.post(
+    "/password/forgot",
+    { email },
+    { silent: true, silent404: true, ...config }
+  );
   return data;
 }
 
-export async function resetPassword(formData) {
-  const { data } = await api.post("/password/reset", formData);
+export async function resetPassword(formData, config = {}) {
+  const { data } = await api.post("/password/reset", formData, {
+    silent: true,
+    silent404: true,
+    silentAuth: true,
+    ...config,
+  });
   return data;
 }
 
-export async function verifyEmail(email, code) {
-  const { data } = await api.post("/email/verify", { email, code });
+export async function verifyEmail(email, code, config = {}) {
+  const { data } = await api.post(
+    "/email/verify",
+    { email, code },
+    { silent: true, silent404: true, silentAuth: true, ...config }
+  );
   return data;
 }
 
-export async function resentVerification(email) {
-  const { data } = await api.post("/email/resent/code", { email });
+export async function resentVerification(email, config = {}) {
+  const { data } = await api.post(
+    "/email/resent/code",
+    { email },
+    { silent: true, silent404: true, silentAuth: true, ...config }
+  );
   return data;
 }
 

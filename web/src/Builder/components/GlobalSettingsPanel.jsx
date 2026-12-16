@@ -95,7 +95,7 @@ export function GlobalSettingsPanel({
   };
 
   return (
-    <div className="flex h-full flex-col bg-[#1e2128] text-slate-200">
+    <div data-label="builder-global-settings-panel" className="flex h-full flex-col bg-[#1e2128] text-slate-200">
       <div className="flex items-center justify-between border-b border-[#2d313d] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <i className="fa-solid fa-sliders text-xs text-indigo-400" aria-hidden="true" />
@@ -105,6 +105,7 @@ export function GlobalSettingsPanel({
           <IconButton
             size="sm"
             tone="neutral"
+            dataLabel="builder-global-settings-close"
             onClick={onClose}
             aria-label={t("builderBackToElements")}
             className="border-transparent! bg-transparent! text-slate-400! hover:border-[#353945]! hover:bg-[#2c303b]! hover:text-slate-100!"

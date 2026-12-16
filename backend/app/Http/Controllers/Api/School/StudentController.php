@@ -250,7 +250,7 @@ class StudentController extends Controller
                 'last_month' => $group->current_month,
                 'status' => 'stopped',
                 'debt' => $checkoutToRemove
-                    ? $currentDebt + $checkoutToRemove->price - $checkoutToRemove->discount
+                    ? max(0, (float) $currentDebt - max(0, (float) $checkoutToRemove->price - (float) $checkoutToRemove->discount))
                     : $currentDebt,
             ]]);
 

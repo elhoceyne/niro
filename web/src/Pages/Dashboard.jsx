@@ -151,6 +151,8 @@ function SuperAdminGlobalHub({ onManagedSchool, isPlatformEmployee = false, plat
 			const target = school || allSchools[0] || null;
 			setSubSchoolId(target?.id || "");
 			setSubPlan(target?.plan || "pro");
+			setSubCycle(target?.billing_cycle || "monthly");
+			setSubDiscount("0");
 			setSubAmount("");
 			setSubMethod("bank_transfer");
 			setSubNotes("");
@@ -463,6 +465,8 @@ function SuperAdminGlobalHub({ onManagedSchool, isPlatformEmployee = false, plat
 						<IconButton
 							tone="neutral"
 							size="md"
+							loading={isLoading}
+							disabled={isLoading}
 							aria-label={t("refreshLabel")}
 							data-label="refresh-global-overview-btn"
 							onClick={loadOverview}
@@ -511,7 +515,7 @@ function SuperAdminGlobalHub({ onManagedSchool, isPlatformEmployee = false, plat
 					dataLabel="kpi-total-schools"
 					label={t("kpiActiveSchools")}
 					value={`${totals.active_schools ?? 0} / ${totals.total_schools ?? 0}`}
-					detail={`${t("kpiTrialSchoolsDetail", { count: totals.trial_schools ?? 0 })}${Number(totals.pending_schools ?? 0) > 0 ? ` · ${totals.pending_schools} ${t("pending", { defaultValue: "Pending" })}` : ""}`}
+					detail={`${t("kpiTrialSchoolsDetail", { count: totals.trial_schools ?? 0 })}${Number(totals.pending_schools ?? 0) > 0 ? ` · ${totals.pending_schools} ${translateStatus("pending")}` : ""}`}
 					detailTone={Number(totals.pending_schools ?? 0) > 0 ? "warning" : "primary"}
 					icon={Building2}
 				/>
@@ -885,6 +889,14 @@ export function Dashboard() {
 	}
 
 	if (role === "employee") {
+		const userPermNames = new Set(
+			(Array.isArray(user?.permissions) ? user.permissions : []).map((p) =>
+				typeof p === "string" ? p : p?.name
+			)
+		);
+		const canViewFinancialCards =
+			userPermNames.has("statistics") || userPermNames.has("financials");
+
 		const platformPerms = [
 			...(Array.isArray(user?.platform_permissions) ? user.platform_permissions : []),
 			...(Array.isArray(user?.permissions)
@@ -896,16 +908,42 @@ export function Dashboard() {
 
 		if (platformPerms.length > 0 && !user?.school_id) {
 			return (
-				<SafeBoundary
-					variant="section"
-					title={t("globalHubUnavailable")}
-					fallback={<DetailSkeleton />}
-				>
-					<SuperAdminGlobalHub
-						isPlatformEmployee={true}
-						platformPermissions={[...new Set(platformPerms)]}
-					/>
-				</SafeBoundary>
+				<div className="min-w-0 space-y-6">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<SegmentedTabs
+							items={modeTabs}
+							activeId={adminViewMode}
+							onChange={setAdminViewMode}
+						/>
+					</div>
+
+					{adminViewMode === "global" ? (
+						<SafeBoundary
+							variant="section"
+							title={t("globalHubUnavailable")}
+							fallback={<DetailSkeleton />}
+						>
+							<SuperAdminGlobalHub
+								isPlatformEmployee={true}
+								platformPermissions={[...new Set(platformPerms)]}
+								onManagedSchool={() => setAdminViewMode("school")}
+							/>
+						</SafeBoundary>
+					) : (
+						<SafeBoundary
+							variant="section"
+							title={t("employeeWorkspaceUnavailable")}
+							description={t("employeeWorkspaceUnavailableDesc")}
+							fallback={<DetailSkeleton />}
+							resetKeys={[activeSchoolId]}
+						>
+							<div className="space-y-6">
+								{canViewFinancialCards ? <Cards /> : null}
+								<EmployeeDashboard />
+							</div>
+						</SafeBoundary>
+					)}
+				</div>
 			);
 		}
 
@@ -917,6 +955,34 @@ export function Dashboard() {
 				fallback={<DetailSkeleton />}
 			>
 				<EmployeeDashboard />
+			</SafeBoundary>
+		);
+	}
+
+	if (role === "owner" || role === "sub-admin") {
+		return (
+			<SafeBoundary
+				variant="section"
+				title={t("employeeWorkspaceUnavailable")}
+				description={t("employeeWorkspaceUnavailableDesc")}
+				fallback={<DetailSkeleton />}
+				resetKeys={[activeSchoolId]}
+			>
+				<EmployeeDashboard />
+			</SafeBoundary>
+		);
+	}
+
+	if (role === "client") {
+		return (
+			<SafeBoundary
+				variant="section"
+				title={t("profileUnavailable")}
+				description={t("profileUnavailableDesc")}
+				fallback={<DetailSkeleton />}
+				resetKeys={[id]}
+			>
+				<User userId={id} />
 			</SafeBoundary>
 		);
 	}

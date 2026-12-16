@@ -1,4 +1,5 @@
 import api from "@/config/axios.js";
+import { getStoredSchoolId } from "@/config/tenantAtoms.js";
 import { getFileUrl } from "@/services/files.js";
 
 export function resolveELearnAssetUrl(url) {
@@ -23,11 +24,17 @@ export function resolveELearnAssetUrl(url) {
 export function buildLessonStreamUrl(lessonId) {
   if (!lessonId) return "";
   const base = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+  const params = new URLSearchParams();
   const token = typeof window !== "undefined" ? window.localStorage.getItem("token") : "";
-  const qs = token && token !== "null" && token !== "undefined"
-    ? `?token=${encodeURIComponent(token)}`
-    : "";
-  return `${base}/elearn/lessons/${lessonId}/stream${qs}`;
+  if (token && token !== "null" && token !== "undefined") {
+    params.set("token", token);
+  }
+  const schoolId = getStoredSchoolId();
+  if (schoolId) {
+    params.set("school_id", schoolId);
+  }
+  const qs = params.toString();
+  return `${base}/elearn/lessons/${lessonId}/stream${qs ? `?${qs}` : ""}`;
 }
 
 export function isELearnPlanBlockedError(err) {

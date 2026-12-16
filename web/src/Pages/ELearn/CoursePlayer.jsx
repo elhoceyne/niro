@@ -34,6 +34,35 @@ function formatClock(sec) {
   return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
 
+function buildOrderedCourseLessons(course) {
+  if (!course) return [];
+  const bySections = (course.sections || []).flatMap((s) => s.lessons || []);
+  const sectionedIds = new Set(bySections.map((l) => l.id));
+  const unassigned = (course.lessons || []).filter((l) => !l.section_id || !sectionedIds.has(l.id));
+  return [...bySections, ...unassigned];
+}
+
+function toEmbedVideoUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (/\.(mp4|webm|ogg|mov|m3u8)(\?|$)/i.test(trimmed) || trimmed.startsWith("blob:")) {
+    return null;
+  }
+  const ytMatch = trimmed.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if (ytMatch) {
+    return `https://www.youtube.com/embed/${ytMatch[1]}`;
+  }
+  const vimeoMatch = trimmed.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+  }
+  if (/dailymotion\.com|loom\.com|embed|player\./i.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+}
+
 export function CoursePlayer() {
   const { courseId } = useParams();
   const { t } = useTranslation();
@@ -42,7 +71,9 @@ export function CoursePlayer() {
   const [enrollment, setEnrollment] = useState(null);
   const [progressMap, setProgressMap] = useState({});
   const [currentLessonId, setCurrentLessonId] = useState(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+  );
   const [slideIdx, setSlideIdx] = useState(0);
   const [resumedBanner, setResumedBanner] = useState("");
   const [loading, setLoading] = useState(true);
@@ -61,10 +92,10 @@ export function CoursePlayer() {
       setEnrollment(c?.my_enrollment || null);
       setProgressMap(c?.lesson_progress || {});
 
-      const orderedLessons = c?.lessons || [];
+      const ordered = buildOrderedCourseLessons(c);
       const initialLesson =
-        orderedLessons.find((l) => l.id === c?.my_enrollment?.last_lesson_id) ||
-        orderedLessons[0] ||
+        ordered.find((l) => l.id === c?.my_enrollment?.last_lesson_id) ||
+        ordered[0] ||
         null;
       if (initialLesson) {
         setCurrentLessonId(initialLesson.id);
@@ -82,11 +113,20 @@ export function CoursePlayer() {
     loadCourse();
   }, [loadCourse]);
 
-  const orderedLessons = useMemo(() => {
+  const orderedLessons = useMemo(() => buildOrderedCourseLessons(course), [course]);
+
+  const sidebarSections = useMemo(() => {
     if (!course) return [];
-    const bySections = (course.sections || []).flatMap((s) => s.lessons || []);
-    return bySections.length > 0 ? bySections : course.lessons || [];
-  }, [course]);
+    const sections = course.sections || [];
+    const sectionedIds = new Set(sections.flatMap((s) => (s.lessons || []).map((l) => l.id)));
+    const unassigned = (course.lessons || []).filter((l) => !l.section_id || !sectionedIds.has(l.id));
+    if (sections.length === 0) {
+      return [{ id: "all", title: t("lessons", { defaultValue: "Lessons" }), lessons: orderedLessons }];
+    }
+    return unassigned.length > 0
+      ? [...sections, { id: "__unassigned__", title: t("elearnUnassignedSteps", { defaultValue: "Unassigned Steps" }), lessons: unassigned }]
+      : sections;
+  }, [course, orderedLessons, t]);
 
   const currentLesson = useMemo(
     () => orderedLessons.find((l) => l.id === currentLessonId) || orderedLessons[0] || null,
@@ -102,6 +142,9 @@ export function CoursePlayer() {
     setSlideIdx(Number(saved?.current_slide || 0));
     setResumedBanner("");
     lastPostRef.current = 0;
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
   };
 
   const postProgress = useCallback(
@@ -255,6 +298,7 @@ export function CoursePlayer() {
           <button
             type="button"
             onClick={() => setSidebarOpen((s) => !s)}
+            data-label="course-player-sidebar-toggle"
             className="inline-flex h-8 items-center gap-1.5 rounded-full border border-md-outline-variant bg-md-surface-low px-3 text-xs font-medium hover:bg-md-surface-high"
           >
             {sidebarOpen ? <PanelRightClose className="h-3.5 w-3.5" /> : <PanelRightOpen className="h-3.5 w-3.5" />}
@@ -264,8 +308,8 @@ export function CoursePlayer() {
       </header>
 
       {/* Main Content + Curriculum Sidebar */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
           {!currentLesson ? (
             <div className="py-12 text-center text-sm text-muted">
               {t("elearnNoLessonsYet", { defaultValue: "No lessons added to this course yet." })}
@@ -273,39 +317,53 @@ export function CoursePlayer() {
           ) : (
             <div className="mx-auto max-w-4xl space-y-5">
               {/* Video / Stream Step */}
-              {(currentLesson.content_type === "video" || currentLesson.content_type === "stream") && (
-                <div className="overflow-hidden rounded-[24px] border border-md-outline-variant bg-black">
-                  {currentLesson.media_path ? (
-                    <video
-                      key={currentLesson.id}
-                      ref={videoRef}
-                      src={buildLessonStreamUrl(currentLesson.id)}
-                      onLoadedMetadata={handleVideoLoadedMetadata}
-                      onTimeUpdate={handleVideoTimeUpdate}
-                      onEnded={handleVideoEnded}
-                      controls
-                      preload="metadata"
-                      data-label="course-video-player"
-                      className="max-h-[65vh] w-full object-contain"
-                    />
-                  ) : currentLesson.stream_url ? (
-                    <video
-                      key={currentLesson.id}
-                      ref={videoRef}
-                      src={currentLesson.stream_url}
-                      onLoadedMetadata={handleVideoLoadedMetadata}
-                      onTimeUpdate={handleVideoTimeUpdate}
-                      onEnded={handleVideoEnded}
-                      controls
-                      className="max-h-[65vh] w-full object-contain"
-                    />
-                  ) : (
-                    <div className="py-16 text-center text-sm text-slate-400">
-                      {t("noVideoAttached", { defaultValue: "No video attached to this step yet." })}
-                    </div>
-                  )}
-                </div>
-              )}
+              {(currentLesson.content_type === "video" || currentLesson.content_type === "stream") && (() => {
+                const embedUrl = !currentLesson.media_path ? toEmbedVideoUrl(currentLesson.stream_url) : null;
+                return (
+                  <div className="overflow-hidden rounded-[24px] border border-md-outline-variant bg-black">
+                    {currentLesson.media_path ? (
+                      <video
+                        key={currentLesson.id}
+                        ref={videoRef}
+                        src={buildLessonStreamUrl(currentLesson.id)}
+                        onLoadedMetadata={handleVideoLoadedMetadata}
+                        onTimeUpdate={handleVideoTimeUpdate}
+                        onEnded={handleVideoEnded}
+                        controls
+                        preload="metadata"
+                        data-label="course-video-player"
+                        className="max-h-[65vh] w-full object-contain"
+                      />
+                    ) : embedUrl ? (
+                      <iframe
+                        key={currentLesson.id}
+                        src={embedUrl}
+                        title={currentLesson.title}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        data-label="course-stream-embed"
+                        className="aspect-video w-full border-0"
+                      />
+                    ) : currentLesson.stream_url ? (
+                      <video
+                        key={currentLesson.id}
+                        ref={videoRef}
+                        src={currentLesson.stream_url}
+                        onLoadedMetadata={handleVideoLoadedMetadata}
+                        onTimeUpdate={handleVideoTimeUpdate}
+                        onEnded={handleVideoEnded}
+                        controls
+                        data-label="course-video-player"
+                        className="max-h-[65vh] w-full object-contain"
+                      />
+                    ) : (
+                      <div className="py-16 text-center text-sm text-slate-400">
+                        {t("noVideoAttached", { defaultValue: "No video attached to this step yet." })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* PowerPoint / Slides Deck Step */}
               {currentLesson.content_type === "slides" && (
@@ -426,56 +484,66 @@ export function CoursePlayer() {
 
         {/* Curriculum Sidebar */}
         {sidebarOpen && (
-          <aside className="flex w-80 shrink-0 flex-col border-s border-md-outline-variant bg-md-surface-low">
-            <div className="border-b border-md-outline-variant px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted">
-              {t("courseContent", { defaultValue: "Course Content" })} ({orderedLessons.length})
-            </div>
-            <div className="flex-1 divide-y divide-md-outline-variant overflow-y-auto">
-              {(course?.sections?.length ? course.sections : [{ id: "all", title: t("lessons", { defaultValue: "Lessons" }), lessons: orderedLessons }]).map((sec) => (
-                <div key={sec.id}>
-                  <div className="bg-md-surface-container/60 px-4 py-2 text-xs font-bold text-foreground">
-                    {sec.title}
-                  </div>
-                  <div>
-                    {(sec.lessons || []).map((ls) => {
-                      const active = ls.id === currentLesson?.id;
-                      const prog = progressMap[ls.id];
-                      const done = Boolean(prog?.completed_at || Number(prog?.progress_percent) >= 100);
-                      return (
-                        <button
-                          key={ls.id}
-                          type="button"
-                          onClick={() => selectLesson(ls)}
-                          className={`flex w-full items-start gap-2.5 border-b border-md-outline-variant/50 px-4 py-3 text-start text-xs transition-colors ${
-                            active ? "bg-md-primary-container/50 font-semibold text-foreground" : "hover:bg-md-surface-high"
-                          }`}
-                        >
-                          <span className="mt-0.5 shrink-0">
-                            {done ? (
-                              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                            ) : ls.content_type === "slides" ? (
-                              <Presentation className="h-4 w-4 text-amber-600" />
-                            ) : ls.content_type === "video" || ls.content_type === "stream" ? (
-                              <Video className="h-4 w-4 text-primary" />
-                            ) : (
-                              <FileText className="h-4 w-4 text-muted" />
-                            )}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate">{ls.title}</div>
-                            <div className="mt-0.5 text-[11px] text-muted">
-                              {ls.content_type}
-                              {ls.duration_seconds > 0 ? ` · ${formatClock(ls.duration_seconds)}` : ""}
+          <>
+            <div
+              onClick={() => setSidebarOpen(false)}
+              className="absolute inset-0 z-20 bg-black/40 md:hidden"
+              aria-hidden="true"
+            />
+            <aside
+              data-label="course-player-sidebar"
+              className="absolute inset-y-0 end-0 z-30 flex w-80 max-w-[85vw] shrink-0 flex-col border-s border-md-outline-variant bg-md-surface-low shadow-2xl md:static md:inset-auto md:z-auto md:shadow-none"
+            >
+              <div className="border-b border-md-outline-variant px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted">
+                {t("courseContent", { defaultValue: "Course Content" })} ({orderedLessons.length})
+              </div>
+              <div className="flex-1 divide-y divide-md-outline-variant overflow-y-auto">
+                {sidebarSections.map((sec) => (
+                  <div key={sec.id}>
+                    <div className="bg-md-surface-container/60 px-4 py-2 text-xs font-bold text-foreground">
+                      {sec.title}
+                    </div>
+                    <div>
+                      {(sec.lessons || []).map((ls) => {
+                        const active = ls.id === currentLesson?.id;
+                        const prog = progressMap[ls.id];
+                        const done = Boolean(prog?.completed_at || Number(prog?.progress_percent) >= 100);
+                        return (
+                          <button
+                            key={ls.id}
+                            type="button"
+                            onClick={() => selectLesson(ls)}
+                            className={`flex w-full items-start gap-2.5 border-b border-md-outline-variant/50 px-4 py-3 text-start text-xs transition-colors ${
+                              active ? "bg-md-primary-container/50 font-semibold text-foreground" : "hover:bg-md-surface-high"
+                            }`}
+                          >
+                            <span className="mt-0.5 shrink-0">
+                              {done ? (
+                                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                              ) : ls.content_type === "slides" ? (
+                                <Presentation className="h-4 w-4 text-amber-600" />
+                              ) : ls.content_type === "video" || ls.content_type === "stream" ? (
+                                <Video className="h-4 w-4 text-primary" />
+                              ) : (
+                                <FileText className="h-4 w-4 text-muted" />
+                              )}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate">{ls.title}</div>
+                              <div className="mt-0.5 text-[11px] text-muted">
+                                {ls.content_type}
+                                {ls.duration_seconds > 0 ? ` · ${formatClock(ls.duration_seconds)}` : ""}
+                              </div>
                             </div>
-                          </div>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </aside>
+                ))}
+              </div>
+            </aside>
+          </>
         )}
       </div>
     </div>
