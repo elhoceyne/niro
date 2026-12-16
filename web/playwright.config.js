@@ -24,12 +24,17 @@ function resolveChromiumExecutable() {
 }
 
 const executablePath = resolveChromiumExecutable();
+const slowMo = Math.max(0, Number(process.env.PLAYWRIGHT_SLOW_MO || 0) || 0);
+const launchOptions = {
+  ...(executablePath ? { executablePath } : {}),
+  ...(slowMo > 0 ? { slowMo } : {}),
+};
 
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 60_000,
+  timeout: slowMo > 0 ? 300_000 : 60_000,
   expect: {
-    timeout: 15_000,
+    timeout: slowMo > 0 ? 30_000 : 15_000,
   },
   fullyParallel: false,
   workers: 1,
@@ -40,9 +45,9 @@ export default defineConfig({
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
-    actionTimeout: 15_000,
+    actionTimeout: slowMo > 0 ? 30_000 : 15_000,
     navigationTimeout: 30_000,
-    launchOptions: executablePath ? { executablePath } : undefined,
+    launchOptions: Object.keys(launchOptions).length ? launchOptions : undefined,
   },
   projects: [
     {
