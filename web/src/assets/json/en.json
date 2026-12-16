@@ -3953,5 +3953,6 @@
   "seat": "Seat",
   "course": "Course",
   "progress": "Progress",
-  "elearnUnassignedSteps": "Unassigned Steps"
+  "elearnUnassignedSteps": "Unassigned Steps",
+  "availableExams": "Available Exams"
 }

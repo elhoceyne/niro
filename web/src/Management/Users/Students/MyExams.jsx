@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { FilePen, RefreshCw } from "lucide-react";
 import moment from "moment";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { ActionButton, SafeBoundary } from "@/Components/Resilience";
 import { DataTable } from "@/Components/UI/DataTable";
 import { Dialog } from "@/Components/UI/Dialog";
@@ -21,6 +22,7 @@ function getExamScorePct(exam) {
 
 export function MyExams() {
 	const { t, i18n } = useTranslation();
+	const navigate = useNavigate();
 	const locale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "fr" ? "fr-FR" : "en-US";
 	const exams = useUserExams();
 	const [selectedExam, setSelectedExam] = useState(null);
@@ -153,17 +155,29 @@ export function MyExams() {
 					title={t("myExamsTitle")}
 					subtitle={t("studentExamsSubtitle")}
 					action={
-						<ActionButton
-							type="button"
-							variant="secondary"
-							size="sm"
-							loading={exams.isLoading}
-							loadingText={t("refreshing")}
-							onClick={exams.reload}
-						>
-							<RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-							<span>{t("refresh")}</span>
-						</ActionButton>
+						<div className="flex flex-wrap items-center gap-2">
+							<ActionButton
+								type="button"
+								variant="primary"
+								size="sm"
+								data-label="student-open-exams-btn"
+								onClick={() => navigate("/exams")}
+							>
+								<FilePen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>{t("availableExams", { defaultValue: "Available Exams" })}</span>
+							</ActionButton>
+							<ActionButton
+								type="button"
+								variant="secondary"
+								size="sm"
+								loading={exams.isLoading}
+								loadingText={t("refreshing")}
+								onClick={exams.reload}
+							>
+								<RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+								<span>{t("refresh")}</span>
+							</ActionButton>
+						</div>
 					}
 				/>
 

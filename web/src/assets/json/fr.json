@@ -3953,5 +3953,6 @@
   "seat": "Siège",
   "course": "Cours",
   "progress": "Progression",
-  "elearnUnassignedSteps": "Étapes non classées"
+  "elearnUnassignedSteps": "Étapes non classées",
+  "availableExams": "Examens disponibles"
 }

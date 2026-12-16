@@ -3953,5 +3953,6 @@
   "seat": "المقعد",
   "course": "الدورة",
   "progress": "التقدم",
-  "elearnUnassignedSteps": "دروس غير مصنفة"
+  "elearnUnassignedSteps": "دروس غير مصنفة",
+  "availableExams": "الامتحانات المتاحة"
 }
