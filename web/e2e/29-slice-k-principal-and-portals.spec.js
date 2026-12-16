@@ -1,16 +1,36 @@
-import { test, expect } from "@playwright/test";
 import {
   ACTORS,
   API_URL,
   IS_PROD_SAFE,
+  IS_SINGLE_WINDOW,
   assertNoVisualOverflow,
   attachDiagnostics,
+  clearSingleWindowStorage,
+  expect,
   loginViaUI,
   submitAndAwaitResponse,
+  test,
   waitForAllLoadingDone,
 } from "./helpers/fixtures.js";
 
-async function runWithFreshActor(browser, actor, fn) {
+async function runWithFreshActor(browser, sharedContext, actor, fn) {
+  if (IS_SINGLE_WINDOW && sharedContext) {
+    const page = await sharedContext.newPage();
+    await clearSingleWindowStorage(sharedContext, page);
+    await page.bringToFront().catch(() => {});
+    const diag = attachDiagnostics(page);
+    try {
+      await loginViaUI(page, actor);
+      await fn(page);
+      diag.assertClean();
+    } finally {
+      diag.dispose();
+      await clearSingleWindowStorage(sharedContext, page).catch(() => {});
+      await page.close().catch(() => {});
+    }
+    return;
+  }
+
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const diag = attachDiagnostics(page);
@@ -58,10 +78,11 @@ function parseDzdNumber(text) {
 test.describe("Slice K: Principal Desk & Cross-School Parent / Student Portals", () => {
   test("RBAC guard & read-only route smoke across /principal-desk, /parent-portal, and /my-portal", async ({
     browser,
+    context,
   }) => {
     // 1. Non-staff roles must redirect away from /principal-desk to /dashboard
     for (const actor of [ACTORS.student1, ACTORS.parent1, ACTORS.teacher1]) {
-      await runWithFreshActor(browser, actor, async (page) => {
+      await runWithFreshActor(browser, context, actor, async (page) => {
         await page.goto("/principal-desk");
         await page.waitForURL((url) => url.pathname === "/dashboard", { timeout: 20_000 });
         await waitForAllLoadingDone(page);
@@ -69,7 +90,7 @@ test.describe("Slice K: Principal Desk & Cross-School Parent / Student Portals",
     }
 
     // 2. Student cross-school portal (/my-portal) read-only check
-    await runWithFreshActor(browser, ACTORS.student1, async (page) => {
+    await runWithFreshActor(browser, context, ACTORS.student1, async (page) => {
       await page.goto("/my-portal");
       await waitForAllLoadingDone(page);
       await expect(page.locator('[data-label="my-portal-page"]')).toBeVisible();
@@ -79,7 +100,7 @@ test.describe("Slice K: Principal Desk & Cross-School Parent / Student Portals",
     });
 
     // 3. Parent portal (/parent-portal) read-only check
-    await runWithFreshActor(browser, ACTORS.parent1, async (page) => {
+    await runWithFreshActor(browser, context, ACTORS.parent1, async (page) => {
       await page.goto("/parent-portal");
       await waitForAllLoadingDone(page);
       await expect(page.locator('[data-label="parent-portal-page"]')).toBeVisible();
@@ -88,7 +109,7 @@ test.describe("Slice K: Principal Desk & Cross-School Parent / Student Portals",
     });
 
     // 4. Staff access (/principal-desk) for employee & school1Admin
-    await runWithFreshActor(browser, ACTORS.employee, async (page) => {
+    await runWithFreshActor(browser, context, ACTORS.employee, async (page) => {
       await page.goto("/principal-desk");
       await waitForAllLoadingDone(page);
       await expect(page.locator('[data-label="principal-desk-shell"]')).toBeVisible();
@@ -96,7 +117,7 @@ test.describe("Slice K: Principal Desk & Cross-School Parent / Student Portals",
       await assertNoVisualOverflow(page);
     });
 
-    await runWithFreshActor(browser, ACTORS.school1Admin, async (page) => {
+    await runWithFreshActor(browser, context, ACTORS.school1Admin, async (page) => {
       await page.goto("/principal-desk");
       await waitForAllLoadingDone(page);
       await expect(page.locator('[data-label="principal-desk-shell"]')).toBeVisible();

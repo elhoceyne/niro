@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
-import { expect, test } from "@playwright/test";
 import {
+  test,
+  expect,
   ACTORS,
   API_URL,
   IS_PROD_SAFE,

@@ -9,7 +9,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:live": "PLAYWRIGHT_PROD_SAFE=1 PLAYWRIGHT_BASE_URL=https://niro.kodotiq.com PLAYWRIGHT_API_URL=https://niro.api.kodotiq.com/api playwright test --retries=0 --reporter=list",
+    "test:e2e:live:one-window": "PLAYWRIGHT_SINGLE_WINDOW=1 PLAYWRIGHT_PROD_SAFE=1 PLAYWRIGHT_BASE_URL=https://niro.kodotiq.com PLAYWRIGHT_API_URL=https://niro.api.kodotiq.com/api playwright test --headed --retries=0 --reporter=list",
+    "test:e2e:live:debug": "PLAYWRIGHT_SINGLE_WINDOW=1 PLAYWRIGHT_PROD_SAFE=1 PLAYWRIGHT_BASE_URL=https://niro.kodotiq.com PLAYWRIGHT_API_URL=https://niro.api.kodotiq.com/api playwright test --debug --retries=0"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.7.2",

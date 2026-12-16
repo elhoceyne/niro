@@ -1,9 +1,10 @@
-import { expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
 
 export const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:5174";
 export const API_URL = process.env.PLAYWRIGHT_API_URL || "http://127.0.0.1:8010/api";
 export const IS_PROD_SAFE =
   process.env.PLAYWRIGHT_PROD_SAFE === "1" || BASE_URL.includes("niro.kodotiq.com");
+export const IS_SINGLE_WINDOW = process.env.PLAYWRIGHT_SINGLE_WINDOW === "1";
 
 export const ACTORS = {
   superAdmin: {
@@ -292,3 +293,67 @@ export async function logoutViaUI(page) {
   });
   await waitForAllLoadingDone(page);
 }
+
+export async function clearSingleWindowStorage(context, page) {
+  await context.clearCookies().catch(() => {});
+  await context.clearPermissions().catch(() => {});
+  if (!page || page.isClosed()) return;
+  let cdp = null;
+  try {
+    cdp = await context.newCDPSession(page);
+    const origins = Array.from(
+      new Set([new URL(BASE_URL).origin, new URL(API_URL).origin])
+    );
+    for (const origin of origins) {
+      await cdp
+        .send("Storage.clearDataForOrigin", {
+          origin,
+          storageTypes: "local_storage,session_storage,cookies,indexeddb,cache_storage",
+        })
+        .catch(() => {});
+    }
+  } catch {
+    // Ignore CDP errors if context/page is closing
+  } finally {
+    if (cdp) {
+      await cdp.detach().catch(() => {});
+    }
+  }
+}
+
+export const test = IS_SINGLE_WINDOW
+  ? base.extend({
+      _singleWindowState: [
+        async ({ browser }, use) => {
+          const context = await browser.newContext({
+            baseURL: BASE_URL,
+            viewport: { width: 1440, height: 900 },
+          });
+          if (!process.env.PWDEBUG) {
+            context.setDefaultTimeout(15_000);
+            context.setDefaultNavigationTimeout(30_000);
+          }
+          const anchorPage = await context.newPage();
+          await use({ context, anchorPage });
+          await context.close().catch(() => {});
+        },
+        { scope: "worker" },
+      ],
+      context: async ({ _singleWindowState }, use) => {
+        await use(_singleWindowState.context);
+      },
+      page: async ({ context }, use) => {
+        const page = await context.newPage();
+        await clearSingleWindowStorage(context, page);
+        await page.bringToFront().catch(() => {});
+        try {
+          await use(page);
+        } finally {
+          await clearSingleWindowStorage(context, page).catch(() => {});
+          await page.close().catch(() => {});
+        }
+      },
+    })
+  : base;
+
+export { expect };

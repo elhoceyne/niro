@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { test, expect, chromium } from "@playwright/test";
+import { chromium } from "@playwright/test";
 import {
   ACTORS,
   API_URL,
@@ -10,9 +10,11 @@ import {
   IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
+  expect,
   loginViaUI,
   setLocaleAndTheme,
   submitAndAwaitResponse,
+  test,
   waitForAllLoadingDone,
 } from "./helpers/fixtures.js";
 
