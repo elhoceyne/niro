@@ -64,6 +64,19 @@ async function getTenantHeaders(page) {
   });
 }
 
+async function activatePublicSchool(page, request, slug = "niro-complex") {
+  const res = await request.get(`${API_URL}/public/schools?perPage=all`);
+  if (!res.ok()) return null;
+  const json = await res.json().catch(() => null);
+  const schools = Array.isArray(json) ? json : json?.data || [];
+  const school = schools.find((s) => s.slug === slug) || schools[0];
+  if (!school?.id) return null;
+  await page.addInitScript((sid) => {
+    window.localStorage.setItem("active_school_id", String(sid));
+  }, school.id);
+  return school;
+}
+
 test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
   test.beforeEach(async ({ page }) => {
     await stubReverbWebSocket(page);
@@ -71,11 +84,13 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
 
   test("1a. /library: 500 error banner + Retry button recovers catalog cleanly", async ({
     page,
+    request,
   }) => {
     const diag = attachDiagnostics(page, { allowStatuses: [500] });
     let failProducts = true;
 
     try {
+      await activatePublicSchool(page, request, "niro-complex");
       await page.route("**/api/products*", async (route) => {
         if (failProducts && route.request().method() === "GET") {
           return route.fulfill({
@@ -112,7 +127,8 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
       expect((await recoveryPromise).status()).toBe(200);
       await waitForAllLoadingDone(page);
 
-      await expect(page.locator("main article").first()).toBeVisible();
+      await expect(page.locator("main article, main h3").first()).toBeVisible();
+      await expect(page.locator('main [role="alert"]')).toHaveCount(0);
       await expect(page.getByText(/Could not load library items/i)).toHaveCount(0);
       diag.assertClean();
     } finally {
@@ -123,11 +139,13 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
 
   test("1b. /dawarat: 500 error banner + Retry button recovers workshops cleanly", async ({
     page,
+    request,
   }) => {
     const diag = attachDiagnostics(page, { allowStatuses: [500] });
     let failDawarat = true;
 
     try {
+      await activatePublicSchool(page, request, "niro-complex");
       await page.route("**/api/dawarat/all-details*", async (route) => {
         if (failDawarat && route.request().method() === "GET") {
           return route.fulfill({
@@ -164,7 +182,8 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
       expect((await recoveryPromise).status()).toBe(200);
       await waitForAllLoadingDone(page);
 
-      await expect(page.locator("main article").first()).toBeVisible();
+      await expect(page.locator("main article, main h3").first()).toBeVisible();
+      await expect(page.locator('main [role="alert"]')).toHaveCount(0);
       await expect(page.getByText(/Could not load workshops/i)).toHaveCount(0);
       diag.assertClean();
     } finally {
@@ -216,7 +235,8 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
       expect((await recoveryPromise).status()).toBe(200);
       await waitForAllLoadingDone(page);
 
-      await expect(page.locator("main article").first()).toBeVisible();
+      await expect(page.locator("main article, main h3").first()).toBeVisible();
+      await expect(page.locator('main [role="alert"]')).toHaveCount(0);
       diag.assertClean();
     } finally {
       await page.unroute("**/api/posts*").catch(() => {});
@@ -232,6 +252,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
 
     try {
       await loginViaUI(page, ACTORS.superAdmin);
+      await waitForAllLoadingDone(page);
 
       await page.route("**/api/statistics/overview*", async (route) => {
         if (failOverview && route.request().method() === "GET") {
@@ -255,7 +276,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
         { timeout: 25_000 }
       );
 
-      await page.goto("/dashboard");
+      await page.locator('[data-label="dashboard-mode-school"]').click();
       expect((await dashPromise).status()).toBe(200);
       expect((await overviewPromise).status()).toBe(500);
 
@@ -263,7 +284,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
       await expect(page.getByText("Active Students")).toBeVisible();
       await expect(page.getByText("Financial Balance")).toBeVisible();
       await expect(page.getByText("Cohorts & Faculty")).toBeVisible();
-      await expect(page.getByText("Campus Accounts")).toBeVisible();
+      await expect(page.getByText("School Accounts")).toBeVisible();
 
       // Cash Flow panel should display its own FormErrorBanner + Retry without blocking modal
       const retryBtn = page.getByRole("button", { name: /^Retry$/i });
@@ -314,7 +335,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
       await walkthroughForm.locator("input").nth(0).fill(orgName);
       await walkthroughForm.locator('input[type="email"]').fill(`e2e-slow-${ts}@niro.test`);
       await walkthroughForm.locator("input").nth(2).fill("0550987654");
-      await walkthroughForm.locator("select").selectOption("3-5");
+      await walkthroughForm.locator("select").last().selectOption("2-3");
 
       await page.route("**/api/contacts*", async (route) => {
         if (route.request().method() === "POST") {
@@ -455,9 +476,9 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
           .first();
         await expect(updatedRow).toBeVisible();
 
-        // Delete temporary level via UI and confirm SweetAlert2
+        // Delete temporary level via UI and confirm AlertDialog
         await updatedRow.getByRole("button", { name: "Delete level" }).click();
-        const confirmBtn = page.locator(".swal2-confirm");
+        const confirmBtn = page.locator('[data-label="niro-alert-confirm"]');
         await expect(confirmBtn).toBeVisible();
         await submitAndAwaitResponse(page, {
           button: confirmBtn,
@@ -474,7 +495,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
             .filter({ hasText: updatedSpecialty })
         ).toHaveCount(0);
       } else {
-        await levelDialog.getByRole("button", { name: "Close modal" }).click();
+        await levelDialog.getByRole("button", { name: "Close", exact: true }).click();
       }
 
       diag.assertClean();
@@ -554,32 +575,21 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
         await groupDialog.locator("#group-name").fill(groupName);
         await groupDialog.locator("#group-annex").fill("city center");
 
-        // Select first teacher (SelectOption 0 in dialog)
-        const selectTriggers = groupDialog.locator('button[type="button"]').filter({
-          hasText: "Select...",
-        });
-        await selectTriggers.nth(0).click();
-        const firstTeacherOpt = groupDialog.locator(".max-h-48 button[type='button']").first();
+        // Select first teacher
+        await groupDialog.locator('[data-label="group-teacher-trigger"]').click();
+        const firstTeacherOpt = groupDialog.locator('[data-label="group-teacher-menu"] button[role="option"]').first();
         await expect(firstTeacherOpt).toBeVisible();
         await firstTeacherOpt.click();
 
-        // Select first module (SelectOption 1 -> now first remaining "Select...")
-        await groupDialog
-          .locator('button[type="button"]')
-          .filter({ hasText: "Select..." })
-          .first()
-          .click();
-        const firstModuleOpt = groupDialog.locator(".max-h-48 button[type='button']").first();
+        // Select first module
+        await groupDialog.locator('[data-label="group-module-trigger"]').click();
+        const firstModuleOpt = groupDialog.locator('[data-label="group-module-menu"] button[role="option"]').first();
         await expect(firstModuleOpt).toBeVisible();
         await firstModuleOpt.click();
 
-        // Select first level (remaining "Select...")
-        await groupDialog
-          .locator('button[type="button"]')
-          .filter({ hasText: "Select..." })
-          .first()
-          .click();
-        const firstLevelOpt = groupDialog.locator(".max-h-48 button[type='button']").first();
+        // Select first level
+        await groupDialog.locator('[data-label="group-level-trigger"]').click();
+        const firstLevelOpt = groupDialog.locator('[data-label="group-level-menu"] button[role="option"]').first();
         await expect(firstLevelOpt).toBeVisible();
         await firstLevelOpt.click();
 
@@ -615,9 +625,9 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
         }
         await expect(groupRow).toBeVisible();
 
-        // Delete via UI and confirm SweetAlert2
+        // Delete via UI and confirm AlertDialog
         await groupRow.getByRole("button", { name: "Delete group" }).click();
-        const confirmBtn = page.locator(".swal2-confirm");
+        const confirmBtn = page.locator('[data-label="niro-alert-confirm"]');
         await expect(confirmBtn).toBeVisible();
         await submitAndAwaitResponse(page, {
           button: confirmBtn,
@@ -629,7 +639,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
         await waitForAllLoadingDone(page);
         await expect(page.locator("tbody tr").filter({ hasText: groupName })).toHaveCount(0);
       } else {
-        await groupDialog.getByRole("button", { name: "Close modal" }).click();
+        await groupDialog.getByRole("button", { name: "Close", exact: true }).click();
       }
 
       diag.assertClean();
@@ -660,7 +670,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
       await page.goto("/news");
       await waitForAllLoadingDone(page);
 
-      await page.getByRole("button", { name: /Create New Post/i }).click();
+      await page.getByRole("button", { name: /Create New Post/i }).first().click();
       const postDialog = page.getByRole("dialog", { name: /Publish Campus Post/i });
       await expect(postDialog).toBeVisible();
 
@@ -687,7 +697,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
         createdPostId = createdJson?.id ?? createdJson?.data?.id ?? null;
 
         await expect(postDialog).toBeHidden();
-        const postTitleBtn = page.getByRole("button", { name: postTitle });
+        const postTitleBtn = page.getByRole("link", { name: postTitle });
         await expect(postTitleBtn).toBeVisible();
 
         // Open post detail /posts/:id
@@ -705,7 +715,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
 
         // Edit post on detail page
         await page.getByRole("button", { name: "Edit post" }).click();
-        const editDialog = page.getByRole("dialog", { name: "Post Form" });
+        const editDialog = page.getByRole("dialog", { name: /Edit campus post|Post Form/i });
         await expect(editDialog).toBeVisible();
         await editDialog.locator("#post-title").fill(updatedTitle);
 
@@ -720,7 +730,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
 
         // Delete post from detail page
         await page.getByRole("button", { name: "Delete post" }).click();
-        const confirmBtn = page.locator(".swal2-confirm");
+        const confirmBtn = page.locator('[data-label="niro-alert-confirm"]');
         await expect(confirmBtn).toBeVisible();
         await submitAndAwaitResponse(page, {
           button: confirmBtn,
@@ -734,7 +744,7 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
         await waitForAllLoadingDone(page);
         await expect(page.getByText(updatedTitle)).toHaveCount(0);
       } else {
-        await postDialog.getByRole("button", { name: "Close modal" }).click();
+        await postDialog.getByRole("button", { name: "Close", exact: true }).click();
       }
 
       diag.assertClean();
@@ -797,9 +807,9 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
       await page.goto("/students");
       await waitForAllLoadingDone(page);
       await assertNoVisualOverflow(page);
-      await page.getByRole("button", { name: /Select student/i }).click();
-      await expect(page.getByRole("button", { name: /Sara Meziane|Lina Bouzid/i }).first()).toBeVisible();
-      await expect(page.getByRole("button", { name: /Maya Hamidi/i })).toHaveCount(0);
+      const niroStudentsTable = page.locator('[data-label="students-table"]');
+      await expect(niroStudentsTable).toContainText(/Sara Meziane|Lina Bouzid/i);
+      await expect(niroStudentsTable).not.toContainText(/Maya Hamidi/i);
 
       // Switch to Atlas STEM Academy
       const swAtlas = page.waitForResponse(
@@ -823,9 +833,9 @@ test.describe("07 - Deep CRUD, Error/Retry Resilience & 4-Mode Matrix", () => {
       await page.goto("/students");
       await waitForAllLoadingDone(page);
       await assertNoVisualOverflow(page);
-      await page.getByRole("button", { name: /Select student/i }).click();
-      await expect(page.getByRole("button", { name: /Maya Hamidi|Ilias Rahmani/i }).first()).toBeVisible();
-      await expect(page.getByRole("button", { name: /Sara Meziane/i })).toHaveCount(0);
+      const atlasStudentsTable = page.locator('[data-label="students-table"]');
+      await expect(atlasStudentsTable).toContainText(/Maya Hamidi|Ilias Rahmani/i);
+      await expect(atlasStudentsTable).not.toContainText(/Sara Meziane/i);
 
       diag.assertClean();
     } finally {

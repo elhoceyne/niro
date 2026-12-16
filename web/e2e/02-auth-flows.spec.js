@@ -86,10 +86,10 @@ test.describe("02 - Authentication flows", () => {
       await setLocaleAndTheme(page, { lang: "en", theme: "light" });
 
       // Select academic level from SelectOption dropdown
-      const levelDropdownBtn = page.getByRole("button", { name: /select level/i });
+      const levelDropdownBtn = page.getByRole("combobox", { name: /select level/i });
       await expect(levelDropdownBtn).toBeVisible();
       await levelDropdownBtn.click();
-      const firstLevelOption = page.locator("div.overflow-y-auto button[type='button']").first();
+      const firstLevelOption = page.locator('[role="listbox"] button[role="option"]').first();
       await expect(firstLevelOption).toBeVisible({ timeout: 10_000 });
       await firstLevelOption.click();
 

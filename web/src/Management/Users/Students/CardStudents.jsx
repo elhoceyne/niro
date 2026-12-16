@@ -315,7 +315,7 @@ export function CardStudents() {
 				closeLabel={t("close")}
 				onClose={() => hide()}
 			>
-				<StudentForm action="add" data={user?.student} hide={hide} />
+				<StudentForm action="add" hide={hide} />
 			</Dialog>
 
 			<Dialog

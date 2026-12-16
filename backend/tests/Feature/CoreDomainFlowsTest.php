@@ -331,7 +331,7 @@ test('academic CRUD flows cover levels, groups enrollment/sessions, attendance s
         ->assertJsonFragment(['id' => $student->id]);
 
     $sessionRes = $this->withHeaders($headers)->postJson("/api/groups/{$groupId}/sessions", [
-        'classroom' => 'Room A1',
+        'classroom' => 'Room Iso-334',
         'starts_at' => '2026-12-20 10:00:00',
         'ends_at' => '2026-12-20 12:00:00',
         'repeating' => 'weekly',

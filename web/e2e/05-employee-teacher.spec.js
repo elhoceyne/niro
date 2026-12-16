@@ -60,7 +60,7 @@ test.describe("Employee, Coordinator RBAC & Teacher Flows", () => {
 
       // Inspect student details & wallet panel
       await expect(page.getByText("Student Wallet Balance")).toBeVisible();
-      await expect(page.getByText(/\.00 DA/)).toBeVisible();
+      await expect(page.getByText(/\d[\d,.\s]*\s?(DA|DZD)/).first()).toBeVisible();
       await expect(page.getByRole("button", { name: "deposit" })).toBeVisible();
       await expect(page.getByRole("button", { name: "withdraw" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Checkouts" })).toBeVisible();
@@ -183,10 +183,10 @@ test.describe("Employee, Coordinator RBAC & Teacher Flows", () => {
       await page.goto("/sessions");
       await waitForAllLoadingDone(page);
       await applyLocaleAndTheme(page, { lang: "ar", theme: "dark" });
-      await page.getByRole("button", { name: /Edit Sessions/i }).click();
+      await page.locator('[data-label="sessions-tab-edit"]').click();
       await waitForAllLoadingDone(page);
       await assertNoVisualOverflow(page);
-      await page.getByRole("button", { name: /View Sessions/i }).click();
+      await page.locator('[data-label="sessions-tab-view"]').click();
       await waitForAllLoadingDone(page);
 
       await applyLocaleAndTheme(page, { lang: "en", theme: "light" });

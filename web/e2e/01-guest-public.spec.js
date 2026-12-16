@@ -17,6 +17,19 @@ async function switchLocaleAndTheme(page, { lang, theme }) {
   await setLocaleAndTheme(page, { lang, theme });
 }
 
+async function activatePublicSchool(page, request, slug = "niro-complex") {
+  const res = await request.get(`${API_URL}/public/schools?perPage=all`);
+  if (!res.ok()) return null;
+  const json = await res.json().catch(() => null);
+  const schools = Array.isArray(json) ? json : json?.data || [];
+  const school = schools.find((s) => s.slug === slug) || schools[0];
+  if (!school?.id) return null;
+  await page.addInitScript((sid) => {
+    window.localStorage.setItem("active_school_id", String(sid));
+  }, school.id);
+  return school;
+}
+
 async function getAdminToken(request) {
   const res = await request.post(`${API_URL}/login`, {
     data: {
@@ -115,12 +128,11 @@ test.describe("01 - Guest & Public Flows", () => {
       await plansSection.getByRole("button", { name: "DZD", exact: true }).click();
       await expect(plansSection.getByText("25,600 DZD")).toBeVisible();
 
-      // Toggle Individual Systems vs School Tiers
-      await plansSection.getByRole("button", { name: /by individual system/i }).click();
-      await expect(plansSection.getByText("01.")).toBeVisible();
-      await expect(plansSection.getByText("05.")).toBeVisible();
-      await plansSection.getByRole("button", { name: /by school complex/i }).click();
-      await expect(plansSection.getByText("25,600 DZD")).toBeVisible();
+      // Verify the 4 canonical SaaS plans render cleanly (Starter, Growth, E-Learn, Enterprise)
+      await expect(plansSection.locator('[data-label="landing-plan-card-starter"]')).toBeVisible();
+      await expect(plansSection.locator('[data-label="landing-plan-card-growth"]')).toBeVisible();
+      await expect(plansSection.locator('[data-label="landing-plan-card-elearn"]')).toBeVisible();
+      await expect(plansSection.locator('[data-label="landing-plan-card-enterprise"]')).toBeVisible();
 
       // 2. Desktop (1440px) - AR Dark
       await switchLocaleAndTheme(page, { lang: "ar", theme: "dark" });
@@ -146,30 +158,32 @@ test.describe("01 - Guest & Public Flows", () => {
         walkthroughForm.getByText(/please enter your school or institution name/i)
       ).toBeVisible();
 
-      // Fill valid walkthrough form -> submit -> wait POST /api/contacts
-      const uniqueSuffix = Date.now();
-      const orgInput = walkthroughForm.locator("input").nth(0);
-      const emailInput = walkthroughForm.locator('input[type="email"]');
-      const phoneInput = walkthroughForm.locator("input").nth(2);
-      const deptSelect = walkthroughForm.locator("select");
+      // Fill valid walkthrough form -> submit -> wait POST /api/contacts (skip mutation in prod-safe)
+      if (!IS_PROD_SAFE) {
+        const uniqueSuffix = Date.now();
+        const orgInput = walkthroughForm.locator("input").nth(0);
+        const emailInput = walkthroughForm.locator('input[type="email"]');
+        const phoneInput = walkthroughForm.locator("input").nth(2);
+        const deptSelect = walkthroughForm.locator("select").last();
 
-      await orgInput.fill(`E2E Test Campus ${uniqueSuffix}`);
-      await emailInput.fill(`e2e-walkthrough-${uniqueSuffix}@niro.test`);
-      await phoneInput.fill("0550123456");
-      await deptSelect.selectOption("3-5");
-      await expect(orgInput).toHaveValue(`E2E Test Campus ${uniqueSuffix}`);
-      await expect(emailInput).toHaveValue(`e2e-walkthrough-${uniqueSuffix}@niro.test`);
+        await orgInput.fill(`E2E Test Campus ${uniqueSuffix}`);
+        await emailInput.fill(`e2e-walkthrough-${uniqueSuffix}@niro.test`);
+        await phoneInput.fill("0550123456");
+        await deptSelect.selectOption("2-3");
+        await expect(orgInput).toHaveValue(`E2E Test Campus ${uniqueSuffix}`);
+        await expect(emailInput).toHaveValue(`e2e-walkthrough-${uniqueSuffix}@niro.test`);
 
-      const contactRes = await submitAndAwaitResponse(page, {
-        button: submitBtn,
-        urlPattern: "/api/contacts",
-        method: "POST",
-        expectedStatus: [200, 201],
-      });
-      const contactJson = await contactRes.json().catch(() => null);
-      createdContactId = contactJson?.id || contactJson?.data?.id || null;
+        const contactRes = await submitAndAwaitResponse(page, {
+          button: submitBtn,
+          urlPattern: "/api/contacts",
+          method: "POST",
+          expectedStatus: [200, 201],
+        });
+        const contactJson = await contactRes.json().catch(() => null);
+        createdContactId = contactJson?.id || contactJson?.data?.id || null;
 
-      await expect(walkthroughForm.getByText(`E2E Test Campus ${uniqueSuffix}`)).toBeVisible();
+        await expect(walkthroughForm.getByText(`E2E Test Campus ${uniqueSuffix}`)).toBeVisible();
+      }
 
       diag.assertClean();
     } finally {
@@ -194,6 +208,14 @@ test.describe("01 - Guest & Public Flows", () => {
         await assertNoVisualOverflow(page);
       }
 
+      // Without school scope, anonymous /our-teachers must not leak cross-school records
+      await page.goto("/our-teachers");
+      await waitForAllLoadingDone(page);
+      expect(await page.locator("main article").count()).toBe(0);
+
+      // Select Niro Flagship Complex context for tenant-scoped public browsing
+      await activatePublicSchool(page, request, "niro-complex");
+
       // /our-teachers -> wait GET /api/teachers/all-details + search filter
       const teachersResPromise = page.waitForResponse(
         (res) =>
@@ -214,7 +236,7 @@ test.describe("01 - Guest & Public Flows", () => {
       await expect(page.getByText(/Amine Mansouri/i).first()).toBeVisible();
       await teacherSearch.fill("ZZZ_NoSuchTeacher_999");
       await expect(page.getByText(/no educators found/i)).toBeVisible();
-      await page.getByRole("button", { name: /clear search/i }).click();
+      await page.locator('[data-label="Clear search"]').click();
       expect(await teacherArticles.count()).toBeGreaterThan(0);
 
       // /program -> wait GET /api/groups/all-details + click group -> /group/:id
@@ -248,29 +270,31 @@ test.describe("01 - Guest & Public Flows", () => {
         contactForm.locator('p[role="alert"]').filter({ hasText: /first name is required/i })
       ).toBeVisible();
 
-      const uniqueSuffix = Date.now();
-      await page.locator("#contact-firstname").fill("Nadia");
-      await page.locator("#contact-lastname").fill("Khelifi");
-      await page.locator("#contact-phone").fill("0551234567");
-      await page.locator("#contact-email").fill(`e2e-contact-${uniqueSuffix}@niro.test`);
-      await page
-        .locator("#contact-message")
-        .fill("Hello, we would like information about BAC Math enrollment.");
+      if (!IS_PROD_SAFE) {
+        const uniqueSuffix = Date.now();
+        await page.locator("#contact-firstname").fill("Nadia");
+        await page.locator("#contact-lastname").fill("Khelifi");
+        await page.locator("#contact-phone").fill("0551234567");
+        await page.locator("#contact-email").fill(`e2e-contact-${uniqueSuffix}@niro.test`);
+        await page
+          .locator("#contact-message")
+          .fill("Hello, we would like information about BAC Math enrollment.");
 
-      await expect(page.locator("#contact-firstname")).toHaveValue("Nadia");
-      await expect(page.locator("#contact-email")).toHaveValue(
-        `e2e-contact-${uniqueSuffix}@niro.test`
-      );
+        await expect(page.locator("#contact-firstname")).toHaveValue("Nadia");
+        await expect(page.locator("#contact-email")).toHaveValue(
+          `e2e-contact-${uniqueSuffix}@niro.test`
+        );
 
-      const contactRes = await submitAndAwaitResponse(page, {
-        button: contactSubmit,
-        urlPattern: "/api/contacts",
-        method: "POST",
-        expectedStatus: [200, 201],
-      });
-      const contactBody = await contactRes.json().catch(() => null);
-      createdContactId = contactBody?.id || contactBody?.data?.id || null;
-      await expect(page.getByText(/your message has been delivered/i)).toBeVisible();
+        const contactRes = await submitAndAwaitResponse(page, {
+          button: contactSubmit,
+          urlPattern: "/api/contacts",
+          method: "POST",
+          expectedStatus: [200, 201],
+        });
+        const contactBody = await contactRes.json().catch(() => null);
+        createdContactId = contactBody?.id || contactBody?.data?.id || null;
+        await expect(page.getByText(/your message has been delivered/i)).toBeVisible();
+      }
 
       diag.assertClean();
     } finally {
@@ -287,6 +311,8 @@ test.describe("01 - Guest & Public Flows", () => {
     const createdUserIds = [];
 
     try {
+      await activatePublicSchool(page, request, "niro-complex");
+
       // 1. /library -> wait GET /api/products
       const productsResPromise = page.waitForResponse(
         (res) => res.url().includes("/api/products") && res.request().method() === "GET"
@@ -330,24 +356,26 @@ test.describe("01 - Guest & Public Flows", () => {
       ).toBeVisible();
 
       // Fill cart checkout form and observe server validation if CartPageForm omits address/birthdate
-      const uniqueSuffix = Date.now();
-      await cartForm.getByPlaceholder("Last Name").fill("Boudiaf");
-      await cartForm.getByPlaceholder("First Name").fill("Yacine");
-      await cartForm.getByPlaceholder("Phone number").fill("0552345678");
-      await cartForm.getByPlaceholder("Email").fill(`e2e-cart-${uniqueSuffix}@niro.test`);
-      await cartForm.locator("select").selectOption("male");
+      if (!IS_PROD_SAFE) {
+        const uniqueSuffix = Date.now();
+        await cartForm.getByPlaceholder("Last Name").fill("Boudiaf");
+        await cartForm.getByPlaceholder("First Name").fill("Yacine");
+        await cartForm.getByPlaceholder("Phone number").fill("0552345678");
+        await cartForm.getByPlaceholder("Email").fill(`e2e-cart-${uniqueSuffix}@niro.test`);
+        await cartForm.locator("select").selectOption("male");
 
-      const cartOrderRes = await submitAndAwaitResponse(page, {
-        button: cartSubmitBtn,
-        urlPattern: "/api/guest-order",
-        method: "POST",
-        expectedStatus: [200, 201, 422],
-      });
-      if (cartOrderRes.status() === 201 || cartOrderRes.status() === 200) {
-        const body = await cartOrderRes.json().catch(() => null);
-        if (body?.id) createdUserIds.push(body.id);
-      } else {
-        await expect(cartForm.locator('[role="alert"]').first()).toBeVisible();
+        const cartOrderRes = await submitAndAwaitResponse(page, {
+          button: cartSubmitBtn,
+          urlPattern: "/api/guest-order",
+          method: "POST",
+          expectedStatus: [200, 201, 422],
+        });
+        if (cartOrderRes.status() === 201 || cartOrderRes.status() === 200) {
+          const body = await cartOrderRes.json().catch(() => null);
+          if (body?.id) createdUserIds.push(body.id);
+        } else {
+          await expect(cartForm.locator('[role="alert"]').first()).toBeVisible();
+        }
       }
 
       // 2. Open product details /products/:id -> test validation + valid guest order
@@ -372,25 +400,27 @@ test.describe("01 - Guest & Public Flows", () => {
       ).toBeVisible();
 
       // Valid submission on /products/:id
-      const detailSuffix = Date.now();
-      await page.locator("#product-detail-lastname").fill("Benali");
-      await page.locator("#product-detail-firstname").fill("Salma");
-      await page.locator("#product-detail-phone").fill("0553456789");
-      await page.locator("#product-detail-email").fill(`e2e-book-${detailSuffix}@niro.test`);
-      await page.locator("#product-detail-gender").selectOption("female");
+      if (!IS_PROD_SAFE) {
+        const detailSuffix = Date.now();
+        await page.locator("#product-detail-lastname").fill("Benali");
+        await page.locator("#product-detail-firstname").fill("Salma");
+        await page.locator("#product-detail-phone").fill("0553456789");
+        await page.locator("#product-detail-email").fill(`e2e-book-${detailSuffix}@niro.test`);
+        await page.locator("#product-detail-gender").selectOption("female");
 
-      await expect(page.locator("#product-detail-firstname")).toHaveValue("Salma");
+        await expect(page.locator("#product-detail-firstname")).toHaveValue("Salma");
 
-      const orderRes = await submitAndAwaitResponse(page, {
-        button: detailSubmitBtn,
-        urlPattern: "/api/guest-order",
-        method: "POST",
-        expectedStatus: [200, 201],
-      });
-      const orderJson = await orderRes.json().catch(() => null);
-      if (orderJson?.id) createdUserIds.push(orderJson.id);
-      await page.waitForURL(/\/library$/);
-      await waitForAllLoadingDone(page);
+        const orderRes = await submitAndAwaitResponse(page, {
+          button: detailSubmitBtn,
+          urlPattern: "/api/guest-order",
+          method: "POST",
+          expectedStatus: [200, 201],
+        });
+        const orderJson = await orderRes.json().catch(() => null);
+        if (orderJson?.id) createdUserIds.push(orderJson.id);
+        await page.waitForURL(/\/library$/);
+        await waitForAllLoadingDone(page);
+      }
 
       // 3. Visit /library/buy/products/:id and verify direct buy flow & validation
       const buyLoadPromise = page.waitForResponse(
@@ -448,6 +478,8 @@ test.describe("01 - Guest & Public Flows", () => {
     let createdTicket = null;
 
     try {
+      await activatePublicSchool(page, request, "niro-complex");
+
       // 1. /dawarat -> wait GET /api/dawarat/all-details
       const dawaratListPromise = page.waitForResponse(
         (res) =>
@@ -468,7 +500,10 @@ test.describe("01 - Guest & Public Flows", () => {
       await expect(reserveLink).toBeVisible();
 
       const detailsPromise = page.waitForResponse(
-        (res) => /\/api\/groups\/[^/]+\/all-details/.test(res.url()) && res.request().method() === "GET"
+        (res) =>
+          (/\/api\/dawarat\/[^/]+\/seating/.test(res.url()) ||
+            /\/api\/groups\/[^/]+\/all-details/.test(res.url())) &&
+          res.request().method() === "GET"
       );
       const levelsPromise = page.waitForResponse(
         (res) => res.url().includes("/api/levels") && res.request().method() === "GET"
@@ -492,35 +527,43 @@ test.describe("01 - Guest & Public Flows", () => {
       ).toBeVisible();
 
       // Select an academic level via SelectOption dropdown
-      const levelTrigger = form.locator("button[type='button']").first();
+      const levelTrigger = form.locator('button[role="combobox"]').first();
       await levelTrigger.click();
-      const firstLevelOption = form.locator(".max-h-48 button[type='button']").first();
+      const firstLevelOption = page.locator('[role="listbox"] button[role="option"]').first();
       await expect(firstLevelOption).toBeVisible();
       await firstLevelOption.click();
 
-      // Fill guest reservation form
-      const uniqueSuffix = Date.now();
-      await page.locator("#reserve-lastname").fill("Brahimi");
-      await page.locator("#reserve-firstname").fill("Meriem");
-      await page.locator("#reserve-phone").fill("0555678901");
-      await page.locator("#reserve-email").fill(`e2e-ticket-${uniqueSuffix}@niro.test`);
-      await page.locator("#reserve-gender").selectOption("female");
+      // Select an available seat if VenueSeatMap is rendered
+      const availableSeat = page.locator('[data-label^="venue-seat-"]:not([disabled])').first();
+      if (await availableSeat.isVisible().catch(() => false)) {
+        await availableSeat.click();
+      }
 
-      await expect(page.locator("#reserve-firstname")).toHaveValue("Meriem");
-      await expect(page.locator("#reserve-email")).toHaveValue(
-        `e2e-ticket-${uniqueSuffix}@niro.test`
-      );
+      // Fill guest reservation form (skip mutation in prod-safe)
+      if (!IS_PROD_SAFE) {
+        const uniqueSuffix = Date.now();
+        await page.locator("#reserve-lastname").fill("Brahimi");
+        await page.locator("#reserve-firstname").fill("Meriem");
+        await page.locator("#reserve-phone").fill("0555678901");
+        await page.locator("#reserve-email").fill(`e2e-ticket-${uniqueSuffix}@niro.test`);
+        await page.locator("#reserve-gender").selectOption("female");
 
-      const ticketRes = await submitAndAwaitResponse(page, {
-        button: submitBtn,
-        urlPattern: "/api/guest-ticket",
-        method: "POST",
-        expectedStatus: [200, 201],
-      });
-      const ticketJson = await ticketRes.json().catch(() => null);
-      createdTicket = ticketJson?.data ?? ticketJson ?? null;
+        await expect(page.locator("#reserve-firstname")).toHaveValue("Meriem");
+        await expect(page.locator("#reserve-email")).toHaveValue(
+          `e2e-ticket-${uniqueSuffix}@niro.test`
+        );
 
-      await expect(page.getByText(/ticket reservation successfully/i)).toBeVisible();
+        const ticketRes = await submitAndAwaitResponse(page, {
+          button: submitBtn,
+          urlPattern: "/api/guest-ticket",
+          method: "POST",
+          expectedStatus: [200, 201],
+        });
+        const ticketJson = await ticketRes.json().catch(() => null);
+        createdTicket = ticketJson?.data ?? ticketJson ?? null;
+
+        await expect(page.getByText(/ticket reserved successfully/i)).toBeVisible();
+      }
 
       diag.assertClean();
     } finally {

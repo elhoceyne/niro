@@ -183,7 +183,7 @@ export function ExamForm() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-label="exam-form-page" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
         <ActionButton
           variant="secondary"
@@ -413,6 +413,7 @@ export function ExamForm() {
                 {question.choices.map((choice, id) => (
                   <div key={id}>
                     <input
+                      data-label={`question-${index}-choice-${id}`}
                       aria-label={t("examQuestionChoiceAria", {
                         question: index + 1,
                         choice: id + 1,
@@ -447,6 +448,7 @@ export function ExamForm() {
             size="lg"
             loading={isPending}
             loadingText={t("examSaving")}
+            data-label="exam-form-save"
             className="w-full sm:w-auto sm:min-w-44"
           >
             {t("examSave")}

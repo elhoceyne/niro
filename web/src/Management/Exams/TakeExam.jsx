@@ -406,7 +406,7 @@ export function TakeExam() {
         </div>
       </Dialog>
 
-      <div className="flex w-full flex-col gap-5">
+      <div data-label="take-exam-page" className="flex w-full flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-md-outline-variant pb-4">
           <ActionButton
             variant="secondary"
@@ -581,6 +581,7 @@ export function TakeExam() {
                             return (
                               <label
                                 key={choice.id ?? id}
+                                data-label={`take-exam-choice-${index}-${optionNumber}`}
                                 className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${
                                   isSelected
                                     ? "border-primary bg-md-primary-container/50 font-medium text-foreground"
@@ -640,6 +641,7 @@ export function TakeExam() {
                       type="button"
                       variant="primary"
                       size="md"
+                      data-label="take-exam-next-btn"
                       onClick={() =>
                         setCurrentQuestion((p) => (p < totalQuestions - 1 ? p + 1 : p))
                       }
@@ -655,6 +657,7 @@ export function TakeExam() {
                       size="md"
                       loading={isPending}
                       loadingText={t("examSubmitting")}
+                      data-label="take-exam-finish-btn"
                       onClick={handleFinish}
                     >
                       <Check className="h-4 w-4 shrink-0" aria-hidden="true" />

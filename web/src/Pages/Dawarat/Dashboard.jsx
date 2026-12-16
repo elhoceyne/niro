@@ -135,7 +135,7 @@ export function Dashboard() {
 				title={t("studentForm")}
 				onClose={() => setShowStudentForm(false)}
 			>
-				<StudentForm action="add" data={user?.student} hide={hide} />
+				<StudentForm action="add" hide={hide} />
 			</Dialog>
 
 			<Dialog

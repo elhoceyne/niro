@@ -148,7 +148,7 @@ test.describe("School Admin Tenant Isolation & Management", () => {
           }, API_URL);
         }
       } else {
-        await levelDialog.getByRole("button", { name: "Close modal" }).click();
+        await levelDialog.getByRole("button", { name: "Close", exact: true }).click();
       }
 
       // Negative validation check on /groups GroupForm
@@ -161,7 +161,7 @@ test.describe("School Admin Tenant Isolation & Management", () => {
       await expect(
         groupDialog.locator('p[role="alert"]').filter({ hasText: /Name is required/i })
       ).toBeVisible();
-      await groupDialog.getByRole("button", { name: "Close modal" }).click();
+      await groupDialog.getByRole("button", { name: "Close", exact: true }).click();
 
       diag.assertClean();
     } finally {
@@ -253,15 +253,15 @@ test.describe("School Admin Tenant Isolation & Management", () => {
       // Verify /students shows Maya Hamidi and isolates out Lina Bouzid
       await page.goto("/students");
       await waitForAllLoadingDone(page);
-      const studentSelectBtn = page.getByRole("button", { name: /Select student/i });
-      await studentSelectBtn.click();
-      await expect(page.getByRole("button", { name: /Maya/i })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Lina/i })).toHaveCount(0);
-      // Select Maya to verify detail panel renders cleanly
+      const studentsTable = page.locator('[data-label="students-table"]');
+      await expect(studentsTable).toBeVisible();
+      await expect(studentsTable).toContainText(/Maya/i);
+      await expect(studentsTable).not.toContainText(/Lina/i);
+      // Select Maya's row to verify detail panel renders cleanly
       const detailPromise = page.waitForResponse(
         (res) => res.url().includes("/api/users/") && res.request().method() === "GET"
       );
-      await page.getByRole("button", { name: /Maya/i }).click();
+      await studentsTable.locator("tbody tr", { hasText: /Maya/i }).first().click();
       const detailRes = await detailPromise;
       expect(detailRes.status()).toBe(200);
       await waitForAllLoadingDone(page);

@@ -795,6 +795,33 @@ class SchoolController extends Controller
                 DB::table('amphis')->where('school_id', $schoolId)->delete();
             }
 
+            $courseIds = Schema::hasTable('elearn_courses')
+                ? DB::table('elearn_courses')->where('school_id', $schoolId)->pluck('id')->all()
+                : [];
+            $meetingIds = Schema::hasTable('elearn_meetings')
+                ? DB::table('elearn_meetings')->where('school_id', $schoolId)->pluck('id')->all()
+                : [];
+
+            if (!empty($courseIds)) {
+                if (Schema::hasTable('elearn_lesson_progress')) {
+                    DB::table('elearn_lesson_progress')->whereIn('course_id', $courseIds)->delete();
+                }
+                if (Schema::hasTable('elearn_course_enrollments')) {
+                    DB::table('elearn_course_enrollments')->whereIn('course_id', $courseIds)->delete();
+                }
+                if (Schema::hasTable('elearn_lessons')) {
+                    DB::table('elearn_lessons')->whereIn('course_id', $courseIds)->delete();
+                }
+            }
+            if (!empty($meetingIds)) {
+                if (Schema::hasTable('elearn_meeting_participants')) {
+                    DB::table('elearn_meeting_participants')->whereIn('meeting_id', $meetingIds)->delete();
+                }
+                if (Schema::hasTable('elearn_meeting_signals')) {
+                    DB::table('elearn_meeting_signals')->whereIn('meeting_id', $meetingIds)->delete();
+                }
+            }
+
             foreach ([
                 'elearn_lesson_progress',
                 'elearn_course_enrollments',
@@ -811,7 +838,7 @@ class SchoolController extends Controller
                 'exams',
                 'contacts',
             ] as $tableName) {
-                if (Schema::hasTable($tableName)) {
+                if (Schema::hasTable($tableName) && Schema::hasColumn($tableName, 'school_id')) {
                     DB::table($tableName)->where('school_id', $schoolId)->delete();
                 }
             }

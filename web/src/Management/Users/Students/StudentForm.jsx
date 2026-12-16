@@ -83,18 +83,19 @@ export function StudentForm({ action, hide, data }) {
 		setLocalErrors((prev) => ({ ...prev, email: undefined }));
 	}
 
+	const editData = action === "edit" ? data : null;
 	useEffect(() => {
-		if (action === "edit" && data) {
-			setFirstName(data.user?.firstname ?? "");
-			setLastName(data.user?.lastname ?? "");
-			setBirthplace(data.user?.birthplace ?? "");
-			setAddress(data.user?.address ?? "");
-			setBirthdate(data.user?.birthdate ?? "");
-			setGender(data.user?.gender || "male");
-			setPhoneNumbers(normalizePhonesList(data.user));
-			setEmail(data.user?.email ?? "");
-			setLevelId(data.level_id ?? "");
-		} else {
+		if (action === "edit" && editData) {
+			setFirstName(editData.user?.firstname ?? "");
+			setLastName(editData.user?.lastname ?? "");
+			setBirthplace(editData.user?.birthplace ?? "");
+			setAddress(editData.user?.address ?? "");
+			setBirthdate(editData.user?.birthdate ?? "");
+			setGender(editData.user?.gender || "male");
+			setPhoneNumbers(normalizePhonesList(editData.user));
+			setEmail(editData.user?.email ?? "");
+			setLevelId(editData.level_id ?? "");
+		} else if (action === "add") {
 			setFirstName("");
 			setLastName("");
 			setBirthplace("");
@@ -107,7 +108,7 @@ export function StudentForm({ action, hide, data }) {
 		}
 		setLocalErrors({});
 		setLocalErrorBanner("");
-	}, [action, data]);
+	}, [action, editData]);
 
 	const updatePhoneNumber = (index, value) => {
 		setPhoneNumbers((prev) =>

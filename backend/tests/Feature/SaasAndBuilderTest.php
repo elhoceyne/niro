@@ -225,3 +225,23 @@ it('resolves $request->user() from the api guard in AuthApiToken and exposes api
     expect(collect(app('router')->getRoutes()->getRoutesByMethod()['POST'] ?? [])->keys())
         ->toContain('api/broadcasting/auth');
 });
+
+test('deleting a school cleans up child elearn tables without school_id column', function () {
+    $admin = makeSaasAdmin('school-delete');
+    Passport::actingAs($admin, [], 'api');
+
+    $schoolRes = $this->postJson('/api/schools', [
+        'name' => 'Disposable School',
+        'slug' => 'disposable-school',
+        'plan' => 'enterprise',
+        'seed_defaults' => false,
+    ])->assertCreated();
+
+    $schoolId = $schoolRes->json('id');
+
+    $this->deleteJson("/api/schools/{$schoolId}")
+        ->assertOk()
+        ->assertJsonFragment(['message' => 'School deleted successfully.']);
+
+    expect(School::find($schoolId))->toBeNull();
+});

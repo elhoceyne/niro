@@ -59,14 +59,18 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
   }) => {
     const diag = attachDiagnostics(page);
     try {
+      await loginViaUI(page, ACTORS.superAdmin);
+      await waitForAllLoadingDone(page);
+
+      // Verify SuperAdminGlobalHub loads by default, then switch to School Dashboard view
+      await expect(page.locator('[data-label="dashboard-mode-global"]')).toBeVisible();
       const dashResPromise = page.waitForResponse(
         (res) =>
           res.url().includes("/api/statistics/dashboard") &&
           res.request().method() === "GET",
         { timeout: 25_000 }
       );
-
-      await loginViaUI(page, ACTORS.superAdmin);
+      await page.locator('[data-label="dashboard-mode-school"]').click();
       const dashRes = await dashResPromise;
       expect(dashRes.status()).toBe(200);
       await waitForAllLoadingDone(page);
@@ -76,7 +80,7 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
       await expect(page.getByText("Active Students")).toBeVisible();
       await expect(page.getByText("Financial Balance")).toBeVisible();
       await expect(page.getByText("Cohorts & Faculty")).toBeVisible();
-      await expect(page.getByText("Campus Accounts")).toBeVisible();
+      await expect(page.getByText("School Accounts")).toBeVisible();
 
       // Toggle Recharts Daily / Weekly / Monthly tabs
       const dailyTab = page.getByRole("tab", { name: "Daily" });
@@ -226,7 +230,7 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
       await modal.locator("#school-plan").selectOption("pro");
       await modal.locator("#school-max-departments").fill("5");
       // Uncheck seed_defaults so creation & cleanup are fast and lean
-      const seedCheckbox = modal.locator('input[type="checkbox"]');
+      const seedCheckbox = modal.getByRole("checkbox", { name: /Seed default/i });
       if (await seedCheckbox.isChecked()) {
         await seedCheckbox.uncheck();
       }
@@ -262,9 +266,9 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
       await expect(editModal).toBeHidden();
       await expect(createdCard).toContainText(updatedTagline);
 
-      // Delete the temporary school via UI and confirm SweetAlert2
+      // Delete the temporary school via UI and confirm AlertDialog
       await createdCard.getByRole("button", { name: /Delete/i }).click();
-      const confirmBtn = page.locator(".swal2-confirm");
+      const confirmBtn = page.locator('[data-label="niro-alert-confirm"]');
       await expect(confirmBtn).toBeVisible();
       await submitAndAwaitResponse(page, {
         button: confirmBtn,
@@ -321,7 +325,7 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
       expect((await deptsPromise).status()).toBe(200);
       await waitForAllLoadingDone(page);
 
-      await expect(page.getByRole("heading", { name: "Departments" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Departments", exact: true }).first()).toBeVisible();
       await expect(page.getByRole("link", { name: /Edit Landing Page/i }).first()).toBeVisible();
       await assertNoVisualOverflow(page);
 
@@ -342,7 +346,7 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
 
       // Toggle table view & back to card view
       await page.getByRole("button", { name: "Table view" }).click();
-      await expect(page.locator("table")).toBeVisible();
+      await expect(page.locator("table").first()).toBeVisible();
       await assertNoVisualOverflow(page);
       await page.getByRole("button", { name: "Card view" }).click();
 
@@ -358,20 +362,26 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
 
       await expect(page.getByRole("button", { name: "Save Draft" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Publish" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Elements" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Inspector" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Site" })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Elements" })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Inspector" })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Site" })).toBeVisible();
 
       // Navigate back cleanly
       await page.getByRole("button", { name: /Pages/i }).first().click();
       await page.waitForURL(/\/saas\/pages/);
       await waitForAllLoadingDone(page);
 
-      // 3d. Negative path: non-existent page ID in Builder shows 404 dialog & error banner without crash
+      // 3d. Negative path: non-existent page ID in Builder shows 404 alert dialog & error banner without crash
       await page.goto("/builder/999999");
-      const notFoundOk = page.locator(".swal2-confirm");
+      const notFoundOk = page.locator('[data-label="niro-alert-confirm"], .swal2-confirm').first();
       await expect(notFoundOk).toBeVisible({ timeout: 20_000 });
       await notFoundOk.click();
+      // In React StrictMode dev builds a second queued 404 alert can appear once the first is dismissed
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (await notFoundOk.isVisible({ timeout: 800 }).catch(() => false)) {
+          await notFoundOk.click();
+        }
+      }
       await waitForAllLoadingDone(page);
       await expect(page.getByRole("alert")).toBeVisible();
       await expect(page.getByRole("link", { name: /Back to Pages/i })).toBeVisible();
@@ -429,8 +439,8 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
       });
       const testJson = await testRes.json();
       expect(testJson?.reply ?? testJson?.routing).toBeTruthy();
-      await expect(page.getByText("Stage 0 · Pre-Filter")).toBeVisible();
-      await expect(page.getByText("Stage 3 · Gemini Telemetry")).toBeVisible();
+      await expect(page.getByText(/Stage 0 [·—-] Pre-Filter/)).toBeVisible();
+      await expect(page.getByText(/Stage 3 [·—-] Gemini Telemetry/)).toBeVisible();
 
       // Analytics tab
       const analyticsLoad = page.waitForResponse(
@@ -476,7 +486,7 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
 
       await page.goto("/financials/expenses");
       await waitForAllLoadingDone(page);
-      await expect(page.getByRole("heading", { name: "Expenses" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Expenses", exact: true })).toBeVisible();
       await assertNoVisualOverflow(page);
 
       // 5b. /stats
@@ -490,9 +500,9 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
       expect((await statsOverview).status()).toBe(200);
       await waitForAllLoadingDone(page);
 
-      await expect(page.getByText("Employee's Daily Budget Expenditure")).toBeVisible();
-      await page.getByRole("button", { name: /Change To Line Chart/i }).click();
-      await expect(page.getByRole("button", { name: /Change To Bar Chart/i })).toBeVisible();
+      await expect(page.getByText(/Employee'?s? Daily Budget Expenditure/i)).toBeVisible();
+      await page.getByRole("button", { name: /Switch to line chart/i }).click();
+      await expect(page.getByRole("button", { name: /Switch to bar chart/i })).toBeVisible();
       await assertNoVisualOverflow(page);
 
       // Check AR RTL Dark on /stats (Desktop 1440px and Mobile 390px)
@@ -505,7 +515,7 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
       // 5c. /users in AR RTL Dark and EN LTR Light + UserForm negative validation
       await page.goto("/users");
       await waitForAllLoadingDone(page);
-      await expect(page.locator("table")).toBeVisible();
+      await expect(page.locator("table").first()).toBeVisible();
       await assertNoVisualOverflow(page);
 
       await applyLocaleAndTheme(page, { lang: "en", theme: "light" });
@@ -517,7 +527,7 @@ test.describe("Superadmin Executive Dashboard, SaaS Multi-Tenant & Financials", 
       await expect(userModal).toBeVisible();
       await userModal.getByRole("button", { name: "Save" }).click();
       await expect(userModal.getByRole("alert").first()).toBeVisible();
-      await userModal.getByRole("button", { name: "Close modal" }).click();
+      await userModal.getByRole("button", { name: "Close", exact: true }).click();
       await expect(userModal).toBeHidden();
 
       // Mobile 390px check on /users

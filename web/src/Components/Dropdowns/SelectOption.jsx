@@ -108,6 +108,7 @@ export const SelectOption = ({
       <button
         type="button"
         role="combobox"
+        aria-label={!selectedOption?.id ? resolvedPlaceholder : optionLabel(selectedOption, unnamedOptionLabel)}
         aria-expanded={showMenu}
         aria-haspopup="listbox"
         data-label={`${baseLabel}-trigger`}
