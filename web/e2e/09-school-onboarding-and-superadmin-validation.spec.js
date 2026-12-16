@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import {
   ACTORS,
+  IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
   loginViaUI,
@@ -9,6 +10,7 @@ import {
 } from "./helpers/fixtures.js";
 
 test.describe.serial("09 — School Plan Registration & Super Admin Validation Full Flow", () => {
+  test.skip(IS_PROD_SAFE, "Mutating suite skipped in prod-safe mode");
   const stamp = Date.now();
   const school1Name = `Elitist Stem ${stamp}`;
   const school1Email = `owner.elitist.${stamp}@niro.test`;

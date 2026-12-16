@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import {
   ACTORS,
   API_URL,
+  IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
   loginViaUI,
@@ -10,6 +11,7 @@ import {
 } from "./helpers/fixtures.js";
 
 test.describe.serial("Feature 3E: Library Portal (Products, Orders & Author Royalties/Payouts)", () => {
+  test.skip(IS_PROD_SAFE, "Mutating suite skipped in prod-safe mode");
   test("Full flow: External-author fixed-cut product CRUD -> order create & pay + receipt -> settle royalty, 409 double-pay guard, CSV export & void", async ({
     page,
     request,

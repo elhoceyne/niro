@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import {
   ACTORS,
   API_URL,
+  IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
   loginViaUI,
@@ -9,11 +10,12 @@ import {
   waitForAllLoadingDone,
 } from "./helpers/fixtures.js";
 
-test.describe.serial("Feature 3G: E-Learn Portal, Online Exams & Cross-School Portals", () => {
+test.describe("Feature 3G: E-Learn Portal, Online Exams & Cross-School Portals", () => {
   test("E-Learn whiteboards, meetings, courses builder/player/payouts & online exams page (school1Admin)", async ({
     page,
     request,
   }) => {
+    test.skip(IS_PROD_SAFE, "Mutating test skipped in prod-safe mode");
     const diag = attachDiagnostics(page);
     const stamp = Date.now().toString().slice(-6);
     const wbTitle = `E2E Miro Board ${stamp}`;

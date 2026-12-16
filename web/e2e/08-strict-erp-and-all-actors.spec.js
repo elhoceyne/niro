@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import {
   ACTORS,
+  IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
   loginViaUI,
@@ -129,6 +130,7 @@ test.describe("08 — Strict ERP Business Rules & Multi-Actor Live Verification"
   });
 
   test("5. Parent tops up Global Parent Wallet on /parent-portal and persists after reload", async ({ page }) => {
+    test.skip(IS_PROD_SAFE, "Mutating test skipped in prod-safe mode");
     const diag = attachDiagnostics(page);
     try {
       await loginViaUI(page, ACTORS.parent1);

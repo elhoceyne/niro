@@ -75,7 +75,7 @@ async function getAuthHeaders(page) {
   };
 }
 
-test.describe.serial("Slice C: Dashboards, News/Posts, Settings, Profile & Inbox", () => {
+test.describe("Slice C: Dashboards, News/Posts, Settings, Profile & Inbox", () => {
   test.beforeEach(async ({ page }) => {
     await stubReverbWebSocket(page);
   });
@@ -711,6 +711,9 @@ test.describe.serial("Slice C: Dashboards, News/Posts, Settings, Profile & Inbox
     const diag = attachDiagnostics(page, { allowStatuses: [500] });
     try {
       // --- A. Student1 Dashboard (with ProgramCalendar error Retry check) ---
+      await loginViaUI(page, ACTORS.student1);
+      await expect(page).toHaveURL(/\/dashboard/);
+
       let failSessionsOnce = true;
       await page.route(/\/api\/sessions(\?.*)?$/, (route) => {
         if (failSessionsOnce && route.request().method() === "GET") {
@@ -719,12 +722,27 @@ test.describe.serial("Slice C: Dashboards, News/Posts, Settings, Profile & Inbox
         }
         return route.continue();
       });
-      await loginViaUI(page, ACTORS.student1);
-      await expect(page).toHaveURL(/\/dashboard/);
+      const sessions500Promise = page
+        .waitForResponse(
+          (res) =>
+            /\/api\/sessions(\?.*)?$/.test(res.url()) &&
+            res.request().method() === "GET" &&
+            res.status() === 500,
+          { timeout: 20_000 }
+        )
+        .catch(() => null);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await sessions500Promise;
       for (let i = 0; i < 3; i += 1) {
         const alertBtn = page.locator('[data-label="niro-alert-confirm"]').first();
-        if (await alertBtn.isVisible({ timeout: i === 0 ? 1500 : 400 }).catch(() => false)) {
+        if (
+          await alertBtn
+            .waitFor({ state: "visible", timeout: i === 0 ? 5000 : 500 })
+            .then(() => true)
+            .catch(() => false)
+        ) {
           await alertBtn.click();
+          await alertBtn.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
         } else {
           break;
         }
@@ -1338,7 +1356,31 @@ test.describe.serial("Slice C: Dashboards, News/Posts, Settings, Profile & Inbox
         }
         return route.continue();
       });
+      const inbox500Promise = page
+        .waitForResponse(
+          (res) =>
+            /\/api\/notifications\/all$/.test(res.url()) &&
+            res.request().method() === "GET" &&
+            res.status() === 500,
+          { timeout: 20_000 }
+        )
+        .catch(() => null);
       await page.goto("/inbox");
+      await inbox500Promise;
+      for (let i = 0; i < 3; i += 1) {
+        const alertBtn = page.locator('[data-label="niro-alert-confirm"]').first();
+        if (
+          await alertBtn
+            .waitFor({ state: "visible", timeout: i === 0 ? 5000 : 500 })
+            .then(() => true)
+            .catch(() => false)
+        ) {
+          await alertBtn.click();
+          await alertBtn.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+        } else {
+          break;
+        }
+      }
       await waitForAllLoadingDone(page);
       const inboxRetry = page.locator('[data-label="inbox-retry-btn"]');
       if (await inboxRetry.isVisible().catch(() => false)) {

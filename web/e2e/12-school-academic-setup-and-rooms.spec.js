@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import {
   ACTORS,
   API_URL,
+  IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
   loginViaUI,
@@ -24,6 +25,7 @@ async function selectFromDropdown(page, baseLabel, searchTerm, optionTextPattern
 }
 
 test.describe.serial("Feature 3B: School Academic Setup (Levels, Teachers, Groups, Sessions & 409 Room Conflict)", () => {
+  test.skip(IS_PROD_SAFE, "Mutating suite skipped in prod-safe mode");
   test("Levels & Teachers setup with default cut, levels, and modules on /levels and /teachers", async ({
     page,
     request,

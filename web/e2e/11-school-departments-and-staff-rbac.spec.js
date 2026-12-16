@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import {
   ACTORS,
   API_URL,
+  IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
   loginViaUI,
@@ -10,6 +11,7 @@ import {
 } from "./helpers/fixtures.js";
 
 test.describe.serial("Feature 3A: School Multi-Department Setup & Staff RBAC", () => {
+  test.skip(IS_PROD_SAFE, "Mutating suite skipped in prod-safe mode");
   test("Multi-department physical/virtual setup, filters, reorder, edit, and delete on /saas/departments", async ({
     page,
   }) => {

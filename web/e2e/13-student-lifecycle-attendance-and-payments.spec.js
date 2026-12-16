@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import {
   ACTORS,
   API_URL,
+  IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
   loginViaUI,
@@ -19,6 +20,7 @@ async function selectFirstDropdownOption(page, baseLabel) {
 }
 
 test.describe.serial("Feature 3C: Student Lifecycle, Activation Gate, Enrollment, Attendance & Group Payments", () => {
+  test.skip(IS_PROD_SAFE, "Mutating suite skipped in prod-safe mode");
   test("Full flow: student register -> 422 pre-activation gate -> activate -> enroll -> pay via GroupPayModal & stepper -> stop group -> attendance sheet", async ({
     page,
     request,

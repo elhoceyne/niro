@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import {
   ACTORS,
+  IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
   loginViaUI,
@@ -9,6 +10,7 @@ import {
 } from "./helpers/fixtures.js";
 
 test.describe.serial("10 — Niro Platform ERP System Full E2E Flow", () => {
+  test.skip(IS_PROD_SAFE, "Mutating suite skipped in prod-safe mode");
   const stamp = Date.now();
   const planCode = `vip_${stamp}`;
   const planName = `VIP E2E ${stamp}`;

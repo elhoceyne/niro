@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import {
   ACTORS,
   API_URL,
+  IS_PROD_SAFE,
   assertNoVisualOverflow,
   attachDiagnostics,
   loginViaUI,
@@ -10,6 +11,7 @@ import {
 } from "./helpers/fixtures.js";
 
 test.describe.serial("Feature 3D: School Finance ERP (Expenses, Ledger & Teacher Payouts)", () => {
+  test.skip(IS_PROD_SAFE, "Mutating suite skipped in prod-safe mode");
   test("Expenses CRUD with department scoping, Unified Ledger filters + CSV export", async ({
     page,
     request,
