@@ -32,6 +32,7 @@ const launchOptions = {
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: process.env.PLAYWRIGHT_WALKTHROUGH === "1" ? [] : ["**/walkthrough/**"],
   timeout: slowMo > 0 ? 300_000 : 60_000,
   expect: {
     timeout: slowMo > 0 ? 30_000 : 15_000,
