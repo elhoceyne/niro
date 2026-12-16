@@ -17,7 +17,22 @@ import { DashboardLayout } from "@/Layouts/DashboardLayout";
 import { PageLoader, RouteErrorElement } from "@/Components/Resilience";
 
 const lazyNamed = (loader, name) =>
-  lazy(() => loader().then((m) => ({ default: m[name] ?? m.default })));
+  lazy(async () => {
+    const delays = [350, 700];
+    let lastError;
+    for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+      try {
+        const mod = await loader();
+        return { default: mod[name] ?? mod.default };
+      } catch (err) {
+        lastError = err;
+        if (attempt < delays.length) {
+          await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+        }
+      }
+    }
+    throw lastError;
+  });
 
 // Public pages
 const Index = lazyNamed(() => import("@/Pages/Index"), "Index");
