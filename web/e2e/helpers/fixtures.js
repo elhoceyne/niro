@@ -1,4 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
 import { test as base, expect } from "@playwright/test";
+
+const VIDEO_DIR = process.env.PLAYWRIGHT_VIDEO_DIR
+  ? path.resolve(process.env.PLAYWRIGHT_VIDEO_DIR)
+  : "";
 
 export const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:5174";
 export const API_URL = process.env.PLAYWRIGHT_API_URL || "http://127.0.0.1:8010/api";
@@ -325,9 +331,20 @@ export const test = IS_SINGLE_WINDOW
   ? base.extend({
       _singleWindowState: [
         async ({ browser }, use) => {
+          if (VIDEO_DIR) {
+            fs.mkdirSync(VIDEO_DIR, { recursive: true });
+          }
           const context = await browser.newContext({
             baseURL: BASE_URL,
             viewport: { width: 1440, height: 900 },
+            ...(VIDEO_DIR
+              ? {
+                  recordVideo: {
+                    dir: VIDEO_DIR,
+                    size: { width: 1440, height: 900 },
+                  },
+                }
+              : {}),
           });
           if (!process.env.PWDEBUG) {
             context.setDefaultTimeout(15_000);
@@ -335,6 +352,11 @@ export const test = IS_SINGLE_WINDOW
           }
           const anchorPage = await context.newPage();
           await use({ context, anchorPage });
+          const anchorVideo = VIDEO_DIR ? anchorPage.video() : null;
+          await anchorPage.close().catch(() => {});
+          if (anchorVideo) {
+            await anchorVideo.delete().catch(() => {});
+          }
           await context.close().catch(() => {});
         },
         { scope: "worker" },
@@ -342,15 +364,25 @@ export const test = IS_SINGLE_WINDOW
       context: async ({ _singleWindowState }, use) => {
         await use(_singleWindowState.context);
       },
-      page: async ({ context }, use) => {
+      page: async ({ context }, use, testInfo) => {
         const page = await context.newPage();
         await clearSingleWindowStorage(context, page);
         await page.bringToFront().catch(() => {});
+        const video = VIDEO_DIR ? page.video() : null;
         try {
           await use(page);
         } finally {
           await clearSingleWindowStorage(context, page).catch(() => {});
           await page.close().catch(() => {});
+          if (video && VIDEO_DIR) {
+            const baseName = path.basename(testInfo.file, ".spec.js");
+            const destPath = path.join(VIDEO_DIR, `${baseName}.webm`);
+            await video.saveAs(destPath).catch(() => {});
+            const rawPath = await video.path().catch(() => null);
+            if (rawPath && path.resolve(rawPath) !== path.resolve(destPath)) {
+              await video.delete().catch(() => {});
+            }
+          }
         }
       },
     })

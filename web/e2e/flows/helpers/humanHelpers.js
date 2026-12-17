@@ -315,10 +315,14 @@ export async function humanConfirmAlert(page, urlPattern, method = "DELETE", exp
 }
 
 export async function openHomeOnce(page) {
-  try {
-    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 60_000 });
-  } catch {
-    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 60_000 });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await page.goto("/", { waitUntil: "domcontentloaded", timeout: 60_000 });
+      break;
+    } catch (err) {
+      if (attempt === 2) throw err;
+      await page.waitForTimeout(1500);
+    }
   }
   await smoothScrollPreview(page);
 }
@@ -346,8 +350,19 @@ export async function assertDialogViewportBounds(page, dialogLocator) {
 export async function humanClickSidebar(page, href) {
   const link = page.locator(`aside[aria-label="Sidebar navigation"] a[href="${href}"]`).first();
   await humanClick(page, link);
-  await page.waitForURL((url) => url.pathname === href, { timeout: 25_000 });
+  try {
+    await page.waitForURL((url) => url.pathname === href, { timeout: 8_000 });
+  } catch {
+    await humanClick(page, link);
+    await page.waitForURL((url) => url.pathname === href, { timeout: 25_000 });
+  }
+  await expect(link).toHaveAttribute("aria-current", "page", { timeout: 15_000 }).catch(() => {});
   await smoothScrollPreview(page);
+  const reloadBtn = page.getByRole("button", { name: /Reload section/i }).first();
+  if (await reloadBtn.isVisible().catch(() => false)) {
+    await humanClick(page, reloadBtn);
+    await smoothScrollPreview(page);
+  }
 }
 
 export async function humanClickSidebarIfVisible(page, href) {

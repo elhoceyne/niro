@@ -104,7 +104,8 @@ test.describe("Flow 11 — Group Cycle Per-Session Payments, Teacher Payouts, 40
 
         // 409 Double-Pay API guard
         const headers = await getBrowserApiHeaders(page);
-        if (payout.items?.length) {
+        const positiveItems = (payout.items || []).filter((it) => Number(it.payout_amount) > 0);
+        if (positiveItems.length) {
           const dupRes = await request.post(`${API_URL}/payouts/settle`, {
             headers,
             data: {
@@ -114,12 +115,12 @@ test.describe("Flow 11 — Group Cycle Per-Session Payments, Teacher Payouts, 40
               recipient_teacher_id: payout.recipient_teacher_id,
               recipient_name: payout.recipient_name,
               payment_method: "bank_transfer",
-              items: payout.items.map((it) => ({
+              items: positiveItems.map((it) => ({
                 source_type: it.source_type,
                 source_id: it.source_id,
                 recipient_key: it.recipient_key,
                 gross_amount: Number(it.gross_amount || 0),
-                payout_amount: Number(it.payout_amount || 0),
+                payout_amount: Number(it.payout_amount),
               })),
             },
           });

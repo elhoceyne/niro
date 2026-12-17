@@ -307,6 +307,7 @@ test.describe("Flow 02 — Client Registration Cases, Super Admin Validation & B
         method: "PUT",
         expectedStatus: 200,
       });
+      await expect(permDialog).not.toBeVisible({ timeout: 15_000 });
 
       // Base Setup 3C: Amphitheaters (Multi-Level Rotated Theater + 2D Classroom)
       await humanClickSidebar(page, "/dawarat/dashboard");

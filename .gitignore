@@ -4,3 +4,4 @@
 !.env.production.example
 .DS_Store
 web/e2e/flows/.flow-state.json
+recordings/
