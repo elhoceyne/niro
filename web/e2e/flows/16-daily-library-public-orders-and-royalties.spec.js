@@ -52,7 +52,15 @@ test.describe("Flow 16 — Daily Library Full Flow (Guest Catalog/Cart/Buy, Admi
       }
 
       // 1. Unauthenticated Guest opens Public Library storefront for target school
-      await page.goto("/library", { waitUntil: "domcontentloaded", timeout: 60_000 });
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await page.goto("/library", { waitUntil: "domcontentloaded", timeout: 60_000 });
+          break;
+        } catch (err) {
+          if (attempt === 2) throw err;
+          await page.waitForTimeout(1500);
+        }
+      }
       await smoothScrollPreview(page);
 
       if (schoolBookName) {
