@@ -464,7 +464,7 @@ function AlertDialogViewport({ alert }) {
         aria-describedby={alert.text ? "niro-alert-desc" : undefined}
         data-label="niro-alert-dialog"
         data-alert-icon={alert.icon}
-        className="niro-alert-enter relative w-full max-w-md overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-6 text-foreground shadow-2xl"
+        className="niro-alert-enter relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-[28px] border border-md-outline-variant bg-md-surface-lowest p-6 text-foreground shadow-2xl"
       >
         {alert.showCloseButton ? (
           <ActionTooltip label={t("close", { defaultValue: "Close" })}>
@@ -473,13 +473,14 @@ function AlertDialogViewport({ alert }) {
               onClick={() => handleDismiss("close")}
               aria-label={t("close", { defaultValue: "Close" })}
               data-label="niro-alert-close"
-              className="absolute top-4 end-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-muted transition-colors hover:bg-md-surface-high hover:text-foreground"
+              className="absolute top-4 end-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border border-md-outline-variant bg-md-surface-low text-muted transition-colors hover:bg-md-surface-high hover:text-foreground"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
           </ActionTooltip>
         ) : null}
 
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pe-1">
         <div className="flex flex-col items-center text-center">
           <div
             className={`mb-4 flex h-14 w-14 items-center justify-center rounded-[20px] ${iconToneClass}`}
@@ -581,9 +582,10 @@ function AlertDialogViewport({ alert }) {
             {validationError}
           </p>
         ) : null}
+        </div>
 
         {buttons.length > 0 ? (
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="mt-5 flex shrink-0 flex-wrap items-center justify-center gap-2.5">
             {buttons}
           </div>
         ) : null}

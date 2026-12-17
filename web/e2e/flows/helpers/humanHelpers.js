@@ -315,8 +315,32 @@ export async function humanConfirmAlert(page, urlPattern, method = "DELETE", exp
 }
 
 export async function openHomeOnce(page) {
-  await page.goto("/");
+  try {
+    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 60_000 });
+  } catch {
+    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 60_000 });
+  }
   await smoothScrollPreview(page);
+}
+
+export async function assertDialogViewportBounds(page, dialogLocator) {
+  const target = dialogLocator.first();
+  await expect(target).toBeVisible({ timeout: 15_000 });
+  const metrics = await target.evaluate((el) => {
+    const panel = el.tagName === "DIALOG" ? el.firstElementChild || el : el;
+    const rect = panel.getBoundingClientRect();
+    const htmlStyle = window.getComputedStyle(document.documentElement);
+    const bodyStyle = window.getComputedStyle(document.body);
+    return {
+      panelHeight: rect.height,
+      viewportHeight: window.innerHeight,
+      htmlOverflowY: htmlStyle.overflowY,
+      bodyOverflowY: bodyStyle.overflowY,
+    };
+  });
+  expect(metrics.panelHeight).toBeLessThanOrEqual(metrics.viewportHeight);
+  expect(metrics.htmlOverflowY).toBe("hidden");
+  expect(metrics.bodyOverflowY).toBe("hidden");
 }
 
 export async function humanClickSidebar(page, href) {
@@ -397,10 +421,20 @@ export async function getBrowserApiHeaders(page) {
 }
 
 export async function getSuperAdminToken(request) {
-  const res = await request.post(`${API_URL}/login`, {
-    data: { email: ACTORS.superAdmin.email, password: ACTORS.superAdmin.password },
-  });
-  if (!res.ok()) return null;
-  const json = await res.json().catch(() => null);
-  return json?.token || json?.access_token || null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await request.post(`${API_URL}/login`, {
+        data: { email: ACTORS.superAdmin.email, password: ACTORS.superAdmin.password },
+        timeout: 30_000,
+      });
+      if (!res.ok()) return null;
+      const json = await res.json().catch(() => null);
+      return json?.token || json?.access_token || null;
+    } catch {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+  }
+  return null;
 }

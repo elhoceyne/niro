@@ -217,7 +217,8 @@ describe("UI, Brand, Resilience, Theme, and OTP components", () => {
     const dialog = screen.getByRole("dialog", { name: "Group Info" });
     const panel = dialog.firstElementChild;
     expect(panel.className).toContain("w-[min(68rem,calc(100vw-2rem))]");
-    expect(panel.className).toContain("h-[min(85vh,800px)]");
+    expect(panel.className).toContain("h-[min(85dvh,800px)]");
+    expect(panel.className).toContain("max-h-[calc(100dvh-2rem)]");
     expect(panel.className).not.toContain("w-fit");
 
     rerender(
@@ -350,7 +351,13 @@ describe("UI, Brand, Resilience, Theme, and OTP components", () => {
     const dialog = screen.getByRole("dialog", { name: "Student Details" });
     expect(dialog.tagName).toBe("DIALOG");
     expect(dialog.firstElementChild.className).toContain("w-[min(68rem,calc(100vw-2rem))]");
-    expect(dialog.firstElementChild.className).toContain("h-[min(85vh,800px)]");
+    expect(dialog.firstElementChild.className).toContain("h-[min(85dvh,800px)]");
+    expect(dialog.firstElementChild.className).toContain("max-h-[calc(100dvh-2rem)]");
+    expect(dialog.firstElementChild.className).toContain("min-h-0");
+    expect(dialog.firstElementChild.children[1].className).toContain("overflow-y-auto");
+    expect(dialog.firstElementChild.children[1].className).toContain("overscroll-contain");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(document.body.style.overflow).toBe("hidden");
     expect(screen.getByText("Academic record")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
     expect(screen.queryByText("Loaded content")).toBeNull();
@@ -360,6 +367,56 @@ describe("UI, Brand, Resilience, Theme, and OTP components", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <Dialog open={false} onClose={onClose} title="Hidden Dialog">
+        <div>Should not mount</div>
+      </Dialog>
+    );
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("Dialog reference-counts background scroll lock across nested open dialogs", () => {
+    const { rerender } = render(
+      <>
+        <Dialog open={true} onClose={() => {}} title="Outer Dialog">
+          <div>Outer</div>
+        </Dialog>
+        <Dialog open={true} onClose={() => {}} title="Inner Dialog">
+          <div>Inner</div>
+        </Dialog>
+      </>
+    );
+
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(document.body.style.overflow).toBe("hidden");
+
+    rerender(
+      <>
+        <Dialog open={true} onClose={() => {}} title="Outer Dialog">
+          <div>Outer</div>
+        </Dialog>
+        <Dialog open={false} onClose={() => {}} title="Inner Dialog">
+          <div>Inner</div>
+        </Dialog>
+      </>
+    );
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(document.body.style.overflow).toBe("hidden");
+
+    rerender(
+      <>
+        <Dialog open={false} onClose={() => {}} title="Outer Dialog">
+          <div>Outer</div>
+        </Dialog>
+        <Dialog open={false} onClose={() => {}} title="Inner Dialog">
+          <div>Inner</div>
+        </Dialog>
+      </>
+    );
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(document.body.style.overflow).toBe("");
   });
 
   it("DataTable renders flat/grouped rows, sorting, search, pagination, actions cell, and column-matched skeleton", async () => {

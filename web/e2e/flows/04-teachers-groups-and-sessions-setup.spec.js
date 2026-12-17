@@ -1,4 +1,5 @@
 import {
+  assertDialogViewportBounds,
   attachDiagnostics,
   expect,
   futureIso,
@@ -95,7 +96,7 @@ test.describe("Flow 04 — Teachers, Groups (Fixed/Percentage Cuts & Cycles) & S
       // Group 1: Fixed Cut per_session + Monthly (4 sessions, 4000 DZD)
       await humanClick(page, page.locator('[data-label="add-group-btn"]'));
       const gDialog = page.locator('[data-label="group-form-dialog"]');
-      await expect(gDialog).toBeVisible();
+      await assertDialogViewportBounds(page, gDialog);
       await humanType(page, page.locator('[data-label="group-name-input"]'), fixedGroupName);
       await humanSelectDropdown(page, gDialog, "group-teacher", "", t1First);
       await humanSelectDropdown(page, gDialog, "group-module", "", null);

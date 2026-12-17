@@ -407,6 +407,12 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
+html:has(dialog[open]),
+body:has(dialog[open]) {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
 dialog.niro-dialog {
   margin: auto;
   padding: 0;
@@ -414,8 +420,13 @@ dialog.niro-dialog {
   background: transparent;
   color: var(--foreground);
   max-width: calc(100vw - 2rem);
-  max-height: calc(100vh - 2rem);
-  overflow: visible;
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+}
+
+dialog.niro-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 dialog.niro-dialog::backdrop {
@@ -429,6 +440,7 @@ dialog.niro-dialog[data-variant="drawer"] {
   height: 100dvh;
   max-height: 100dvh;
   max-width: 100vw;
+  overflow: hidden;
 }
 
 @media print {

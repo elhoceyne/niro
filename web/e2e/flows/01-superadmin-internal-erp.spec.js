@@ -3,6 +3,7 @@ import {
   API_URL,
   attachDiagnostics,
   expect,
+  getBrowserApiHeaders,
   getSuperAdminToken,
   humanClick,
   humanClickSidebar,
@@ -35,10 +36,12 @@ test.describe("Flow 01 — Super Admin Internal ERP & Scoped Niro Team (Only Sup
     let createdEmpId = null;
     let salaryExpId = null;
     let tempExpId = null;
+    let superAdminHeaders = null;
 
     try {
       await openHomeOnce(page);
       await humanLogin(page, ACTORS.superAdmin.email, ACTORS.superAdmin.password);
+      superAdminHeaders = await getBrowserApiHeaders(page);
 
       // Verify Executive Hub KPIs & chart overview
       await expect(page.locator('[data-label="kpi-total-schools"]')).toBeVisible();
@@ -228,9 +231,14 @@ test.describe("Flow 01 — Super Admin Internal ERP & Scoped Niro Team (Only Sup
       diag.assertClean();
     } finally {
       diag.dispose();
-      const token = await getSuperAdminToken(request);
-      if (token) {
-        const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
+      let headers = superAdminHeaders;
+      if (!headers?.Authorization || headers.Authorization === "Bearer null") {
+        const token = await getSuperAdminToken(request);
+        if (token) {
+          headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
+        }
+      }
+      if (headers?.Authorization && headers.Authorization !== "Bearer null") {
         if (tempExpId) {
           await request
             .delete(`${API_URL}/saas/platform/expenses/${tempExpId}`, { headers })

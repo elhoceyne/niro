@@ -9,6 +9,41 @@ import {
   TableSkeleton,
 } from "@/Components/Resilience/Skeletons";
 
+let openDialogCount = 0;
+let savedScrollState = null;
+
+export function acquireDialogScrollLock() {
+  if (typeof document === "undefined") return () => {};
+  const html = document.documentElement;
+  const body = document.body;
+  if (openDialogCount === 0) {
+    savedScrollState = {
+      htmlOverflow: html.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverflow: body.style.overflow,
+      bodyOverscroll: body.style.overscrollBehavior,
+    };
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.overscrollBehavior = "none";
+  }
+  openDialogCount += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    openDialogCount = Math.max(0, openDialogCount - 1);
+    if (openDialogCount === 0 && savedScrollState) {
+      html.style.overflow = savedScrollState.htmlOverflow;
+      html.style.overscrollBehavior = savedScrollState.htmlOverscroll;
+      body.style.overflow = savedScrollState.bodyOverflow;
+      body.style.overscrollBehavior = savedScrollState.bodyOverscroll;
+      savedScrollState = null;
+    }
+  };
+}
+
 const DIALOG_SIZES = {
   sm: "w-[min(28rem,calc(100vw-2rem))]",
   md: "w-[min(42rem,calc(100vw-2rem))]",
@@ -108,11 +143,7 @@ export function Dialog({
 
   useEffect(() => {
     if (!open || typeof document === "undefined") return undefined;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
+    return acquireDialogScrollLock();
   }, [open]);
 
   if (!open) return null;
@@ -129,10 +160,10 @@ export function Dialog({
   const heightClass = isDrawer
     ? "h-dvh max-h-dvh rounded-none sm:rounded-s-[28px]"
     : height
-      ? "max-h-[90vh] rounded-[28px]"
+      ? "max-h-[calc(100dvh-2rem)] rounded-[28px]"
       : fixedHeight
-        ? "h-[min(85vh,800px)] max-h-[90vh] rounded-[28px]"
-        : "max-h-[90vh] rounded-[28px]";
+        ? "h-[min(85dvh,800px)] max-h-[calc(100dvh-2rem)] rounded-[28px]"
+        : "max-h-[calc(100dvh-2rem)] rounded-[28px]";
 
   const surfaceClass = isDark
     ? "border-[#2d313d] bg-[#16181e] text-slate-100"
@@ -177,9 +208,11 @@ export function Dialog({
       <div
         style={{
           ...(width ? { width } : {}),
-          ...(height ? { height } : {}),
+          ...(height
+            ? { height, maxHeight: isDrawer ? "100dvh" : "calc(100dvh - 2rem)" }
+            : {}),
         }}
-        className={`flex flex-col overflow-hidden border ${surfaceClass} ${sizeClass} ${heightClass} ${className}`}
+        className={`flex min-h-0 flex-col overflow-hidden border ${surfaceClass} ${sizeClass} ${heightClass} ${className}`}
       >
         {!hideHeader ? (
           <div
@@ -217,9 +250,7 @@ export function Dialog({
         ) : null}
 
         <div
-          className={`w-full flex-1 overflow-y-auto p-5 sm:p-6 ${
-            fixedHeight || isDrawer ? "" : "min-h-[200px]"
-          } ${bodyClassName}`}
+          className={`w-full min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 ${bodyClassName}`}
         >
           <SafeBoundary
             variant="section"
